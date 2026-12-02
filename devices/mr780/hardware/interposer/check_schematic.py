@@ -46,9 +46,15 @@ for n in range(1, 4):
     if net_of("J2.%d" % (22 - n)) != [["CS_D", "CLK_D", "DATA_D"][n - 1]]: print("RULE J2 line %d" % n); bad += 1
 checks = [("U1.16", "L4"), ("U1.1", "SEL"), ("R11.2", "GND"), ("R11.1", "SEL"), ("D1.2", "L18"), ("D1.1", "VSYS"),
           ("A1.39", "VSYS"), ("A1.4", "GP2"), ("A1.5", "GP3"), ("A1.6", "GP4"), ("A1.7", "GP5"), ("A1.9", "GP6"),
-          ("U1.2", "CS_M"), ("U1.5", "CLK_M"), ("U1.11", "DATA_M"), ("U1.15", "GND"), ("J1.5", "GND")]
+          ("U1.2", "CS_I"), ("U1.5", "CLK_I"), ("U1.11", "DATA_I"), ("U1.15", "GND"), ("J1.5", "GND")]
 for pin, net in checks:
     if net_of(pin) != [net]: print("RULE %s should be on %s, is on %s" % (pin, net, net_of(pin))); bad += 1
+# U1's I0 inputs reach lines 1-3 only through their 4.7k (rev 2.2): U1 is unpowered while the main board still
+# drives those lines, around every power-on and power-off
+for r, line, pin in (("R47", "CS", "U1.2"), ("R48", "CLK", "U1.5"), ("R49", "DATA", "U1.11")):
+    if net_of(r + ".1") != [line + "_M"] or sorted(got.get(line + "_I", [])) != sorted([r + ".2", pin]) \
+            or pin in got.get(line + "_M", []):
+        print("RULE", r, "between", line + "_M", "and", pin); bad += 1
 for k in range(6):
     # each presser reaches its line only through its 470 R (review 1)
     btn = "BTN%d" % (7 + k)

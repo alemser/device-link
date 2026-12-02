@@ -21,7 +21,7 @@ Everything measured with the amp **unplugged**, multimeter black probe on PHONO 
 | 21 | Remote receiver: **signal**, idle at 3.46 V | Certain (2026-11-18: beeps with the top joint of cable 5) |
 | 18 | **Receiver power**, 4.8 V in standby and on | Certain (2026-11-18: beeps with the receiver's power joint) |
 | 4 | **Switched 5 V**: 0.02 V in standby, 4.78 V on. The Pico's "amp on" signal | Certain (2026-11-18) |
-| 1, 2, 3 | **VFD data**: ~0.1 V in standby, oscillating up to ~4.6 V when on | Likely (2026-11-18); which joint is which still ambiguous |
+| 1, 2, 3 | **VFD data**: ~0.1 V in standby, oscillating up to ~4.6 V when on. Also driven for ~0.8 s before pin 4 rises at power-on and ~2.9 s after it falls at power-off (captures, 2026-12-02) | Certain that they are the VFD's three lines (`protocol.md`); which pin is chip select, clock or data was never settled by continuity (log, 2026-11-18) |
 | 6 | **Static level, high only in standby**: 3.17 V in standby, 0.12 V warming up, on, after DIM and with every key held (likely a standby LED / standby flag) | Likely (2026-12-02) |
 
 **2026-11-18 (amp powered):** the display's logic is **5 V**. On the display board's back, **cable 5** (the lilac
@@ -300,3 +300,27 @@ From the guide page (`interposer-guide.html`) and two photos of the candidate sp
 - **Pin 18 (at the Pico, VSYS)**: standby 0 at first, a slip: measured again, **4.82**; on 5.03, lowest with commands 5.03.
 - **`D5V`**: not measured.
 - **Pin 6**: standby 3.17; warming up, on, after DIM and holding the keys (all of them): 0.12. Never changes while on.
+
+### 2026-12-02, lines 1–3 against line 4 around power-on and power-off (captures, amp closed)
+
+Taken through the installed bridge, nothing probed: `POST /capture?rate=10000&ms=6500&key=power_toggle`, untriggered,
+so one capture holds the 6.5 s around the key (0.1 ms a sample; the key goes out ~20 ms in). A, B, C are lines 1–3 at
+the display board, LIGA is line 4, all read by the Pico at its ~1.5 V threshold. Files:
+`captures/power-on-liga-2026-12-02.*`, `captures/power-off-liga-2026-12-02.*`.
+
+| | Power-on (from standby) | Power-off (to standby) |
+|---|---|---|
+| Lines 1–3 | CS and CLK go high at 28 ms, three screens (28, 53, 79 ms), then both stay high and idle | Screens keep coming until 6112 ms; then all three go to 0 and stay |
+| Line 4 | Rises at 852 ms | Falls at 3232 ms |
+| Lines driven with line 4 off | **~0.82 s** (CS high 805 ms, CLK 812 ms) | **~2.9 s** (CS high 2.2 s, CLK 2.5 s, DATA 0.08 s) |
+| After | Nothing until 1515 ms; then two short transfers (0.4 and 0.7 ms), two long ones (20 and 14.5 ms) and the screens, about one every 100 ms during the warm-up | Standby: lines 1–3 at 0 (as measured before) |
+
+What it means:
+
+- "Lines 1–3 are 0 in standby" is true only ~3 s after the amp goes to standby. Around every power-on and power-off
+  the main board drives them at 5 V while the display's supply is off, for seconds. Today that current goes through
+  the display board's three upright resistors into the VFD controller's inputs. Anything else hung on lines 1–3 and
+  powered from line 4 needs its own series resistance: the interposer's R47–R49 (`interposer.md`, review 3).
+- The display's start-up transfers come ~0.66 s **after** line 4 rises, so a mux powered from line 4 passes them.
+  They are the frames `GET /display` lists under `other` (`6c`, `70` and two 18-byte ones starting `a0` and `20`):
+  each counted one more after this power-on.
