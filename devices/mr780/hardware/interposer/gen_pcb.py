@@ -68,6 +68,14 @@ P.update({"R33": (27.0, 58.6, 90), "R34": (29.6, 58.6, 90), "R35": (32.2, 58.6, 
 for i, r in enumerate(["R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45"]):
     P[r] = (24.4 + (i % 4) * 2.6, 62.2 + (i // 4) * 3.6, 90)
 P.update({"U2": (32.6, 15.5, 90), "C5": (33.0, 20.6, 0), "J3": (39.3, 3.0, 0)})
+# rev 2.2, under the Pico, just above U1: the 4.7k in series with U1's I0 inputs (pins 2 and 5 on its left, 11 on its right)
+P.update({"R47": (27.6, 42.6, 0), "R48": (27.6, 40.6, 0), "R49": (32.0, 42.6, 0)})
+
+# J1, J2: the footprint is the JUSHUO AFA07's, the part fitted is HDGC 1.0K-FX-21PWB (same housing: 20.00 / 22.10 /
+# 28.00 mm, 1.00 mm pitch, 0.60 mm signal pads). Their drawings put the two mounting tabs' pads a little apart, so each
+# mounting pad here covers both: JUSHUO's 2.60 x 3.00 at (12.35, -1.205) grown 0.15 mm outwards and 0.50 mm towards
+# the cable entry (HDGC: 2.3 x 2.6, up to 0.43 mm further that way). Footprint coordinates, mm.
+FFC_MP = (12.425, -0.955, 2.75, 3.50)
 
 missing = set(comps) - set(P)
 assert not missing, missing
@@ -115,6 +123,19 @@ for ref, (value, fpid, sym_uuid) in sorted(comps.items()):
         for g in fp.GraphicalItems():
             if g.GetLayer() == pcbnew.F_CrtYd: g.SetLayer(pcbnew.User_1)
         fp.SetAllowMissingCourtyard(True)
+    if ref in ("J1", "J2"):
+        mx, my, mw, mh = FFC_MP
+        for pad in fp.Pads():           # the footprint is still at the origin, unrotated
+            if pad.GetNumber() == "MP":
+                side = 1 if pad.GetPosition().x > 0 else -1
+                pad.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(side * mx), pcbnew.FromMM(my)))
+                pad.SetSize(pcbnew.F_Cu, pcbnew.VECTOR2I(pcbnew.FromMM(mw), pcbnew.FromMM(mh)))
+        # the outline's two slanted ends now run onto the wider pads: off the silkscreen (to the fab layer)
+        for g in fp.GraphicalItems():
+            if g.GetLayer() == pcbnew.F_SilkS and hasattr(g, "GetStart"):
+                if any(mx - mw / 2 - 0.2 < abs(pcbnew.ToMM(v.x)) < mx + mw / 2 + 0.2 and
+                       my - mh / 2 - 0.2 < pcbnew.ToMM(v.y) < my + mh / 2 + 0.2 for v in (g.GetStart(), g.GetEnd())):
+                    g.SetLayer(pcbnew.F_Fab)
     x, y, rot = P[ref]
     fp.SetPosition(pt(x, y)); fp.SetOrientationDegrees(rot)
     b.Add(fp)
@@ -169,7 +190,7 @@ def text(s, x, y, size=1.0, layer=pcbnew.F_SilkS):
     return t
 text("J1: TO CN8", 9.0, 64.5, 0.9, pcbnew.B_SilkS)
 text("J2: TO DISPLAY", 9.0, 66.5, 0.9, pcbnew.B_SilkS)
-text("MR780 PONTE r2", 9.0, 68.5, 0.9, pcbnew.B_SilkS)
+text("MR780 PONTE r2.2", 9.0, 68.5, 0.9, pcbnew.B_SilkS)
 for i in range(11):
     x, y, _ = P["TP%d" % (i + 1)]
     t = text(str(i + 1), x + 1.5, y, 0.8)
@@ -186,7 +207,7 @@ j3.SetAttributes(j3.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXC
 j3.SetDNP(True)
 j3.Reference().SetVisible(False)                 # the pad names say what it is
 # the two rows of resistors under the Pico: reference on the right of each part, not between the rows
-for r in ("R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45"):
+for r in ("R36", "R37", "R38", "R39", "R40", "R41", "R42", "R43", "R44", "R45", "R47", "R48", "R49"):
     f = b.FindFootprintByReference(r); x, y, _ = P[r]
     f.Reference().SetVisible(False)          # under the socketed Pico: a label there is never seen
 b.FindFootprintByReference("U2").Reference().SetVisible(False)   # no room beside it; the doc names it

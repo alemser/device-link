@@ -19,6 +19,8 @@ def uid():
 R0603 = "Resistor_SMD:R_0603_1608Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
+# The part fitted is HDGC 1.0K-FX-21PWB (LCSC C2914080): JLCPCB does not stock the 21-way JUSHUO. Same housing and
+# pitch; gen_pcb.py widens this footprint's two mounting pads to take either part's tabs (docs/interposer.md).
 FFC = "Connector_FFC-FPC:JUSHUO_AFA07-S21FCA-00_1x21-1MP_P1.0mm_Horizontal"
 TPFP = "TestPoint:TestPoint_Pad_D1.0mm"
 
@@ -39,8 +41,8 @@ j2 = {str(k): line_net("D", 22 - k) for k in range(1, 22)}; j2["MP"] = "GND"
 part("J1", "Connector_Generic_MountingPin", "Conn_01x21_MountingPin", "TO CN8 (main board)", FFC, j1, (40.64, 101.6))
 part("J2", "Connector_Generic_MountingPin", "Conn_01x21_MountingPin", "TO DISPLAY (reversed)", FFC, j2, (40.64, 215.9))
 part("U1", "74xx", "74LS157", "74HCT157", "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
-     {"1": "SEL", "2": "CS_M", "3": "CS_P", "4": "CS_Y", "5": "CLK_M", "6": "CLK_P", "7": "CLK_Y", "8": "GND",
-      "9": "DATA_Y", "10": "DATA_P", "11": "DATA_M", "12": None, "13": "GND", "14": "GND", "15": "GND", "16": "L4"},
+     {"1": "SEL", "2": "CS_I", "3": "CS_P", "4": "CS_Y", "5": "CLK_I", "6": "CLK_P", "7": "CLK_Y", "8": "GND",
+      "9": "DATA_Y", "10": "DATA_P", "11": "DATA_I", "12": None, "13": "GND", "14": "GND", "15": "GND", "16": "L4"},
      (139.7, 76.2))
 pico = {str(p): None for p in range(1, 41)}
 pico.update({"4": "GP2", "5": "GP3", "6": "GP4", "7": "GP5", "9": "GP6", "10": "GP7", "11": "GP8", "12": "GP9",
@@ -58,7 +60,7 @@ R = [("R1", "1k", R0603, "CS_M", "GP2"), ("R2", "1k", R0603, "CLK_M", "GP3"), ("
      ("R4", "4.7k", R0603, "GP7", "CS_P"), ("R5", "4.7k", R0603, "GP8", "CLK_P"), ("R6", "4.7k", R0603, "GP9", "DATA_P"),
      ("R7", "100", R0603, "CS_Y", "CS_D"), ("R8", "100", R0603, "CLK_Y", "CLK_D"), ("R9", "100", R0603, "DATA_Y", "DATA_D"),
      ("R10", "4.7k", R0603, "GP10", "SEL"), ("R11", "47k", R0603, "SEL", "GND"), ("R12", "1k", R0603, "L4", "GP5"),
-     ("R13", "10k", R0603, "L6", "GP17"), ("R26", "220", R0603, "L21", "GP6")]
+     ("R13", "4.7k", R0603, "L6", "GP17"), ("R26", "220", R0603, "L21", "GP6")]
 for k in range(6):
     R.append(("R%d" % (14 + k), "100", R0603, "GP%d" % (11 + k), "G%d" % (1 + k)))
     R.append(("R%d" % (20 + k), "100k", R0603, "G%d" % (1 + k), "GND"))
@@ -77,7 +79,12 @@ R += [("R33", "100k", R0603, "CS_P", "GND"), ("R34", "100k", R0603, "CLK_P", "GN
       # I2C pull-ups (TMP102 and the expansion pads)
       ("R44", "4.7k", R0603, "3V3", "GP20"), ("R45", "4.7k", R0603, "3V3", "GP21"),
       # the Pico's analogue ground to GND (a resistor, so ERC does not see two power outputs joined)
-      ("R46", "0", R0603, "AGND", "GND")]
+      ("R46", "0", R0603, "AGND", "GND"),
+      # rev 2.2: U1's I0 inputs through 4.7k. The main board holds CS and CLK high for ~0.8 s before line 4 rises at
+      # power-on and for ~2.9 s after it falls at power-off (captures/power-*-liga-2026-12-02): U1 is unpowered then,
+      # and without these its input clamp diodes would take whatever the main board's pins can source.
+      ("R47", "4.7k", R0603, "CS_M", "CS_I"), ("R48", "4.7k", R0603, "CLK_M", "CLK_I"),
+      ("R49", "4.7k", R0603, "DATA_M", "DATA_I")]
 C = [("C1", "100n", C0603, "L4", "GND"), ("C2", "10u", C0805, "L18", "GND"), ("C3", "22u", C0805, "VSYS", "GND"),
      ("C4", "100n", C0603, "VSYS", "GND"), ("C5", "100n", C0603, "3V3", "GND")]
 
@@ -187,7 +194,7 @@ for t, x, y in notes:
 
 doc = ['(kicad_sch', '\t(version 20251024)', '\t(generator "eeschema")', '\t(generator_version "10.0")',
        '\t(uuid %s)' % q(ROOT), '\t(paper "A3")',
-       '\t(title_block (title "MR 780 interposer") (date "2026-12-02") (rev "2"))',
+       '\t(title_block (title "MR 780 interposer") (date "2026-12-02") (rev "2.2"))',
        '\t(lib_symbols\n\t\t' + "\n\t\t".join(emit(v, 2) for v in LIBS.values()) + ')']
 doc += ["\t" + b for b in body]
 doc += ['\t(sheet_instances (path "/" (page "1")))', '\t(embedded_fonts no)', ')']
