@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Placa ponte MR 780</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a bench sheet, same family as "Medições MR 780": one column of steps, photo + how + fields, results flagged live; a fixed bar copies everything for the chat. */
+:root {
+  --bg: #eef1f3;
+  --panel: #ffffff;
+  --ink: #18212b;
+  --muted: #5b6774;
+  --line: #d3d9df;
+  --probe: #c3302a;
+  --act: #0f6e7a;
+  --act-ink: #ffffff;
+  --mark-cand: #e0a100;
+  --field: #f7f9fa;
+  --ok: #2c7a3f;
+  --warn: #b86a00;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+    --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark-cand: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+  --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark-cand: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(24px + env(safe-area-inset-top, 0px)) 120px;
+  margin: 0;
+}
+main { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; }
+h2 { font-size: 1.35rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+ul, ol { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+li + li { margin-top: 4px; }
+code, .mono { font-family: var(--mono); font-size: 0.92em; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: 8px; }
+.lede { color: var(--muted); }
+section.step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.step-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.tag.off { color: var(--act); }
+.tag.on { color: var(--probe); }
+.tag.opt { color: var(--muted); }
+.answer { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { .answer { grid-template-columns: 1fr; } }
+.answer > div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.warn { border-left: 3px solid var(--probe); padding: 10px 14px; background: color-mix(in srgb, var(--probe) 8%, transparent); border-radius: 0 8px 8px 0; display: grid; gap: 6px; }
+.warn strong { color: var(--probe); }
+.why { color: var(--muted); font-size: 0.92rem; }
+figure { margin: 0; display: grid; gap: 8px; }
+.photo { position: relative; max-width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.photo img { display: block; width: 100%; height: auto; }
+.mark { position: absolute; border: 2px solid var(--mark-cand); border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.55); }
+.mark.no { border-color: var(--probe); border-style: dashed; }
+.mark.yes { border-color: var(--act); }
+.mark span { position: absolute; top: -12px; left: -12px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 12px/1 var(--mono); background: var(--mark-cand); color: #111; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.mark.no span { background: var(--probe); color: #fff; }
+.mark.yes span { background: var(--act); color: var(--act-ink); }
+figcaption { color: var(--muted); font-size: 0.9rem; }
+.legend { display: grid; gap: 6px; padding: 0; list-style: none; max-width: none; }
+.legend li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; }
+.dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--mono); background: var(--mark-cand); color: #111; }
+.dot.no { background: var(--probe); color: #fff; }
+.dot.yes { background: var(--act); color: var(--act-ink); }
+.how { display: grid; gap: 6px; }
+label { font-weight: 500; font-size: 0.92rem; }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+input[type=text], select, textarea {
+  font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0;
+}
+textarea { min-height: 80px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.pin { font-family: var(--mono); font-weight: 500; white-space: nowrap; }
+td input[type=text] { font-family: var(--mono); }
+td.hint { color: var(--muted); font-size: 0.88rem; }
+.v input { max-width: 110px; }
+.verdict { font-size: 0.9rem; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--muted); }
+.verdict.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.verdict.diff { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.verdict.stop { color: var(--probe); border-color: color-mix(in srgb, var(--probe) 50%, var(--line)); font-weight: 600; }
+input.diff { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+input.stop { border-color: var(--probe); box-shadow: inset 0 0 0 1px var(--probe); }
+.ends { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.scheme { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.scheme svg { width: 100%; height: auto; display: block; }
+.s-title { font: 600 12px var(--body); fill: var(--ink); }
+.s-label { font: 500 11px var(--mono); fill: var(--ink); }
+.s-muted { font: 400 10.5px var(--mono); fill: var(--muted); }
+.s-board { fill: var(--line); }
+.s-conn { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.s-flat { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.s-stiff { fill: var(--act); opacity: .8; }
+.s-contact { fill: var(--mark-cand); }
+.s-gnd { fill: var(--ink); }
+.s-pin { fill: var(--panel); stroke: var(--muted); stroke-width: 1; }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.bar-inner { max-width: 860px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.status { color: var(--muted); font-size: 0.88rem; }
+.status.ok { color: var(--ok); }
+button {
+  font: 600 0.95rem var(--body); border-radius: 8px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--act);
+  background: var(--act); color: var(--act-ink);
+}
+button.ghost { background: transparent; color: var(--act); }
+.bar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#fallback { width: 100%; min-height: 160px; font-family: var(--mono); font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } button:hover { filter: brightness(1.08); } }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="eyebrow">Magnat MR 780 · fase 2 · placa ponte · 23/11/2026</div>
+    <h1>Placa ponte MR 780</h1>
+    <p class="lede">O que falta medir antes de desenhar e encomendar a placa que fica entre os dois flats, com o soquete do Pico. Preencha à medida que mede. Os valores ficam guardados neste navegador e o botão no rodapé copia tudo para você colar na conversa.</p>
+  </header>
+
+  <div class="answer">
+    <div>
+      <h3>A placa, em uma frase</h3>
+      <p>Um conector ZIF de 21 vias, 1,0 mm, de cada lado (soldados pela fábrica), as linhas 4 a 21 passando direto, as linhas 1 a 3 do VFD por um seletor que, sem o Pico, deixa a placa principal falar com o display, e o Pico 2 WH num soquete por cima.</p>
+    </div>
+    <div>
+      <h3>O que falta, e por quê</h3>
+      <ul>
+        <li><strong>1. Pino 1 e lado dos contatos</strong>: define qual ZIF comprar (contato em cima ou embaixo) e se a placa inverte a numeração.</li>
+        <li><strong>2. Onde ela cabe</strong>: tamanho da placa e comprimento dos dois flats novos.</li>
+        <li><strong>3. Pino 18 com o Pico ligado</strong>: se aguenta o Pico mais o seletor.</li>
+        <li><strong>4. O pino 6</strong>: o único sem função conhecida; tem que passar direto sem surpresa.</li>
+      </ul>
+      <p class="why">Cerca de 40 minutos. Nada é soldado nem dessoldado; o flat não precisa sair do lugar.</p>
+    </div>
+  </div>
+
+  <div class="warn">
+    <strong>Segurança</strong>
+    <p>Etapas 1 e 2: amp <b>fora da tomada</b>, chave traseira desligada, espere 5 minutos. Etapas 3 e 4: amp ligado; ponta preta presa com jacaré antes de ligar, uma mão só. Nunca perto da fonte (MR780-SMPS-D) nem da placa das válvulas.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="step" id="m1">
+    <div class="step-head"><span class="tag off">Amp fora da tomada</span><h2>1. Pino 1 no CN8 e lado dos contatos</h2></div>
+    <figure>
+      <div class="photo">
+        <img src="img/main-board-2.jpg" alt="Placa principal vista de cima, com o conector CN8 na borda de baixo e o flat branco saindo dele para baixo.">
+        <div class="mark yes" style="left:29%;top:72.5%;width:13.5%;height:4.5%"><span>8</span></div>
+        <div class="mark" style="left:28.5%;top:77%;width:11.5%;height:22%"><span>F</span></div>
+      </div>
+      <figcaption>Placa principal. 8: o CN8, onde o flat entra. F: o flat descendo para o display.</figcaption>
+    </figure>
+    <div class="how">
+      <h3>Qual ponta do CN8 é o pino 1</h3>
+      <p>Os 4 GND do flat (5, 17, 19, 20) não são simétricos, então basta contar onde eles bipam. Se o flat for invertido, aparecem em 2, 3, 5 e 17.</p>
+      <ol>
+        <li>Multímetro no bip. Ponta preta no <b>PHONO GROUND</b>.</li>
+        <li>Olhe o CN8 como na foto (frente do amp para baixo). Com a ponta vermelha (uma agulha presa nela ajuda), encoste nas pernas do CN8 <b>contando da esquerda</b>, de 1 a 21.</li>
+        <li>Anote as posições que bipam.</li>
+      </ol>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="c8_gnd">Posições que bipam no CN8, contando da esquerda</label><input type="text" id="c8_gnd" placeholder="ex.: 5, 17, 19, 20" inputmode="numeric"></div>
+      <div class="field"><label for="c8_legs">Deu para alcançar as pernas do CN8?</label>
+        <select id="c8_legs"><option value="">ainda não tentei</option><option>sim, pela frente</option><option>só algumas</option><option>não, ficam escondidas</option></select></div>
+    </div>
+    <div class="verdict" id="c8_verdict" aria-live="polite">Esperado: 5, 17, 19, 20 (pino 1 à esquerda) ou 2, 3, 5, 17 (pino 1 à direita).</div>
+
+    <div class="how">
+      <h3>De que lado ficam os contatos do flat</h3>
+      <p>Na ponta do flat, de um lado ficam os contatos metálicos e do outro uma <b>placa de reforço</b> (plástico mais grosso, azul ou branco). Sem soltar o flat, olhe a ponta que entra em cada conector e diga de que lado está o reforço. Veja também a trava do conector.</p>
+    </div>
+    <div class="ends">
+      <figure class="scheme">
+        <svg viewBox="0 0 260 150" role="img" aria-label="Corte lateral de um conector ZIF com o flat entrando. Reforço em cima significa contatos embaixo.">
+          <text x="10" y="18" class="s-title">Reforço em cima = contatos embaixo</text>
+          <rect x="20" y="104" width="220" height="10" class="s-board"/>
+          <rect x="150" y="66" width="80" height="38" rx="3" class="s-conn"/>
+          <rect x="20" y="80" width="180" height="6" class="s-flat"/>
+          <rect x="140" y="72" width="60" height="8" class="s-stiff"/>
+          <rect x="140" y="86" width="60" height="3" class="s-contact"/>
+          <text x="20" y="66" class="s-muted">flat</text>
+          <text x="134" y="62" class="s-label">reforço</text>
+          <text x="96" y="100" class="s-label">contatos</text>
+          <text x="20" y="136" class="s-muted">placa</text>
+          <text x="166" y="136" class="s-muted">conector</text>
+        </svg>
+        <figcaption>Flat deitado: o reforço fica em cima (virado para a tampa) ou embaixo (virado para a placa). Flat em pé, entrando de cima no conector: o reforço fica virado para a frente ou para trás do amp.</figcaption>
+      </figure>
+      <div class="fields" style="grid-template-columns:1fr">
+        <div class="field"><label for="end_cn8">Ponta do CN8: o reforço está (se o flat entra em pé, diga para que lado ele olha)</label>
+          <select id="end_cn8"><option value="">ainda não vi</option><option>flat em pé, reforço virado para a frente do amp</option><option>flat em pé, reforço virado para trás do amp</option><option>flat deitado, reforço em cima</option><option>flat deitado, reforço embaixo</option><option>não dá para ver</option></select></div>
+        <div class="field"><label for="end_disp">Ponta do display: o reforço está (olhando a placa por trás)</label>
+          <select id="end_disp"><option value="">ainda não vi</option><option>virado para mim</option><option>virado para a placa</option><option>não dá para ver</option></select></div>
+        <div class="field"><label for="latch">Trava dos conectores</label>
+          <select id="latch"><option value="">ainda não vi</option><option>tampa que levanta (flip)</option><option>gaveta que puxa para fora (slide)</option><option>sem trava, só encaixe</option><option>diferentes nas duas pontas</option></select></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" id="m2">
+    <div class="step-head"><span class="tag off">Amp fora da tomada</span><h2>2. Onde a placa cabe</h2></div>
+    <p>A placa deve ficar com uns <b>70 × 45 mm</b> e uns <b>25 mm</b> de altura com o Pico no soquete. Ela vai em qualquer ponto do caminho do flat: o flat original fica de um lado e um flat novo curto (você já tem flats de 21 vias, 1,0 mm) vai do outro.</p>
+    <figure>
+      <div class="photo">
+        <img src="img/overview.jpg" alt="Interior do MR 780 visto de cima, com o transformador à esquerda, a placa do display na frente e o flat branco subindo pelo meio em direção à placa principal.">
+        <div class="mark yes" style="left:28%;top:56.5%;width:7.5%;height:3.5%"><span>D</span></div>
+        <div class="mark" style="left:52.5%;top:5%;width:8%;height:40%"><span>F</span></div>
+        <div class="mark" style="left:35%;top:33%;width:13%;height:16%"><span>A</span></div>
+        <div class="mark no" style="left:38%;top:0%;width:10%;height:28%"><span>✕</span></div>
+      </div>
+      <figcaption>D: conector do flat na placa do display. F: o caminho do flat até o CN8. A: o chão livre entre o transformador e as placas, um candidato. ✕: dissipador; metal em volta atrapalha o Wi‑Fi.</figcaption>
+    </figure>
+    <div class="how">
+      <h3>Como</h3>
+      <ol>
+        <li>Meça o flat atual de ponta a ponta, seguindo o caminho dele (trena ou barbante).</li>
+        <li>Escolha um lugar: o A ou outro que pareça melhor. Meça a área livre e a altura até a tampa (altura da parede lateral, por dentro).</li>
+        <li>Meça a distância do lugar até o CN8 e até o conector D, seguindo por onde o flat passaria.</li>
+      </ol>
+    </div>
+    <div class="fields">
+      <div class="field"><label for="flat_len">Comprimento do flat atual (mm)</label><input type="text" id="flat_len" inputmode="decimal"></div>
+      <div class="field"><label for="spot">Lugar escolhido</label><input type="text" id="spot" placeholder="ex.: A, no chão, perto do transformador"></div>
+      <div class="field"><label for="spot_area">Área livre (mm × mm)</label><input type="text" id="spot_area" placeholder="ex.: 90 × 60"></div>
+      <div class="field"><label for="spot_h">Altura livre até a tampa (mm)</label><input type="text" id="spot_h" inputmode="decimal"></div>
+      <div class="field"><label for="d_cn8">Do lugar até o CN8 (mm)</label><input type="text" id="d_cn8" inputmode="decimal"></div>
+      <div class="field"><label for="d_disp">Do lugar até o conector do display (mm)</label><input type="text" id="d_disp" inputmode="decimal"></div>
+      <div class="field"><label for="fix">Como prender</label>
+        <select id="fix"><option value="">ainda não sei</option><option>furo/parafuso do chassi já existente</option><option>espaçador com fita dupla face</option><option>presa só pelos flats</option></select></div>
+      <div class="field"><label for="pico_now">Onde está o Pico hoje</label><input type="text" id="pico_now" placeholder="ex.: preso atrás da placa do display"></div>
+    </div>
+    <div class="verdict" id="spot_verdict" aria-live="polite">A altura livre precisa de pelo menos 25 mm.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="m3">
+    <div class="step-head"><span class="tag on">Amp ligado</span><h2>3. O pino 18 com o Pico ligado</h2></div>
+    <p>O Pico já se alimenta pelo pino 18 (fio 3, "5V", do cabo 5). A placa ponte soma pouco a isso (um seletor e alguns transistores). O que interessa é quanto a tensão cai com o Pico rodando e se o <span class="mono">D5V</span> é a mesma linha.</p>
+    <figure>
+      <div class="photo">
+        <img src="img/main-board-power-connector.jpg" alt="Conector de força da placa principal, com as legendas D5V, VCC, VCC, DGND, DGND, -12V, AGND, +12V e ACC acima dos fios pretos.">
+        <div class="mark yes" style="left:17.5%;top:71%;width:6%;height:11%"><span>D</span></div>
+        <div class="mark" style="left:29.5%;top:71%;width:9.5%;height:11%"><span>G</span></div>
+      </div>
+      <figcaption>Conector de força na placa principal. D: <span class="mono">D5V</span>, o primeiro fio à esquerda. G: <span class="mono">DGND</span>.</figcaption>
+    </figure>
+    <div class="how">
+      <h3>Como</h3>
+      <ol>
+        <li>Volts DC. Ponta preta no fio GND (fio 2) ou no <span class="mono">DGND</span>.</li>
+        <li><b>Pino 18</b>: ponta vermelha na ponta do fio 5V, no Pico (pino <span class="mono">VSYS</span>, o 39). Meça em standby e ligado.</li>
+        <li>Com o amp ligado, mande comandos pelo app (volume, entrada) e olhe o menor valor que aparece.</li>
+        <li><b>D5V</b>: ponta vermelha no metal do fio por trás do conector, sem tirá-lo. Se não alcançar com segurança, pule.</li>
+      </ol>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ponto</th><th class="v">Standby (V)</th><th class="v">Ligado (V)</th><th class="v">Menor, com comandos (V)</th></tr></thead>
+        <tbody>
+          <tr><td class="pin">Pino 18 (no Pico)</td><td class="v"><input type="text" inputmode="decimal" id="p18_s" data-check="p18" aria-label="Pino 18 em standby"></td><td class="v"><input type="text" inputmode="decimal" id="p18_l" data-check="p18" aria-label="Pino 18 ligado"></td><td class="v"><input type="text" inputmode="decimal" id="p18_min" data-check="p18" aria-label="Pino 18, menor valor com comandos"></td></tr>
+          <tr><td class="pin">D5V</td><td class="v"><input type="text" inputmode="decimal" id="d5v_s" data-check="p18" aria-label="D5V em standby"></td><td class="v"><input type="text" inputmode="decimal" id="d5v_l" data-check="p18" aria-label="D5V ligado"></td><td class="hint">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="verdict" id="p18_verdict" aria-live="polite">Esperado: 4,7 a 5,1 V. Em 18/11, sem o Pico, o pino 18 dava 4,8 V.</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" id="m4">
+    <div class="step-head"><span class="tag on">Amp ligado</span><h2>4. O que é o pino 6</h2></div>
+    <figure>
+      <div class="photo">
+        <img src="img/display-board-back-1.jpg" alt="Verso da placa do display com o conector da fita marcado embaixo no meio.">
+        <div class="mark no" style="left:27%;top:49.5%;width:14.5%;height:4.5%"><span>6</span></div>
+      </div>
+      <figcaption>Verso da placa do display. O pino 1 é a ponta direita do conector (a do triângulo); o 6 é a sexta perna contando de lá.</figcaption>
+    </figure>
+    <div class="warn">
+      <strong>Cuidado com os vizinhos</strong>
+      <p>As pernas têm 1,0 mm de passo e o pino 5, ao lado, é GND. Use uma agulha presa na ponta vermelha, apoie o pulso e encoste só na perna 6. Se escorregar, afaste e recomece; não arraste a ponta pelas pernas.</p>
+    </div>
+    <div class="how">
+      <h3>Como</h3>
+      <p>Volts DC, ponta preta no GND (fio 2). Meça em cada situação abaixo. Se o valor ficar mudando, anote a faixa (ex.: 0,3 a 4,6): é sinal de dados ou de varredura.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Situação</th><th class="v">Pino 6 (V)</th><th>O que vimos</th></tr></thead>
+        <tbody>
+          <tr><td>Standby</td><td class="v"><input type="text" id="p6_s" data-check="p6" aria-label="Pino 6 em standby"></td><td><input type="text" id="p6_s_n" aria-label="Nota, standby"></td></tr>
+          <tr><td>Aquecendo (contagem de 30 s)</td><td class="v"><input type="text" id="p6_w" data-check="p6" aria-label="Pino 6 aquecendo"></td><td><input type="text" id="p6_w_n" aria-label="Nota, aquecendo"></td></tr>
+          <tr><td>Ligado, display normal</td><td class="v"><input type="text" id="p6_l" data-check="p6" aria-label="Pino 6 ligado"></td><td><input type="text" id="p6_l_n" aria-label="Nota, ligado"></td></tr>
+          <tr><td>Depois de apertar DIM (cada nível)</td><td class="v"><input type="text" id="p6_dim" data-check="p6" aria-label="Pino 6 com DIM" placeholder="ex.: 4,8 / 3,1 / 0"></td><td><input type="text" id="p6_dim_n" aria-label="Nota, DIM"></td></tr>
+          <tr><td>Segurando um botão do painel</td><td class="v"><input type="text" id="p6_btn" data-check="p6" aria-label="Pino 6 segurando um botão"></td><td><input type="text" id="p6_btn_n" aria-label="Nota, botão" placeholder="qual botão?"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="verdict" id="p6_verdict" aria-live="polite">Acima de 5,5 V o Pico não pode encostar nesta linha; a placa só a passaria direto.</div>
+  </section>
+
+  <section class="step" id="notas">
+    <div class="step-head"><h2>Notas</h2></div>
+    <div class="field"><label for="notas_txt">Qualquer coisa que pareceu estranha, ou que eu deva saber</label><textarea id="notas_txt"></textarea></div>
+    <div class="field" id="fallback-wrap" hidden><label for="fallback">Não deu para copiar sozinho. Selecione este texto e copie:</label><textarea id="fallback" readonly></textarea></div>
+  </section>
+</main>
+
+<div class="bar">
+  <div class="bar-inner">
+    <span class="status" id="status">Preencha à medida que mede.</span>
+    <div class="bar-buttons">
+      <button type="button" class="ghost" id="clear">Limpar</button>
+      <button type="button" id="copy">Copiar para o chat</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var LS = "mr780-placa-ponte";
+  var fields = Array.prototype.slice.call(document.querySelectorAll("main input, main select, main textarea"))
+    .filter(function (el) { return el.id && el.id !== "fallback"; });
+  var statusEl = document.getElementById("status");
+  var saveTimer = null, confirmClear = false;
+
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var el = $(id); return el && el.value.trim() ? el.value.trim() : ""; }
+  function v(id) { return val(id) || "—"; }
+  function nums(s) { return (s.match(/-?\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(",", ".")); }); }
+  function setStatus(text, ok) { statusEl.textContent = text; statusEl.className = "status" + (ok ? " ok" : ""); }
+  function verdict(id, cls, text) { var el = $(id); el.className = "verdict" + (cls ? " " + cls : ""); el.textContent = text; }
+
+  try { var saved = JSON.parse(localStorage.getItem(LS) || "{}"); fields.forEach(function (el) { if (typeof saved[el.id] === "string") el.value = saved[el.id]; }); } catch (e) {}
+
+  function save() {
+    var o = {};
+    fields.forEach(function (el) { if (el.value.trim() !== "") o[el.id] = el.value.trim(); });
+    try { localStorage.setItem(LS, JSON.stringify(o)); setStatus("Guardado neste navegador.", true); }
+    catch (e) { setStatus("Não deu para guardar; copie antes de fechar."); }
+  }
+
+  var EXPECT_A = "5,17,19,20", EXPECT_B = "2,3,5,17";
+  function checkC8() {
+    var s = val("c8_gnd");
+    if (!s) return verdict("c8_verdict", "", "Esperado: 5, 17, 19, 20 (pino 1 à esquerda) ou 2, 3, 5, 17 (pino 1 à direita).");
+    var n = nums(s).map(Math.round).sort(function (a, b) { return a - b; }).join(",");
+    if (n === EXPECT_A) verdict("c8_verdict", "ok", "Pino 1 do CN8 na ponta esquerda: mesma numeração do display.");
+    else if (n === EXPECT_B) verdict("c8_verdict", "ok", "Pino 1 do CN8 na ponta direita: o flat inverte a contagem. A placa precisa saber disso.");
+    else verdict("c8_verdict", "diff", "Não bate com nenhum dos dois padrões. Confira a contagem (perna 1 = a mais à esquerda) e se a ponta preta está firme no PHONO GROUND.");
+  }
+  function checkSpot() {
+    var h = nums(val("spot_h"))[0];
+    if (h === undefined) return verdict("spot_verdict", "", "A altura livre precisa de pelo menos 25 mm.");
+    if (h < 25) verdict("spot_verdict", "stop", h + " mm não dá para o Pico no soquete. Procure outro lugar ou a placa fica deitada, com o Pico soldado ao lado.");
+    else if (h < 32) verdict("spot_verdict", "diff", h + " mm cabe, mas justo. Meça de novo com a tampa apoiada, se der.");
+    else verdict("spot_verdict", "ok", h + " mm: cabe com folga.");
+  }
+  function mark(el, cls) { el.classList.remove("diff", "stop"); if (cls) el.classList.add(cls); }
+  function checkP18() {
+    var worst = "", ids = ["p18_s", "p18_l", "p18_min", "d5v_s", "d5v_l"], low = null;
+    ids.forEach(function (id) {
+      var x = nums(val(id))[0], el = $(id), c = "";
+      if (x !== undefined) {
+        if (x < 4.5 || x > 5.3) c = "stop"; else if (x < 4.7) c = "diff";
+        if (id.indexOf("p18") === 0 && (low === null || x < low)) low = x;
+      }
+      mark(el, c);
+      if (c === "stop") worst = "stop"; else if (c === "diff" && worst !== "stop") worst = "diff";
+    });
+    var d5 = nums(val("d5v_s"))[0];
+    if (low === null && d5 === undefined) return verdict("p18_verdict", "", "Esperado: 4,7 a 5,1 V. Sem o Pico, o pino 18 dava 4,8 V.");
+    var t = worst === "stop" ? "Fora da faixa: não ligue mais nada no pino 18 até conversarmos."
+          : worst === "diff" ? "Baixo, mas funciona. A placa ponte deve puxar do D5V, se ele estiver melhor."
+          : "Dentro da faixa.";
+    if (d5 !== undefined && d5 < 1) t += " D5V apagado em standby: não serve para o Pico.";
+    verdict("p18_verdict", worst === "" ? "ok" : worst, t);
+  }
+  function checkP6() {
+    var worst = "", any = false;
+    ["p6_s", "p6_w", "p6_l", "p6_dim", "p6_btn"].forEach(function (id) {
+      var xs = nums(val(id)), el = $(id), c = "";
+      if (xs.length) { any = true; var m = Math.max.apply(null, xs); if (m > 5.5 || Math.min.apply(null, xs) < -0.3) c = "stop"; }
+      mark(el, c); if (c) worst = c;
+    });
+    if (!any) return verdict("p6_verdict", "", "Acima de 5,5 V o Pico não pode encostar nesta linha; a placa só a passaria direto.");
+    verdict("p6_verdict", worst || "ok", worst ? "Acima de 5,5 V ou negativo: o pino 6 passa direto pela placa e o Pico fica longe dele." : "Dentro da faixa de lógica de 5 V.");
+  }
+  function checkAll() { checkC8(); checkSpot(); checkP18(); checkP6(); }
+  checkAll();
+
+  document.querySelector("main").addEventListener("input", function (ev) {
+    if (ev.target.id === "fallback") return;
+    checkAll();
+    clearTimeout(saveTimer); setStatus("Guardando…"); saveTimer = setTimeout(save, 600);
+  });
+
+  function text() {
+    var L = [];
+    L.push("PLACA PONTE MR 780 (" + new Date().toLocaleString("pt-BR") + ")");
+    L.push("1. CN8: GND contando da esquerda: " + v("c8_gnd") + " | pernas alcançáveis: " + v("c8_legs"));
+    L.push("   reforço CN8: " + v("end_cn8") + " | reforço display: " + v("end_disp") + " | trava: " + v("latch"));
+    L.push("   → " + $("c8_verdict").textContent);
+    L.push("2. flat atual: " + v("flat_len") + " mm | lugar: " + v("spot") + " | área: " + v("spot_area") + " | altura: " + v("spot_h") + " mm");
+    L.push("   até CN8: " + v("d_cn8") + " mm | até display: " + v("d_disp") + " mm | fixação: " + v("fix") + " | Pico hoje: " + v("pico_now"));
+    L.push("3. pino 18 (V) standby | ligado | menor: " + v("p18_s") + " | " + v("p18_l") + " | " + v("p18_min"));
+    L.push("   D5V (V) standby | ligado: " + v("d5v_s") + " | " + v("d5v_l"));
+    L.push("   → " + $("p18_verdict").textContent);
+    L.push("4. pino 6 (V):");
+    [["p6_s", "standby"], ["p6_w", "aquecendo"], ["p6_l", "ligado"], ["p6_dim", "DIM"], ["p6_btn", "botão"]].forEach(function (p) {
+      L.push("   " + p[1] + ": " + v(p[0]) + " | " + v(p[0] + "_n"));
+    });
+    L.push("Notas: " + v("notas_txt"));
+    return L.join("\n");
+  }
+
+  $("copy").addEventListener("click", function () {
+    var t = text(), fb = $("fallback"), wrap = $("fallback-wrap");
+    function fallback() { fb.value = t; wrap.hidden = false; fb.focus(); fb.select(); setStatus("Selecione o texto em Notas e copie."); }
+    try { navigator.clipboard.writeText(t).then(function () { wrap.hidden = true; setStatus("Copiado. Cole na conversa.", true); }, fallback); }
+    catch (e) { fallback(); }
+  });
+
+  var clearBtn = $("clear");
+  clearBtn.addEventListener("click", function () {
+    if (!confirmClear) { confirmClear = true; clearBtn.textContent = "Apagar tudo?"; setTimeout(function () { confirmClear = false; clearBtn.textContent = "Limpar"; }, 4000); return; }
+    confirmClear = false; clearBtn.textContent = "Limpar";
+    fields.forEach(function (el) { el.value = ""; });
+    checkAll(); save();
+  });
+})();
+</script>
+</body>
+</html>
