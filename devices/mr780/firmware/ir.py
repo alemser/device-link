@@ -46,6 +46,18 @@ def _pulses():
     jmp(x_dec, "space")
 
 
+# MicroPython's ticks_ms wraps at 2**30 ms (12.4 days) and ticks_diff is only right within half of that (6.2 days).
+# A deadline compared after that flips sign: on 2026-12-03 the KX-393, 10 days up and 9 since its last key, answered
+# "busy" to every key. So the code keeps when a send started, never a deadline, and clears it once it is over.
+TICKS_HALF = 1 << 29
+
+
+def since(now, at):
+    """Milliseconds from at to now. A time too old for ticks_diff (it comes out negative) counts as long ago."""
+    d = time.ticks_diff(now, at)
+    return d if d >= 0 else TICKS_HALF
+
+
 class Remote:
     def __init__(self, sm_id=0):
         self.line = Pin(IR_PIN, Pin.IN, pull=None)
@@ -61,12 +73,16 @@ class Remote:
         self._ctrl = self.dma.pack_ctrl(size=2, inc_read=True, inc_write=False,
                                         treq_sel=DREQ_PIO_TX0[pio] + sm)
         self._words = None              # the DMA reads from here: it must outlive the send
-        self._until = time.ticks_ms()
+        self._sent_at = None            # when the last send started; None once it is over
+        self._send_ms = 0
         self.sent = 0
         self.last = None                # the last address/command sent
 
     def sending(self):
-        return time.ticks_diff(self._until, time.ticks_ms()) > 0
+        if self._sent_at is not None and since(time.ticks_ms(), self._sent_at) < self._send_ms:
+            return True
+        self._sent_at = None
+        return False
 
     def send(self, key):
         self.send_command(ir_codes.COMMANDS[key])
@@ -75,7 +91,8 @@ class Remote:
         """Any command byte, at the amp's address or another: how the missing keys are found (tools/ir_try.py)."""
         words = ir_codes.frame_command(command, address)
         self._words = array("I", words)
-        self._until = time.ticks_add(time.ticks_ms(), sum(words) // 1000 + 10)
+        self._send_ms = sum(words) // 1000 + 10
+        self._sent_at = time.ticks_ms()
         self.dma.config(read=self._words, write=self._fifo, count=len(words), ctrl=self._ctrl, trigger=True)
         self.sent += 1
         self.last = "%02X/%02X" % (address, command)
