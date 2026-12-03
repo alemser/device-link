@@ -50,6 +50,18 @@ def _pulses():
     jmp(x_dec, "space")
 
 
+# MicroPython's ticks_ms wraps at 2**30 ms (12.4 days) and ticks_diff is only right within half of that (6.2 days).
+# A deadline compared after that flips sign: on 2026-12-03 the KX-393, 10 days up and 9 since its last key, answered
+# "busy" to every key. So the code keeps when a send started, never a deadline, and clears it once it is over.
+TICKS_HALF = 1 << 29
+
+
+def since(now, at):
+    """Milliseconds from at to now. A time too old for ticks_diff (it comes out negative) counts as long ago."""
+    d = time.ticks_diff(now, at)
+    return d if d >= 0 else TICKS_HALF
+
+
 class Remote:
     def __init__(self, sm_id=5):
         # sm_id 5 = PIO1, state machine 1 (state machine 0 is busy.py's).
@@ -67,7 +79,8 @@ class Remote:
         self._ctrl = self.dma.pack_ctrl(size=2, inc_read=True, inc_write=False,
                                         treq_sel=DREQ_PIO_TX0[pio] + sm)
         self._words = None              # the DMA reads from here: it must outlive the send
-        self._until = time.ticks_ms()
+        self._sent_at = None            # when the last send started; None once it is over
+        self._send_ms = 0
         self.sent = 0
         self.knob_edges = 0
         self._knob_at = time.ticks_add(time.ticks_ms(), -WAKE_WINDOW_MS)
@@ -76,11 +89,15 @@ class Remote:
         self.standby = lambda: False    # proxy.py replaces it: only wake when standby is certain
 
     def sending(self):
-        return time.ticks_diff(self._until, time.ticks_ms()) > 0
+        if self._sent_at is not None and since(time.ticks_ms(), self._sent_at) < self._send_ms:
+            return True
+        self._sent_at = None
+        return False
 
     def _start(self, words):
         self._words = array("I", words)
-        self._until = time.ticks_add(time.ticks_ms(), sum(words) // 1000 + 10)
+        self._send_ms = sum(words) // 1000 + 10
+        self._sent_at = time.ticks_ms()
         self.dma.config(read=self._words, write=self._fifo, count=len(words), ctrl=self._ctrl, trigger=True)
         self.sent += 1
 
@@ -95,10 +112,10 @@ class Remote:
     def _knob_moved(self):
         """With the amp in standby, turning the knob turns the amp on. In any other state, does nothing."""
         ms = time.ticks_ms()
-        turning = time.ticks_diff(ms, self._knob_at) < WAKE_WINDOW_MS
+        turning = since(ms, self._knob_at) < WAKE_WINDOW_MS
         self._knob_at = ms
         if (turning and self.standby() and not self.sending()
-                and time.ticks_diff(ms, self._woke_at) >= WAKE_COOLDOWN_MS):
+                and since(ms, self._woke_at) >= WAKE_COOLDOWN_MS):
             self._woke_at = ms
             self.wakes += 1
             self.send("power_toggle")
