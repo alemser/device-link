@@ -5,8 +5,12 @@ already reads (power.py's LIGA, the display's warm-up and input), so it counts w
 
     GET  /journal                  {"on_s", "valves_s", "cold_starts", "valve_cold_starts", "inputs": {id: s}}
     POST /journal?reset=valves     new valves went in: their hours and cold starts start again from 0
+    POST /journal?valves_h=800&on_h=1200   the owner's estimate of the use before the journal began (either or both)
 
 Saved to journal.json every SAVE_S and when the amp goes to standby: a mains cut loses at most SAVE_S of counting.
+Each save writes journal.tmp and renames it over journal.json (atomic on the Pico's littlefs), so a mains cut in the
+middle of a save leaves the last good journal, never a broken one. OTA updates touch only .py files: the journal
+stays across them.
 Journal.tick() runs the same in MicroPython and in the computer's Python (tools/test_journal.py).
 """
 
@@ -14,8 +18,10 @@ import json
 
 FILE = "journal.json"
 TICK_S = 10
-# Chosen: a few small writes an hour are nothing to the Pico's wear-levelled flash, and a mains cut costs minutes.
-SAVE_S = 600
+# Chosen: 30 small writes an hour of listening are nothing to the Pico's wear-levelled flash (littlefs), and a mains
+# cut or a restart (an update) costs at most two minutes. Measured 2026-12-06: at 600 s an update lost a cold start.
+SAVE_S = 120
+MAX_H = 200000                  # about 23 years without a break: anything above is a typo
 KEYS = ("on_s", "valves_s", "cold_starts", "valve_cold_starts")
 
 
@@ -46,9 +52,12 @@ class Journal:
         return data
 
     def save(self):
+        import os
+        tmp = self.path + ".tmp"
         try:
-            with open(self.path, "w") as f:
+            with open(tmp, "w") as f:
                 json.dump(self.data, f)
+            os.rename(tmp, self.path)
             self.unsaved_s = 0
         except OSError as e:
             print("journal:", repr(e))
@@ -58,7 +67,8 @@ class Journal:
         Returns True when it is time to save."""
         on = power == "on"
         d = self.data
-        if on and self.was_on is False:
+        cold = on and self.was_on is False
+        if cold:
             d["cold_starts"] += 1
             d["valve_cold_starts"] += 1
         if on:
@@ -70,7 +80,17 @@ class Journal:
         gone_off = self.was_on and power == "standby"
         if power is not None:
             self.was_on = on
-        return gone_off or self.unsaved_s >= SAVE_S
+        return cold or gone_off or self.unsaved_s >= SAVE_S
+
+    def estimate(self, valves_h=None, on_h=None):
+        """The owner's estimate of the hours before the journal: replaces the count so far (what was counted since is
+        part of the estimate the owner just gave)."""
+        if valves_h is not None:
+            self.data["valves_s"] = int(valves_h * 3600)
+        if on_h is not None:
+            self.data["on_s"] = int(on_h * 3600)
+        self.data["on_s"] = max(self.data["on_s"], self.data["valves_s"])   # the amp has run at least its valves' time
+        self.save()
 
     def reset_valves(self):
         self.data["valves_s"] = 0
@@ -93,9 +113,19 @@ class Journal:
         if req.path != "/journal":
             return await not_found(writer)
         if req.method == "POST":
-            if req.query.get("reset") != "valves":
-                return await reply_json(writer, {"error": "reset=valves"}, "400 Bad Request")
-            self.reset_valves()
+            q = req.query
+            if q.get("reset") == "valves":
+                self.reset_valves()
+            elif "valves_h" in q or "on_h" in q:
+                try:
+                    hours = {k: float(q[k]) for k in ("valves_h", "on_h") if k in q}
+                except ValueError:
+                    hours = {"valves_h": -1}
+                if any(not 0 <= h <= MAX_H for h in hours.values()):
+                    return await reply_json(writer, {"error": "hours must be 0 to %d" % MAX_H}, "400 Bad Request")
+                self.estimate(**hours)
+            else:
+                return await reply_json(writer, {"error": "reset=valves, or valves_h / on_h"}, "400 Bad Request")
         elif req.method != "GET":
             return await reply_json(writer, {"error": "GET or POST"}, "405 Method Not Allowed")
         await reply_json(writer, self.data)

@@ -134,8 +134,11 @@ def load():
 
 
 def save(cfg):
-    with open(FILE, "w") as f:
+    """Written to a temporary file and renamed over the real one: a mains cut mid-save keeps the last good settings."""
+    import os
+    with open(FILE + ".tmp", "w") as f:
         json.dump(cfg, f)
+    os.rename(FILE + ".tmp", FILE)
 
 
 def name(cfg, iid, original):

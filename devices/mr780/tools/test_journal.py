@@ -27,7 +27,7 @@ assert j.tick(10, "standby", False, "cd")
 j.save()
 assert j.data["on_s"] == 10
 # Standby to on is a cold start; the warm-up counts as valve time, not listening time.
-j.tick(10, "on", True, "cd")
+assert j.tick(10, "on", True, "cd")             # a cold start is saved at once
 j.tick(10, "on", False, "phono")
 assert j.data["cold_starts"] == 1 and j.data["valve_cold_starts"] == 1
 assert j.data["valves_s"] == 30 and j.data["inputs"] == {"cd": 10, "phono": 10}
@@ -52,5 +52,15 @@ assert Journal().data == {"on_s": 50, "valves_s": 0, "cold_starts": 0, "valve_co
 with open(journal.FILE, "w") as f:
     f.write("[1, 2")
 assert Journal().data == journal.empty()
+
+# The owner's estimate of the use before the journal; the amp's total never under its valves'.
+j = Journal()
+j.estimate(valves_h=800)
+assert j.data["valves_s"] == 800 * 3600 and j.data["on_s"] == 800 * 3600
+j.estimate(on_h=1200)
+assert j.data["on_s"] == 1200 * 3600 and j.data["valves_s"] == 800 * 3600
+assert Journal().data["on_s"] == 1200 * 3600
+# Saved whole or not at all: no temporary file left behind.
+assert not os.path.exists(journal.FILE + ".tmp")
 
 print("journal: ok")

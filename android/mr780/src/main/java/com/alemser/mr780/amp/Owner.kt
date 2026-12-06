@@ -23,11 +23,24 @@ class Owner(val routes: OwnRoutes, private val scope: CoroutineScope) {
     var saving by mutableStateOf(false)
         private set
 
-    fun load() = scope.launch {
-        try {
-            settings = routes.settings()
-        } catch (e: IOException) {
-            error = e.message
+    private var loading = false
+
+    /**
+     * Reads the settings if they aren't read yet: called when the amp opens, on every page change and when the
+     * connection comes back, so a bridge that was restarting or updating when the app opened is asked again.
+     */
+    fun load() {
+        if (settings != null || loading) return
+        loading = true
+        scope.launch {
+            try {
+                settings = routes.settings()
+                error = null
+            } catch (e: IOException) {
+                error = e.message
+            } finally {
+                loading = false
+            }
         }
     }
 
