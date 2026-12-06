@@ -49,17 +49,19 @@ STEP_KEYS = tuple(s[d] for s in STEPS.values() for d in ("up", "down"))     # IR
 
 # The inputs in the order of the SOURCE knob and the remote, with groove-rig's ids
 # (internal/catalog/profiles/magnat_mr780.yaml). The names are the manual's; the display's come from the captures.
-# The "input" select's options, each pressed as the key select_<id> (inputs.py steps the cycle to it).
+# The "input" select's options, each pressed as the key select_<id> (inputs.py steps the cycle to it). An input the
+# owner has named (settings.py) shows that name instead, as the SP103's chips do.
 INPUTS = (("usb_audio", "USB"), ("bluetooth", "BT"), ("phono", "PHONO"), ("cd", "CD"), ("dvd", "DVD"),
           ("aux1", "AUX 1"), ("aux2", "AUX 2"), ("tape", "TAPE"), ("line_in", "LINE IN"), ("fm", "FM"),
           ("dab", "DAB"), ("opt1", "OPT 1"), ("opt2", "OPT 2"), ("coax1", "COAX 1"), ("coax2", "COAX 2"))
 
 net = None                      # ponte.py sets it: the discovery name comes from the chip ("MR780-D85E")
+names = {}                      # ponte.py sets it: the owner's input names (settings.py), by id
 
 
 def _select():
     return {"state": "input_id",
-            "options": [{"id": i, "name": n, "key": "select_" + i} for i, n in INPUTS]}
+            "options": [{"id": i, "name": names.get(i) or n, "key": "select_" + i} for i, n in INPUTS]}
 
 
 def _steps():

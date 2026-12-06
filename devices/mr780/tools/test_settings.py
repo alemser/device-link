@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Checks the bridge's own settings (firmware/settings.py): what is accepted, what is refused, and the names in /device.
+
+    python3 tools/test_settings.py
+"""
+
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
+
+import device     # noqa: E402
+import settings   # noqa: E402
+from settings import Invalid, patch   # noqa: E402
+
+
+def refused(changes, cfg=None):
+    try:
+        patch(cfg or settings.default(), changes)
+    except Invalid as e:
+        return str(e)
+    raise AssertionError("accepted: %r" % (changes,))
+
+
+base = settings.default()
+assert base == {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": 55.0, "hot_c": 65.0}}
+
+# Names and links, by input; "" clears; the ends are stripped; the old object is left alone.
+cfg = patch(base, {"inputs": {"cd": "  Yamaha CD-S300 "}, "links": {"cd": "CDS300-1A2B"}, "welcome": "Hello"})
+assert cfg["inputs"] == {"cd": "Yamaha CD-S300"} and cfg["links"] == {"cd": "CDS300-1A2B"}
+assert cfg["welcome"] == "Hello" and base["inputs"] == {}
+cfg = patch(cfg, {"inputs": {"cd": ""}, "links": {"cd": " "}})
+assert cfg["inputs"] == {} and cfg["links"] == {}
+
+# What the VFD can't draw, or doesn't fit, is refused with a message for the app.
+assert "longer than 16" in refused({"inputs": {"cd": "x" * 17}})
+assert "can't show" in refused({"inputs": {"cd": "Café"}})
+assert "can't show" in refused({"welcome": "tab\there"})
+assert "no input" in refused({"inputs": {"cd2": "x"}})
+assert "must be text" in refused({"inputs": {"cd": 3}})
+assert "device's name" in refused({"links": {"cd": "a b"}})
+assert "no setting" in refused({"volume": 3})
+
+# Temperatures: numbers in range, the warning below the alarm; all of a PATCH or nothing.
+cfg = patch(base, {"temperature": {"warn_c": 50, "hot_c": 60.5}})
+assert cfg["temperature"] == {"warn_c": 50.0, "hot_c": 60.5}
+assert "below the alarm" in refused({"temperature": {"warn_c": 70}})
+assert "between" in refused({"temperature": {"hot_c": 120}})
+assert "must be a number" in refused({"temperature": {"hot_c": True}})
+assert "no temperature setting" in refused({"temperature": {"max": 3}})
+assert "below the alarm" in refused({"inputs": {"cd": "Fine"}, "temperature": {"warn_c": 80}})
+
+# load(): no file, a broken file and a half-valid file.
+os.chdir(tempfile.mkdtemp())
+assert settings.load() == base
+with open(settings.FILE, "w") as f:
+    f.write("{not json")
+assert settings.load() == base
+with open(settings.FILE, "w") as f:
+    json.dump({"inputs": {"phono": "Rega Planar 3"}, "welcome": "é", "temperature": {"warn_c": 99}}, f)
+assert settings.load() == patch(base, {"inputs": {"phono": "Rega Planar 3"}})
+settings.save(cfg)
+assert settings.load() == cfg
+
+# /device: a named input shows its name; the others keep the amp's.
+device.names = {"phono": "Rega Planar 3"}
+options = {o["id"]: o["name"] for o in device.describe("v", "MR780-TEST")["controls"][3]["select"]["options"]}
+assert options["phono"] == "Rega Planar 3" and options["cd"] == "CD"
+device.names = {}
+
+print("settings: ok")

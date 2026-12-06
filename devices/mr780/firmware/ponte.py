@@ -17,7 +17,8 @@ import device
 import ota
 from control import Control
 from ir import Remote
-from web import Publisher
+from settings import Settings
+from web import Publisher, forget_description
 from wifi import Wifi
 
 
@@ -55,6 +56,20 @@ remote = Remote()                       # early: until then GP6 has the RP2350's
 from inputs import Selector             # noqa: E402
 state.selector = Selector(remote, on_change=state_changed)
 control = Control(state, remote, state.selector)
+
+
+def settings_changed(cfg):
+    """The owner renamed something (settings.py): /device's select carries the names."""
+    device.names = cfg["inputs"]
+    forget_description()
+
+
+settings = Settings(on_change=settings_changed)
+device.names = settings.cfg["inputs"]
+from journal import Journal             # noqa: E402
+from night import Night                 # noqa: E402
+journal = Journal()
+night = Night(control.press_key, time.time)
 pub = None
 wifi_ok = False
 
@@ -114,7 +129,8 @@ async def main():
     from capture import Capture     # the display lines, raw, for working out the protocol (tools/bus_capture.py)
     capture = Capture(control.remote)
     routes = {"/update": ota.handle, "/device": device.handle, "/control": control.handle, "/ir": control.handle,
-              "/capture": capture.handle, "/input": state.selector.handle, "/wifi": net.handle, "/": net.page}
+              "/capture": capture.handle, "/input": state.selector.handle, "/settings": settings.handle,
+              "/journal": journal.handle, "/sleep": night.handle, "/wifi": net.handle, "/": net.page}
     if state.display:
         routes["/display"] = state.display.handle
     pub = Publisher(state, routes=routes)
@@ -125,6 +141,8 @@ async def main():
     for part in (state.power, state.display):
         if part:
             asyncio.create_task(part.task())
+    asyncio.create_task(journal.task(state))
+    asyncio.create_task(night.task(state))
     while True:
         await asyncio.sleep(60)
 
