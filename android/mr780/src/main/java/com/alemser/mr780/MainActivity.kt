@@ -53,7 +53,7 @@ private fun Root() {
 
     when (val at = host) {
         null -> FindScreen(local, onFound = ::keep)
-        else -> AmpScreen(at, onLookAgain = { keep(null) })
+        else -> AmpScreen(at, local, onLookAgain = { keep(null) })
     }
 }
 

@@ -5,6 +5,8 @@
     <!-- Discovery goes out on the phone's Wi-Fi, not on mobile data. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- The heat alerts: asked for only when the owner turns them on (Valves). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"

@@ -47,6 +47,25 @@ amp and get the rest over Wi-Fi.
 
 All of this is detailed in `docs/plan.md`.
 
+## Its own app
+
+`android/mr780` is the MR 780's own app, drawn like its front panel: the VFD dot by dot, the valves glowing with the
+warm-up, the volume knob and the panel's buttons (Panel); the inputs under the owner's names, each linked to the
+DeviceLink device that plays into it, found on the network and offered the input it most likely belongs to (Source);
+the valves' hours and cold starts, the heat inside the amp over the last day with its limits and a notification when
+it crosses them (Valves); and the display: its brightness, the welcome during the warm-up, every input's line 1
+(Display). The sleep timer sits on the panel. The DeviceLink app keeps listing the amp as any other device.
+
+What only this amp has lives on the bridge, on routes of its own (`docs/contract-v2.md`, "A device's own page"), so
+every phone sees the same and the amp keeps to it with no phone around:
+
+| Route | Firmware | What |
+|---|---|---|
+| `GET`, `PATCH /settings` | `settings.py` | Input names (in `/device`'s select; on line 1 once the board's writer is in), the device linked to each input, the welcome, the temperature limits |
+| `GET /journal`, `POST /journal?reset=valves` | `journal.py` | Hours on, the valves' hours and cold starts, listening time by input |
+| `GET /sleep`, `POST /sleep?min=N&fade=1` | `night.py` | Standby after N minutes, the volume fading over the last minute |
+| `GET /temperature` | with the board | The sensor's last day: `{"every_s": 300, "c": [...]}`, oldest first (the simulator serves it; the board's firmware will match) |
+
 ## Documents
 
 | Document | Contents |
@@ -68,8 +87,9 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
     `udp.py`, `listeners.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
-- `tools/simulator.py`: an MR 780 on the computer, for the apps: discovery, `/device`, `/state`, `/events` and
-  `/control`, as today's bridge (`--today`) or as the bridge on the interposer board (the default).
+- `tools/simulator.py`: an MR 780 on the computer, for the apps: discovery, `/device`, `/state`, `/events`,
+  `/control` and the bridge's own routes above, as today's bridge (`--today`) or as the bridge on the interposer
+  board (the default).
 - `tools/`: the tests on the computer and `send.py` (update over Wi-Fi). `send.py`, `test_wifi.py` and
   `test_listeners.py` come from the base; `test_device.py`, `test_control.py`, `test_ir.py` and `ir_try.py` (trying
   remote keys not learned yet) are this project's.

@@ -1,0 +1,72 @@
+package com.alemser.mr780.amp
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import java.io.IOException
+
+/**
+ * The owner's choices as the bridge keeps them (settings.py), shared by every screen: read once when the amp opens,
+ * changed one PATCH at a time. [settings] stays null until read; a bridge without the route (an older firmware)
+ * leaves it null and the screens offer nothing to change.
+ */
+class Owner(val routes: OwnRoutes, private val scope: CoroutineScope) {
+    var settings by mutableStateOf<AmpSettings?>(null)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+
+    fun load() = scope.launch {
+        try {
+            settings = routes.settings()
+        } catch (e: IOException) {
+            error = e.message
+        }
+    }
+
+    fun change(changes: JsonObject, then: () -> Unit = {}) {
+        if (saving) return
+        saving = true
+        error = null
+        scope.launch {
+            try {
+                settings = routes.change(changes)
+                then()
+            } catch (e: IOException) {
+                error = e.message ?: "The amp's bridge didn't answer"
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    /** [input]'s name and linked device together: "" clears either. */
+    fun input(input: String, name: String, link: String) = change(buildJsonObject {
+        put("inputs", buildJsonObject { put(input, JsonPrimitive(name)) })
+        put("links", buildJsonObject { put(input, JsonPrimitive(link)) })
+    })
+
+    fun welcome(text: String) = change(buildJsonObject { put("welcome", JsonPrimitive(text)) })
+
+    fun limits(limits: Limits) = change(buildJsonObject {
+        put("temperature", buildJsonObject {
+            put("warn_c", JsonPrimitive(limits.warnC))
+            put("hot_c", JsonPrimitive(limits.hotC))
+        })
+    })
+
+    /** The settings as if the bridge had answered them: for the picture tests, which have no bridge. */
+    internal fun preset(given: AmpSettings) {
+        settings = given
+    }
+
+    /** The input's name: the owner's, else the amp's own. */
+    fun nameOf(id: String, original: String) = settings?.inputs?.get(id) ?: original
+}
