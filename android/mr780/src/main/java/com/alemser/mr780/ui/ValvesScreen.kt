@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.mr780.amp.Amp
@@ -74,6 +78,7 @@ fun ValvesScreen(
     var log by remember { mutableStateOf(preset?.second) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf(false) }
+    var estimating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(owner) {
         if (preset != null) return@LaunchedEffect
@@ -106,6 +111,7 @@ fun ValvesScreen(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { estimating = true }, enabled = journal != null) { Print("Earlier use", size = 11.sp) }
             TextButton(onClick = { confirm = true }, enabled = journal != null) { Print("New valves fitted", size = 11.sp) }
         }
 
@@ -140,6 +146,19 @@ fun ValvesScreen(
         (error ?: owner.error)?.let { Text(it, style = body(Panel.Alert, 13)) }
     }
 
+    if (estimating) {
+        Estimate(journal, onClose = { estimating = false }) { valvesH, onH ->
+            estimating = false
+            scope.launch {
+                try {
+                    journal = owner.routes.estimate(valvesH, onH)
+                } catch (e: IOException) {
+                    error = e.message
+                }
+            }
+        }
+    }
+
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -161,6 +180,52 @@ fun ValvesScreen(
             dismissButton = { TextButton(onClick = { confirm = false }) { Print("Keep", size = 11.sp) } },
         )
     }
+}
+
+/**
+ * The hours before the journal began, as the owner reckons them: the bridge counts from the day its firmware had a
+ * journal, and an amp bought years ago has hours it never saw. A rough figure is worth more than none.
+ */
+@Composable
+private fun Estimate(journal: Journal?, onClose: () -> Unit, onKeep: (Long?, Long?) -> Unit) {
+    var valves by remember { mutableStateOf(journal?.let { (it.valvesS / 3600).toString() }.orEmpty()) }
+    var amp by remember { mutableStateOf(journal?.let { (it.onS / 3600).toString() }.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Panel.MetalBottom,
+        title = { Text("Earlier use", style = body(Panel.Print, 18)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("The amp counts its hours from now on. If it was used before, a rough figure makes the count " +
+                    "honest: about 2 hours an evening, 4 evenings a week, is some 400 hours a year.", style = body(Panel.PrintDim, 13))
+                HoursField("These valves, hours so far", valves) { valves = it }
+                HoursField("The amp, hours so far", amp) { amp = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onKeep(valves.toLongOrNull(), amp.toLongOrNull()) },
+                enabled = valves.toLongOrNull() != null || amp.toLongOrNull() != null) {
+                Print("Keep", size = 11.sp, color = Panel.Ink)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Print("Cancel", size = 11.sp) } },
+    )
+}
+
+@Composable
+private fun HoursField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { v -> onChange(v.filter(Char::isDigit).take(6)) },
+        label = { Text(label, style = body(Panel.PrintDim, 12)) },
+        suffix = { Text("h", style = body(Panel.PrintDim)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Panel.Ink, unfocusedBorderColor = Panel.GlassEdge, cursorColor = Panel.Ink,
+            focusedTextColor = Panel.Ink, unfocusedTextColor = Panel.Print,
+        ),
+    )
 }
 
 /** The reading, coloured by how it sits against the limits, over the last day's curve. */

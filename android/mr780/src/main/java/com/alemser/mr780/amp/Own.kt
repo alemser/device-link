@@ -79,6 +79,10 @@ class OwnRoutes(private val host: String) {
 
     suspend fun newValves(): Journal = decode(post("/journal?reset=valves"))
 
+    /** The owner's estimate of the hours before the journal began: the valves', the amp's, or both. */
+    suspend fun estimate(valvesH: Long?, onH: Long?): Journal = decode(post("/journal?" +
+        listOfNotNull(valvesH?.let { "valves_h=$it" }, onH?.let { "on_h=$it" }).joinToString("&")))
+
     suspend fun sleep(): SleepTimer = decode(get("/sleep"))
 
     /** [minutes] 0 cancels. */
@@ -105,6 +109,7 @@ class OwnRoutes(private val host: String) {
                 val outcome = runCatching {
                     response.use {
                         val body = it.body?.string().orEmpty()
+                        if (it.code == 404) throw BridgeError(OLD_FIRMWARE)
                         if (!it.isSuccessful) throw BridgeError(errorOf(body) ?: "The amp's bridge answered ${it.code}")
                         body
                     }
@@ -118,6 +123,9 @@ class OwnRoutes(private val host: String) {
         val JSON = "application/json".toMediaType()
     }
 }
+
+/** A route this app needs that the bridge doesn't have: its firmware is older than the app. */
+const val OLD_FIRMWARE = "The amp's bridge has older firmware: update it from the DeviceLink app"
 
 private inline fun <reified T> decode(body: String): T = try {
     Wire.decodeFromString<T>(body)

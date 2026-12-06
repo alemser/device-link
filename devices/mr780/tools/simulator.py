@@ -384,9 +384,12 @@ async def serve(amp, reader, writer):
             await reply(writer, amp.settings)
         elif url.path == "/journal":
             if method == "POST":
-                if query.get("reset") != "valves":
-                    return await reply(writer, {"error": "reset=valves"}, "400 Bad Request")
-                amp.journal.reset_valves()
+                if query.get("reset") == "valves":
+                    amp.journal.reset_valves()
+                elif "valves_h" in query or "on_h" in query:
+                    amp.journal.estimate(**{k: float(query[k]) for k in ("valves_h", "on_h") if k in query})
+                else:
+                    return await reply(writer, {"error": "reset=valves, or valves_h / on_h"}, "400 Bad Request")
             await reply(writer, amp.journal.data)
         elif url.path == "/sleep":
             if method == "POST":

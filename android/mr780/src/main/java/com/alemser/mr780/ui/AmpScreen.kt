@@ -96,10 +96,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
     var tab by rememberSaveable { mutableStateOf(Tab.PANEL) }
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
-    LaunchedEffect(owner) {
-        owner.load()
-        sleep.load()
-    }
+    LaunchedEffect(owner, feed is Feed.Live) { sleep.load() }
+    LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }
     // The other DeviceLink devices: asked once when the amp opens and once each time the Source page does (the
     // contract's discovery runs only while a list is on show).
     var neighbours by remember { mutableStateOf<List<FoundBridge>>(emptyList()) }
