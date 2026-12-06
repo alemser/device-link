@@ -78,12 +78,12 @@ fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit) {
     if (found == null) {
         Unreachable(host, error, onRetry = { attempt++ }, onLookAgain = onLookAgain)
     } else {
-        Screens(client, remember(found) { Amp(found) }, local)
+        Screens(client, remember(found) { Amp(found) }, local, found)
     }
 }
 
 @Composable
-private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
+private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, description: Description) {
     val context = LocalContext.current
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
@@ -97,6 +97,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
     LaunchedEffect(owner, feed is Feed.Live) { sleep.load() }
+    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    LaunchedEffect(updates) { updates.look() }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }
     // The other DeviceLink devices: asked once when the amp opens and once each time the Source page does (the
     // contract's discovery runs only while a list is on show).
@@ -137,7 +139,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
         val page = Modifier.weight(1f).fillMaxWidth()
         when (tab) {
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, sleep, onInputs = { tab = Tab.SOURCE },
-                onValves = { tab = Tab.VALVES }, modifier = page, linked = linked)
+                onValves = { tab = Tab.VALVES }, modifier = page, linked = linked, updates = updates)
             Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
             Tab.VALVES -> ValvesScreen(amp, state, owner, alerts, onAlerts = { on ->
                 if (on && !HeatWatch.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -146,7 +148,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
                     alertsOn(on)
                 }
             }, modifier = page)
-            Tab.DISPLAY -> DisplayScreen(amp, state, feed, remote, owner, modifier = page)
+            Tab.DISPLAY -> DisplayScreen(amp, state, feed, remote, owner, modifier = page, updates = updates)
         }
         Tabs(tab, onPick = { tab = it })
     }

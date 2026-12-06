@@ -35,6 +35,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true      // the app's own update compares BuildConfig.VERSION_CODE with the releases
     }
 
     testOptions {

@@ -17,6 +17,12 @@ class AppUpdate(
     private val http: OkHttpClient = OkHttpClient.Builder().callTimeout(120, TimeUnit.SECONDS).build(),
     private val api: String = "https://api.github.com",
     private val repo: String = REPO,
+    /**
+     * Which app's releases: `app-` for DeviceLink, `app-mr780-` for the MR 780's own. DeviceLink skips the MR 780's,
+     * whose tag doesn't end in a number after `app-`; the devices' firmware tags never start with `app-`.
+     */
+    private val tagPrefix: String = TAG_PREFIX,
+    private val apkName: String = "devicelink",
 ) {
     /**
      * The newest app release, or null when there is none (or no APK in it). The devices' firmware releases live in
@@ -26,7 +32,7 @@ class AppUpdate(
         http.newestReleases(api, repo) { appRelease(it) != null }.mapNotNull(::appRelease).maxByOrNull { it.versionCode }
 
     private fun appRelease(r: GithubRelease): AppRelease? {
-        val code = r.tagName.removePrefix(TAG_PREFIX).toIntOrNull()?.takeIf { r.tagName.startsWith(TAG_PREFIX) }
+        val code = r.tagName.removePrefix(tagPrefix).toIntOrNull()?.takeIf { r.tagName.startsWith(tagPrefix) }
         val apk = r.assets.firstOrNull { it.name.endsWith(".apk") }
         return if (code != null && apk != null) AppRelease(code, apk.browserDownloadUrl, r.body.orEmpty()) else null
     }
@@ -36,7 +42,7 @@ class AppUpdate(
         val data = http.fetchBytes(Request.Builder().url(release.apkUrl).build())
         dir.mkdirs()
         dir.listFiles()?.forEach { it.delete() }
-        return File(dir, "devicelink-${release.versionCode}.apk").apply { writeBytes(data) }
+        return File(dir, "$apkName-${release.versionCode}.apk").apply { writeBytes(data) }
     }
 
     companion object {
