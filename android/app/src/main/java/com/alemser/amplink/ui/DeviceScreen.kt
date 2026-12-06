@@ -154,8 +154,9 @@ private fun DeviceBody(client: BridgeClient, description: Description, modifier:
         commands.error?.let { Hint(it, MaterialTheme.colorScheme.error) }
         val units = description.state.associate { it.id to it.unit }
         description.controls.forEach { group -> ControlSection(group, state, commands, client, units) }
-        if (description.has("update") && description.firmware != null) {
-            FirmwareSection(client, description.firmware, description.bridgeVersion)
+        val firmware = description.firmware
+        if (description.has("update") && firmware != null) {
+            FirmwareSection(client, firmware, description.bridgeVersion)
         }
     }
 }
