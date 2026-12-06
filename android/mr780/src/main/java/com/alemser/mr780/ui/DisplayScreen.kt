@@ -41,7 +41,15 @@ import com.alemser.mr780.amp.displayText
  * (docs/interposer.md); before it, they live in the apps only, and the page says so.
  */
 @Composable
-fun DisplayScreen(amp: Amp, state: AmpState?, feed: Feed, remote: Remote, owner: Owner, modifier: Modifier = Modifier) {
+fun DisplayScreen(
+    amp: Amp,
+    state: AmpState?,
+    feed: Feed,
+    remote: Remote,
+    owner: Owner,
+    modifier: Modifier = Modifier,
+    updates: Updates? = null,
+) {
     val writes = amp.has(DIM)             // the board's keys come with the board's writer
     val settings = owner.settings
     var welcome by remember(settings?.welcome) { mutableStateOf(settings?.welcome.orEmpty()) }
@@ -113,6 +121,7 @@ fun DisplayScreen(amp: Amp, state: AmpState?, feed: Feed, remote: Remote, owner:
             Text("Hold an input on the Source page to rename it or link the device that plays into it.", style = body(Panel.PrintDim, 12))
         }
         owner.error?.let { Text(it, style = body(Panel.Alert, 13)) }
+        updates?.let { FirmwareSection(it) }
     }
 }
 

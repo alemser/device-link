@@ -51,6 +51,7 @@ fun PanelScreen(
     onValves: () -> Unit,
     modifier: Modifier = Modifier,
     linked: String? = null,
+    updates: Updates? = null,
 ) {
     // In standby the amp takes the power key only; with the state unknown everything stays in reach.
     val awake = state?.standby != true
@@ -60,6 +61,7 @@ fun PanelScreen(
         modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        updates?.let { UpdateStrip(it) }
         Nameplate(feed)
         Spacer(Modifier.height(16.dp))
         Window(amp, state, owner.settings?.temperature ?: Limits(), onValves)

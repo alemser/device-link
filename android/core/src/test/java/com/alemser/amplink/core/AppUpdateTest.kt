@@ -49,6 +49,18 @@ class AppUpdateTest {
     }
 
     @Test
+    fun eachAppSeesOnlyItsOwnReleases() = runBlocking {
+        val list = """[{"tag_name": "app-mr780-90", "assets": [{"name": "mr780-90.apk", "browser_download_url": "x"}]},
+            {"tag_name": "mr780-164c8eaa", "assets": [{"name": "firmware.json", "browser_download_url": "x"}]},
+            {"tag_name": "app-88", "assets": [{"name": "devicelink-88.apk", "browser_download_url": "x"}]}]"""
+        server.enqueue(MockResponse().setBody(list))
+        assertEquals(88, updates.latest()!!.versionCode)          // DeviceLink: not the MR 780's 90
+        server.enqueue(MockResponse().setBody(list))
+        val mr780 = AppUpdate(api = server.url("").toString().trimEnd('/'), tagPrefix = "app-mr780-", apkName = "mr780")
+        assertEquals(90, mr780.latest()!!.versionCode)
+    }
+
+    @Test
     fun noReleaseIsNoUpdate() = runBlocking {
         server.enqueue(MockResponse().setBody("[]"))
         assertNull(updates.latest())
