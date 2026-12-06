@@ -1,33 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A valve glowing behind the amp's glass: the envelope, its glow and the plate inside. -->
+<!-- The launcher icon: the MR 780's two valves glowing side by side behind its black glass, as the panel shows them,
+     with their reflection in the glass. Everything inside the adaptive icon's 66 dp safe circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M54,54m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="58"
-                android:gradientRadius="34"
-                android:type="radial">
-                <item android:color="#B3FF5A1F" android:offset="0" />
-                <item android:color="#40FF2A0A" android:offset="0.55" />
-                <item android:color="#00FF2A0A" android:offset="1" />
+    <group android:pivotX="54" android:pivotY="58" android:scaleX="1.12" android:scaleY="1.12">
+    <!-- The glass's edge, a thin line of light under the valves. -->
+    <path android:pathData="M26,76.6h56" android:strokeWidth="0.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="26" android:startY="0" android:endX="82" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#00FFFFFF" />
+                <item android:offset="0.5" android:color="#70FFFFFF" />
+                <item android:offset="1" android:color="#00FFFFFF" />
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:pathData="M42,76V46a12,12 0,0 1,24 0V76Z"
-        android:strokeColor="#66FFFFFF"
-        android:strokeWidth="1.2"
-        android:fillColor="#33000000" />
-    <path
-        android:pathData="M48,70V50h12V70Z"
-        android:fillColor="#FFFF8A3D" />
-    <path
-        android:pathData="M53,68V52h2V68Z"
-        android:fillColor="#FFFFE2B8" />
+    <!-- The valve at x=44. Its own glow, -->
+    <path android:pathData="M44,56m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="44" android:centerY="56" android:gradientRadius="16" android:type="radial">
+                <item android:offset="0" android:color="#C8FF6A1F" />
+                <item android:offset="0.5" android:color="#50E0260A" />
+                <item android:offset="1" android:color="#00E0260A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- its light pooled on the glass below, -->
+    <path android:pathData="M34.0,77.2a10,2.2 0,1 0,20 0a10,2.2 0,1 0,-20 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="44.0" android:centerY="77.2" android:gradientRadius="10" android:type="radial">
+                <item android:offset="0" android:color="#70FF6A1F" />
+                <item android:offset="1" android:color="#00FF6A1F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the socket, -->
+    <path android:pathData="M35.5,72h17.0v3a1.2,1.2 0,0 1,-1.2 1.2h-14.6a1.2,1.2 0,0 1,-1.2 -1.2z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="35.5" android:startY="0" android:endX="52.5" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#FF141416" />
+                <item android:offset="0.4" android:color="#FF6A6A70" />
+                <item android:offset="1" android:color="#FF101012" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the plate, glowing, with the grid's wires across it, -->
+    <path android:pathData="M40.4,45h7.2v21.5h-7.2z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="40.4" android:startY="0" android:endX="47.6" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#FFA81C08" />
+                <item android:offset="0.28" android:color="#FFFF6A1F" />
+                <item android:offset="0.5" android:color="#FFFFE3B8" />
+                <item android:offset="0.72" android:color="#FFFF6A1F" />
+                <item android:offset="1" android:color="#FFA81C08" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M42.2,45.5v20 M44.0,45.5v20 M45.8,45.5v20" android:strokeWidth="0.35" android:strokeColor="#66400A00" />
+    <path android:pathData="M38.3,43.4h11.4 M38.3,68h11.4" android:strokeWidth="0.9" android:strokeColor="#B3D8D2C8" />
+    <!-- the glass envelope, its silvered top (the getter) and a highlight. -->
+    <path android:pathData="M36.5,72V41.5a7.5,7.5 0,0 1,15.0 0V72z" android:strokeWidth="0.6" android:strokeColor="#66FFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="36.5" android:startY="0" android:endX="51.5" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#2EFFFFFF" />
+                <item android:offset="0.3" android:color="#10FFE0C0" />
+                <item android:offset="1" android:color="#06FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M37.1,41.5a6.9,6.9 0,0 1,13.8 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="34" android:endX="0" android:endY="41.5" android:type="linear">
+                <item android:offset="0" android:color="#C0E8E8EE" />
+                <item android:offset="1" android:color="#30A0A0A8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M38.1,43.5v24" android:strokeWidth="0.9" android:strokeColor="#40FFFFFF" android:strokeLineCap="round" />
+    <!-- The valve at x=64. Its own glow, -->
+    <path android:pathData="M64,56m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="64" android:centerY="56" android:gradientRadius="16" android:type="radial">
+                <item android:offset="0" android:color="#C8FF6A1F" />
+                <item android:offset="0.5" android:color="#50E0260A" />
+                <item android:offset="1" android:color="#00E0260A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- its light pooled on the glass below, -->
+    <path android:pathData="M54.0,77.2a10,2.2 0,1 0,20 0a10,2.2 0,1 0,-20 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="64.0" android:centerY="77.2" android:gradientRadius="10" android:type="radial">
+                <item android:offset="0" android:color="#70FF6A1F" />
+                <item android:offset="1" android:color="#00FF6A1F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the socket, -->
+    <path android:pathData="M55.5,72h17.0v3a1.2,1.2 0,0 1,-1.2 1.2h-14.6a1.2,1.2 0,0 1,-1.2 -1.2z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="55.5" android:startY="0" android:endX="72.5" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#FF141416" />
+                <item android:offset="0.4" android:color="#FF6A6A70" />
+                <item android:offset="1" android:color="#FF101012" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- the plate, glowing, with the grid's wires across it, -->
+    <path android:pathData="M60.4,45h7.2v21.5h-7.2z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="60.4" android:startY="0" android:endX="67.6" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#FFA81C08" />
+                <item android:offset="0.28" android:color="#FFFF6A1F" />
+                <item android:offset="0.5" android:color="#FFFFE3B8" />
+                <item android:offset="0.72" android:color="#FFFF6A1F" />
+                <item android:offset="1" android:color="#FFA81C08" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62.2,45.5v20 M64.0,45.5v20 M65.8,45.5v20" android:strokeWidth="0.35" android:strokeColor="#66400A00" />
+    <path android:pathData="M58.3,43.4h11.4 M58.3,68h11.4" android:strokeWidth="0.9" android:strokeColor="#B3D8D2C8" />
+    <!-- the glass envelope, its silvered top (the getter) and a highlight. -->
+    <path android:pathData="M56.5,72V41.5a7.5,7.5 0,0 1,15.0 0V72z" android:strokeWidth="0.6" android:strokeColor="#66FFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="56.5" android:startY="0" android:endX="71.5" android:endY="0" android:type="linear">
+                <item android:offset="0" android:color="#2EFFFFFF" />
+                <item android:offset="0.3" android:color="#10FFE0C0" />
+                <item android:offset="1" android:color="#06FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M57.1,41.5a6.9,6.9 0,0 1,13.8 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="34" android:endX="0" android:endY="41.5" android:type="linear">
+                <item android:offset="0" android:color="#C0E8E8EE" />
+                <item android:offset="1" android:color="#30A0A0A8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M58.1,43.5v24" android:strokeWidth="0.9" android:strokeColor="#40FFFFFF" android:strokeLineCap="round" />
+    </group>
 </vector>

@@ -1,6 +1,13 @@
 package com.alemser.mr780.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.alemser.mr780.R
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -83,6 +90,18 @@ class PicturesTest {
 
     @Test
     fun today() = picture("panel-today", "today", TODAY)
+
+    /** The launcher icon as a round mask cuts it (most launchers), large enough to judge. */
+    @Test
+    fun icon() {
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(Modifier.size(216.dp).clip(CircleShape)) {
+                Image(painterResource(R.drawable.ic_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_foreground), null, Modifier.fillMaxSize())
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/icon.png")
+    }
 
     @Test
     fun lost() = picture("panel-lost", "board", null)
