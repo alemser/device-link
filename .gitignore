@@ -6,3 +6,4 @@ tools/freerouting/*.jar
 *.ses
 freerouting.json
 devices/*/hardware/*/logs/
+*.kicad_prl
