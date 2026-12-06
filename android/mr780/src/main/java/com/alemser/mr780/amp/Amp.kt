@@ -90,6 +90,17 @@ fun byFamily(options: List<SelectOption>): List<Pair<String, List<SelectOption>>
     return (listed + ("Other" to rest)).filter { it.second.isNotEmpty() }
 }
 
+/**
+ * Line 1 as the amp itself writes each input at rest (devices/mr780/docs/protocol.md, "The inputs, as line 1 names
+ * them"): what the display shows when the owner hasn't named it. FM and DAB show the station instead, whatever the name.
+ */
+val AMP_LINE1: Map<String, String> = mapOf(
+    "usb_audio" to "USB AUDIO", "bluetooth" to "BLUETOOTH", "phono" to "PHONO", "cd" to "CD", "dvd" to "DVD",
+    "aux1" to "AUX 1", "aux2" to "AUX 2", "tape" to "TAPE", "line_in" to "LINE IN", "fm" to "FM    100.75MHz",
+    "dab" to "DAB/DAB+", "opt1" to "DIGITAL OPT1", "opt2" to "DIGITAL OPT2", "coax1" to "DIGITAL COAX1",
+    "coax2" to "DIGITAL COAX2",
+)
+
 /** The inputs the ◄◄ ►► keys act on, and the ones the tuning keys act on (devices/mr780/firmware/ir_codes.py). */
 val TRANSPORT_INPUTS = setOf("bluetooth", "usb_audio")
 val TUNER_INPUTS = setOf("fm", "dab")

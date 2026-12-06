@@ -9,9 +9,16 @@ import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
+import com.alemser.amplink.core.FoundBridge
 import com.alemser.mr780.amp.Amp
+import com.alemser.mr780.amp.AmpSettings
+import com.alemser.mr780.amp.Journal
+import com.alemser.mr780.amp.OwnRoutes
+import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
+import com.alemser.mr780.amp.TemperatureLog
 import com.alemser.mr780.amp.ampState
+import kotlin.math.sin
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.JsonObject
 import org.junit.Rule
@@ -35,15 +42,27 @@ class PicturesTest {
     private fun amp(bridge: String) = Amp(Wire.decodeFromString<Description>(
         checkNotNull(javaClass.getResource("/mr780-$bridge-device.json")).readText()))
 
-    private fun picture(name: String, bridge: String, state: String?, inputs: Boolean = false) {
+    private enum class Page { PANEL, SOURCE, VALVES, DISPLAY }
+
+    private fun picture(name: String, bridge: String, state: String?, page: Page = Page.PANEL, owned: AmpSettings? = OWNED) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         val amp = amp(bridge)
         compose.setContent {
             Mr780Theme {
                 Faceplate(Modifier.fillMaxSize()) {
-                    val remote = Remote(BridgeClient("127.0.0.1:9"), rememberCoroutineScope())
+                    val scope = rememberCoroutineScope()
+                    val remote = Remote(BridgeClient("127.0.0.1:9"), scope)
+                    // Nothing answers at port 9: the owner's settings are given, as the bridge would have answered.
+                    val owner = Owner(OwnRoutes("127.0.0.1:9"), scope).also { if (owned != null) it.preset(owned) }
+                    val sleep = Sleep(null, scope).also { if (name == "panel-playing") it.preset(1_680) }
                     val shown = (feed as? Feed.Live)?.state?.let(::ampState)
-                    if (inputs) InputsScreen(amp, shown, feed, remote) else PanelScreen(amp, shown, feed, remote, onInputs = {})
+                    when (page) {
+                        Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, sleep, onInputs = {}, onValves = {},
+                            linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null)
+                        Page.SOURCE -> InputsScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
+                        Page.VALVES -> ValvesScreen(amp, shown, owner, alerts = true, onAlerts = {}, preset = JOURNAL to DAY)
+                        Page.DISPLAY -> DisplayScreen(amp, shown, feed, remote, owner)
+                    }
                 }
             }
         }
@@ -69,9 +88,44 @@ class PicturesTest {
     fun lost() = picture("panel-lost", "board", null)
 
     @Test
-    fun inputs() = picture("inputs", "board", PLAYING, inputs = true)
+    fun inputs() = picture("source", "board", PLAYING, Page.SOURCE)
+
+    @Test
+    fun valves() = picture("valves", "board", PLAYING, Page.VALVES)
+
+    @Test
+    fun valvesHot() = picture("valves-hot", "board", HOT, Page.VALVES)
+
+    @Test
+    fun valvesToday() = picture("valves-today", "today", TODAY, Page.VALVES)
+
+    @Test
+    fun display() = picture("display", "board", PLAYING, Page.DISPLAY)
+
+    @Test
+    fun hot() = picture("panel-hot", "board", HOT)
 
     private companion object {
+        val OWNED = AmpSettings(
+            inputs = mapOf("cd" to "Yamaha CD-S300", "phono" to "Rega Planar 3", "tape" to "Technics RS-B"),
+            links = mapOf("cd" to "CDS300-1A2B", "tape" to "KX393-77C1"),
+            welcome = "Boa noite",
+        )
+        val NEIGHBOURS = listOf(
+            FoundBridge("CDS300-1A2B", "cds300", "192.168.1.31", "Yamaha CD-S300", "cd_player"),
+            FoundBridge("KX393-77C1", "kx393", "192.168.1.33", "Kenwood KX-393", "tape_deck"),
+            FoundBridge("NODE-0F12", "node", "192.168.1.32", "Network streamer", "streamer"),
+            FoundBridge("MR780-D85E", "mr780", "192.168.1.30", "Magnat MR 780", "amplifier"),
+        )
+        val JOURNAL = Journal(onS = 4_323_600, valvesS = 2_880_000, coldStarts = 481, valveColdStarts = 320,
+            inputs = mapOf("phono" to 1_944_000L, "cd" to 1_296_000L, "tape" to 432_000L, "usb_audio" to 300_000L, "fm" to 90_000L))
+        val DAY = TemperatureLog(300, List(288) { i ->
+            val hour = i * 300 / 3600.0
+            (if (hour in 18.0..23.0) 46.0 else 27.0) + sin(i / 7.0) * 0.8
+        })
+        const val HOT = """{"power": "on", "warmup_s": null, "volume_db": -20.0, "muted": false, "direct": false,
+            "input": "PHONO", "input_id": "phono", "lcd": [" Rega Planar 3  ", "                "], "temperature_c": 66.25,
+            "brightness": "high"}"""
         const val PLAYING = """{"power": "on", "warmup_s": null, "volume_db": -36.0, "muted": false, "direct": true,
             "input": "CD", "input_id": "cd", "lcd": ["       CD       ", "                "], "temperature_c": 41.375,
             "brightness": "high"}"""

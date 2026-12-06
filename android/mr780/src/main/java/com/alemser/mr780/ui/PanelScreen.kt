@@ -25,9 +25,13 @@ import androidx.compose.ui.unit.sp
 import com.alemser.amplink.core.Feed
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpState
+import com.alemser.mr780.amp.Heat
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.TRANSPORT_INPUTS
 import com.alemser.mr780.amp.TUNER_INPUTS
+import com.alemser.mr780.amp.Limits
+import com.alemser.mr780.amp.Owner
+import com.alemser.mr780.amp.heat
 import java.util.Locale
 
 /**
@@ -36,7 +40,18 @@ import java.util.Locale
  * drawn dark, and nothing is shown as off.
  */
 @Composable
-fun PanelScreen(amp: Amp, state: AmpState?, feed: Feed, remote: Remote, onInputs: () -> Unit, modifier: Modifier = Modifier) {
+fun PanelScreen(
+    amp: Amp,
+    state: AmpState?,
+    feed: Feed,
+    remote: Remote,
+    owner: Owner,
+    sleep: Sleep,
+    onInputs: () -> Unit,
+    onValves: () -> Unit,
+    modifier: Modifier = Modifier,
+    linked: String? = null,
+) {
     // In standby the amp takes the power key only; with the state unknown everything stays in reach.
     val awake = state?.standby != true
     fun reach(key: String) = amp.has(key) && feed is Feed.Live && remote.pressing == null
@@ -47,7 +62,7 @@ fun PanelScreen(amp: Amp, state: AmpState?, feed: Feed, remote: Remote, onInputs
     ) {
         Nameplate(feed)
         Spacer(Modifier.height(16.dp))
-        Window(amp, state)
+        Window(amp, state, owner.settings?.temperature ?: Limits(), onValves)
         Spacer(Modifier.height(26.dp))
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -74,12 +89,14 @@ fun PanelScreen(amp: Amp, state: AmpState?, feed: Feed, remote: Remote, onInputs
         }
         Spacer(Modifier.height(24.dp))
 
-        Source(amp, state, enabled = feed is Feed.Live && remote.pressing == null && awake, remote, onInputs)
+        Source(amp, state, owner, linked, enabled = feed is Feed.Live && remote.pressing == null && awake, remote, onInputs)
         val input = state?.inputId
         if (input != null && awake) {
             if (input in TRANSPORT_INPUTS) KeyPair(remote, "Track", PREVIOUS, NEXT, ::reach)
             if (input in TUNER_INPUTS) KeyPair(remote, "Tuning", TUNE_DOWN, TUNE_UP, ::reach)
         }
+
+        SleepControl(sleep, enabled = feed is Feed.Live && state?.on == true)
 
         val trouble = remote.error ?: (feed as? Feed.Lost)?.let { "Not connected: ${it.why}. Trying again…" }
         if (trouble != null) {
@@ -105,15 +122,15 @@ private fun Nameplate(feed: Feed) {
 
 /** The glass: the display across the top; under it the valves, with the temperature or the warm-up beside them. */
 @Composable
-private fun Window(amp: Amp, state: AmpState?) {
-    Glass(Modifier.fillMaxWidth()) {
+private fun Window(amp: Amp, state: AmpState?, limits: Limits, onValves: () -> Unit) {
+    Glass(Modifier.fillMaxWidth().clickable(onClickLabel = "Valves", onClick = onValves)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 12.dp)) {
             // In standby the display has no power; the bridge still holds its last lines, which are not on the glass.
             Vfd(state?.lcd.orEmpty(), powered = state?.on == true, level = vfdLevel(state?.brightness))
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Reading(amp, state)
+                    Reading(amp, state, limits)
                 }
                 Valves(valveHeat(state), Modifier.width(132.dp).fillMaxHeight())
             }
@@ -123,8 +140,9 @@ private fun Window(amp: Amp, state: AmpState?) {
 
 /** Beside the valves: the countdown while they warm up, otherwise the board's temperature where there is one. */
 @Composable
-private fun Reading(amp: Amp, state: AmpState?) {
+private fun Reading(amp: Amp, state: AmpState?, limits: Limits) {
     val big = TextStyle(color = Panel.Ink, fontSize = 34.sp, fontWeight = FontWeight.Light)
+    val level = heat(state?.temperatureC, limits)
     val warmup = state?.warmupS
     val temperature = state?.temperatureC
     when {
@@ -133,8 +151,8 @@ private fun Reading(amp: Amp, state: AmpState?) {
             Text("$warmup s", style = big)
         }
         temperature != null -> {
-            Print("Inside the amp", color = Panel.PrintDim)
-            Text(String.format(Locale.US, "%.1f °C", temperature), style = big)
+            Print(heatWord(level).ifEmpty { "Inside the amp" }, color = if (level == Heat.NORMAL) Panel.PrintDim else heatColour(level))
+            Text(String.format(Locale.US, "%.1f °C", temperature), style = big.copy(color = heatColour(level)))
         }
         // The bridge installed today has no sensor: say nothing rather than show an empty reading.
         amp.hasTemperature -> Print("Temperature not read yet", color = Panel.PrintOff)
@@ -155,7 +173,7 @@ private fun Reading(amp: Amp, state: AmpState?) {
  * selector, devices/mr780/firmware/inputs.py). Touching the name opens the inputs.
  */
 @Composable
-private fun Source(amp: Amp, state: AmpState?, enabled: Boolean, remote: Remote, onInputs: () -> Unit) {
+private fun Source(amp: Amp, state: AmpState?, owner: Owner, linked: String?, enabled: Boolean, remote: Remote, onInputs: () -> Unit) {
     val at = amp.inputs.indexOfFirst { it.id == state?.inputId }
     fun neighbour(by: Int) = amp.inputs.getOrNull(at)?.let { amp.inputs[(at + by + amp.inputs.size) % amp.inputs.size] }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -164,7 +182,7 @@ private fun Source(amp: Amp, state: AmpState?, enabled: Boolean, remote: Remote,
             Print("Source")
             Glass(Modifier.fillMaxWidth().height(46.dp).clickable(onClickLabel = "Inputs", onClick = onInputs)) {
                 Text(
-                    amp.inputs.getOrNull(at)?.name ?: "– –",
+                    amp.inputs.getOrNull(at)?.let { owner.nameOf(it.id, it.name) } ?: "– –",
                     Modifier.align(Alignment.Center),
                     style = TextStyle(color = if (state?.on == true) Panel.Ink else Panel.PrintDim, fontSize = 17.sp,
                         fontWeight = FontWeight.Medium, letterSpacing = 2.sp),
@@ -172,6 +190,13 @@ private fun Source(amp: Amp, state: AmpState?, enabled: Boolean, remote: Remote,
             }
         }
         PanelButton("", { neighbour(1)?.let { remote.press(it.key) } }, enabled = enabled && at >= 0, glyph = "›")
+    }
+    // What the linked device says, under the input; its name too, unless the input is already named after it.
+    val name = amp.inputs.getOrNull(at)?.let { owner.nameOf(it.id, it.name) }
+    val says = linked?.removePrefix("$name$LINK_SEPARATOR")?.takeIf { it.isNotEmpty() && it != name }
+    if (says != null && state?.on == true) {
+        Spacer(Modifier.height(8.dp))
+        Text(says, style = body(Panel.PrintDim, 12), maxLines = 1)
     }
 }
 
@@ -185,6 +210,8 @@ private fun KeyPair(remote: Remote, label: String, down: String, up: String, rea
         PanelButton("", { remote.press(up) }, enabled = reach(up), glyph = "▶▶", size = 42.dp)
     }
 }
+
+const val LINK_SEPARATOR = "  ·  "
 
 // The keys, by the names the bridge gives them (devices/mr780/firmware/ir_codes.py; the panel's with the board).
 private const val POWER = "power_toggle"

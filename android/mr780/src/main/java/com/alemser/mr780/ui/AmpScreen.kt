@@ -1,6 +1,11 @@
 package com.alemser.mr780.ui
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,6 +44,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.discover
+import com.alemser.mr780.alerts.HeatWatch
+import com.alemser.mr780.amp.MODEL
+import com.alemser.mr780.amp.OwnRoutes
+import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.ampState
@@ -47,7 +61,7 @@ import java.io.IOException
  * bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun AmpScreen(host: String, onLookAgain: () -> Unit) {
+fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -64,31 +78,86 @@ fun AmpScreen(host: String, onLookAgain: () -> Unit) {
     if (found == null) {
         Unreachable(host, error, onRetry = { attempt++ }, onLookAgain = onLookAgain)
     } else {
-        Screens(client, remember(found) { Amp(found) })
+        Screens(client, remember(found) { Amp(found) }, local)
     }
 }
 
 @Composable
-private fun Screens(client: BridgeClient, amp: Amp) {
+private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?) {
+    val context = LocalContext.current
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::ampState)
     val scope = rememberCoroutineScope()
     val remote = remember(client) { Remote(client, scope) }
+    val routes = remember(client) { OwnRoutes(client.host) }
+    val owner = remember(client) { Owner(routes, scope) }
+    val sleep = remember(client) { Sleep(routes, scope) }
     var tab by rememberSaveable { mutableStateOf(Tab.PANEL) }
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
+
+    LaunchedEffect(owner) {
+        owner.load()
+        sleep.load()
+    }
+    // The other DeviceLink devices: asked once when the amp opens and once each time the Source page does (the
+    // contract's discovery runs only while a list is on show).
+    var neighbours by remember { mutableStateOf<List<FoundBridge>>(emptyList()) }
+    LaunchedEffect(tab == Tab.SOURCE) {
+        if (local == null) return@LaunchedEffect
+        neighbours = try {
+            discover(open = local::wifiSocket).filter { it.model != MODEL }
+        } catch (_: IOException) {
+            neighbours
+        }
+    }
+    // What the device playing into the current input says: one read when the input changes.
+    val linkName = state?.inputId?.let { owner.settings?.links?.get(it) }
+    val linkedDevice = neighbours.firstOrNull { it.name == linkName }
+    var linked by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(linkName, linkedDevice) {
+        linked = linkedDevice?.let { d ->
+            val line = try {
+                OwnRoutes(d.ip).state().lcd.firstOrNull()?.trim()
+            } catch (_: IOException) {
+                null
+            }
+            listOfNotNull(d.title, line?.takeIf { it.isNotEmpty() }).joinToString(LINK_SEPARATOR)
+        } ?: linkName
+    }
+
+    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    var alerts by remember { mutableStateOf(prefs.getBoolean(ALERTS, false)) }
+    fun alertsOn(on: Boolean) {
+        alerts = on
+        prefs.edit { putBoolean(ALERTS, on) }
+        HeatWatch.watch(context, on)
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> alertsOn(granted) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         val page = Modifier.weight(1f).fillMaxWidth()
         when (tab) {
-            Tab.PANEL -> PanelScreen(amp, state, feed, remote, onInputs = { tab = Tab.INPUTS }, modifier = page)
-            Tab.INPUTS -> InputsScreen(amp, state, feed, remote, modifier = page)
+            Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, sleep, onInputs = { tab = Tab.SOURCE },
+                onValves = { tab = Tab.VALVES }, modifier = page, linked = linked)
+            Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
+            Tab.VALVES -> ValvesScreen(amp, state, owner, alerts, onAlerts = { on ->
+                if (on && !HeatWatch.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    alertsOn(on)
+                }
+            }, modifier = page)
+            Tab.DISPLAY -> DisplayScreen(amp, state, feed, remote, owner, modifier = page)
         }
         Tabs(tab, onPick = { tab = it })
     }
 }
 
-private enum class Tab(val label: String) { PANEL("Panel"), INPUTS("Source") }
+private enum class Tab(val label: String) { PANEL("Panel"), SOURCE("Source"), VALVES("Valves"), DISPLAY("Display") }
+
+private const val PREFS = "mr780"
+private const val ALERTS = "heat_alerts"
 
 /** The bar at the bottom: one word per screen, the current one under a small light. */
 @Composable

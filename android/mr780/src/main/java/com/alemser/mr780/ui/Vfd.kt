@@ -13,17 +13,17 @@ import androidx.compose.ui.graphics.StrokeCap
 /**
  * The amp's display, dot by dot: a vacuum fluorescent display of 2 lines × 16 characters, each character 5 × 7 dots
  * (devices/mr780/docs/research.md). Lit dots are white and glow; the unlit ones stay faintly visible behind the
- * glass, as on the amp. [level] is the brightness DIM sets, 0 to 1; [powered] false is the display in standby: no
+ * glass, as on the amp. [rows] draws only the top lines (a name on its own). [level] is the brightness DIM sets, 0 to 1; [powered] false is the display in standby: no
  * dot lit, the grid barely there.
  */
 @Composable
-fun Vfd(lines: List<String>, modifier: Modifier = Modifier, powered: Boolean = true, level: Float = 1f) {
-    val text = remember(lines) { List(VFD_LINES) { lines.getOrElse(it) { "" }.padEnd(VFD_COLUMNS).take(VFD_COLUMNS) } }
-    Canvas(modifier.fillMaxWidth().aspectRatio(WIDTH_PITCHES / HEIGHT_PITCHES)) {
+fun Vfd(lines: List<String>, modifier: Modifier = Modifier, powered: Boolean = true, level: Float = 1f, rows: Int = VFD_LINES) {
+    val text = remember(lines, rows) { List(rows) { lines.getOrElse(it) { "" }.padEnd(VFD_COLUMNS).take(VFD_COLUMNS) } }
+    Canvas(modifier.fillMaxWidth().aspectRatio(WIDTH_PITCHES / heightPitches(rows))) {
         val pitch = size.width / WIDTH_PITCHES
         val lit = ArrayList<Offset>()
         val unlit = ArrayList<Offset>()
-        for (line in 0 until VFD_LINES) {
+        for (line in 0 until rows) {
             for (column in 0 until VFD_COLUMNS) {
                 val glyph = Font5x7.columns(text[line][column])
                 val left = column * (Font5x7.WIDTH + CHAR_GAP) * pitch
@@ -52,7 +52,7 @@ const val VFD_LINES = 2
 private const val CHAR_GAP = 1.3f
 private const val LINE_GAP = 2.4f
 private const val WIDTH_PITCHES = VFD_COLUMNS * Font5x7.WIDTH + (VFD_COLUMNS - 1) * CHAR_GAP
-private const val HEIGHT_PITCHES = VFD_LINES * Font5x7.HEIGHT + (VFD_LINES - 1) * LINE_GAP
+private fun heightPitches(rows: Int) = rows * Font5x7.HEIGHT + (rows - 1) * LINE_GAP
 
 /** A dot's diameter, in pitches. */
 private const val DOT = 0.70f
