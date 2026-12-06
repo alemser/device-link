@@ -1,0 +1,168 @@
+{
+ "api": 2,
+ "kind": "amplifier",
+ "model": "Magnat MR 780",
+ "name": "MR780-SIM0",
+ "bridge_version": "simulator",
+ "firmware": "alemser/device-link/mr780",
+ "features": [
+  "control",
+  "update",
+  "wifi_setup"
+ ],
+ "state": [
+  {
+   "id": "power",
+   "type": "enum",
+   "values": [
+    "on",
+    "standby"
+   ]
+  },
+  {
+   "id": "warmup_s",
+   "type": "duration",
+   "label": "Warming up"
+  },
+  {
+   "id": "lcd",
+   "type": "lines",
+   "label": "Display",
+   "columns": 16,
+   "glass": "#0B0C0E",
+   "ink": "#E9F1FF",
+   "glow": true
+  },
+  {
+   "id": "muted",
+   "type": "bool",
+   "label": "Mute"
+  },
+  {
+   "id": "direct",
+   "type": "bool",
+   "label": "Direct"
+  }
+ ],
+ "controls": [
+  {
+   "group": "power",
+   "keys": [
+    "power_toggle"
+   ]
+  },
+  {
+   "group": "volume",
+   "steps": [
+    {
+     "target": "volume",
+     "state": "volume_db",
+     "label": "Volume"
+    }
+   ]
+  },
+  {
+   "group": "mute",
+   "keys": [
+    "mute"
+   ]
+  },
+  {
+   "group": "input",
+   "select": {
+    "state": "input_id",
+    "options": [
+     {
+      "id": "usb_audio",
+      "name": "USB",
+      "key": "select_usb_audio"
+     },
+     {
+      "id": "bluetooth",
+      "name": "BT",
+      "key": "select_bluetooth"
+     },
+     {
+      "id": "phono",
+      "name": "PHONO",
+      "key": "select_phono"
+     },
+     {
+      "id": "cd",
+      "name": "CD",
+      "key": "select_cd"
+     },
+     {
+      "id": "dvd",
+      "name": "DVD",
+      "key": "select_dvd"
+     },
+     {
+      "id": "aux1",
+      "name": "AUX 1",
+      "key": "select_aux1"
+     },
+     {
+      "id": "aux2",
+      "name": "AUX 2",
+      "key": "select_aux2"
+     },
+     {
+      "id": "tape",
+      "name": "TAPE",
+      "key": "select_tape"
+     },
+     {
+      "id": "line_in",
+      "name": "LINE IN",
+      "key": "select_line_in"
+     },
+     {
+      "id": "fm",
+      "name": "FM",
+      "key": "select_fm"
+     },
+     {
+      "id": "dab",
+      "name": "DAB",
+      "key": "select_dab"
+     },
+     {
+      "id": "opt1",
+      "name": "OPT 1",
+      "key": "select_opt1"
+     },
+     {
+      "id": "opt2",
+      "name": "OPT 2",
+      "key": "select_opt2"
+     },
+     {
+      "id": "coax1",
+      "name": "COAX 1",
+      "key": "select_coax1"
+     },
+     {
+      "id": "coax2",
+      "name": "COAX 2",
+      "key": "select_coax2"
+     }
+    ]
+   }
+  },
+  {
+   "group": "transport",
+   "keys": [
+    "previous",
+    "next"
+   ]
+  },
+  {
+   "group": "tuner",
+   "keys": [
+    "tune_down",
+    "tune_up"
+   ]
+  }
+ ]
+}

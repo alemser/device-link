@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A valve glowing behind the amp's glass: the envelope, its glow and the plate inside. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,54m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="58"
+                android:gradientRadius="34"
+                android:type="radial">
+                <item android:color="#B3FF5A1F" android:offset="0" />
+                <item android:color="#40FF2A0A" android:offset="0.55" />
+                <item android:color="#00FF2A0A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M42,76V46a12,12 0,0 1,24 0V76Z"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.2"
+        android:fillColor="#33000000" />
+    <path
+        android:pathData="M48,70V50h12V70Z"
+        android:fillColor="#FFFF8A3D" />
+    <path
+        android:pathData="M53,68V52h2V68Z"
+        android:fillColor="#FFFFE2B8" />
+</vector>

@@ -13,7 +13,7 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | Where | What |
 |---|---|
 | [docs/contract-v2.md](docs/contract-v2.md) | The DeviceLink contract, `api` 2: multi-device, self-describing devices |
-| `android/` | The DeviceLink app |
+| `android/` | The apps: `app` is DeviceLink, `mr780` is the Magnat MR 780's own app, `core` is what they share |
 | [firmware-base/](firmware-base/README.md) | What every bridge has (Wi-Fi, discovery, server, updates), copied into each device |
 | [devices/sp103/](devices/sp103/README.md) | Acoustic Solutions SP103 amplifier: display, VU meter, IR control (installed) |
 | [devices/cds300/](devices/cds300/README.md) | Yamaha CD-S300 CD player: state and IR remote (installed) |
@@ -61,5 +61,12 @@ available" on its device list; Android asks to confirm, and the first time, to a
 is signed with this computer's debug key (`~/.android/debug.keystore`): keep a copy, since Android only accepts an
 update signed with the same key.
 
+**The MR 780's own app** (`android/mr780`, "MR 780" on the phone) is for that one amp and is drawn like its front
+panel: the display dot by dot, the valves, the volume knob, the panel's buttons, and the inputs. It speaks the same
+contract through `android/core`, and offers what the amp's bridge lists: the panel's DIRECT, DIM and MONO and the
+temperature come with the interposer board (`devices/mr780/docs/interposer.md`). Without the amp it runs against
+`devices/mr780/tools/simulator.py`. `android/gradlew -p android :mr780:assembleDebug` builds it;
+`:mr780:testDebugUnitTest` also draws its screens to `android/mr780/build/pictures/`, without a phone.
+
 The app's tests run against a fake device (MockWebServer) with the SP103's real description
-(`android/app/src/test/resources/sp103-device.json`, written by `devices/sp103/firmware/device.py`).
+(`android/core/src/test/resources/sp103-device.json`, written by `devices/sp103/firmware/device.py`).

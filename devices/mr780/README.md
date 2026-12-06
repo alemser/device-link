@@ -68,6 +68,8 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
     `udp.py`, `listeners.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
+- `tools/simulator.py`: an MR 780 on the computer, for the apps: discovery, `/device`, `/state`, `/events` and
+  `/control`, as today's bridge (`--today`) or as the bridge on the interposer board (the default).
 - `tools/`: the tests on the computer and `send.py` (update over Wi-Fi). `send.py`, `test_wifi.py` and
   `test_listeners.py` come from the base; `test_device.py`, `test_control.py`, `test_ir.py` and `ir_try.py` (trying
   remote keys not learned yet) are this project's.
