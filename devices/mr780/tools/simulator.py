@@ -14,6 +14,11 @@ DIRECT, DIM and MONO as keys, and the board's temperature as a state field. The 
 firmware will use once the board is in.
 
     curl 'localhost/sim?temperature=58'        # holds the temperature there (the alerts); ?temperature= lets it go
+    curl 'localhost/sim?hours=1200'            # ages the journal: the valves' hours, as after years of use
+
+The bridge's own routes, for the MR 780 app: /settings (firmware/settings.py), /journal (journal.py) and /sleep
+(night.py), with the firmware's own code. With the board, also GET /temperature, the sensor's last day, and the
+display shows what the board's writer will: the owner's input names on line 1, and the welcome during the warm-up.
 
 The description, the input cycle and the texts come from the firmware's own files (firmware/device.py, screen.py), so
 the simulator can't drift from them. What the amp itself does (the timings, the temperature) is made up to look
@@ -34,7 +39,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 
 import device   # noqa: E402
+import journal  # noqa: E402
+import night    # noqa: E402
 import screen   # noqa: E402
+import settings  # noqa: E402
 
 NAME = "MR780-SIM0"
 VERSION = "simulator"
@@ -61,6 +69,8 @@ TEMP_STEP_C = 0.125         # the LM75B's resolution
 
 PANEL_KEYS = ("direct", "dim", "mono")
 TEMPERATURE_FIELD = {"id": "temperature_c", "type": "number", "unit": "°C", "label": "Temperature"}
+# GET /temperature: one reading every HISTORY_EVERY_S, the last day of them (288 numbers: ~2 KB, small for a Pico).
+HISTORY_EVERY_S, HISTORY_N = 300, 288
 
 
 def centred(text):
@@ -88,6 +98,11 @@ class Amp:
         self.changed = asyncio.Event()
         self._line2_task = None
         self._power_task = None
+        self.settings = settings.default()
+        self.journal = journal.Journal(path=os.devnull)
+        self.journal.save = lambda: None
+        self.night = night.Night(self.night_press, time.time)
+        self.history = self.made_up_day()
 
     # --- what the bridge publishes ---
 
@@ -102,6 +117,7 @@ class Amp:
         return s
 
     def description(self):
+        device.names = self.settings["inputs"]
         d = device.describe(VERSION, NAME)
         if self.board:
             d["state"].append(TEMPERATURE_FIELD)
@@ -132,7 +148,15 @@ class Amp:
         self.touch()
 
     def rest(self):
-        self.show(RESTING[self.input_id])
+        self.show(self.shown_name(RESTING))
+
+    def shown_name(self, table):
+        """Line 1's input: with the board, the owner's name for it, as the writer will show it (not on the tuners,
+        whose line 1 is the station)."""
+        own = self.settings["inputs"].get(self.input_id) if self.board else None
+        if own and self.input_id not in ("fm", "dab"):
+            return own
+        return table[self.input_id]
 
     # --- power ---
 
@@ -145,7 +169,8 @@ class Amp:
         self.power = "on"
         for left in range(self.warmup, 0, -1):
             self.warmup_s = left
-            self.show("MAGNAT  MR780", "WARM UP  %02d" % left, keep=True)
+            welcome = self.settings["welcome"] if self.board else ""
+            self.show(welcome or "MAGNAT  MR780", "WARM UP  %02d" % left, keep=True)
             await asyncio.sleep(1)
         self.warmup_s = None
         self.lines[1] = screen.BLANK
@@ -202,7 +227,7 @@ class Amp:
         if now < self.selector_until:
             self.input_id = IDS[(IDS.index(self.input_id) + by) % len(IDS)]
         self.selector_until = now + SELECTOR_OPEN_S
-        self.show("<" + SELECTOR[self.input_id].center(screen.COLUMNS - 2) + ">")
+        self.show("<" + self.shown_name(SELECTOR)[:screen.COLUMNS - 2].center(screen.COLUMNS - 2) + ">")
         asyncio.create_task(self._close_selector(self.selector_until))
 
     async def _close_selector(self, until):
@@ -229,7 +254,31 @@ class Amp:
             await asyncio.sleep(STEP_S)
         return None
 
+    def night_press(self, key):
+        """The sleep timer's keys (firmware/night.py), as the bridge presses them."""
+        if self.busy:
+            return "busy"
+        asyncio.create_task(self.key(key))
+        return None
+
+    async def clock(self):
+        """Once a second: the journal and the sleep timer, as on the bridge."""
+        while True:
+            await asyncio.sleep(1)
+            self.journal.tick(1, self.power, self.warmup_s is not None, self.input_id)
+            self.night.tick(self.power)
+
     # --- the temperature ---
+
+    def made_up_day(self):
+        """A day of readings to start with, so the chart has something: an evening on, the rest in standby."""
+        day = []
+        for i in range(HISTORY_N):
+            hour = (i * HISTORY_EVERY_S / 3600) % 24
+            on = 18 <= hour < 23
+            base = TEMP_ON_C if on else TEMP_STANDBY_C
+            day.append(round((base + math.sin(i / 7) * 0.8) / TEMP_STEP_C) * TEMP_STEP_C)
+        return day
 
     async def weather(self):
         """The board's sensor: drifts towards the amp's temperature, on or in standby."""
@@ -242,6 +291,9 @@ class Amp:
                 goal = TEMP_ON_C if self.power == "on" else TEMP_STANDBY_C
                 self.temperature += (goal - self.temperature) * (1 - math.exp(-1 / TEMP_TAU_S))
             shown = round(self.temperature / TEMP_STEP_C)
+            self.tick_s = getattr(self, "tick_s", 0) + 1
+            if self.tick_s % HISTORY_EVERY_S == 0:
+                self.history = (self.history + [shown * TEMP_STEP_C])[-HISTORY_N:]
             if self.board and shown != last:
                 last = shown
                 self.touch()
@@ -306,7 +358,7 @@ async def serve(amp, reader, writer):
         print(method, target)
         if method == "OPTIONS":
             writer.write(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\n"
-                         b"Access-Control-Allow-Methods: GET, POST\r\nConnection: close\r\n\r\n")
+                         b"Access-Control-Allow-Methods: GET, POST, PATCH\r\nConnection: close\r\n\r\n")
         elif url.path == "/device" and method == "GET":
             await reply(writer, amp.description())
         elif url.path == "/state" and method == "GET":
@@ -317,9 +369,45 @@ async def serve(amp, reader, writer):
             await control(amp, query, writer)
         elif url.path == "/update" and method == "GET":
             await reply(writer, {"version": VERSION, "state": "ok", "files": {}})
+        elif url.path == "/settings" and method == "GET":
+            await reply(writer, amp.settings)
+        elif url.path == "/settings" and method == "PATCH":
+            length = int(dict(h.split(": ", 1) for h in head[1:] if ": " in h).get("Content-Length", 0))
+            body = await reader.readexactly(length) if length else b"{}"
+            try:
+                amp.settings = settings.patch(amp.settings, json.loads(body))
+            except ValueError as e:
+                return await reply(writer, {"error": str(e) if isinstance(e, settings.Invalid) else "not JSON"},
+                                   "400 Bad Request")
+            if amp.power == "on" and amp.warmup_s is None and time.monotonic() >= amp.selector_until:
+                amp.rest()
+            await reply(writer, amp.settings)
+        elif url.path == "/journal":
+            if method == "POST":
+                if query.get("reset") != "valves":
+                    return await reply(writer, {"error": "reset=valves"}, "400 Bad Request")
+                amp.journal.reset_valves()
+            await reply(writer, amp.journal.data)
+        elif url.path == "/sleep":
+            if method == "POST":
+                try:
+                    minutes = int(query.get("min", ""))
+                except ValueError:
+                    minutes = -1
+                if not 0 <= minutes <= night.MAX_MIN:
+                    return await reply(writer, {"error": "min must be 0 to %d" % night.MAX_MIN}, "400 Bad Request")
+                amp.night.set(minutes, query.get("fade", "1") != "0")
+            await reply(writer, {"left_s": amp.night.left_s(), "fade": amp.night.fade})
+        elif url.path == "/temperature" and method == "GET" and amp.board:
+            await reply(writer, {"every_s": HISTORY_EVERY_S, "c": amp.history})
         elif url.path == "/sim":
             if "temperature" in query:
                 amp.held_temperature = float(query["temperature"]) if query["temperature"] else None
+            if "hours" in query:
+                s = int(float(query["hours"]) * 3600)
+                d = amp.journal.data
+                d.update(on_s=s, valves_s=s * 2 // 3, cold_starts=s // 9000, valve_cold_starts=s // 13500)
+                d["inputs"] = {"phono": s * 45 // 100, "cd": s * 30 // 100, "tape": s // 10, "usb_audio": s // 10}
             await reply(writer, {"held_temperature": amp.held_temperature})
         else:
             await reply(writer, {"error": "not found"}, "404 Not Found")
@@ -373,6 +461,7 @@ async def main():
     except OSError as e:
         print("No discovery (%s): type the address into the app" % e)
     asyncio.create_task(amp.weather())
+    asyncio.create_task(amp.clock())
     print("MR 780 simulator on port %d, %s" % (opts.port, "with the board" if amp.board else "as installed today"))
     async with server:
         await server.serve_forever()

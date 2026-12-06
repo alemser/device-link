@@ -47,6 +47,10 @@ class Control:
         self.remote = remote
         self.selector = selector        # inputs.Selector: the select_<id> keys and the input tracking
 
+    def press_key(self, key):
+        """One remote key from the bridge itself (the sleep timer, night.py): the error text, or None once sent."""
+        return self._press(key)
+
     def _press(self, key):
         busy = self.remote.sending() or (self.selector is not None and self.selector.busy)
         error = check(key, busy)
