@@ -36,10 +36,6 @@ android {
         compose = true
         buildConfig = true
     }
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
 }
 
 kotlin {
@@ -47,6 +43,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
@@ -55,12 +52,5 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.serialization.json)
-    implementation(libs.coroutines.android)
-    implementation(libs.okhttp)
     debugImplementation(libs.compose.ui.tooling)
-
-    testImplementation(libs.junit)
-    testImplementation(libs.coroutines.test)
-    testImplementation(libs.okhttp.mockwebserver)
 }
