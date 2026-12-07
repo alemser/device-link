@@ -1,5 +1,6 @@
 package com.alemser.mr780
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.Opened
+import com.alemser.amplink.core.Siblings
 import com.alemser.mr780.ui.AmpScreen
 import com.alemser.mr780.ui.Faceplate
 import com.alemser.mr780.ui.FindScreen
@@ -27,9 +30,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The panel is black whatever the phone's theme: light icons on the system bars, always.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        val opened = Siblings.opened(intent)
         setContent {
             Mr780Theme {
-                Faceplate(Modifier.fillMaxSize()) { Root() }
+                Faceplate(Modifier.fillMaxSize()) { Root(this, opened) }
             }
         }
     }
@@ -40,7 +44,7 @@ class MainActivity : ComponentActivity() {
  * where it found it; from then on it opens straight on the panel.
  */
 @Composable
-private fun Root() {
+private fun Root(activity: Activity, opened: Opened?) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val local = remember { LocalNetwork(context.applicationContext) }
@@ -53,7 +57,7 @@ private fun Root() {
 
     when (val at = host) {
         null -> FindScreen(local, onFound = ::keep)
-        else -> AmpScreen(at, local, onLookAgain = { keep(null) })
+        else -> AmpScreen(at, local, onLookAgain = { keep(null) }, activity = activity, opened = opened)
     }
 }
 

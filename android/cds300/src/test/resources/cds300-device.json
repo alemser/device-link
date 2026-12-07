@@ -1,0 +1,107 @@
+{
+ "api": 2,
+ "kind": "cd_player",
+ "model": "Yamaha CD-S300",
+ "name": "CDS300-D85E",
+ "bridge_version": "e0aa10b7",
+ "firmware": "alemser/device-link/cds300",
+ "features": [
+  "control",
+  "update",
+  "wifi_setup"
+ ],
+ "state": [
+  {
+   "id": "transport",
+   "type": "enum",
+   "values": [
+    "playing",
+    "paused",
+    "stopped",
+    "loading",
+    "open"
+   ]
+  },
+  {
+   "id": "media.track",
+   "type": "int",
+   "label": "Track"
+  },
+  {
+   "id": "media.elapsed_s",
+   "type": "duration",
+   "label": "Time"
+  },
+  {
+   "id": "disc.tracks",
+   "type": "int",
+   "label": "Tracks"
+  },
+  {
+   "id": "disc.total_s",
+   "type": "duration",
+   "label": "Total"
+  },
+  {
+   "id": "lcd",
+   "type": "lines",
+   "label": "Display",
+   "columns": 12,
+   "glass": "#0B0C0E",
+   "ink": "#E9F1FF",
+   "glow": true
+  }
+ ],
+ "controls": [
+  {
+   "group": "transport",
+   "keys": [
+    "previous",
+    "rewind",
+    "play",
+    "pause",
+    "stop",
+    "fast_forward",
+    "next",
+    "eject"
+   ]
+  },
+  {
+   "group": "modes",
+   "keys": [
+    "repeat",
+    "shuffle",
+    "repeat_a_b",
+    "program",
+    "display",
+    "dimmer"
+   ]
+  },
+  {
+   "group": "numbers",
+   "keys": [
+    "digit_1",
+    "digit_2",
+    "digit_3",
+    "digit_4",
+    "digit_5",
+    "digit_6",
+    "digit_7",
+    "digit_8",
+    "digit_9",
+    "digit_0",
+    "enter",
+    "clear"
+   ]
+  },
+  {
+   "group": "source",
+   "keys": [
+    "cd_usb",
+    "pure_direct",
+    "folder_down",
+    "folder_up"
+   ]
+  }
+ ]
+}

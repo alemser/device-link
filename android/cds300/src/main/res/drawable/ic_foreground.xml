@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A disc rising out of the player's tray, its rainbow sheen catching the light, over the slot of the drawer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.08" android:scaleY="1.08">
+        <!-- The disc, cut off by the tray: its face, an iridescent sweep. -->
+        <clip-path android:pathData="M18,18h72v52h-72z" />
+        <path android:pathData="M54,66m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="sweep" android:centerX="54" android:centerY="66">
+                    <item android:offset="0" android:color="#FFC9D3E3" />
+                    <item android:offset="0.18" android:color="#FFF1D6F2" />
+                    <item android:offset="0.32" android:color="#FFBFE9E2" />
+                    <item android:offset="0.5" android:color="#FFE7E9EE" />
+                    <item android:offset="0.66" android:color="#FFF7E2BE" />
+                    <item android:offset="0.82" android:color="#FFC3CBF0" />
+                    <item android:offset="1" android:color="#FFC9D3E3" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- Its darker data band and clear inner ring, then the hole. -->
+        <path android:pathData="M54,66m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" android:fillColor="#33101830" />
+        <path android:pathData="M54,66m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" android:fillColor="#FFDDE2EA" />
+        <path android:pathData="M54,66m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" android:fillColor="#FF121316" />
+        <!-- A soft highlight across the upper left. -->
+        <path android:pathData="M30,52 A28,28 0 0 1 54,38 L54,44 A22,22 0 0 0 36,55z" android:fillColor="#40FFFFFF" />
+    </group>
+    <!-- The tray's slot: a black line with a lit lower lip, the disc going into it. -->
+    <path android:pathData="M20,70.5h68v5h-68z" android:fillColor="#FF030304" />
+    <path android:pathData="M20,75.5h68v1h-68z" android:fillColor="#FF3A3B40" />
+    <!-- The display's white, a small glowing play mark under the slot. -->
+    <path android:pathData="M50.5,82l7,4 -7,4z" android:fillColor="#FFE9F1FF" />
+</vector>

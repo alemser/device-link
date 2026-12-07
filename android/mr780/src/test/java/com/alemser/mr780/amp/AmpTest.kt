@@ -2,7 +2,7 @@ package com.alemser.mr780.amp
 
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Wire
-import com.alemser.mr780.ui.Font5x7
+import com.alemser.amplink.core.Font5x7
 import com.alemser.mr780.ui.volumeText
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals

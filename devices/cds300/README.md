@@ -33,6 +33,24 @@ A-B, program, USB mode, Pure Direct, dimmer).
 - **Power:** the Pico runs from `D+5` (pin 5 of `CB301`), so it is on whenever the CD player is. The player has no
   standby: its front button switches the 230 V (`docs/plan.md`, "Power on and off").
 
+## Its own app
+
+`android/cds300` is the CD-S300's own app, drawn like its front panel: the tray with its eject key, the 12-character
+VFD dot by dot with the CD, ▶ and ❚❚ icons, the transport keys under their silk-screened symbols (hold ⏮ or ⏭ to
+search), the disc's tracks to touch (the remote's number keys) and the remote's play modes. It uses only the routes
+every bridge has (`/device`, `/state`, `/events`, `/control`, `/update`); the bridge needs nothing new.
+
+- **The amp and the player, one touch apart** (`android/core` `Siblings.kt`): on the MR 780's app, the input linked to
+  this player opens this app, at the address the amp found; "‹ MR 780" goes back, with a fade, as if both were one
+  app. Started on its own, the app offers "MR 780 ›" across to the amp's.
+- **No standby:** the power key switches the mains, so the bridge is off with the player. The app says so and opens
+  the panel by itself when the bridge answers again.
+- **Updates:** of itself (releases `app-cds300-<n>`, `python3 tools/publish_app.py --app cds300`) and of the bridge
+  (releases `cds300-<version>`, `tools/send.py --publish`), offered at the top of the panel.
+- **To check on the device:** the number keys picking a track of two digits (sent one after the other, as the remote
+  would), and which of the display's other icons (REP, RNDM, PROG...) are lit: only ▶, ❚❚ and CD are mapped
+  (`firmware/vfd.py`), so the app draws the others unlit.
+
 ## Documents
 
 | Document | Contents |

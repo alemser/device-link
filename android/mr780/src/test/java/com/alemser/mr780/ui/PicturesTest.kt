@@ -65,7 +65,8 @@ class PicturesTest {
                     val shown = (feed as? Feed.Live)?.state?.let(::ampState)
                     when (page) {
                         Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, sleep, onInputs = {}, onValves = {},
-                            linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null)
+                            linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null,
+                            onOpenLinked = if (shown?.inputId == "cd") ({}) else null)
                         Page.SOURCE -> InputsScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
                         Page.VALVES -> ValvesScreen(amp, shown, owner, alerts = true, onAlerts = {}, preset = JOURNAL to DAY)
                         Page.DISPLAY -> DisplayScreen(amp, shown, feed, remote, owner)

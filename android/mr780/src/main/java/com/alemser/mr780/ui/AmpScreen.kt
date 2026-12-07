@@ -1,6 +1,7 @@
 package com.alemser.mr780.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -46,6 +47,8 @@ import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.Opened
+import com.alemser.amplink.core.Siblings
 import com.alemser.amplink.core.discover
 import com.alemser.mr780.alerts.HeatWatch
 import com.alemser.mr780.amp.MODEL
@@ -61,7 +64,7 @@ import java.io.IOException
  * bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit) {
+fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit, activity: Activity? = null, opened: Opened? = null) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -78,12 +81,12 @@ fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit) {
     if (found == null) {
         Unreachable(host, error, onRetry = { attempt++ }, onLookAgain = onLookAgain)
     } else {
-        Screens(client, remember(found) { Amp(found) }, local, found)
+        Screens(client, remember(found) { Amp(found) }, local, found, activity, opened)
     }
 }
 
 @Composable
-private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, description: Description) {
+private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, description: Description, activity: Activity?, opened: Opened?) {
     val context = LocalContext.current
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
@@ -126,6 +129,18 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
         } ?: linkName
     }
 
+    // The linked device's own app, one touch away from its input; back instead, when that app is the one that opened
+    // this (no ever-growing stack of the two apps).
+    val linkModel = linkName?.let(Siblings::modelOf)
+    val canOpen = remember(linkModel) { activity != null && linkModel != null && Siblings.installed(context, linkModel) }
+    val openLinked: (() -> Unit)? = if (canOpen && activity != null && linkModel != null) {
+        {
+            if (opened?.model == linkModel) Siblings.back(activity)
+            else Siblings.open(activity, linkModel, linkedDevice?.ip, NAME, MODEL)
+        }
+    } else null
+    val back: Pair<String, () -> Unit>? = if (opened != null && activity != null) opened.from to { Siblings.back(activity) } else null
+
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var alerts by remember { mutableStateOf(prefs.getBoolean(ALERTS, false)) }
     fun alertsOn(on: Boolean) {
@@ -139,7 +154,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
         val page = Modifier.weight(1f).fillMaxWidth()
         when (tab) {
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, sleep, onInputs = { tab = Tab.SOURCE },
-                onValves = { tab = Tab.VALVES }, modifier = page, linked = linked, updates = updates)
+                onValves = { tab = Tab.VALVES }, modifier = page, linked = linked, updates = updates,
+                onOpenLinked = openLinked, back = back)
             Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
             Tab.VALVES -> ValvesScreen(amp, state, owner, alerts, onAlerts = { on ->
                 if (on && !HeatWatch.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -157,6 +173,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
 private enum class Tab(val label: String) { PANEL("Panel"), SOURCE("Source"), VALVES("Valves"), DISPLAY("Display") }
 
 private const val PREFS = "mr780"
+private const val NAME = "MR 780"
 private const val ALERTS = "heat_alerts"
 
 /** The bar at the bottom: one word per screen, the current one under a small light. */
