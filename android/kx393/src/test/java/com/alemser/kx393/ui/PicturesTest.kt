@@ -1,0 +1,77 @@
+package com.alemser.kx393.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.alemser.amplink.core.BridgeClient
+import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.Wire
+import com.alemser.kx393.R
+import com.alemser.kx393.deck.Keys
+import com.alemser.kx393.deck.Remote
+import com.alemser.kx393.deck.deckState
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Draws the deck's panel to build/pictures/, one PNG per case, without a phone. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
+class PicturesTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val keys = Keys(Wire.decodeFromString<Description>(checkNotNull(javaClass.getResource("/kx393-device.json")).readText()))
+
+    private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null) {
+        val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
+        compose.setContent {
+            DeckTheme {
+                Faceplate(Modifier.fillMaxSize()) {
+                    val remote = Remote(BridgeClient("127.0.0.1:9"), rememberCoroutineScope())
+                    if (sent != null) remote.preset(sent, 1_765_140_000_000)
+                    DeckScreen(keys, (feed as? Feed.Live)?.state?.let(::deckState), feed, remote, way = way)
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/$name.png")
+    }
+
+    /** Today's bridge: nothing read, only the last key the app sent. */
+    @Test
+    fun today() = picture("deck-today", """{"version": 3, "updated_at": 1, "power": null}""", sent = "play", way = Way("MR 780", back = true) {})
+
+    /** The bridge with a state reader, as planned: the display lights up with no change to the app. */
+    @Test
+    fun withReader() = picture("deck-reader", """{"power": "on", "transport": "recording", "counter": 412, "tape": "chrome", "dolby": "c"}""")
+
+    @Test
+    fun lost() = picture("deck-lost", null)
+
+    @Test
+    fun icon() {
+        compose.setContent {
+            Box(Modifier.size(216.dp).clip(RoundedCornerShape(48.dp))) {
+                Image(painterResource(R.drawable.ic_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_foreground), null, Modifier.fillMaxSize())
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/icon.png")
+    }
+}
