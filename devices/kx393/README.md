@@ -21,6 +21,21 @@ network, it describes itself, and the DeviceLink app builds its screen from that
 
 Next: the photos (`docs/plan.md`, step 1), then the multimeter guide.
 
+## Its own app
+
+`android/kx393` is the KX-393's own app, drawn like its front panel: STANDBY/ON beside the cassette door, the amber
+display (the four-digit counter in seven-segment figures, the level meter, the REC, Dolby and tape legends) and the
+keys as the deck pairs them: □ ▷, intro scan, ◁◁ ▷▷, the music search, REC/PAUSE and REC MUTE, the counter's reset.
+
+- **No state yet:** the bridge reads nothing (`/state` carries `power: null`), so the app never shows the deck as
+  playing or stopped. The counter shows dashes, the meter and legends stay unlit, and under the display the app says
+  what it last sent. The display reads `power`, `transport`, `counter`, `tape` and `dolby` from `/state` already:
+  when the state reader publishes them, it lights up with no change to the app.
+- **The amp and the deck, one touch apart** (`android/core` `Siblings.kt`), as with the CD-S300: the MR 780's tape
+  input, linked to this deck, opens this app; "‹ MR 780" goes back.
+- **Updates:** of itself (releases `app-kx393-<n>`, `python3 tools/publish_app.py --app kx393`) and of the bridge
+  (releases `kx393-<version>`).
+
 ## Documents
 
 | Document | Contents |

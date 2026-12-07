@@ -1,0 +1,48 @@
+{
+ "api": 2,
+ "kind": "tape_deck",
+ "model": "Yamaha KX-393",
+ "name": "KX393-D7A2",
+ "bridge_version": "caaaf858",
+ "firmware": "alemser/device-link/kx393",
+ "features": [
+  "control",
+  "update",
+  "wifi_setup"
+ ],
+ "state": [],
+ "controls": [
+  {
+   "group": "power",
+   "keys": [
+    "power_toggle"
+   ]
+  },
+  {
+   "group": "transport",
+   "keys": [
+    "previous",
+    "rewind",
+    "play",
+    "stop",
+    "fast_forward",
+    "next"
+   ]
+  },
+  {
+   "group": "record",
+   "keys": [
+    "record",
+    "rec_mute"
+   ]
+  },
+  {
+   "group": "modes",
+   "keys": [
+    "intro_scan_back",
+    "intro_scan_forward",
+    "counter_reset"
+   ]
+  }
+ ]
+}

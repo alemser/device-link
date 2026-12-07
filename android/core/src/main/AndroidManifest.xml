@@ -8,5 +8,6 @@
     <queries>
         <package android:name="com.alemser.mr780" />
         <package android:name="com.alemser.cds300" />
+        <package android:name="com.alemser.kx393" />
     </queries>
 </manifest>
