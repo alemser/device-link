@@ -1,5 +1,6 @@
 package com.alemser.mr780.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +56,8 @@ fun PanelScreen(
     modifier: Modifier = Modifier,
     linked: String? = null,
     updates: Updates? = null,
+    onOpenLinked: (() -> Unit)? = null,
+    back: Pair<String, () -> Unit>? = null,
 ) {
     // In standby the amp takes the power key only; with the state unknown everything stays in reach.
     val awake = state?.standby != true
@@ -62,7 +68,7 @@ fun PanelScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         updates?.let { UpdateStrip(it) }
-        Nameplate(feed)
+        Nameplate(feed, back)
         Spacer(Modifier.height(16.dp))
         Window(amp, state, owner.settings?.temperature ?: Limits(), onValves)
         Spacer(Modifier.height(26.dp))
@@ -91,7 +97,7 @@ fun PanelScreen(
         }
         Spacer(Modifier.height(24.dp))
 
-        Source(amp, state, owner, linked, enabled = feed is Feed.Live && remote.pressing == null && awake, remote, onInputs)
+        Source(amp, state, owner, linked, enabled = feed is Feed.Live && remote.pressing == null && awake, remote, onInputs, onOpenLinked)
         val input = state?.inputId
         if (input != null && awake) {
             if (input in TRANSPORT_INPUTS) KeyPair(remote, "Track", PREVIOUS, NEXT, ::reach)
@@ -110,7 +116,15 @@ fun PanelScreen(
 
 /** The printing at the top of the panel, and the light that says whether the app is in touch with the amp. */
 @Composable
-private fun Nameplate(feed: Feed) {
+private fun Nameplate(feed: Feed, back: Pair<String, () -> Unit>?) {
+    if (back != null) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.06f))
+                    .clickable(onClickLabel = back.first, onClick = back.second).padding(horizontal = 12.dp, vertical = 7.dp),
+            ) { Print("‹  ${back.first}", size = 10.sp) }
+        }
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("MR 780", style = TextStyle(color = Panel.Print, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp))
         Spacer(Modifier.width(12.dp))
@@ -175,7 +189,16 @@ private fun Reading(amp: Amp, state: AmpState?, limits: Limits) {
  * selector, devices/mr780/firmware/inputs.py). Touching the name opens the inputs.
  */
 @Composable
-private fun Source(amp: Amp, state: AmpState?, owner: Owner, linked: String?, enabled: Boolean, remote: Remote, onInputs: () -> Unit) {
+private fun Source(
+    amp: Amp,
+    state: AmpState?,
+    owner: Owner,
+    linked: String?,
+    enabled: Boolean,
+    remote: Remote,
+    onInputs: () -> Unit,
+    onOpenLinked: (() -> Unit)?,
+) {
     val at = amp.inputs.indexOfFirst { it.id == state?.inputId }
     fun neighbour(by: Int) = amp.inputs.getOrNull(at)?.let { amp.inputs[(at + by + amp.inputs.size) % amp.inputs.size] }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -196,7 +219,19 @@ private fun Source(amp: Amp, state: AmpState?, owner: Owner, linked: String?, en
     // What the linked device says, under the input; its name too, unless the input is already named after it.
     val name = amp.inputs.getOrNull(at)?.let { owner.nameOf(it.id, it.name) }
     val says = linked?.removePrefix("$name$LINK_SEPARATOR")?.takeIf { it.isNotEmpty() && it != name }
-    if (says != null && state?.on == true) {
+    if (onOpenLinked != null && state?.on == true) {
+        // The linked device's own app: what it says, and a way into it.
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.06f))
+                .clickable(onClickLabel = "Open ${linked ?: name}", onClick = onOpenLinked)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(says ?: name.orEmpty(), Modifier.weight(1f, fill = false), style = body(Panel.Print, 12), maxLines = 1)
+            Print("   Open  ›", size = 10.sp, color = Panel.PrintDim)
+        }
+    } else if (says != null && state?.on == true) {
         Spacer(Modifier.height(8.dp))
         Text(says, style = body(Panel.PrintDim, 12), maxLines = 1)
     }

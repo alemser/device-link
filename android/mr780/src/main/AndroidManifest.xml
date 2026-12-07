@@ -26,6 +26,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Opened by the other devices' apps (core Siblings.kt): the CD player's, across to the amp. -->
+            <intent-filter>
+                <action android:name="com.alemser.devicelink.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="devicelink" android:host="open" android:path="/mr780" />
+            </intent-filter>
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"

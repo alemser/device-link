@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+    Each device's own app opens the others (Siblings.kt). Android 11+ shows an app only the apps it names: by package,
+    because a query by intent must match the other app's filter exactly (devicelink://open/<model>), path included.
+    A new device's app adds its package here.
+    -->
+    <queries>
+        <package android:name="com.alemser.mr780" />
+        <package android:name="com.alemser.cds300" />
+    </queries>
+</manifest>
