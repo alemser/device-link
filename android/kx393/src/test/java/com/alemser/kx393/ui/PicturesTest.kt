@@ -41,6 +41,7 @@ class PicturesTest {
 
     private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
+        compose.mainClock.autoAdvance = false       // the cassette's hubs turn for ever while the deck plays
         compose.setContent {
             DeckTheme {
                 Faceplate(Modifier.fillMaxSize()) {
@@ -53,11 +54,18 @@ class PicturesTest {
         compose.onRoot().captureRoboImage("build/pictures/$name.png")
     }
 
-    /** Today's bridge: nothing read, only the last key the app sent. */
+    /** Nothing known yet (the bridge just started): only the last key the app sent. */
     @Test
-    fun today() = picture("deck-today", """{"version": 3, "updated_at": 1, "power": null}""", sent = "play", way = Way("MR 780", back = true) {})
+    fun unknown() = picture("deck-unknown", """{"version": 3, "updated_at": 1, "power": null}""", sent = "play", way = Way("MR 780", back = true) {})
 
-    /** The bridge with a state reader, as planned: the display lights up with no change to the app. */
+    /** What the bridge reads today: power, transport and the counter. */
+    @Test
+    fun playing() = picture("deck-playing", """{"power": "on", "transport": "playing", "counter": 113}""", sent = "play", way = Way("MR 780", back = false) {})
+
+    @Test
+    fun standby() = picture("deck-standby", """{"power": "standby"}""", sent = "power_toggle")
+
+    /** With the display's lines read too, some day. */
     @Test
     fun withReader() = picture("deck-reader", """{"power": "on", "transport": "recording", "counter": 412, "tape": "chrome", "dolby": "c"}""")
 

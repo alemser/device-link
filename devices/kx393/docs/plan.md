@@ -153,6 +153,18 @@ With an illustrated guide page (as for the CD-S300, `devices/cds300/docs/measure
 5. **The state reader** (way A): done on 2026-12-09 with four lines (`firmware/deck.py`, `docs/measurements.md`).
    Rec pause and rec follow the schematic's levels, not yet tried on the deck.
 
+## Next time the deck is open
+
+Wanted by the owner (2026-12-09), left out of the first four wires. All on `IC12`, soldered underneath as the
+others (`docs/measurements.md`):
+
+| What | Wire | Needs |
+|---|---|---|
+| Read Dolby (off, B, C) | Legs 29 (Dolby 1) and 30 (Dolby 2), 0 to 5 V | Two plain wires, two free Pico pins; the pad's input buffer off between readings, as in `lines.py` |
+| Read the MPX filter | Leg 31 | One plain wire |
+| Press DOLBY NR, AUTO TAPE TUNING, MEMORY, MUTE/SEARCH | `KEY2` (leg 2, or `CB8` top 2): each key grounds it through its own resistor (2.5 kΩ for DOLBY NR, `docs/research.md`) | One wire and one resistor per key, each on its own Pico pin; the owner has none of these values |
+| On or standby, for sure | `P10` (leg 33): −20 V in standby | A divider (6 × 47 kΩ in series, 1 × 47 kΩ to 3V3), or another leg found to differ |
+
 ## Ideas
 
 | Idea | What it is | Needs |

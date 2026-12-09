@@ -20,14 +20,13 @@ import java.io.IOException
 const val MODEL = "kx393"
 
 /**
- * The deck's state, as its bridge publishes it. Today the bridge reads nothing (devices/kx393/firmware/ponte.py: no
- * state reader yet), so every field is null and the app shows nothing as known. The fields are the ones the plan
- * names (devices/kx393/docs/plan.md): once the reader publishes them, the display lights up with no change here.
+ * The deck's state, as its bridge publishes it (devices/kx393/firmware/deck.py): power, transport and the counter,
+ * each null while the bridge doesn't know it. The tape type and Dolby are not read yet.
  */
 @Serializable
 data class DeckState(
     val power: String? = null,
-    /** `playing`, `stopped`, `rewinding`, `fast_forward`, `recording`, `rec_pause`... as the reader will name them. */
+    /** `stopped`, `playing`, `fast_forward`, `rewinding`, `winding` (direction unknown), `rec_pause` or `recording`. */
     val transport: String? = null,
     /** The tape counter, 0000 to 9999. */
     val counter: Int? = null,

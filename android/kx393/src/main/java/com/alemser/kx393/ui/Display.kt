@@ -25,14 +25,18 @@ import com.alemser.kx393.deck.DeckState
 
 /**
  * The deck's fluorescent display, laid out as on the KX-393: the four-digit tape counter in seven-segment figures,
- * the two-channel level meter, and the legends under it (REC, Dolby NR, the tape type). Everything is drawn from
- * [state]: the bridge reads none of it yet, so the counter shows dashes and the meter and legends stay unlit, as a
- * display whose segments are there but not driven. [powered] false is the deck in standby: nothing lit.
+ * the two-channel level meter, and the legends under it (REC, Dolby NR, the tape type). Under the counter, the one
+ * thing the real display doesn't have: the transport's symbols, as the CD-S300 shows its own. Everything is drawn from
+ * [state]: what the bridge doesn't read stays unlit, as segments that are there but not driven (the meter, Dolby
+ * and the tape type today), and a counter it doesn't know shows dashes. [powered] false is the deck in standby: nothing lit.
  */
 @Composable
 fun Display(state: DeckState?, modifier: Modifier = Modifier, powered: Boolean = true) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Counter(state?.counter, powered, Modifier.width(112.dp))
+        Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Counter(state?.counter, powered, Modifier.fillMaxWidth())
+            Transport(state?.transport.takeIf { powered }, Modifier.fillMaxWidth().height(10.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Meter(Modifier.fillMaxWidth().height(30.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -56,6 +60,33 @@ private fun Legend(text: String, lit: Boolean, colour: Color = Panel.Ink) {
         text,
         style = TextStyle(color = if (lit) colour else Panel.InkUnlit.copy(alpha = 0.7f), fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
     )
+}
+
+/**
+ * The transport's symbols, as segments: ◀◀ ▶ ▶▶ ■ ❚❚, each lit in the modes it stands for and faintly there in the
+ * others. A wind of unknown direction lights both winds; recording lights ▶ under the REC legend, record pause ❚❚.
+ */
+@Composable
+private fun Transport(mode: String?, modifier: Modifier) {
+    Canvas(modifier) {
+        val h = size.height
+        val step = size.width / 5
+        fun ink(vararg modes: String) = if (mode in modes) Panel.Ink else Panel.InkUnlit.copy(alpha = 0.45f)
+        /** A triangle of height [h] pointing right (or left), its flat side at [x]. */
+        fun arrow(x: Float, right: Boolean, colour: Color) {
+            val tip = if (right) x + h * 0.8f else x - h * 0.8f
+            drawPath(Path().apply { moveTo(x, 0f); lineTo(tip, h / 2); lineTo(x, h); close() }, colour)
+        }
+        val back = ink("rewinding", "winding")
+        arrow(h * 0.8f, false, back); arrow(h * 1.6f, false, back)
+        arrow(step + h * 0.6f, true, ink("playing", "recording"))
+        val on = ink("fast_forward", "winding")
+        arrow(2 * step + h * 0.2f, true, on); arrow(2 * step + h, true, on)
+        drawRect(ink("stopped"), Offset(3 * step + h * 0.5f, h * 0.05f), androidx.compose.ui.geometry.Size(h * 0.9f, h * 0.9f))
+        val pause = ink("rec_pause")
+        drawRect(pause, Offset(4 * step + h * 0.5f, 0f), androidx.compose.ui.geometry.Size(h * 0.3f, h))
+        drawRect(pause, Offset(4 * step + h * 1.05f, 0f), androidx.compose.ui.geometry.Size(h * 0.3f, h))
+    }
 }
 
 /** The counter: four seven-segment figures, unknown shown as dashes (never as 0000, which would be a reading). */
