@@ -17,6 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,8 +48,9 @@ import java.util.Date
 
 /**
  * The deck's front panel: STANDBY/ON beside the cassette door, the display, then the keys as the KX-393 groups them
- * at its right (□ ▷, intro scan, ◁◁ ▷▷, REC/PAUSE and MUTE), and the counter's reset. The bridge reads no state yet,
- * so the panel never shows the deck as playing or stopped: under the display it says what the app last sent.
+ * at its right (□ ▷, intro scan, ◁◁ ▷▷, REC/PAUSE and MUTE), and the counter's reset. What the bridge reads of the
+ * deck shows in four places: the lamp under the key of the mode it is in (and under STANDBY/ON while it is on), the
+ * cassette's hubs turning, the counter, and the mode's symbol in the display; under it, what the app last sent.
  */
 @Composable
 fun DeckScreen(
@@ -57,6 +64,9 @@ fun DeckScreen(
 ) {
     fun reach(key: String) = keys.has(key) && feed is Feed.Live && remote.pressing == null
     fun key(key: String) = { remote.press(key) }
+    val mode = state?.transport?.takeIf { state.on }
+    /** The lamp under [key]: the key going out now, or the mode the deck is in. */
+    fun lamp(key: String, vararg modes: String) = remote.pressing == key || mode in modes
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
         updates?.let { UpdateStrip(it) }
@@ -65,8 +75,8 @@ fun DeckScreen(
 
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             DeckKey(key(POWER), Modifier.width(84.dp), words = "Standby/On", enabled = reach(POWER), height = 50.dp,
-                marked = remote.pressing == POWER)
-            CassetteDoor(Modifier.weight(1f).height(108.dp))
+                marked = remote.pressing == POWER || state?.on == true)
+            CassetteDoor(Modifier.weight(1f).height(108.dp), turning = TURNS[mode] ?: 0f)
         }
         Spacer(Modifier.height(18.dp))
 
@@ -78,17 +88,17 @@ fun DeckScreen(
 
         Section("Transport")
         Pair({ DeckKey(key(STOP), it, symbol = Symbol.STOP, enabled = reach(STOP), marked = remote.pressing == STOP) },
-            { DeckKey(key(PLAY), it, symbol = Symbol.PLAY, enabled = reach(PLAY), marked = remote.pressing == PLAY) })
+            { DeckKey(key(PLAY), it, symbol = Symbol.PLAY, enabled = reach(PLAY), marked = lamp(PLAY, "playing", "recording")) })
         Pair({ DeckKey(key(INTRO_BACK), it, words = "◁ Intro scan", enabled = reach(INTRO_BACK), marked = remote.pressing == INTRO_BACK) },
             { DeckKey(key(INTRO_FORWARD), it, words = "Intro scan ▷", enabled = reach(INTRO_FORWARD), marked = remote.pressing == INTRO_FORWARD) })
-        Pair({ DeckKey(key(REWIND), it, symbol = Symbol.REWIND, enabled = reach(REWIND), marked = remote.pressing == REWIND) },
-            { DeckKey(key(FAST_FORWARD), it, symbol = Symbol.FAST_FORWARD, enabled = reach(FAST_FORWARD), marked = remote.pressing == FAST_FORWARD) })
+        Pair({ DeckKey(key(REWIND), it, symbol = Symbol.REWIND, enabled = reach(REWIND), marked = lamp(REWIND, "rewinding", "winding")) },
+            { DeckKey(key(FAST_FORWARD), it, symbol = Symbol.FAST_FORWARD, enabled = reach(FAST_FORWARD), marked = lamp(FAST_FORWARD, "fast_forward", "winding")) })
         Pair({ DeckKey(key(PREVIOUS), it, symbol = Symbol.PREVIOUS, enabled = reach(PREVIOUS), marked = remote.pressing == PREVIOUS) },
             { DeckKey(key(NEXT), it, symbol = Symbol.NEXT, enabled = reach(NEXT), marked = remote.pressing == NEXT) })
         Hint("The last pair searches for the gap between songs")
 
         Section("Record")
-        Pair({ DeckKey(key(RECORD), it, words = "Rec/Pause", wordColour = Panel.Rec, enabled = reach(RECORD), marked = remote.pressing == RECORD) },
+        Pair({ DeckKey(key(RECORD), it, words = "Rec/Pause", wordColour = Panel.Rec, enabled = reach(RECORD), marked = lamp(RECORD, "rec_pause", "recording")) },
             { DeckKey(key(REC_MUTE), it, words = "Rec mute", enabled = reach(REC_MUTE), marked = remote.pressing == REC_MUTE) })
         Hint("Not tried on the deck yet: try them first with a tape you can record over")
 
@@ -106,7 +116,10 @@ fun DeckScreen(
     }
 }
 
-/** Under the display: what the deck was last told, and when; the only thing the app knows for sure until the bridge reads the deck. */
+/** How fast the cassette's hubs turn in each mode, in degrees a second; a wind of unknown direction turns forward. */
+private val TURNS = mapOf("playing" to 90f, "recording" to 90f, "fast_forward" to 900f, "winding" to 900f, "rewinding" to -900f)
+
+/** Under the display: what the deck was last told, and when. */
 fun said(remote: Remote, state: DeckState?): String = remote.last?.let { "Sent ${SAID[it.key] ?: it.key} at ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.atMs))}" }
     ?: if (state?.known == true) "" else "The deck doesn't report its state yet"
 
@@ -152,11 +165,21 @@ fun WayChip(way: Way) {
 }
 
 /**
- * The cassette door: smoked glass over a cassette, its two hubs and the tape between them. Drawn still: with no
- * state the app can't know whether the tape turns, or whether there is one.
+ * The cassette door: smoked glass over a cassette, its two hubs and the tape between them. The hubs turn at
+ * [turning] degrees a second (0: still), as the bridge reads the deck; whether there is a tape it cannot tell.
  */
 @Composable
-private fun CassetteDoor(modifier: Modifier) {
+private fun CassetteDoor(modifier: Modifier, turning: Float = 0f) {
+    var angle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(turning) {
+        if (turning == 0f) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            angle = (angle + turning * (now - last) / 1e9f) % 360f
+            last = now
+        }
+    }
     Canvas(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF0B0B0C))) {
         val w = size.width
         val h = size.height
@@ -171,8 +194,8 @@ private fun CassetteDoor(modifier: Modifier) {
         drawRoundRect(Color(0xFF060606), tape, tapeSize, CornerRadius(3.dp.toPx()))
         drawRect(Color(0xFF2C1A10), Offset(tape.x, tape.y + tapeSize.height * 0.62f), Size(tapeSize.width, tapeSize.height * 0.2f))
         val r = tapeSize.height * 0.42f
-        hub(Offset(tape.x + tapeSize.width * 0.2f, tape.y + tapeSize.height / 2), r)
-        hub(Offset(tape.x + tapeSize.width * 0.8f, tape.y + tapeSize.height / 2), r)
+        hub(Offset(tape.x + tapeSize.width * 0.2f, tape.y + tapeSize.height / 2), r, angle)
+        hub(Offset(tape.x + tapeSize.width * 0.8f, tape.y + tapeSize.height / 2), r, angle)
         // Smoked glass and its reflection.
         drawRoundRect(Color.Black.copy(alpha = 0.35f), win, winSize, CornerRadius(4.dp.toPx()))
         drawRoundRect(Color(0xFF34343A), win, winSize, CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx()))
@@ -186,10 +209,10 @@ private fun CassetteDoor(modifier: Modifier) {
 }
 
 /** A reel hub: a white ring with its six teeth. */
-private fun DrawScope.hub(at: Offset, r: Float) {
+private fun DrawScope.hub(at: Offset, r: Float, angle: Float = 0f) {
     drawCircle(Color(0xFFBDBDC2), r, at, style = Stroke(r * 0.22f))
     for (i in 0 until 6) {
-        rotate(i * 60f, at) { drawLine(Color(0xFFBDBDC2), Offset(at.x, at.y - r * 0.85f), Offset(at.x, at.y - r * 0.5f), r * 0.18f) }
+        rotate(i * 60f - angle, at) { drawLine(Color(0xFFBDBDC2), Offset(at.x, at.y - r * 0.85f), Offset(at.x, at.y - r * 0.5f), r * 0.18f) }
     }
 }
 
