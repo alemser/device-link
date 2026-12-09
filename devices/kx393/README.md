@@ -27,10 +27,11 @@ Next: the photos (`docs/plan.md`, step 1), then the multimeter guide.
 display (the four-digit counter in seven-segment figures, the level meter, the REC, Dolby and tape legends) and the
 keys as the deck pairs them: □ ▷, intro scan, ◁◁ ▷▷, the music search, REC/PAUSE and REC MUTE, the counter's reset.
 
-- **No state yet:** the bridge reads nothing (`/state` carries `power: null`), so the app never shows the deck as
-  playing or stopped. The counter shows dashes, the meter and legends stay unlit, and under the display the app says
-  what it last sent. The display reads `power`, `transport`, `counter`, `tape` and `dolby` from `/state` already:
-  when the state reader publishes them, it lights up with no change to the app.
+- **State (since 2026-12-09):** the bridge reads four of the microcontroller's mode lines (`firmware/lines.py`,
+  `firmware/deck.py`) and `/state` carries `power`, `transport` and `counter`, which the app's display shows. On or
+  standby is worked out (no line differs): unknown until something moves, then followed through the bridge's own
+  STANDBY/ON. A wind started on the panel has no direction, and the counter holds from a reset sent by the bridge.
+  `tape`, `dolby` and the meter are not read: the display's lines sit at −21 V.
 - **The amp and the deck, one touch apart** (`android/core` `Siblings.kt`), as with the CD-S300: the MR 780's tape
   input, linked to this deck, opens this app; "‹ MR 780" goes back.
 - **Updates:** of itself (releases `app-kx393-<n>`, `python3 tools/publish_app.py --app kx393`) and of the bridge

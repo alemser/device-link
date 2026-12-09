@@ -150,7 +150,8 @@ With an illustrated guide page (as for the CD-S300, `devices/cds300/docs/measure
    while winding). The IR pin drives 12 mA (pulling low only). Tested: play, stop, fast forward, rewind, search both
    ways, intro scan both ways, counter reset. Not tested (needs a recordable tape): record, rec mute.
 4. **`power_toggle`**: tested (2026-11-18): standby and back on. The Pico stays on the network in standby.
-5. **The state reader** (way A): after steps 2 and 3.
+5. **The state reader** (way A): done on 2026-12-09 with four lines (`firmware/deck.py`, `docs/measurements.md`).
+   Rec pause and rec follow the schematic's levels, not yet tried on the deck.
 
 ## Ideas
 

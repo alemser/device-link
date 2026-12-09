@@ -80,11 +80,44 @@ The KX-393's table, as printed:
 | 28 | Rec mute | H | H | H | H | H | L |
 | 32 | Rec/PB select | H | H | H | H | L | L |
 
-The KX-493's table (printed page 14) has the opposite levels for bias and line mute (bias H only in Rec; line mute L
-in Play, Rec pause and Rec), which fits the "H: on" column better. **One of the two is wrong, or the KX-393 differs:
-the multimeter decides**, pin by pin in each mode. Either way, together with the capstan motor (pin 23) these pins
-tell stop, play, winding, rec pause and rec apart. FF and REW look the same on them (the KX-393 has one motor; the
-KX-493's reel FF/REW pins are "not used" here); the reel pulse's rate tells winding from playing.
+The KX-493's table (printed page 14) has the opposite levels for bias and a different line mute row (H L H H L L).
+The KX-493 has another mask (LC65204A-4C97) and another pinout (rec/PB select on 29, reel FF/REW on 25 and 26), so
+its table is not this deck's. But the KX-393's own pages disagree with each other too. Looked into on 2026-12-08:
+
+**The schematic settles Play and Rec.** Its note says the voltages are measured in Play (LH tape) and, in brackets,
+in Rec (metal tape). On `IC12`:
+
+| Pin | Name | Play | Rec |
+|---|---|---|---|
+| 5 | Mecha switch | 2.2 V | 4.1 V |
+| 6 | Mecha switch and timer | 3.2 V | 3.2 V |
+| 8 | Power pulse | 1.1 V | 1.1 V |
+| 21 | Bias | 4.4 V | 0 V |
+| 23 | Capstan motor | 4.8 V | 4.8 V |
+| 24 | Solenoid | 0 V | 0 V |
+| 26 | Head select | 0 V | 4.8 V |
+| 27 | Line mute | −0.3 V | −0.1 V |
+| 28 | Rec mute | 4.5 V | 0 V |
+| 29 | Dolby 1 | 4.8 V | 4.9 V |
+| 30, 31 | Dolby 2, MPX | 0 V | 0 V |
+| 32 | Rec/PB select | 4.8 V | 0 V |
+| 33 | `P10` | 4.4 V | 4.4 V |
+| 52 | Vp | −20.5 V | −20.5 V |
+
+- **Bias (21): the mode table is right, the pin list's "H: ON" is the misprint.** The pin drives `Q26` (DTC144ES),
+  which pulls down the base of the bias supply's pass transistor `Q25`: at 4.4 V the bias supply is at 0 V, at 0 V
+  it is at 15.4 V. So high is bias off. The "Logic" column is the same on both models' pages, copied.
+- **Rec mute (28) and rec/PB select (32):** the schematic agrees with the table.
+- **Line mute (27): the table is wrong at least in Rec** (it says H; the schematic has −0.1 V). The KX-493's row fits
+  the schematic and the "H: ON" column, and makes sense (muted in stop, winding and search; open in play, rec pause
+  and rec, where the source is monitored). The KX-393's row would mute the output while recording. Stop, FF/REW,
+  search and rec pause are for the multimeter. A low here is about −0.3 V (the muting circuit pulls it below ground
+  through `D7`): the wire to the Pico needs a series resistor.
+- **The solenoid (24) is at 0 V in both modes**: it is pulsed to change the mechanism's mode, not held. It doesn't
+  tell "heads engaged".
+
+FF and REW look the same on these pins (the KX-393 has one motor; the KX-493's reel FF/REW pins are "not used"
+here); the reel pulse's rate tells winding from playing.
 
 ### The port expander (`IC13`, BU2040; printed page 13)
 

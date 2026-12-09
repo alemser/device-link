@@ -52,6 +52,8 @@ class Control:
             await self.panel.press_power()
         elif error is None:
             self.remote.send(key)
+        if error is None and hasattr(self.state, "pressed"):
+            self.state.pressed(key)
         return error
 
     def _press_code(self, query):
