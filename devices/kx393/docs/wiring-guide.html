@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KX-393 state wiring</title>
+<meta name="claude:search" content="A soldering guide for four signal wires inside a cassette deck, from its microcontroller to a Raspberry Pi Pico. Marked photos of the circuit board show which legs to solder, a drawing shows the pin on the Pico for each wire, and multimeter readings before and after are checked on the page and copied as text in one tap. A workbench worksheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: a calm bench worksheet, same family as the CD-S300 guide.
+   IDEA: a wiring sheet: four plain wires, each from a ringed leg to a numbered pin, gated by the meter.
+   PICTURE: the owner's own photos of the boards with the legs ringed, and a drawn Pico with its pins.
+   COLOUR and TYPE: board-photo neutrals, teal for "here", red for "don't"; IBM Plex Sans + Mono.
+   LAYOUT: one column of numbered cards (picture beside steps and fields), the copy button at the end. */
+:root { color-scheme: light dark;
+  --bg: light-dark(#eef1f2, #121618); --paper: light-dark(#ffffff, #1b2124); --ink: light-dark(#1d2427, #e4eaec);
+  --muted: light-dark(#5d6a70, #9aa8ae); --line: light-dark(#cfd7da, #2f383c);
+  --dim: light-dark(#0b7a8a, #4cc3d3); --dim-soft: light-dark(#d7eef1, #173338);
+  --warn: light-dark(#a65b00, #f0a650); --warn-soft: light-dark(#fbecd9, #3a2a17); --ok: light-dark(#2f7a3c, #6cc47c);
+  --stop: light-dark(#b3261e, #ff8a80); --stop-soft: light-dark(#f9dedc, #3d1c1a);
+  --pcb: light-dark(#2f6b4a, #2c6a48); --gold: light-dark(#c9a24a, #a8873c);
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --mk: #ffd400; --mk-hot: #ff2d55; --mk-ink: #111111; }
+:root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body); overflow-x: clip;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+.wrap > *, #cards, .box { grid-template-columns: minmax(0, 1fr); }
+h1, h2, h3 { text-wrap: balance; line-height: 1.15; margin: 0; font-weight: 600; }
+h1 { font-size: 2rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 72ch; }
+.lede { color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: .92em; font-variant-numeric: tabular-nums; }
+.box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.box.danger { border-color: var(--stop); } .box.danger h2 { color: var(--stop); }
+.rules { display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }
+.m { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); overflow: hidden; }
+.m figure { margin: 0; padding: 12px; background: color-mix(in srgb, var(--paper) 55%, var(--bg)); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; }
+.m figure.zoom { cursor: zoom-in; }
+.m svg { width: 100%; height: auto; display: block; border-radius: 6px; }
+.m figure.tall svg { max-width: 420px; }
+.m .body { padding: 18px 20px; display: grid; gap: 12px; align-content: start; }
+.title-row { display: flex; gap: 10px; align-items: center; }
+.tag { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; background: var(--dim); color: var(--paper); font: 500 15px var(--font-mono); flex: none; }
+ol.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 5px; }
+.fields { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: .82rem; color: var(--muted); }
+input[type=text], textarea { font: 16px var(--font-mono); padding: 8px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; }
+input[type=text] { width: 6.5em; }
+input.colour { width: 8em; font-family: var(--font-body); }
+input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--dim); outline-offset: 1px; }
+input.bad { border-color: var(--warn); background: var(--warn-soft); }
+input.stop { border-color: var(--stop); background: var(--stop-soft); }
+input.okv { border-color: var(--ok); }
+.ref { font-size: .85rem; color: var(--muted); }
+.note { font-size: .9rem; background: var(--warn-soft); border-radius: 6px; padding: 8px 10px; }
+.note b { color: var(--warn); }
+.note.stop { background: var(--stop-soft); } .note.stop b { color: var(--stop); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 6px 7px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 500; color: var(--muted); font-size: .8rem; }
+td.val { font-family: var(--font-mono); white-space: nowrap; text-align: right; }
+td b { font-family: var(--font-mono); }
+.st-ok { color: var(--ok); } .st-bad { color: var(--warn); font-weight: 500; } .st-stop { color: var(--stop); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: 500 16px var(--font-body); min-height: 44px; padding: 9px 16px; border-radius: 7px; border: 1px solid var(--dim); background: var(--dim); color: var(--paper); cursor: pointer; }
+button.ghost { background: transparent; color: var(--dim); }
+#copied { font-size: .9rem; color: var(--ok); }
+textarea { width: 100%; font-size: 14px; }
+textarea#out { min-height: 150px; font-size: 13px; }
+.zoomhint { font-size: .78rem; color: var(--muted); }
+.zoom-over { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50; overflow: auto; cursor: zoom-out; padding: 10px; }
+.zoom-over svg { width: 100%; min-width: 900px; height: auto; display: block; }
+.zoom-over.tall svg { width: auto; min-width: 0; height: 240vh; margin: 0 auto; }
+/* marks over the photos: fixed bright colours, the photo is the same in both themes */
+.o-ring { fill: none; stroke: var(--mk); stroke-width: 7; }
+.o-ring.chk { stroke: #fff; stroke-width: 5; stroke-dasharray: 10 7; }
+.o-ring.gnd { stroke: #fff; stroke-dasharray: 14 8; }
+.o-zone { fill: rgba(255,45,85,.2); stroke: var(--mk-hot); stroke-width: 6; stroke-dasharray: 18 10; }
+.o-t { font: 600 40px var(--font-body); fill: var(--mk); paint-order: stroke; stroke: var(--mk-ink); stroke-width: 9px; stroke-linejoin: round; }
+.o-t.hot { fill: var(--mk-hot); } .o-t.wht { fill: #fff; }
+.o-n { font: 500 36px var(--font-mono); fill: #fff; paint-order: stroke; stroke: var(--mk-ink); stroke-width: 7px; }
+/* the drawings */
+.d-pcb { fill: var(--pcb); } .d-pad { fill: var(--gold); } .d-usb { fill: var(--muted); }
+.d-new { fill: var(--dim); } .d-old { fill: var(--ink); }
+.d-t { font: 500 13px var(--font-mono); fill: var(--ink); } .d-m { font: 12px var(--font-body); fill: var(--muted); }
+.d-b { font: 600 13px var(--font-body); fill: var(--dim); }
+.d-w { stroke: var(--dim); stroke-width: 3; fill: none; stroke-linecap: round; } .d-wo { stroke: var(--muted); stroke-width: 2; fill: none; }
+@media (max-width: 760px) { .m { grid-template-columns: minmax(0, 1fr); } .m figure { border-right: 0; border-bottom: 1px solid var(--line); } }
+@media (max-width: 600px) { h1 { font-size: 1.6rem; } .box, .m .body { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid; gap:8px">
+    <h1>KX-393: four wires for its state</h1>
+    <p class="lede"><strong>Done on 9 December, but not this way.</strong> Soldered on the legs from the chip's side, as drawn below, the wires bridged neighbouring legs twice. They went on the joints underneath the board instead, where the legs are numbered: see measurements.md. Kept as the record of the plan.</p>
+    <p class="lede">Four legs of the microcontroller tell the bridge what the deck is doing: stopped, playing, winding, rec pause, recording, and the counter. Plain wires, no parts. The readings of 9 December cleared all four legs. The display line P10 read −20 V in standby, so it gets no wire: on or standby will come another way. What is left: the solder, each wire's end read before it goes on the Pico, and then the bridge learns the rest by itself over Wi-Fi.</p>
+  </header>
+
+  <section class="box danger">
+    <h2>Safety first</h2>
+    <ul class="rules">
+      <li><b>Solder only with the plug out</b>, and five minutes after pulling it (the display supply holds a charge). The transformer is live whenever the deck is plugged in, standby included.</li>
+      <li><b>Readings: the meter on DC volts</b> (<code>V⎓</code>, 20 V range; 200 V where a step says so). Never ohms or the beep with the deck plugged in.</li>
+      <li><b>−21 V on the microcontroller's legs 34 to 52</b> and on the display lines of the flat, the filament beside them. Red areas in the photos. A solder bridge from there to one of these wires would put −21 V straight on the Pico.</li>
+      <li><b>The legs are 1.78 mm apart.</b> Thin wire, a clean fine tip, three seconds at most on a leg. No two of these wires are on neighbouring legs.</li>
+      <li><b>No wire goes on the Pico before its end is read</b> (card 3), in standby and with the deck on. Outside 0 to 5 V, it stays off: the Pico's pins stand 5 V and nothing below zero, and no software can save a pin from −21 V.</li>
+      <li>Never plug the Pico into USB while it sits in the deck.</li>
+    </ul>
+  </section>
+
+  <div id="cards" style="display:grid; gap:16px"></div>
+
+  <section class="box">
+    <h2>Send it back</h2>
+    <p class="lede">Orange is worth a second look, red means stop and tell me before going on. The text below is what goes to the chat; after it, I send the bridge its new firmware over Wi-Fi and it starts showing what each wire does.</p>
+    <div class="scroll"><table id="res"><thead><tr><th>What</th><th style="text-align:right">Reading</th><th>Expected</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    <div class="field"><label for="f_notes">Notes (which legs were hard, anything that went differently, IC14's heat if you felt it)</label>
+      <textarea id="f_notes" data-key="notes" rows="3"></textarea></div>
+    <div class="actions">
+      <button id="copy" type="button">Copy for the chat</button>
+      <button id="clear" type="button" class="ghost">Clear the fields</button>
+      <span id="copied" role="status"></span>
+    </div>
+    <textarea id="out" readonly aria-label="Text to paste in the chat"></textarea>
+  </section>
+</div>
+
+<script>
+{
+  const IMG = { ic12: "guide/ic12.jpg", cb8: "guide/cb8.jpg" };
+  const SIZE = { ic12: [1800, 2400], cb8: [1600, 1200] };
+
+  // IC12 (LC65204A, 52-pin shrink DIP) in ic12.jpg: legs 1-26 down the left, 27-52 back up the right.
+  const leg = n => n <= 26 ? [390 - (n - 1), 922 + (n - 1) * 46.84] : [755 + (n - 27), 2102 - (n - 27) * 46.9];
+  const ring = (n, cls = "") => { const [x, y] = leg(n); const left = n <= 26;
+    return `<circle cx="${x}" cy="${y}" r="24" class="o-ring ${cls}"/><text x="${left ? x - 38 : x + 38}" y="${y + 12}" class="o-n" text-anchor="${left ? "end" : "start"}">${n}</text>`; };
+  const SCREW = `<circle cx="489" cy="684" r="62" class="o-ring gnd"/><text x="560" y="610" class="o-t wht">black probe (ground)</text>`;
+  const HV = `<rect x="722" y="950" width="66" height="850" rx="10" class="o-zone"/><text x="800" y="1380" class="o-t hot">34–52: −21 V</text>`;
+  const PIN1 = `<text x="300" y="840" class="o-t">pin 1</text>`;
+  const CABLE = `<text x="40" y="2330" class="o-t">move the black cable aside</text>`;
+  // CB8 (front board from behind; the photo is from before the first wires): top row lines 1, 3 … 27.
+  const TOP = [184, 284, 384, 483, 583, 683];
+  const joint = (i, label, cls = "") => `<circle cx="${TOP[i - 1]}" cy="373" r="30" class="o-ring ${cls}"/><text x="${TOP[i - 1]}" y="325" class="o-n" text-anchor="middle">${label}</text>`;
+  const FIL = `<rect x="440" y="335" width="186" height="78" rx="12" class="o-zone"/><text x="330" y="250" class="o-t hot">F, F: filament</text>`;
+  const photo = (key, marks, label) => `<svg viewBox="0 0 ${SIZE[key][0]} ${SIZE[key][1]}" role="img" aria-label="${label}"><image href="${IMG[key]}" width="${SIZE[key][0]}" height="${SIZE[key][1]}"/>${marks}</svg>`;
+
+  // The four wires (P10, CB8 top 6, was the fifth: −20 V in standby, so no wire): where from, which Pico pin, what for.
+  const WIRES = [
+    ["w7", "Leg 7", "reel pulse", 17, "GP13", "The counter; winding against playing"],
+    ["w21", "Leg 21", "bias", 14, "GP10", "Recording (low while it records)"],
+    ["w23", "Leg 23", "capstan motor", 11, "GP8", "The tape is moving"],
+    ["w32", "Leg 32", "rec/PB select", 16, "GP12", "Rec pause or recording (low)"],
+  ];
+  const CHECKS = [
+    ["a1", "Leg 1 (KEY1)", 4.6, 5.0, "4.86 V", "4.86"], ["a22", "Leg 22 (REM)", 3.3, 4.9, "about 3.7 V", "3.7"], ["a25", "Leg 25 (unused)", -0.2, 0.3, "about 0 V", "0"],
+  ];
+
+  // The Pico, drawn from above, USB at the top: pins 1-20 down the left, 21-40 up the right.
+  function pico() {
+    const y = n => 70 + ((n <= 20 ? n : 41 - n) - 1) * 22;
+    const old = { 3: "GND · black", 9: "GP6 · teal (REM)", 10: "GP7 · yellow (KEY1)", 39: "VSYS · olive (+5V)" };
+    const fresh = Object.fromEntries(WIRES.map(w => [w[3], `${w[4]} ← ${w[1]}, ${w[2]}`]));
+    let s = `<rect x="150" y="48" width="120" height="466" rx="8" class="d-pcb"/><rect x="186" y="34" width="48" height="34" rx="3" class="d-usb"/><text x="210" y="26" class="d-m" text-anchor="middle">USB end</text>`;
+    for (let n = 1; n <= 40; n++) {
+      const left = n <= 20, x = left ? 160 : 260, cy = y(n), k = fresh[n] ? "d-new" : old[n] ? "d-old" : "d-pad";
+      s += `<circle cx="${x}" cy="${cy}" r="${fresh[n] || old[n] ? 7 : 4.5}" class="${k}"/>`;
+      if (fresh[n]) s += `<text x="140" y="${cy + 4}" class="d-b" text-anchor="end">${n} · ${fresh[n]}</text>`;
+      else if (old[n]) s += `<text x="${left ? 140 : 280}" y="${cy + 4}" class="d-m" text-anchor="${left ? "end" : "start"}">${n} · ${old[n]}</text>`;
+      else if (n === 12 || n === 13 || n === 1 || n === 20 || n === 21 || n === 40) s += `<text x="${left ? 140 : 280}" y="${cy + 4}" class="d-m" text-anchor="${left ? "end" : "start"}">${n}${n === 13 ? " · GND, leave empty" : n === 12 ? " · leave empty" : ""}</text>`;
+    }
+    return `<svg viewBox="-150 0 580 530" role="img" aria-label="The Pico's pins, with the four new wires on pins 11, 14, 16 and 17">${s}</svg>`;
+  }
+  const field = (key, label, ph = "", cls = "") => `<div class="field"><label for="f_${key}">${label}</label><input type="text" ${cls ? "" : `inputmode="decimal"`} class="${cls}" id="f_${key}" data-key="${key}" placeholder="${ph}" autocomplete="off"></div>`;
+  const card = (tag, title, fig, body, opts = {}) => `<article class="m">
+    <figure class="${opts.tall ? "tall " : ""}${opts.zoom === false ? "" : "zoom"}" data-tall="${opts.tall ? 1 : ""}">${fig}${opts.zoom === false ? "" : `<span class="zoomhint">Tap to enlarge</span>`}</figure>
+    <div class="body"><div class="title-row"><span class="tag">${tag}</span><h3>${title}</h3></div>${body}</div></article>`;
+
+  document.getElementById("cards").innerHTML = [
+    card("1", "The readings: done",
+      photo("ic12", SCREW + PIN1 + [1, 22, 25].map(n => ring(n, "chk")).join("") + [7, 21, 23, 32].map(n => ring(n)).join("") + HV + CABLE, "IC12 with the three check legs dashed and the four legs to solder ringed"),
+      `<p class="note"><b>Meter:</b> DC volts (<code>V⎓</code>), 20 V range. Black probe clipped to the screw by <code>µ-COM</code> (chassis, ground), red probe on the leg. Deck plugged in, <b>in standby</b>.</p>
+      <ol class="steps">
+        <li>Move the black two-wire cable off the chip's left legs. Pin 1 is at the notch, by the screw; count down the left side, then back up the right from 27.</li>
+        <li><b>The count</b> (dashed rings): legs 1, 22 and 25. They are lines you measured before, so the right numbers mean the count is right.</li>
+        <li><b>The four legs to solder</b> (yellow rings), still in standby: is any of them outside 0 to 5 V while the deck is off?</li>
+        <li><b>P10</b>, on the front board (<code>CB8</code>, top row, sixth joint): meter on the <b>200 V range</b>, in standby, then with the deck on, and <b>watch the meter while the deck switches on and off</b>: write the lowest it shows.</li>
+      </ol>
+      <div class="fields">${CHECKS.map(([k, l, , , , ph]) => field(k, l, ph)).join("")}</div>
+      <div class="fields">${WIRES.slice(0, 4).map(([k, l, n]) => field("s" + k, `${l} (${n}), standby`)).join("")}</div>
+      <div class="fields">${field("p_sb", "P10, standby")}${field("p_on", "P10, deck on", "4.4")}${field("p_min", "P10, lowest while switching")}</div>
+      <p class="ref">The count is right and legs 7, 21, 23 and 32 are within 0 to 5 V: they get their wires. P10 is red: no wire.</p>`, { tall: true }),
+
+    card("2", "Solder four legs of the microcontroller",
+      photo("ic12", [7, 21, 23, 32].map(n => ring(n)).join("") + PIN1 + HV + CABLE, "IC12 with legs 7, 21, 23 and 32 ringed"),
+      `<p class="note stop"><b>Plug out</b>, five minutes ago.</p>
+      <ol class="steps">
+        <li>Four thin wires, long enough to reach the Pico with slack (as the first four), a different colour each if you can. A Dupont socket on one end, 2 mm of tinned wire on the other. Tape over each Dupont end until card 3: a loose end must touch nothing.</li>
+        <li>Left side, counting down from pin 1: <b>7</b>, then <b>21</b> and <b>23</b> near the bottom (22 stays free between them). Right side, counting up from 27 at the bottom: <b>32</b> is the sixth. Leg 34 and up are the display: keep clear.</li>
+        <li>For each: a touch of solder on the leg's shoulder (where it comes out of the body, before it goes into the board), then the tinned wire laid along the leg, pointing away from the chip. Three seconds, no more; let it cool before the next.</li>
+        <li>Lead each wire straight out, sideways from the chip, and hold it to the board with tape or a dot of hot glue a few centimetres away, so the joint never carries the wire.</li>
+        <li>Look at each joint with the phone's camera, enlarged: solder on one leg only, nothing bridging to the neighbour.</li>
+      </ol>
+      <p class="ref">If the main board's underside is within reach on your unit, the same four legs have proper round joints there, easier than the shoulders. Count mirrored, and tell me in the notes.</p>`, { tall: true }),
+
+    card("3", "The gate: every wire end, before the Pico",
+      `<svg viewBox="0 0 520 150" role="img" aria-label="The red probe in the Dupont end of a wire"><path d="M20 70 H430" class="d-w"/><rect x="430" y="58" width="60" height="24" rx="3" fill="var(--ink)"/><path d="M505 20 L478 62" stroke="var(--stop)" stroke-width="5" stroke-linecap="round"/><text x="500" y="14" class="d-m" text-anchor="end">red probe in the Dupont end</text><text x="20" y="50" class="d-m">from the leg</text><text x="245" y="112" class="d-m" text-anchor="middle">between 0 and 5 V, in standby and on: it may go on the Pico</text></svg>`,
+      `<p class="note"><b>Meter:</b> DC volts, 20 V range. Black on the screw. Deck plugged in again, the four ends apart and touching nothing.</p>
+      <ol class="steps"><li>Does the deck still switch on, play and stop as before? If anything is odd, plug out and look at the joints.</li>
+        <li>Read each wire at its Dupont end, <b>in standby</b> and then <b>with the deck on</b> (stopped, no cassette). A wire on a display leg shows a negative or a jumping number when the deck is on: that is what this catches.</li>
+        <li>Green rows go on the Pico. A red row stays off, taped, until we have looked at it.</li></ol>
+      <div class="scroll"><table><thead><tr><th>Wire</th><th>Colour</th><th>Standby</th><th>Deck on</th></tr></thead><tbody>
+        ${WIRES.map(([k, l, n]) => `<tr><td><b>${l}</b> ${n}</td><td><input type="text" class="colour" id="f_c${k}" data-key="c${k}" aria-label="${l} colour" autocomplete="off"></td><td><input type="text" inputmode="decimal" id="f_e${k}" data-key="e${k}" aria-label="${l} end, standby" autocomplete="off"></td><td><input type="text" inputmode="decimal" id="f_o${k}" data-key="o${k}" aria-label="${l} end, deck on" placeholder="${{ w21: "4.4", w32: "4.8", wp: "4.4" }[k] || ""}" autocomplete="off"></td></tr>`).join("")}
+      </tbody></table></div>`, { zoom: false }),
+
+    card("4", "Onto the Pico",
+      pico(),
+      `<p class="note stop"><b>Plug out</b> while the wires go on. Only the wires that passed card 3.</p>
+      <div class="scroll"><table><thead><tr><th>Wire</th><th>Pico pin</th><th>What it tells</th></tr></thead><tbody>
+        ${WIRES.map(([k, l, n, pin, gp, why]) => `<tr><td><b>${l}</b> ${n}</td><td><b>${pin}</b> (${gp})</td><td>${why}</td></tr>`).join("")}
+      </tbody></table></div>
+      <ol class="steps"><li>Count from pin 1 at the USB end, on the side where black (3), teal (9) and yellow (10) already sit. The new ones follow right after: <b>11</b>, skip 12 and 13, <b>14</b>, skip 15, <b>16, 17</b>.</li>
+        <li>Plug the deck in. The bridge should come back on Wi-Fi as before, and the deck should work as before. Then copy the text below to the chat.</li></ol>
+      <p class="ref">Nothing shows in the app yet: the firmware that reads these pins comes next, over Wi-Fi.</p>`, { zoom: false }),
+  ].join("");
+
+  // ---------------------------------------------------------------- reading, checking, saving
+  const STORE = "kx393-state-wiring-v1";
+  const fields = [...document.querySelectorAll("[data-key]")];
+  const byKey = k => document.querySelector(`[data-key="${k}"]`);
+  const num = s => { const t = String(s || "").trim().replace(",", ".").replace("−", "-"); if (!t) return null; const v = parseFloat(t); return isNaN(v) ? NaN : v; };
+
+  function render() {
+    const rows = [], out = [];
+    for (const e of fields) e.classList.remove("bad", "stop", "okv");
+    const word = { ok: `<span class="st-ok">fine</span>`, bad: `<span class="st-bad">look again</span>`, stop: `<span class="st-stop">stop: not on the Pico</span>` };
+    const add = (el, what, exp, st) => { el.classList.add(st === "ok" ? "okv" : st); rows.push(`<tr><td>${what}</td><td class="val">${el.value}</td><td>${exp}</td><td>${word[st]}</td></tr>`); };
+    const part = [];
+    for (const [k, l, lo, hi, e] of CHECKS) { const el = byKey(k), v = num(el.value); if (v == null) continue; add(el, l, e, isNaN(v) || v < lo || v > hi ? "bad" : "ok"); part.push(`${l.split(" ")[1]} ${el.value}`); }
+    if (part.length) out.push(`Count (leg V): ${part.join(" | ")}`);
+    const safe = v => isNaN(v) ? "bad" : v < -0.3 || v > 5.3 ? "stop" : "ok";
+    const sb = [];
+    for (const [k, l, n] of WIRES.slice(0, 4)) { const el = byKey("s" + k), v = num(el.value); if (v == null) continue; add(el, `${l} (${n}), standby`, "0 to 5 V", safe(v)); sb.push(`${l.split(" ")[1]} ${el.value}`); }
+    if (sb.length) out.push(`Standby (leg V): ${sb.join(" | ")}`);
+    const p = [];
+    { const el = byKey("p_sb"), v = num(el.value); if (v != null) { add(el, "P10, standby", "0 to 5 V", safe(v)); p.push(`standby ${el.value}`); } }
+    { const el = byKey("p_on"), v = num(el.value); if (v != null) { add(el, "P10, deck on", "4.4 V", safe(v) === "stop" ? "stop" : isNaN(v) || Math.abs(v - 4.4) > 0.5 ? "bad" : "ok"); p.push(`on ${el.value}`); } }
+    { const el = byKey("p_min"), v = num(el.value); if (v != null) { add(el, "P10, lowest while switching", "0 to 5 V", safe(v)); p.push(`lowest ${el.value}`); } }
+    if (p.length) out.push(`P10 (V): ${p.join(" | ")}`);
+    const ends = [];
+    for (const [k, l, n] of WIRES) {
+      const col = byKey("c" + k).value.trim(), got = [];
+      for (const [pre, when] of [["e", "standby"], ["o", "deck on"]]) {
+        const el = byKey(pre + k), v = num(el.value); if (v == null) { got.push("-"); continue; }
+        const before = pre === "e" ? num(byKey(k === "wp" ? "p_sb" : "s" + k).value) : null;
+        const st = safe(v) !== "ok" ? safe(v) : before != null && !isNaN(before) && Math.abs(v - before) > 0.4 ? "bad" : "ok";
+        add(el, `${l} wire end, ${when}`, before != null && !isNaN(before) ? `${before} V (card 1)` : "0 to 5 V", st); got.push(el.value);
+      }
+      if (col || got.some(g => g !== "-")) ends.push(`${l} ${col || "?"} ${got.join("/")}`);
+    }
+    if (ends.length) out.push(`Wire ends (colour, standby/on V): ${ends.join(" | ")}`);
+    const notes = byKey("notes").value.trim(); if (notes) out.push(`Notes: ${notes}`);
+    document.querySelector("#res tbody").innerHTML = rows.join("") || `<tr><td colspan="4" class="ref">Nothing yet: it fills in as you go.</td></tr>`;
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    document.getElementById("out").value = out.length ? [`KX-393 state wiring, ${day}`, ...out].join("\n") : "";
+  }
+
+  function save() { try { const o = {}; for (const e of fields) o[e.dataset.key] = e.value; localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
+  try { const o = JSON.parse(localStorage.getItem(STORE) || "{}"); for (const e of fields) if (o[e.dataset.key] != null) e.value = o[e.dataset.key]; } catch (e) {}
+  for (const e of fields) e.addEventListener("input", () => { render(); save(); });
+  render();
+
+  document.getElementById("copy").addEventListener("click", async () => {
+    const t = document.getElementById("out").value, msg = document.getElementById("copied");
+    if (!t) { msg.textContent = "Nothing to copy yet."; return; }
+    try { await navigator.clipboard.writeText(t); msg.textContent = "Copied: paste it in the chat."; }
+    catch (e) { const o = document.getElementById("out"); o.focus(); o.select(); msg.textContent = "Selected: copy it by hand."; }
+  });
+  let armed = false;
+  document.getElementById("clear").addEventListener("click", ev => {
+    if (!armed) { armed = true; ev.target.textContent = "Tap again to clear everything"; setTimeout(() => { armed = false; ev.target.textContent = "Clear the fields"; }, 3000); return; }
+    for (const e of fields) e.value = ""; armed = false; ev.target.textContent = "Clear the fields"; save(); render();
+  });
+
+  // a photo, enlarged over the page
+  document.addEventListener("click", ev => {
+    const f = ev.target.closest("figure.zoom"); if (!f) return;
+    const over = document.createElement("div"); over.className = "zoom-over" + (f.dataset.tall ? " tall" : "");
+    over.innerHTML = f.querySelector("svg").outerHTML; over.addEventListener("click", () => over.remove());
+    document.body.appendChild(over);
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.querySelector(".zoom-over")?.remove(); });
+}
+</script>
+</body>
+</html>

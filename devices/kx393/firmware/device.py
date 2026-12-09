@@ -4,8 +4,8 @@ The app builds the KX-393's screen from this: the state fields to show and the r
 contract carries nothing else). Nothing changes while the bridge runs, so the JSON is built once, on the first request, and served as stored
 bytes afterwards (a Pico should not rebuild 1 KB of JSON per request).
 
-No state fields yet: the state reader (the microcontroller's mode lines, then maybe the display's lines) comes after
-the bench (docs/plan.md). The planned fields are power, transport, the tape type, Dolby and the counter.
+The state comes from four of the microcontroller's mode lines (deck.py): power and transport, and the counter once
+its ratio to the reel pulse is measured. The tape type and Dolby are not read (the display's lines sit at -21 V).
 
 describe() runs the same in MicroPython (Pico) and CPython (tools/test_device.py).
 """
@@ -21,7 +21,11 @@ FIRMWARE = "alemser/device-link/kx393"   # its releases: alemser/device-link, ta
 FEATURES = ("control", "update", "wifi_setup")
 PANEL_KEYS = ("power_toggle",)  # pressed on the KEY1 line, not sent as IR (panel.py)
 
-STATE = ()
+STATE = (
+    {"id": "transport", "type": "enum",
+     "values": ["stopped", "playing", "fast_forward", "rewinding", "winding", "rec_pause", "recording"]},
+    {"id": "counter", "type": "int", "label": "Counter"},
+)
 
 CONTROLS = (
     ("power", ("power_toggle",)),
