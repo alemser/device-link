@@ -1,0 +1,169 @@
+package com.alemser.sl3.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alemser.amplink.core.BridgeClient
+import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.discover
+import com.alemser.sl3.turntable.Keys
+import com.alemser.sl3.turntable.MODEL
+import com.alemser.sl3.turntable.Remote
+import com.alemser.sl3.turntable.turntableState
+import kotlinx.coroutines.delay
+import java.io.IOException
+
+/**
+ * The turntable at [host]: its description read once, then the page over one live state. The only place that keeps
+ * the bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
+ */
+@Composable
+fun TurntableHost(host: String, way: Way?, onLookAgain: () -> Unit) {
+    val client = remember(host) { BridgeClient(host) }
+    var description by remember(client) { mutableStateOf<Description?>(null) }
+    var error by remember(client) { mutableStateOf<String?>(null) }
+    LaunchedEffect(client) {
+        error = null
+        while (description == null) {
+            try {
+                description = client.description()
+            } catch (e: IOException) {
+                // The SL-3 has no standby: its power switch cuts the bridge too. No answer is the ordinary "off".
+                error = e.message ?: "no answer"
+                delay(RETRY_MS)
+            }
+        }
+    }
+    val found = description
+    if (found == null) {
+        Off(host, error, way, onLookAgain)
+    } else {
+        Live(client, remember(found) { Keys(found) }, found, way)
+    }
+}
+
+@Composable
+private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?) {
+    val stream = remember(client) { client.feed() }
+    val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
+    val state = (feed as? Feed.Live)?.state?.let(::turntableState)
+    val scope = rememberCoroutineScope()
+    val remote = remember(client) { Remote(client, scope) }
+    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    LaunchedEffect(updates) { updates.look() }
+    TurntableScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates)
+}
+
+/**
+ * The bridge isn't answering, which on this turntable is what "switched off" looks like: the power switch cuts
+ * everything. Keep trying: the page opens by itself a few seconds after the turntable is switched on.
+ */
+@Composable
+fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp)) {
+        if (way != null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) { WayChip(way) }
+        Column(
+            Modifier.fillMaxSize().padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Plinth(null, if (error == null) "SL-3" else "Off", if (error == null) "opening" else null, Modifier.fillMaxWidth(0.82f), powered = false)
+            Spacer(Modifier.height(26.dp))
+            if (error == null) {
+                Print("Opening the turntable at $host", color = Panel.PrintDim)
+            } else {
+                Text("The turntable is switched off.", style = body(Panel.Print, 15), textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text("Its power switch cuts everything, the bridge too, so the app cannot switch it on. This page opens by itself a few seconds after you do.",
+                    style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                TextButton(onClick = onLookAgain) { Print("Look for it on the Wi-Fi again", size = 11.sp) }
+                Print("At $host", size = 9.sp, color = Panel.PrintOff)
+            }
+        }
+    }
+}
+
+/**
+ * The first time: the app asks the Wi-Fi who is a DeviceLink bridge until an SL-3 answers (docs/contract-v2.md,
+ * Discovery), or takes an address typed in.
+ */
+@Composable
+fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
+    var address by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val found = try {
+                discover(open = local::wifiSocket).firstOrNull { it.model == MODEL }
+            } catch (_: IOException) {
+                null
+            }
+            if (found != null) {
+                onFound(found.ip)
+                return@LaunchedEffect
+            }
+            delay(RETRY_MS)
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Plinth(null, "SL-3", "looking", Modifier.fillMaxWidth(0.82f), powered = false)
+        Spacer(Modifier.height(26.dp))
+        Print("Looking for the turntable on this Wi-Fi", color = Panel.PrintDim)
+        Spacer(Modifier.height(32.dp))
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it.trim() },
+            label = { Text("Or its address") },
+            placeholder = { Text("192.168.1.50") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (address.isNotEmpty()) onFound(address) }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Panel.Print, unfocusedBorderColor = Panel.Shade,
+                focusedLabelColor = Panel.Print, unfocusedLabelColor = Panel.PrintDim, cursorColor = Panel.Print,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { onFound(address) }, enabled = address.isNotEmpty()) { Print("Connect", size = 12.sp) }
+        Spacer(Modifier.height(12.dp))
+        Text("The turntable must be switched on, its bridge on the same Wi-Fi as this phone.",
+            style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
+    }
+}
+
+/** Chosen: each search already listens for about 2 s; a short rest between them keeps the radio quiet. */
+private const val RETRY_MS = 3_000L

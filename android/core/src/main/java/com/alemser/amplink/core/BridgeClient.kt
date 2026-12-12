@@ -117,6 +117,14 @@ class BridgeClient(val host: String) {
         post("/control?target=${encode(target)}&on=${if (on) 1 else 0}")
     }
 
+    /**
+     * A route of the device's own, outside the contract (docs/contract-v2.md, "A device's own page"), for that
+     * device's own app, which knows it: the SL-3's `/stylus?hours=N`. [path] starts with "/" and is sent as it is.
+     */
+    suspend fun own(path: String) {
+        post(path)
+    }
+
     /** A name from the description, safe in a query (the bridge doesn't decode, so names stay snake_case). */
     private fun encode(name: String) = java.net.URLEncoder.encode(name, "UTF-8")
 
