@@ -36,18 +36,69 @@ import java.io.File
 import java.io.IOException
 
 /**
- * What is newer on GitHub than what runs here: this app (releases `app-sl3-<versionCode>`, tools/publish_app.py
- * --app sl3) and the turntable's firmware (releases `sl3-<version>`, devices/sl3/tools/send.py --publish). Looked up
- * once when the turntable opens: two requests to GitHub, nothing repeated. The firmware goes to the bridge as the DeviceLink
- * app sends it (core Updater: only the files that changed, then the bridge's trial and its own rollback).
+ * This app's own update, from GitHub (releases `app-sl3-<versionCode>`, tools/publish_app.py --app sl3). It needs no
+ * turntable, so every page offers it: the search, the demo and "switched off" too, and the app can be brought up to
+ * date before the bridge exists. One request to GitHub when the app comes on show, and not again within the hour.
+ */
+class AppUpdates(private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
+    private val apps = AppUpdate(tagPrefix = TAG_PREFIX, apkName = "sl3")
+    private var lookedMs: Long? = null
+
+    /** A release newer than this app, or null. */
+    var app by mutableStateOf<AppRelease?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var note by mutableStateOf<String?>(null)
+        private set
+
+    suspend fun look() {
+        if (lookedMs?.let { now() - it < LOOK_EVERY_MS } == true) return
+        lookedMs = now()
+        try {
+            app = apps.latest()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+        } catch (_: IOException) {
+            lookedMs = null     // GitHub out of reach: asked again the next time the app comes on show
+        }
+    }
+
+    fun update(context: Context) {
+        val found = app ?: return
+        if (busy) return
+        busy = true
+        note = null
+        scope.launch {
+            note = try {
+                install(context, apps.download(found, File(context.cacheDir, UPDATES_DIR)))
+            } catch (e: IOException) {
+                e.message ?: "The download failed"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** For the pictures: as if [release] had been found. */
+    internal fun preset(release: AppRelease) {
+        app = release
+    }
+
+    private companion object {
+        const val TAG_PREFIX = "app-sl3-"
+        const val UPDATES_DIR = "updates"
+        const val LOOK_EVERY_MS = 3_600_000L
+    }
+}
+
+/**
+ * The turntable's firmware against its releases on GitHub (`sl3-<version>`, devices/sl3/tools/send.py --publish).
+ * Looked up once when the turntable opens. The firmware goes to the bridge as the DeviceLink app sends it (core
+ * Updater: only the files that changed, then the bridge's trial and its own rollback).
  */
 class Updates(private val client: BridgeClient, private val firmware: String?, running: String?, private val scope: CoroutineScope) {
-    private val apps = AppUpdate(tagPrefix = TAG_PREFIX, apkName = "sl3")
     private val updater = Updater()
 
     var running by mutableStateOf(running)
-        private set
-    var app by mutableStateOf<AppRelease?>(null)
         private set
     var check by mutableStateOf<Check?>(null)
         private set
@@ -65,7 +116,6 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
     val firmwareOffer get() = check?.takeIf { it.offer == Offer.UPDATE && step !is UpdateStep.Done }?.release
 
     fun look() = scope.launch {
-        app = runCatching { apps.latest() }.getOrNull()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
         val place = firmware ?: return@launch run { lookup = "The turntable's bridge names no firmware place" }
         lookup = try {
             check = updater.check(place, running)
@@ -93,27 +143,6 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
             }
         }
     }
-
-    fun updateApp(context: Context) {
-        val found = app ?: return
-        if (busy) return
-        busy = true
-        note = null
-        scope.launch {
-            note = try {
-                install(context, apps.download(found, File(context.cacheDir, UPDATES_DIR)))
-            } catch (e: IOException) {
-                e.message ?: "The download failed"
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    private companion object {
-        const val TAG_PREFIX = "app-sl3-"
-        const val UPDATES_DIR = "updates"
-    }
 }
 
 /** Hands the APK to Android's installer; returns a note to show, or null. */
@@ -137,14 +166,14 @@ private fun install(context: Context, apk: File): String? {
 
 /**
  * At the top of the page, only when there is something new: a plate set into the silver with a small red light. The
- * firmware's progress shows here too while it goes out.
+ * firmware's progress shows here too while it goes out. With no turntable ([updates] null) it is the app's alone.
  */
 @Composable
-fun UpdateStrip(updates: Updates) {
+fun UpdateStrip(own: AppUpdates?, updates: Updates? = null) {
     val context = LocalContext.current
-    val firmware = updates.firmwareOffer
-    val app = updates.app
-    val step = updates.step
+    val firmware = updates?.firmwareOffer
+    val app = own?.app
+    val step = updates?.step
     if (firmware == null && app == null && step == null) return
     Plate(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
@@ -153,24 +182,24 @@ fun UpdateStrip(updates: Updates) {
                     Light(on = true, color = if (step is UpdateStep.RolledBack) Panel.Alert else Panel.Led)
                     Text(stepText(step) ?: "New firmware for the turntable", Modifier.weight(1f).padding(start = 6.dp),
                         style = body(Panel.Print, 14), maxLines = 2)
-                    if (firmware != null && step == null) {
+                    if (updates != null && firmware != null && step == null) {
                         TextButton(onClick = updates::updateFirmware, enabled = !updates.busy) {
                             Print("Update", size = 11.sp, color = Panel.Ink)
                         }
                     }
                 }
             }
-            if (app != null) {
+            if (own != null && app != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Light(on = true, color = Panel.Led)
                     Text("New version of this app (${app.versionCode})", Modifier.weight(1f).padding(start = 6.dp),
                         style = body(Panel.Print, 14))
-                    TextButton(onClick = { updates.updateApp(context) }, enabled = !updates.busy) {
+                    TextButton(onClick = { own.update(context) }, enabled = !own.busy) {
                         Print("Update", size = 11.sp, color = Panel.Ink)
                     }
                 }
             }
-            updates.note?.let { Text(it, Modifier.padding(bottom = 6.dp), style = body(Panel.Alert, 12)) }
+            listOfNotNull(updates?.note, own?.note).forEach { Text(it, Modifier.padding(bottom = 6.dp), style = body(Panel.Alert, 12)) }
         }
     }
 }
@@ -192,9 +221,12 @@ fun FirmwareSection(updates: Updates) {
             },
             style = body(Panel.PrintDim, 12),
         )
-        Text("This app: version ${BuildConfig.VERSION_CODE}", style = body(Panel.PrintDim, 12))
+        Text(APP_VERSION, style = body(Panel.PrintDim, 12))
     }
 }
+
+/** Which copy of the app this is: what its releases are numbered by. */
+val APP_VERSION = "This app: version ${BuildConfig.VERSION_CODE}"
 
 private fun stepText(step: UpdateStep?): String? = when (step) {
     is UpdateStep.Sending -> "Sending ${step.file} (${step.done + 1} of ${step.total})"

@@ -12,12 +12,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.alemser.amplink.core.AppRelease
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
 import com.alemser.sl3.R
 import com.alemser.sl3.turntable.Keys
+import com.alemser.sl3.turntable.BridgeLink
+import com.alemser.sl3.turntable.Demo
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.turntableState
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -48,7 +51,7 @@ class PicturesTest {
         compose.setContent {
             TurntableTheme {
                 Faceplate(Modifier.fillMaxSize()) {
-                    val remote = Remote(BridgeClient("127.0.0.1:9"), rememberCoroutineScope())
+                    val remote = Remote(BridgeLink(BridgeClient("127.0.0.1:9")), rememberCoroutineScope())
                     if (sent != null) remote.preset(sent, 1_765_140_000_000)
                     TurntableScreen(pressing, (feed as? Feed.Live)?.state?.let(::turntableState), feed, remote, way = way, stylusEditor = stylusEditor)
                 }
@@ -78,6 +81,43 @@ class PicturesTest {
         """{"transport": "playing", "record": {"on": true, "size_cm": 30}, "speed_rpm": 33, "arm": {"radius_mm": 118.5}, "repeat": false,
             "media": {"elapsed_s": 462}, "stylus": {"down_s": 476640, "total_s": 512000}}""",
         sent = "play", way = Way("MR 780", back = true) {})
+
+    /** The search, with its way into the demo, the day a newer app is on GitHub: offered with no turntable at all. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
+    fun find() {
+        compose.setContent {
+            TurntableTheme {
+                Faceplate(Modifier.fillMaxSize()) {
+                    val own = AppUpdates(rememberCoroutineScope()).apply { preset(AppRelease(999, "https://example.invalid/sl3-999.apk", "")) }
+                    FindPage(own, onFound = {}, onDemo = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/find.png")
+    }
+
+    /** The demo, a minute into a side, on the narrower phone: its plate must fit there too. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
+    fun demo() = demoPicture("demo", found = false) { key("play"); repeat(630) { tick(100) } }
+
+    /** The demo at rest with a single on the platter, the day the real turntable answers. */
+    @Test
+    fun demoFound() = demoPicture("demo-found", found = true) { place(17) }
+
+    private fun demoPicture(name: String, found: Boolean, setUp: Demo.() -> Unit) {
+        val demo = Demo().apply(setUp)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TurntableTheme {
+                Faceplate(Modifier.fillMaxSize()) {
+                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found })
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/$name.png")
+    }
 
     /** A narrower phone (360 dp, a Galaxy S): the keys still fit their words. */
     @Test
@@ -116,7 +156,7 @@ class PicturesTest {
     fun off() {
         compose.setContent {
             TurntableTheme {
-                Faceplate(Modifier.fillMaxSize()) { Off("192.168.178.130", "failed to connect", Way("MR 780", back = true) {}) {} }
+                Faceplate(Modifier.fillMaxSize()) { Off("192.168.178.130", "failed to connect", Way("MR 780", back = true) {}, onLookAgain = {}) }
             }
         }
         compose.onRoot().captureRoboImage("build/pictures/turntable-off.png")

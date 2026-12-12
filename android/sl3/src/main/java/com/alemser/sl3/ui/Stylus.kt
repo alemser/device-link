@@ -112,7 +112,7 @@ fun StylusSection(stylus: Stylus, enabled: Boolean, onSet: (Float) -> Unit, open
 
 /** A small printed button: a pill a shade darker than the silver; [strong] is the one that does something. */
 @Composable
-private fun Chip(words: String, enabled: Boolean, strong: Boolean = false, onClick: () -> Unit) {
+fun Chip(words: String, enabled: Boolean, strong: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))

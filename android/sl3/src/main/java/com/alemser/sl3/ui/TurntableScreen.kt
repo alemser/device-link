@@ -42,7 +42,7 @@ import java.util.Date
  * itself: the record, the arm and its pointer, the words and the side's time on the upper cabinet, the speed by the
  * selector, repeat's lamp. A key is drawn pushed in while it goes out; under the front edge, what the app last sent.
  * Then the stylus's hours (Stylus.kt), when the bridge counts them. [stylusEditor] opens that section's editor, for
- * the pictures.
+ * the pictures; [above] is the demo's plate (DemoScreen.kt).
  */
 @Composable
 fun TurntableScreen(
@@ -53,7 +53,9 @@ fun TurntableScreen(
     modifier: Modifier = Modifier,
     way: Way? = null,
     updates: Updates? = null,
+    own: AppUpdates? = null,
     stylusEditor: String? = null,
+    above: (@Composable () -> Unit)? = null,
 ) {
     fun reach(key: String) = keys.has(key) && feed is Feed.Live && remote.pressing == null
     fun key(key: String) = { remote.press(key) }
@@ -61,7 +63,8 @@ fun TurntableScreen(
     val (title, detail) = words(state, feed)
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
-        updates?.let { UpdateStrip(it) }
+        UpdateStrip(own, updates)
+        above?.invoke()
         Nameplate(feed, way)
         Spacer(Modifier.height(18.dp))
 
@@ -96,7 +99,11 @@ fun TurntableScreen(
             Spacer(Modifier.height(14.dp))
             Text(it, Modifier.fillMaxWidth(), style = body(Panel.Alert, 13), textAlign = TextAlign.Center)
         }
-        updates?.let { FirmwareSection(it) }
+        if (updates != null) {
+            FirmwareSection(updates)
+        } else if (own != null) {
+            Text(APP_VERSION, Modifier.padding(top = 32.dp), style = body(Panel.PrintDim, 12))
+        }
     }
 }
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.sl3.turntable.PLAYING
+import com.alemser.sl3.turntable.REST_MM
 import com.alemser.sl3.turntable.STOPPED
 import com.alemser.sl3.turntable.TurntableState
 
@@ -133,8 +134,6 @@ fun Plinth(state: TurntableState?, title: String, detail: String?, modifier: Mod
 // The turntable's sizes, in millimetres (the operating instructions' specification: 31.5 cm square, a 30 cm platter).
 private const val CABINET_MM = 315f
 private const val PLATTER_MM = 146f
-/** The stylus's distance from the spindle with the arm on its rest: just outside a 30 cm record. Chosen for the drawing. */
-const val REST_MM = 151.5f
 private const val INNERMOST_MM = 45f
 private const val LEAD_IN_MM = 4f
 /** How much of the cabinet's depth the upper cabinet covers. Scaled from the operating instructions' photograph. */
