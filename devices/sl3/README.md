@@ -41,6 +41,14 @@ turntable seen from above:
 - **The stylus's hours**, counted by the bridge from the turntable's own "playing" line (`firmware/stylus.py`): to
   the second, and without the Oceano, which estimates the same from the records it recognises. "New stylus" sets
   them to zero, "Correct" to the hours a used stylus came with.
+- **The record's tracks**, when a "now playing" provider names the record: the side's tracks with the one under the
+  stylus lit, and a touch on a track sends the arm to where it begins. "Forward" and "Back" move the arm a step by
+  hand, "Next" to whatever follows this track. Where a track begins is worked out from the tracks' lengths and from
+  where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
+  waits for the wires; until then this works in the demo, whose record is its own.
+- **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
+  nothing to set, no screen for it. A line at the foot of the page says where it is and what it hears; without one
+  the app is the same, less the tracks.
 - **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does.
 - **A demo**, from the page that looks for the turntable ("See a demo"): the app over an SL-3 inside it
   (`turntable/Demo.kt`), for seeing it before the turntable is wired. Its keys do what the turntable's do, a side

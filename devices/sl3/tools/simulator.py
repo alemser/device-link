@@ -74,8 +74,8 @@ class Turntable:
                 "record": {"on": self.record is not None, "size_cm": self.record},
                 "speed_rpm": self.speed if self.transport != "stopped" else None,
                 "repeat": self.repeat,
-                "arm": {"radius_mm": round(self.radius, 1)},
-                "media": {"elapsed_s": int(self.elapsed) if self.transport in ("playing", "paused") else None},
+                "arm": {"radius_mm": round(self.radius, 1), "seek": True},
+                "media": {"elapsed_s": int(self.elapsed) if self.transport in ("playing", "paused", "searching") else None},
                 "stylus": self.stylus.to_dict(),
                 "version": self.version}
 
@@ -108,6 +108,14 @@ class Turntable:
             raise ValueError("no such key: %s" % name)
         self.touch()
 
+    def seek(self, radius):
+        """The bridge's own /arm: the stylus up, the arm to a radius, the stylus down. Only over the record's music."""
+        if self.record is None or self.transport not in ("playing", "paused"):
+            raise ValueError("the stylus is not over a record")
+        self.target = min(self.record * 5 - LEAD_IN_MM, max(SIDE_END_MM[self.record] + 1, radius))
+        self.transport = "searching"
+        self.touch()
+
     def place(self, record):
         """A hand changes what is on the platter: the arm goes home first, as nobody does it with the stylus down."""
         self.record = record
@@ -132,6 +140,13 @@ class Turntable:
             if self.radius <= end:                  # the run-out groove: home, or the side again with repeat
                 self.transport = "starting" if self.repeat else "returning"
                 self.elapsed = 0.0
+        elif self.transport == "searching":
+            step = ARM_MM_S * TICK_S
+            if abs(self.radius - self.target) <= step:
+                self.radius = self.target
+                self.transport = "playing"
+            else:
+                self.radius += step if self.radius < self.target else -step
         elif self.transport == "returning":
             self.radius = min(REST_MM, self.radius + ARM_MM_S * TICK_S)
             if self.radius >= REST_MM:
@@ -212,6 +227,12 @@ async def serve(table, reader, writer):
             try:
                 table.key(query.get("name", ""))
                 await asyncio.sleep(0.3)        # made up: the bridge answers once it has held the key's line
+                await reply(writer, {"ok": True})
+            except ValueError as e:
+                await reply(writer, {"error": str(e)}, "400 Bad Request")
+        elif url.path == "/arm" and method == "POST":
+            try:
+                table.seek(float(query.get("radius_mm", "")))
                 await reply(writer, {"ok": True})
             except ValueError as e:
                 await reply(writer, {"error": str(e)}, "400 Bad Request")

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -38,8 +39,10 @@ import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.discover
 import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Keys
+import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.MODEL
 import com.alemser.sl3.turntable.Remote
+import com.alemser.sl3.turntable.Seeker
 import com.alemser.sl3.turntable.turntableState
 import kotlinx.coroutines.delay
 import java.io.IOException
@@ -49,7 +52,7 @@ import java.io.IOException
  * the bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun TurntableHost(host: String, way: Way?, own: AppUpdates?, onLookAgain: () -> Unit) {
+fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listening?, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -69,12 +72,12 @@ fun TurntableHost(host: String, way: Way?, own: AppUpdates?, onLookAgain: () -> 
     if (found == null) {
         Off(host, error, way, onLookAgain, own)
     } else {
-        Live(client, remember(found) { Keys(found) }, found, way, own)
+        Live(client, remember(found) { Keys(found) }, found, way, own, listening)
     }
 }
 
 @Composable
-private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?) {
+private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?, listening: Listening?) {
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::turntableState)
@@ -82,7 +85,12 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
     val remote = remember(client) { Remote(BridgeLink(client), scope) }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
-    TurntableScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates, own)
+    // What the provider hears is this turntable's record only while its platter turns: the Oceano hears the CD too.
+    val seeker = remember(client) { Seeker() }
+    TurntableScreen(
+        keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, updates, own,
+        playing = listening?.answer?.playing?.takeIf { state?.turning == true }, seeker = seeker, listening = listening,
+    )
 }
 
 /**

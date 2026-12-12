@@ -25,13 +25,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.amplink.core.Feed
 import com.alemser.sl3.turntable.Keys
+import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.PAUSED
 import com.alemser.sl3.turntable.PLAYING
+import com.alemser.sl3.turntable.Playing
 import com.alemser.sl3.turntable.RETURNING
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.SAID
+import com.alemser.sl3.turntable.SEARCHING
 import com.alemser.sl3.turntable.STARTING
 import com.alemser.sl3.turntable.STOPPED
+import com.alemser.sl3.turntable.Seeker
 import com.alemser.sl3.turntable.TurntableState
 import java.text.DateFormat
 import java.util.Date
@@ -42,7 +46,9 @@ import java.util.Date
  * itself: the record, the arm and its pointer, the words and the side's time on the upper cabinet, the speed by the
  * selector, repeat's lamp. A key is drawn pushed in while it goes out; under the front edge, what the app last sent.
  * Then the stylus's hours (Stylus.kt), when the bridge counts them. [stylusEditor] opens that section's editor, for
- * the pictures; [above] is the demo's plate (DemoScreen.kt).
+ * the pictures; [above] is the demo's plate (DemoScreen.kt). [playing] is what a provider says is on the platter and
+ * [seeker] what the app has seen of that side: with them the record's tracks show, and the arm goes to one
+ * (RecordSection.kt). [listening] is the provider the app found by itself: one line at the foot of the page.
  */
 @Composable
 fun TurntableScreen(
@@ -56,6 +62,9 @@ fun TurntableScreen(
     own: AppUpdates? = null,
     stylusEditor: String? = null,
     above: (@Composable () -> Unit)? = null,
+    playing: Playing? = null,
+    seeker: Seeker? = null,
+    listening: Listening? = null,
 ) {
     fun reach(key: String) = keys.has(key) && feed is Feed.Live && remote.pressing == null
     fun key(key: String) = { remote.press(key) }
@@ -87,6 +96,24 @@ fun TurntableScreen(
         Spacer(Modifier.height(10.dp))
         Text(said(remote, state, on), Modifier.fillMaxWidth(), style = body(Panel.PrintDim, 12), textAlign = TextAlign.End)
 
+        // The record, when someone names it, and the arm sent across it: only with the stylus over the record.
+        seeker?.note(playing, state)
+        val radius = state?.arm?.radiusMm
+        val size = state?.record?.sizeCm
+        // The arm is sent only over a record: its buttons are there while the platter turns, and nowhere at rest.
+        val armed = on && state?.arm?.seek == true && state.turning
+        val over = armed && radius != null && size != null && remote.pressing == null &&
+            (state.transport == PLAYING || state.transport == PAUSED)
+        RecordSection(
+            playing?.takeIf { on },
+            armed = armed,
+            over = over,
+            reach = { track -> over && playing != null && seeker?.radiusOf(track, playing, size!!, radius) != null },
+            onTrack = { track -> if (over && playing != null) seeker?.radiusOf(track, playing, size!!, radius)?.let(remote::seek) },
+            onStep = { way -> if (over) remote.seek(radius!! - way * ARM_STEP_MM) },
+            onNext = if (over && playing != null && seeker != null) seeker.next(playing, size!!, radius!!)?.let { { remote.seek(it) } } else null,
+        )
+
         state?.stylus?.takeIf { on }?.let { StylusSection(it, enabled = remote.pressing == null, onSet = remote::stylusHours, opened = stylusEditor) }
 
         // No answer is this turntable's ordinary "off" (its switch cuts the bridge too): said plainly, not as an alarm.
@@ -104,6 +131,8 @@ fun TurntableScreen(
         } else if (own != null) {
             Text(APP_VERSION, Modifier.padding(top = 32.dp), style = body(Panel.PrintDim, 12))
         }
+        // The provider is found and asked with nothing to set; this line is all that shows of it.
+        listening?.line?.let { Text(it, Modifier.padding(top = 4.dp), style = body(Panel.PrintDim, 12)) }
     }
 }
 
@@ -125,6 +154,7 @@ fun words(state: TurntableState?, feed: Feed): Pair<String, String?> {
         STARTING -> "Starting"
         PLAYING -> "Playing"
         PAUSED -> "Stylus up"
+        SEARCHING -> "Searching"
         RETURNING -> "Returning"
         else -> "On"
     }
