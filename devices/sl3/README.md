@@ -14,20 +14,50 @@ network, it describes itself, and the DeviceLink app builds its screen from that
 
 | Requirement | Status |
 |---|---|
-| A Pico 2 W fits inside | Very likely: a service video shows about 40 × 90 mm of bare floor under the platter, right of the spindle. The height under the platter and Wi-Fi under the aluminium are to be tested first (`docs/research.md`, "Room for a Pico 2 W") |
-| Know the state | Planned: from the microcontroller's 5 V pins (playing, rest, arm moving, speed, record, repeat, the arm's position). The synchro-rec jack gives "playing" with no soldering |
-| Control over Wi-Fi | Planned: start, stop, cueing, repeat. The keys are a scanned matrix, so the way to press them is settled after a logic-analyzer capture |
+| A Pico 2 W fits inside | Very likely: a service video shows about 40 × 90 mm of bare floor under the platter, right of the spindle. First choice is the front, by the main board's right-hand end, if it has the room; both are measured on opening (`docs/research.md`, "Room for a Pico 2 W") |
+| Know the state | Planned, and the wiring reviewed against the schematic: nine direct wires at 5 V or less (playing, rest, arm in and out, the arm's position, record, repeat, size, speed). The synchro-rec jack gives "playing" with no soldering |
+| Control over Wi-Fi | Planned: start, stop, cueing, repeat, with no parts: the Pico follows the key scan and drives the key's input line during its pulse (the matrix is read from the schematic: four keys on four nets). One bench test decides it: whether the inputs take 3.3 V as high |
 | Power over Wi-Fi | Not possible: the power switch cuts everything. The switch stays in and the turntable idles |
-| Easy to undo | Planned: wires on existing joints, nothing removed |
+| Easy to undo | Planned: the Pico and fifteen wires on existing joints, nothing added and nothing removed |
 | DeviceLink | In code, not on a Pico yet: `/device`, discovery, Wi-Fi setup and updates from the shared base. No state field and no key until the wires are in |
 
 Next: `docs/plan.md`, step 1 (does it play, does a Pico fit, the photos).
+
+## Its own app
+
+`android/sl3` is the SL-3's own app ("SL-3" on the phone), written on 2026-12-12 **ahead of the bridge**: against the
+state and the keys the bridge will publish once the wires are in (`docs/plan.md`, "What the bridge publishes"), and
+never yet run against a turntable. Where the other devices' apps are black front panels, this one is the silver
+turntable seen from above:
+
+- **The record** is there when the turntable's sensor finds one, at the size it measured, and turns at the speed in
+  use. What is drawn on its label means nothing: the turntable only knows the size.
+- **The arm** reaches forward from the black upper cabinet to where the stylus is, with the red pointer above it in
+  the groove scale's window. Off the record (at rest, on its way, cueing up) it throws a shadow.
+- **The upper cabinet's printing** says what the turntable is doing (no record, ready, starting, playing, stylus up,
+  returning), the record's size and speed, and how long this side has played.
+- **The front edge**, under it: the power switch (only shown: it cuts the bridge too) and repeat, cueing, start and
+  stop in the turntable's order, with repeat's lamp. A key is out of reach until the bridge lists it.
+- **The stylus's hours**, counted by the bridge from the turntable's own "playing" line (`firmware/stylus.py`): to
+  the second, and without the Oceano, which estimates the same from the records it recognises. "New stylus" sets
+  them to zero, "Correct" to the hours a used stylus came with.
+- **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does.
+- **The amp and the turntable, one touch apart** (`android/core` `Siblings.kt`): the MR 780's phono input, linked to
+  this turntable, opens this app; "‹ MR 780" goes back.
+- **Updates:** of itself (releases `app-sl3-<n>`, `python3 tools/publish_app.py --app sl3`) and of the bridge
+  (releases `sl3-<version>`).
+
+`android/gradlew -p android :sl3:testDebugUnitTest` draws its pages to `android/sl3/build/pictures/`, without a phone
+and without the turntable. On a phone it runs against `tools/simulator.py`, an SL-3 on the computer that serves what
+the wired bridge will (`python3 tools/simulator.py --port 8783 --fast 20`, then `adb reverse tcp:8783 tcp:8783` and
+`127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours. The colours (a silver cabinet, red lamps) and the sizes in the drawing come from the
+manuals' photographs, to be checked against the turntable when it arrives.
 
 ## Documents
 
 | Document | Contents |
 |---|---|
-| [`docs/plan.md`](docs/plan.md) | The plan, the safety rules, the open decisions |
+| [`docs/plan.md`](docs/plan.md) | The plan, the safety rules, **the wiring** (every connection, where to solder it, which Pico pin), the open decisions |
 | [`docs/research.md`](docs/research.md) | What the manuals say: the power supply, the microcontroller's pins, the keys, the synchro-rec jack, the boards and the way in, room for the Pico |
 | [`docs/pico-placement.html`](docs/pico-placement.html) | The two places for the Pico drawn from above, with the wires' routes and lengths, and the power question (in Portuguese, for the bench; published at https://claude.ai/artifact/Sd1cF46Ssw3eDmD5d4DdLJ) |
 | [`docs/measurements.md`](docs/measurements.md) | The bench measurements (expected values for now) and the log of what was done |
@@ -39,19 +69,20 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
 ## Folders
 
 - `firmware/`: the Pico's program (MicroPython).
-  - This project's: `ponte.py` (the program) and `device.py` (`/device`).
+  - This project's: `ponte.py` (the program), `device.py` (`/device`) and `stylus.py` (the stylus's hours counter,
+    not used by the program until the "playing" wire is in).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
     `udp.py`, `listeners.py`, `waits.py`, `pio_ring.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
-- `tools/`: the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
-  updates from). All but `test_device.py` come from the base.
+- `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
+  updates from). All but `test_device.py` and `test_stylus.py` come from the base.
 - `captures/`: logic-analyzer captures, when there are any.
 
 ## Test on the computer
 
 ```sh
-for t in wifi listeners web device; do python3 tools/test_$t.py; done
+for t in wifi listeners web device stylus; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

@@ -1,0 +1,14 @@
+{
+ "api": 2,
+ "kind": "turntable",
+ "model": "Technics SL-3",
+ "name": "SL3-1A2B",
+ "bridge_version": "abcd1234",
+ "firmware": "alemser/device-link/sl3",
+ "features": [
+  "update",
+  "wifi_setup"
+ ],
+ "state": [],
+ "controls": []
+}

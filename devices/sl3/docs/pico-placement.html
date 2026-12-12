@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SL-3: onde vai o Pico e seus fios</title>
-<meta name="claude:search" content="Desenho esquemático do toca-discos Technics SL-3 visto de cima, com duas posições para um Raspberry Pi Pico 2 W: debaixo do prato ou na frente junto à placa principal. Mostra o caminho e o comprimento dos fios de sinal e de alimentação, e a conta de quanta corrente o trilho de 5 V do aparelho aguenta. Página de bancada, em português.">
+<meta name="claude:search" content="Desenho do toca-discos Technics SL-3 visto de cima, com duas posições para um Raspberry Pi Pico 2 W: na frente junto à placa principal ou debaixo do prato. Traz a tabela de todas as ligações (estado, teclas, alimentação) feitas só com o Pico e fios diretos, onde soldar cada fio, o pino do Pico, e os testes de bancada que decidem a alimentação e as teclas. Página de bancada, em português.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +54,10 @@ th { color: var(--muted); font-weight: 500; }
 section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
 code { font-family: var(--mono); font-size: 0.92em; }
 .note { border-left: 3px solid var(--warn); padding-left: 12px; color: var(--muted); }
+.ok { border-left: 3px solid var(--accent); padding-left: 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+td.n, th.n { white-space: nowrap; }
+.small svg { min-width: 420px; max-width: 640px; }
 ol, ul { margin: 0 0 10px; padding-left: 22px; max-width: 68ch; }
 li { margin-bottom: 4px; }
 </style>
@@ -62,9 +66,10 @@ li { margin-bottom: 4px; }
 <main>
 <header>
   <h1>SL-3: onde vai o Pico e por onde passam os fios</h1>
-  <p class="lede">Vista de cima, prato retirado, frente (teclas) embaixo. Todos os fios terminam na placa principal, que fica na frente: os de sinal nas pernas do microcontrolador <code>IC301</code>, os de força no lado do regulador. Medidas tiradas de quadros de vídeo e do manual, escaladas pelos 315 mm do gabinete: valem com folga de uns 3 cm.</p>
+  <p class="lede">Vista de cima, prato retirado, frente (teclas) embaixo. A placa principal ocupa a frente, com os componentes para cima: a fonte fica na ponta esquerda e o microcontrolador <code>IC301</code> na ponta direita. Medidas tiradas de quadros de vídeo e do manual, escaladas pelos 315 mm do gabinete: valem com folga de uns 3 cm.</p>
+  <p class="ok"><strong>Revisado em 12/12/2026 contra o esquema em resolução cheia, e simplificado: só o Pico e os fios, nada mais</strong>, como nos outros aparelhos. Mudou em relação ao primeiro rascunho: “tocando” é lido no coletor de <code>Q309</code> e não no pino 25; a direção do braço vem dos pinos 15 e 16 (não 15 e 17); nenhum fio vai em ponto de 12 V; e a folga do trilho de 5 V é de uns 50 mA, não 80.</p>
   <div class="legend">
-    <span style="--c:#2b8ac6">fios de sinal (estado e teclas, até 13)</span>
+    <span style="--c:#2b8ac6">fios de sinal (9 de estado, 4 das teclas)</span>
     <span style="--c:#e8590c">força do Pico (5 V e terra, 2 fios)</span>
     <span style="--c:#2f9e44">Pico 2 W, 51 × 21 mm</span>
   </div>
@@ -72,9 +77,9 @@ li { margin-bottom: 4px; }
 
 <div class="views">
 <figure>
-  <h2>Opção A: debaixo do prato</h2>
+  <h2>Opção 1: na frente, ao lado da placa</h2>
   <div class="draw">
-  <svg viewBox="0 0 700 700" role="img" aria-label="Opção A: o Pico no piso livre à direita do eixo, debaixo do prato. Os fios de sinal seguem o chicote existente até o IC301, cerca de 15 a 20 cm. Os de força seguem até o regulador, cerca de 30 cm.">
+  <svg viewBox="0 0 700 700" role="img" aria-label="Opção 1: o Pico na frente, no canto à direita da placa principal, sob a tampa das teclas. Os fios de sinal têm de 5 a 10 cm até a região do IC301 e os de força cerca de 20 cm até o regulador, na ponta esquerda.">
     <defs>
       <g id="base" fill="none" stroke="currentColor">
         <rect x="35" y="40" width="630" height="630" rx="10" stroke-width="2"/>
@@ -106,7 +111,7 @@ li { margin-bottom: 4px; }
         <text x="568" y="215" opacity="0.7">existente</text>
         <text x="150" y="590">placa principal (sob a tampa das teclas)</text>
         <text x="485" y="560" text-anchor="middle">IC301</text>
-        <text x="235" y="556" text-anchor="middle">regulador 5 V</text>
+        <text x="235" y="556" text-anchor="middle">Q1 (5 V)</text>
         <text x="95" y="656" text-anchor="middle">power</text>
         <text x="464" y="656" text-anchor="middle">teclas</text>
         <text x="60" y="443" opacity="0.7">parede do compartimento da frente</text>
@@ -114,83 +119,132 @@ li { margin-bottom: 4px; }
     </defs>
     <use href="#base"/>
     <use href="#labels"/>
-    <rect x="451" y="240" width="84" height="196" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4"/>
-    <text x="445" y="232" font-size="12" fill="currentColor" text-anchor="end">piso livre ~40 × 90 mm</text>
-    <rect x="472" y="270" width="42" height="102" rx="3" fill="#2f9e44" stroke="currentColor" stroke-width="1"/>
-    <text x="493" y="326" font-size="12" fill="#ffffff" text-anchor="middle" transform="rotate(-90 493 326)">PICO 2 W</text>
-    <path d="M500 372 V430 H548 V480 H500 V516" fill="none" stroke="#2b8ac6" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M484 372 V422 H540 V474 H235 V512" fill="none" stroke="#e8590c" stroke-width="3" stroke-linejoin="round"/>
-    <text x="655" y="494" font-size="13" fill="#2b8ac6" font-weight="500" text-anchor="end">sinal 15–20 cm</text>
-    <text x="300" y="468" font-size="13" fill="#e8590c" font-weight="500">força ~30 cm</text>
+    <rect x="590" y="492" width="42" height="102" rx="3" fill="#2f9e44" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3"/>
+    <text x="611" y="548" font-size="12" fill="#ffffff" text-anchor="middle" transform="rotate(-90 611 548)">PICO 2 W ?</text>
+    <path d="M590 530 H521" fill="none" stroke="#2b8ac6" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M604 492 V478 H235 V512" fill="none" stroke="#e8590c" stroke-width="3" stroke-linejoin="round"/>
+    <text x="655" y="632" font-size="13" fill="#2b8ac6" font-weight="500" text-anchor="end">sinal 5–10 cm</text>
+    <text x="250" y="470" font-size="13" fill="#e8590c" font-weight="500">força ~20 cm</text>
   </svg>
   </div>
-  <figcaption>O Pico deitado no piso à direita do eixo. Os fios acompanham o chicote que já passa ali, atravessam a parede no mesmo ponto e chegam por baixo da placa principal. Falta medir a altura livre sob o prato e testar o Wi-Fi debaixo do alumínio.</figcaption>
+  <figcaption>A primeira a tentar. Fios curtos, só plástico em volta e por cima da antena (o melhor para o Wi-Fi) e nada que gire por perto. A posição está tracejada porque ninguém fotografou esse compartimento aberto: precisa de um bolso de 55 × 25 × 8 mm, no canto à direita da placa ou por cima da ponta direita dela.</figcaption>
 </figure>
 
 <figure>
-  <h2>Opção B: na frente, junto às teclas</h2>
+  <h2>Opção 2: debaixo do prato</h2>
   <div class="draw">
-  <svg viewBox="0 0 700 700" role="img" aria-label="Opção B: o Pico na faixa da frente, ao lado da placa principal, sob a tampa das teclas. Os fios de sinal têm cerca de 5 a 10 cm até o IC301 e os de força 10 a 15 cm até o regulador.">
+  <svg viewBox="0 0 700 700" role="img" aria-label="Opção 2: o Pico no piso livre à direita do eixo, debaixo do prato, na ponta da frente. Os fios de sinal seguem o chicote existente até a região do IC301, de 10 a 15 cm. Os de força seguem até o regulador, cerca de 30 cm.">
     <use href="#base"/>
     <use href="#labels"/>
-    <rect x="335" y="456" width="102" height="40" rx="3" fill="#2f9e44" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3"/>
-    <text x="386" y="481" font-size="12" fill="#ffffff" text-anchor="middle">PICO 2 W ?</text>
-    <path d="M437 476 H485 V516" fill="none" stroke="#2b8ac6" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M335 476 H235 V512" fill="none" stroke="#e8590c" stroke-width="3" stroke-linejoin="round"/>
-    <text x="500" y="470" font-size="13" fill="#2b8ac6" font-weight="500">sinal 5–10 cm</text>
-    <text x="150" y="470" font-size="13" fill="#e8590c" font-weight="500">força 10–15 cm</text>
+    <rect x="451" y="240" width="84" height="196" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="445" y="232" font-size="12" fill="currentColor" text-anchor="end">piso livre ~40 × 90 mm</text>
+    <rect x="472" y="322" width="42" height="102" rx="3" fill="#2f9e44" stroke="currentColor" stroke-width="1"/>
+    <text x="493" y="378" font-size="12" fill="#ffffff" text-anchor="middle" transform="rotate(-90 493 378)">PICO 2 W</text>
+    <path d="M500 424 V432 H548 V480 H500 V516" fill="none" stroke="#2b8ac6" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M484 424 V440 H540 V474 H235 V512" fill="none" stroke="#e8590c" stroke-width="3" stroke-linejoin="round"/>
+    <text x="655" y="494" font-size="13" fill="#2b8ac6" font-weight="500" text-anchor="end">sinal 10–15 cm</text>
+    <text x="300" y="468" font-size="13" fill="#e8590c" font-weight="500">força ~30 cm</text>
   </svg>
   </div>
-  <figcaption>O Pico sob a tampa das teclas, ao lado da placa principal. Fios curtos, longe do prato e junto à parede plástica da frente. A posição exata está tracejada porque ninguém fotografou esse compartimento aberto: só abrindo se sabe se há 51 × 21 mm livres.</figcaption>
+  <figcaption>Se a frente não tiver espaço. O Pico deitado no piso à direita do eixo, na ponta da frente, logo atrás da parede. Os fios acompanham o chicote que já passa ali. Falta medir a altura livre sob o prato (massinha) e testar o Wi-Fi debaixo do alumínio. Tudo preso ao piso, longe da correia (lado esquerdo).</figcaption>
 </figure>
 </div>
 
 <section>
-  <h2>Comprimento e destino dos fios</h2>
+  <h2>Todas as ligações</h2>
+  <p>É a mesma lista nas duas posições. Cada fio é soldado pelo lado da solda da placa principal, <strong>nunca nas pernas do <code>IC301</code></strong> (o chip não existe mais para comprar): vai no terminal de um resistor ou diodo que está na mesma trilha. Qual dos dois terminais é o certo se descobre com o multímetro em 200 Ω, aparelho desligado: é o que dá menos de 1 Ω até o pino.</p>
+  <p class="note">O desenho da placa no manual de serviço mostra o lado da solda, isto é, a placa virada: nele a tecla stop está à esquerda e o pino 1 do <code>IC301</code> no alto à direita. Tudo fica espelhado em relação à vista de cima.</p>
+
+  <h3>Estado: 9 fios diretos</h3>
   <div class="tablewrap">
   <table>
-    <thead><tr><th>Fios</th><th>Chegam em</th><th>Opção A (sob o prato)</th><th>Opção B (frente)</th></tr></thead>
+    <thead><tr><th>Sinal</th><th class="n">Pino do IC301</th><th>Soldar em</th><th>Níveis</th><th class="n">Pino do Pico</th></tr></thead>
     <tbody>
-      <tr><td>Estado, até 7</td><td>Pernas do <code>IC301</code> (25, 13, 15, 17, 22, 14, 24) e o coletor de <code>Q301</code></td><td>15 a 20 cm</td><td>5 a 10 cm</td></tr>
-      <tr><td>Teclas, 5 ou 6</td><td>Pernas 4 a 10 do <code>IC301</code> (as linhas da matriz)</td><td>15 a 20 cm</td><td>5 a 10 cm</td></tr>
-      <tr><td>Força, 2</td><td>Emissor de <code>Q1</code> (5 V) e terra, no lado esquerdo da placa</td><td>cerca de 30 cm</td><td>10 a 15 cm</td></tr>
+      <tr><td>Tocando</td><td class="n">(25, depois de <code>Q309</code>)</td><td><code>FC301</code> pino 1, ou coletor de <code>Q309</code></td><td>Aberto; 0 V com a agulha embaixo</td><td class="n">4 (GP2), com pull-up</td></tr>
+      <tr><td>Braço no descanso</td><td class="n">13</td><td><code>R335</code></td><td>5 V no descanso; 0 V fora</td><td class="n">5 (GP3)</td></tr>
+      <tr><td>Braço entrando</td><td class="n">15</td><td><code>R302</code></td><td>4,9 V; 0,2 V entrando</td><td class="n">6 (GP4)</td></tr>
+      <tr><td>Braço voltando</td><td class="n">16</td><td><code>R303</code></td><td>4,9 V; 0,2 V voltando</td><td class="n">7 (GP5)</td></tr>
+      <tr><td>Pulsos do braço</td><td class="n">22</td><td><code>R339</code> (na junção com <code>R340</code>)</td><td>0 e 4,5 V</td><td class="n">9 (GP6)</td></tr>
+      <tr><td>Disco no prato</td><td class="n">14</td><td><code>R342</code></td><td>5 V com disco</td><td class="n">10 (GP7)</td></tr>
+      <tr><td>Repeat</td><td class="n">24</td><td><code>R308</code></td><td>3,6 V apagado; 0,3 V aceso</td><td class="n">11 (GP8)</td></tr>
+      <tr><td>Tamanho do disco</td><td class="n">12</td><td><code>R343</code> ou <code>CN304</code> pino 2</td><td>5 V com disco pequeno</td><td class="n">12 (GP9)</td></tr>
+      <tr><td>Velocidade</td><td class="n">23</td><td><code>R301</code></td><td>0 V em 33; 0,7 V em 45</td><td class="n">31 (GP26, analógico)</td></tr>
     </tbody>
   </table>
   </div>
-  <p>Vinte centímetros não são problema para estes sinais: são níveis lógicos de 5 V que mudam em milissegundos. O que pede cuidado na opção A é mecânico: o maço de até 15 fios precisa ficar preso ao piso, fora do caminho da correia (lado esquerdo) e sem encostar na parte de baixo do prato.</p>
-  <p>Os fios são soldados pelo lado da solda da placa principal, então a placa sai para o serviço nas duas opções (cinco parafusos, mais dois do dissipador).</p>
+  <p>Fios diretos, como no CD-S300 e no KX-393. Os três últimos (disco, tamanho, velocidade) podem ficar para depois ou de fora. Sem nada em série, o que protege é a conferência: cada solda testada contra as vizinhas com o multímetro antes de ligar.</p>
+
+  <h3>Teclas: 4 fios diretos, sem peça nenhuma</h3>
+  <p>As quatro teclas estão em apenas quatro trilhas: duas saídas de varredura e duas entradas. O Pico escuta as duas saídas e, para apertar uma tecla, põe a entrada dela em nível alto só durante o pulso de varredura daquela tecla (0,6 ms). Entre os pulsos ele solta a linha. As teclas de verdade continuam funcionando.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Trilha</th><th class="n">Pino do IC301</th><th>Soldar em</th><th class="n">Pino do Pico</th><th>O que o Pico faz</th></tr></thead>
+    <tbody>
+      <tr><td><code>CO5</code></td><td class="n">6</td><td><code>R317</code></td><td class="n">14 (GP10)</td><td>Escuta: varredura de start e stop</td></tr>
+      <tr><td><code>CO6</code></td><td class="n">5</td><td><code>R318</code></td><td class="n">15 (GP11)</td><td>Escuta: varredura de cueing e repeat</td></tr>
+      <tr><td><code>AI2</code></td><td class="n">8</td><td><code>R315</code></td><td class="n">16 (GP12)</td><td>Alto ou solto: start (com <code>CO5</code>), cueing (com <code>CO6</code>)</td></tr>
+      <tr><td><code>AI3</code></td><td class="n">7</td><td><code>R316</code></td><td class="n">17 (GP13)</td><td>Alto ou solto: stop (com <code>CO5</code>), repeat (com <code>CO6</code>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="ok"><strong>O teste que decide, antes de soldar os fios das teclas:</strong> o pino de 3,3 V do Pico (pino 36), por um resistor qualquer de uns 1 kΩ seguro na mão, encostado por um instante na trilha do pino 7, com o toca-discos ligado e parado. É stop e repeat apertados juntos: se o LED de repeat mudar, o chip aceita 3,3 V como nível alto e este caminho funciona. Não estraga nada.</p>
+  <p>Se o LED não mudar: um chip só, o 74HCT4066 (tem de ser o HCT), com as quatro chaves dele em paralelo com as quatro teclas. Só se compra nesse caso.</p>
+  <p class="note">Os pinos 7 e 8 são os delicados: são segurados em zero só por 33 kΩ. Os dois pinos do Pico ligados neles ficam sempre “alto ou solto”, nunca como entrada e nunca em zero; isso é do programa, e eu cuido. Na bancada, antes de pôr disco: menos de 0,1 V nos pinos 7 e 8 com o Pico ligado, reiniciando e atualizando. Fios dessas duas linhas o mais curtos que der.</p>
+
+  <h3>Força: 2 fios, na ponta esquerda da placa</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Fio</th><th>Soldar em</th><th class="n">Pino do Pico</th></tr></thead>
+    <tbody>
+      <tr><td>5 V</td><td>Emissor de <code>Q1</code></td><td class="n">39 (VSYS)</td></tr>
+      <tr><td>Terra</td><td><code>IC1</code> pino 2 (ou o negativo de <code>C4</code>)</td><td class="n">38 (GND)</td></tr>
+      <tr><td>Medidor do trilho (para os testes)</td><td><code>R304</code> (trilha do pino 17)</td><td class="n">32 (GP27, analógico)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Nada além do Pico e dos fios.</strong> Nenhum sinal passa dos limites do Pico: tudo é 5 V ou menos em pinos que aceitam 5 V, e nada vai em 12 V. O que queima um Pico aqui é fio no ponto errado, e para isso há a conferência com o multímetro antes de ligar.</p>
+  <p>O ponto em que o SL-3 é diferente dos outros não é o Pico, é o toca-discos. Nos outros o Pico pendura num regulador de 5 V com corrente sobrando. Aqui os 5 V vêm de um zener e um transistor atrás de 39 Ω: uns 50 mA de folga, contra uns 250 mA por uma fração de milissegundo cada vez que o Pico transmite. Cada transmissão puxa o trilho para baixo enquanto dura, e o microcontrolador do toca-discos está nesse trilho. Quanto cai, e se ele se incomoda, o manual não diz: pode muito bem funcionar, e só o aparelho responde.</p>
+  <p>O que o programa faz para ajudar, sem custo: liga o Wi-Fi três segundos depois de ligar o aparelho; usa economia de energia e a menor potência de transmissão que segura a conexão; não aceita atualização nem tráfego pesado com o braço fora do descanso; e <strong>mede o trilho ele mesmo</strong>, pelo fio de teste no pino 17 (que é o trilho de 5 V passando por um divisor que já existe na placa), mostrando o valor mais baixo numa página.</p>
+  <p class="note">Com o fio de 5 V no <code>VSYS</code>, nunca ligar o Pico no USB do computador, como nos outros aparelhos.</p>
+</section>
+
+<section>
+  <h2>O que não ligar</h2>
+  <ul>
+    <li><strong>Nada em ponto de 12 V</strong>: coletores de <code>Q301</code>, <code>Q303</code>, <code>Q304</code>, <code>Q307</code>, <code>Q308</code>, a linha do solenoide do cueing, a ponte do motor do braço. Tudo o que o Pico precisa existe em 5 V ou menos.</li>
+    <li><strong>O pino 25 direto</strong>: só chega a uns 1,4 V. “Tocando” se lê depois do transistor, no <code>FC301</code>.</li>
+    <li><strong>Os pinos 17 e 18</strong>: só chegam a 2,2 V e não dizem nada que 15 e 16 não digam.</li>
+    <li><strong>Os fios de escuta das teclas nos catodos dos diodos</strong>: vão nos pinos 6 e 5 (em <code>R317</code> e <code>R318</code>), do lado do chip.</li>
+    <li><strong>O braço, a plaquinha dele e o cordão</strong>: nada aqui precisa mexer neles.</li>
+  </ul>
 </section>
 
 <section>
   <h2>Força do Pico sem comprar nada</h2>
-  <p>Olhando o esquema com mais calma, o trilho de 5 V do próprio toca-discos tem mais folga do que eu disse antes. Dá para tentar, e uma medição decide.</p>
   <div class="tablewrap">
   <table>
     <thead><tr><th>Ponto do circuito</th><th>Valor no esquema</th><th>O que significa</th></tr></thead>
     <tbody>
       <tr><td>Saída do <code>IC1</code> (AN78M12)</td><td>12,0 V</td><td>Alimenta motores, LEDs e o regulador de 5 V</td></tr>
       <tr><td>Resistor de 39 Ω, 1 W, antes de <code>Q1</code></td><td>12,0 V de um lado, 9,6 V do outro</td><td>Passam hoje cerca de 62 mA (a lógica toda)</td></tr>
-      <tr><td><code>Q1</code> com zener de 5,6 V</td><td>5,0 V no emissor</td><td>Regula enquanto o coletor ficar acima de uns 6,5 V</td></tr>
-      <tr><td>Folga</td><td>(12 − 6,5) ÷ 39 = 141 mA no total</td><td><strong>Sobram cerca de 80 mA contínuos para o Pico</strong></td></tr>
+      <tr><td><code>Q1</code> com zener de 5,6 V</td><td>5,0 V no emissor</td><td>O zener é polarizado pelo coletor: se o coletor cai demais, os 5 V afundam</td></tr>
+      <tr><td>Limite seguro</td><td>Coletor nunca abaixo de 7,5 V: (12 − 7,5) ÷ 39 = 115 mA no total</td><td><strong>Cerca de 50 mA contínuos para o Pico</strong></td></tr>
     </tbody>
   </table>
   </div>
-  <p>Um Pico 2 W com Wi-Fi ligado consome, pelo que lembro, 30 a 50 mA parado e conectado, perto de 100 mA com tráfego contínuo (uma atualização pelo ar) e picos curtos de 250 mA ou mais ao transmitir. Esses números são de memória: quem decide é a medição abaixo. A média cabe; os picos são o risco, porque se o trilho de 5 V afundar o microcontrolador do toca-discos pode se perder no meio de um disco.</p>
-  <h2>O teste que decide</h2>
+  <p>Antes eu tinha escrito 80 mA, com o coletor em 6,5 V. Nessa conta faltava a corrente de base do próprio <code>Q1</code>, que sai da mesma polarização do zener: os 5 V começam a cair antes disso. Um Pico 2 W com Wi-Fi consome, pelo que lembro, 30 a 50 mA parado e conectado, perto de 100 mA durante uma atualização e picos curtos de 250 mA ou mais ao transmitir. A média cabe com o programa econômico (economia de energia do Wi-Fi ligada, relógio mais baixo, menos potência de transmissão); os picos são o que o teste abaixo mede.</p>
+  <h2>Os testes que decidem</h2>
   <ol>
-    <li>Ligar só a força do Pico: 5 V do emissor de <code>Q1</code> no pino <code>VSYS</code>, terra no terra. Nenhum fio de sinal ainda.</li>
-    <li>Multímetro em 20 V DC no coletor de <code>Q1</code>. Esse número é o medidor de corrente: corrente total = (12 − leitura) ÷ 39.</li>
-    <li>Com o Pico conectado ao Wi-Fi e parado, a leitura deve ficar acima de 7,5 V. Durante uma atualização pelo ar, acima de 6,5 V.</li>
-    <li>Tocar um lado inteiro com o Pico ligado, apertando start, stop e cueing: nada pode se comportar diferente.</li>
+    <li>Ligar só a força do Pico e o fio do medidor do trilho. Nenhum outro fio ainda, nenhum disco no prato, a mão perto da chave power.</li>
+    <li>Multímetro em 20 V DC no coletor de <code>Q1</code>: corrente total = (12 − leitura) ÷ 39. Com o Pico no Wi-Fi parado e durante uma atualização pelo ar, <strong>nunca abaixo de 7,5 V</strong>. No emissor de <code>Q1</code>, nunca abaixo de 4,8 V. <strong>Na página do medidor do próprio Pico, nunca abaixo de 4,5 V</strong>, ao conectar, parado e atualizando: ela enxerga os picos que o multímetro não vê.</li>
+    <li><strong>Desligar e ligar vinte vezes</strong> na chave power, com alguns segundos entre uma e outra: o toca-discos tem de acordar sempre igual (LED aceso, braço no descanso, teclas respondendo).</li>
+    <li>Tocar um lado inteiro com o Pico ligado, usando as teclas e mandando uma atualização no meio.</li>
+    <li><strong>Teste de escuta</strong>: amplificador em phono, volume alto, agulha levantada e depois num sulco mudo, com uma atualização pelo ar correndo. Tique ou zumbido que vai e vem com a transferência quer dizer Pico mais longe dos cabos da tampa, que descem pelo lado direito.</li>
     <li>Depois de uma hora ligado, pôr o dedo perto do resistor de 39 Ω e do dissipador do <code>IC1</code>: quente é esperado, queimar o dedo não.</li>
   </ol>
-  <h2>O que ajuda, sem gastar</h2>
-  <ul>
-    <li><strong>Firmware econômico.</strong> Hoje as pontes desligam a economia de energia do Wi-Fi para responder mais rápido. No SL-3 eu ligo a economia, baixo o relógio do processador e reduzo a potência de transmissão. Isso corta a média e os picos, ao custo de respostas um pouco mais lentas.</li>
-    <li><strong>Um capacitor de sucata.</strong> Um eletrolítico de 470 µF ou mais, 10 V ou mais, tirado de qualquer aparelho morto, entre <code>VSYS</code> e terra junto ao Pico, absorve os picos de transmissão.</li>
-    <li><strong>Um carregador USB de carro de gaveta.</strong> É um conversor de 12 a 24 V para 5 V pronto. Ligado nos 12 V (ou nos 21 V antes do regulador), tira o Pico do trilho de 5 V por completo. É a saída se o teste falhar.</li>
-  </ul>
-  <p class="note">O que não recomendo: alimentar o Pico por fora com um carregador de celular. O terra do carregador entra no terra do toca-discos e pode pôr ruído no sinal da cápsula, e o Pico ficaria ligado com o toca-discos desligado, ou o contrário, o que é ruim para os pinos dos dois.</p>
+  <p>Se algum falhar, aí se decide, nesta ordem: um capacitor de sucata (470 µF, 10 V ou mais) soldado direto nos dois terminais do próprio Pico, que alimenta os picos; ou um carregador USB de carro de gaveta ligado nos 12 V. Nenhum dos dois é montado antes de o teste pedir.</p>
+  <p>Um comportamento errado durante os testes não queima nada por si, mas o microcontrolador confuso poderia deixar o motor do braço ligado (há um resistor fusível, <code>RF1</code>, para isso). Por isso: sem disco, e desligar ao primeiro movimento estranho.</p>
+  <p class="note">O que não recomendo: alimentar o Pico por fora com um carregador de celular. O terra do carregador entra no terra do toca-discos e pode pôr ruído no sinal da cápsula, e o Pico ficaria ligado com o toca-discos desligado, ou o contrário.</p>
 </section>
 </main>
 </body>

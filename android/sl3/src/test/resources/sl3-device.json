@@ -1,0 +1,39 @@
+{
+ "api": 2,
+ "kind": "turntable",
+ "model": "Technics SL-3",
+ "name": "SL3-1A2B",
+ "bridge_version": "abcd1234",
+ "firmware": "alemser/device-link/sl3",
+ "features": [
+  "control",
+  "update",
+  "wifi_setup"
+ ],
+ "state": [
+  {"id": "transport", "type": "enum", "values": ["stopped", "starting", "playing", "paused", "returning"]},
+  {"id": "record.on", "type": "bool", "label": "Record"},
+  {"id": "record.size_cm", "type": "int", "label": "Size", "unit": "cm"},
+  {"id": "speed_rpm", "type": "int", "label": "Speed", "unit": "rpm"},
+  {"id": "repeat", "type": "bool", "label": "Repeat"},
+  {"id": "arm.radius_mm", "type": "number", "label": "Stylus", "unit": "mm"},
+  {"id": "media.elapsed_s", "type": "duration", "label": "This side"},
+  {"id": "stylus.down_s", "type": "duration", "label": "Stylus"}
+ ],
+ "controls": [
+  {
+   "group": "transport",
+   "keys": [
+    "play",
+    "stop",
+    {"key": "cue", "label": "Cueing"}
+   ]
+  },
+  {
+   "group": "modes",
+   "keys": [
+    "repeat"
+   ]
+  }
+ ]
+}
