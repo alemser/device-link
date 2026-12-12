@@ -25,14 +25,13 @@ import com.alemser.sl3.turntable.Playing
  * with a lamp and how far into it. Touching a track sends the arm to where it begins ([onTrack]), for the tracks
  * whose place can be worked out ([reach]). Under the tracks, the arm by hand: a step towards the spindle (forward in
  * the music) or away from it ([onStep]: +1 forward, -1 back), and on to whatever follows this track ([onNext]).
- * They show whenever the bridge can move the arm ([armed]) and are out of reach while it cannot be sent just now
- * ([over] false: the stylus not over the record, or the arm already on its way), so the page does not jump about.
+ * Like the keys of the turntable itself, these buttons are always there: out of reach ([over] false) while the arm
+ * cannot be sent, which is at rest, on its way, or with a bridge that does not move it.
  *
  * Where a track begins is worked out, not read (turntable/Tracks.kt, GrooveMap): the arm lands a little before it.
  */
 @Composable
-fun RecordSection(playing: Playing?, armed: Boolean, over: Boolean, reach: (Int) -> Boolean, onTrack: (Int) -> Unit, onStep: (Int) -> Unit, onNext: (() -> Unit)?) {
-    if (playing == null && !armed) return
+fun RecordSection(playing: Playing?, over: Boolean, reach: (Int) -> Boolean, onTrack: (Int) -> Unit, onStep: (Int) -> Unit, onNext: (() -> Unit)?) {
     Spacer(Modifier.height(22.dp))
     Print(if (playing == null) "Arm" else "Record", color = Panel.PrintDim)
     Box(Modifier.padding(top = 6.dp, bottom = 10.dp).fillMaxWidth().height(1.dp).background(Panel.Shade.copy(alpha = 0.5f)))
@@ -61,14 +60,12 @@ fun RecordSection(playing: Playing?, armed: Boolean, over: Boolean, reach: (Int)
         }
     }
 
-    if (armed) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The arrows are the arm's own, as on the keys: towards the spindle is forward in the music.
-            Chip("◁ Forward", over) { onStep(1) }
-            Chip("Back ▷", over) { onStep(-1) }
-            Spacer(Modifier.weight(1f))
-            if (playing != null) Chip("Next", over && onNext != null) { onNext?.invoke() }
-        }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The arrows are the arm's own, as on the keys: towards the spindle is forward in the music.
+        Chip("◁ Forward", over) { onStep(1) }
+        Chip("Back ▷", over) { onStep(-1) }
+        Spacer(Modifier.weight(1f))
+        Chip("Next", over && onNext != null) { onNext?.invoke() }
     }
 }
 

@@ -100,13 +100,11 @@ fun TurntableScreen(
         seeker?.note(playing, state)
         val radius = state?.arm?.radiusMm
         val size = state?.record?.sizeCm
-        // The arm is sent only over a record: its buttons are there while the platter turns, and nowhere at rest.
-        val armed = on && state?.arm?.seek == true && state.turning
-        val over = armed && radius != null && size != null && remote.pressing == null &&
+        // The arm is sent only over a record. Its buttons stay on the page all the same, as a turntable's own do.
+        val over = on && state?.arm?.seek == true && radius != null && size != null && remote.pressing == null &&
             (state.transport == PLAYING || state.transport == PAUSED)
         RecordSection(
             playing?.takeIf { on },
-            armed = armed,
             over = over,
             reach = { track -> over && playing != null && seeker?.radiusOf(track, playing, size!!, radius) != null },
             onTrack = { track -> if (over && playing != null) seeker?.radiusOf(track, playing, size!!, radius)?.let(remote::seek) },

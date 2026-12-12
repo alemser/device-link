@@ -43,7 +43,8 @@ turntable seen from above:
   them to zero, "Correct" to the hours a used stylus came with.
 - **The record's tracks**, when a "now playing" provider names the record: the side's tracks with the one under the
   stylus lit, and a touch on a track sends the arm to where it begins. "Forward" and "Back" move the arm a step by
-  hand, "Next" to whatever follows this track. Where a track begins is worked out from the tracks' lengths and from
+  hand, "Next" to whatever follows this track; the three stay on the page like the turntable's own keys, dimmed
+  while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
   where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
   waits for the wires; until then this works in the demo, whose record is its own.
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
