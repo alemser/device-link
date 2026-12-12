@@ -44,8 +44,8 @@ turntable seen from above:
 - **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does.
 - **A demo**, from the page that looks for the turntable ("See a demo"): the app over an SL-3 inside it
   (`turntable/Demo.kt`), for seeing it before the turntable is wired. Its keys do what the turntable's do, a side
-  lasts three minutes so that its end is seen, and a plate at the top says it is a demo and changes what is on the
-  platter. The app opens on it until it is left; when the real turntable answers on the Wi-Fi, the plate offers it.
+  lasts three minutes so that its end is seen (the screen stays on while the record turns), and a plate at the top
+  says it is a demo and changes what is on the platter. The app opens on it until it is left; when the real turntable answers on the Wi-Fi, the plate offers it.
 - **The amp and the turntable, one touch apart** (`android/core` `Siblings.kt`): the MR 780's phono input, linked to
   this turntable, opens this app; "‹ MR 780" goes back.
 - **Updates:** of itself (releases `app-sl3-<n>`, `python3 tools/publish_app.py --app sl3`) and of the bridge
@@ -55,7 +55,8 @@ turntable seen from above:
 `android/gradlew -p android :sl3:testDebugUnitTest` draws its pages to `android/sl3/build/pictures/`, without a phone
 and without the turntable. On a phone it runs against `tools/simulator.py`, an SL-3 on the computer that serves what
 the wired bridge will (`python3 tools/simulator.py --port 8783 --fast 20`, then `adb reverse tcp:8783 tcp:8783` and
-`127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours.
+`127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours,
+and the demo on the same phone (the keys, a whole side to its end, a single, an empty platter).
 The colours (a silver cabinet, red lamps) and the sizes in the drawing come from the manuals' photographs, to be
 checked against the turntable when it arrives.
 

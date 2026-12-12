@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -35,7 +37,7 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The app over the turntable inside it (turntable/Demo.kt), for seeing it with no SL-3 on the Wi-Fi. The demo runs
- * only while the app is on show. It keeps asking the Wi-Fi for the real turntable, without leaving by itself: when one
+ * only while the app is on show, and keeps the screen on while its record turns. It keeps asking the Wi-Fi for the real turntable, without leaving by itself: when one
  * answers, the plate at the top offers it ([onFound] with its address).
  */
 @Composable
@@ -48,6 +50,14 @@ fun DemoHost(local: LocalNetwork, way: Way?, own: AppUpdates?, onLeave: () -> Un
             launch { found = find(local, LOOK_REST_MS) }
             demo.run()
         }
+    }
+    // A side is minutes with nothing to touch, and the demo stops with the screen: the phone stays awake while the
+    // demo's record turns, and sleeps as usual with the arm on its rest. The real turntable's page leaves it alone.
+    val view = LocalView.current
+    val turning = demo.state.turning
+    DisposableEffect(view, turning) {
+        view.keepScreenOn = turning
+        onDispose { view.keepScreenOn = false }
     }
     val scope = rememberCoroutineScope()
     val remote = remember(demo) { Remote(demo, scope) }
