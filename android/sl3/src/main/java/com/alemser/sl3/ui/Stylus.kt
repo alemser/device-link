@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -77,8 +79,13 @@ fun StylusSection(stylus: Stylus, enabled: Boolean, onSet: (Float) -> Unit, open
             }
         }
         // The editor opens at the foot of the page, under the fold on most phones: the page scrolls it into view.
+        // The field takes the keyboard as the editor opens.
         val place = remember { BringIntoViewRequester() }
-        LaunchedEffect(Unit) { place.bringIntoView() }
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { focus.requestFocus() }
+            place.bringIntoView()
+        }
         Plate(Modifier.fillMaxWidth().padding(top = 12.dp).bringIntoViewRequester(place)) {
             Column(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)) {
                 Text(
@@ -98,7 +105,7 @@ fun StylusSection(stylus: Stylus, enabled: Boolean, onSet: (Float) -> Unit, open
                             focusedBorderColor = Panel.Print, unfocusedBorderColor = Panel.Shade, cursorColor = Panel.Print,
                             errorBorderColor = Panel.Alert, focusedTextColor = Panel.Print, unfocusedTextColor = Panel.Print,
                         ),
-                        modifier = Modifier.width(130.dp),
+                        modifier = Modifier.width(130.dp).focusRequester(focus),
                     )
                     Spacer(Modifier.weight(1f))
                     Chip("Cancel", true) { typing = null }

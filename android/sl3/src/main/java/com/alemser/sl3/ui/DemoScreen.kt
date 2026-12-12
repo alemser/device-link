@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -30,8 +31,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.sl3.turntable.Demo
+import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.STOPPED
+import com.alemser.sl3.turntable.Seeker
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
@@ -41,7 +44,7 @@ import kotlinx.serialization.json.JsonObject
  * answers, the plate at the top offers it ([onFound] with its address).
  */
 @Composable
-fun DemoHost(local: LocalNetwork, way: Way?, own: AppUpdates?, onLeave: () -> Unit, onFound: (String) -> Unit) {
+fun DemoHost(local: LocalNetwork, way: Way?, own: AppUpdates?, listening: Listening?, onLeave: () -> Unit, onFound: (String) -> Unit) {
     val demo = remember { Demo() }
     var found by remember { mutableStateOf<String?>(null) }
     val owner = LocalLifecycleOwner.current
@@ -61,10 +64,13 @@ fun DemoHost(local: LocalNetwork, way: Way?, own: AppUpdates?, onLeave: () -> Un
     }
     val scope = rememberCoroutineScope()
     val remote = remember(demo) { Remote(demo, scope) }
-    DemoScreen(demo, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, found?.let { { onFound(it) } }, onLeave, own)
+    DemoScreen(demo, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, found?.let { { onFound(it) } }, onLeave, own, listening)
 }
 
-/** [onOpen] is there once the real turntable has answered. */
+/**
+ * [onOpen] is there once the real turntable has answered. The demo's record is the demo's own; [listening], the real
+ * provider, only shows its line at the foot of the page, so that finding it can be seen before there is a turntable.
+ */
 @Composable
 fun DemoScreen(
     demo: Demo,
@@ -74,8 +80,13 @@ fun DemoScreen(
     onOpen: (() -> Unit)? = null,
     onLeave: () -> Unit = {},
     own: AppUpdates? = null,
+    listening: Listening? = null,
 ) {
-    TurntableScreen(Demo.KEYS, demo.state, LIVE, remote, modifier, way, own = own, above = { DemoPlate(demo, onOpen, onLeave) })
+    val seeker = remember(demo) { Seeker() }
+    TurntableScreen(
+        Demo.KEYS, demo.state, LIVE, remote, modifier, way, own = own, above = { DemoPlate(demo, onOpen, onLeave) },
+        playing = demo.playing, seeker = seeker, listening = listening,
+    )
 }
 
 /**

@@ -104,4 +104,56 @@ class DemoTest {
         assertEquals(0L, demo.state.stylus?.downS)
         assertEquals(Demo.STYLUS_S, demo.state.stylus?.totalS)
     }
+
+    @Test
+    fun namesWhatPlaysOnlyWhileMusicComesOffTheRecord() {
+        val demo = Demo()
+        assertNull(demo.playing)
+        demo.key("play")
+        demo.wait(3)
+        assertEquals("Lead-in", demo.playing?.let { it.tracks[it.track!!].title })
+        demo.wait(40)
+        assertEquals(1, demo.playing?.track)
+        demo.key("stop")
+        demo.wait(6)
+        assertNull(demo.playing)
+    }
+
+    @Test
+    fun theArmGoesWhereItIsSentAndPlaysThere() {
+        val demo = Demo()
+        demo.arm(100f)                              // at rest: nothing to search
+        assertEquals(STOPPED, demo.state.transport)
+        demo.key("play")
+        demo.wait(5)
+        demo.arm(100f)
+        assertEquals(SEARCHING, demo.state.transport)
+        demo.wait(1)
+        assertEquals(SEARCHING, demo.state.transport)
+        demo.wait(5)
+        assertEquals(PLAYING, demo.state.transport)
+        assertTrue(demo.state.arm!!.radiusMm!! in 98f..100f)
+        demo.arm(10f)                               // never past the side's end
+        demo.wait(6)
+        assertTrue(demo.state.arm!!.radiusMm!! > 60f)
+    }
+
+    @Test
+    fun theAppFindsATrackOfTheDemoRecord() {
+        val demo = Demo()
+        val seeker = Seeker()
+        demo.key("play")
+        repeat(50) { demo.tick(100); seeker.note(demo.playing, demo.state) }         // a few seconds heard: one sighting
+        demo.arm(seeker.radiusOf(3, demo.playing!!, 30, demo.state.arm?.radiusMm)!!)
+        repeat(80) { demo.tick(100); seeker.note(demo.playing, demo.state) }
+        assertEquals(PLAYING, demo.state.transport)
+        // "Hall Effect" begins 108 s into the side. The arm lands before it, and not by much: the end of "Cueing".
+        val side = demo.playing!!.sideS!!
+        assertTrue("landed $side s into the side", side in 90f..108f)
+        // With two sightings far apart, the map is the demo's own line: six seconds early, as aimed.
+        demo.arm(seeker.radiusOf(1, demo.playing!!, 30, demo.state.arm?.radiusMm)!!)
+        repeat(80) { demo.tick(100) }
+        val again = demo.playing!!.sideS!! - 2f      // two seconds played since the stylus came down, give or take
+        assertTrue("landed $again s into the side", again in 28f..38f)
+    }
 }

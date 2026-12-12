@@ -25,7 +25,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.Opened
 import com.alemser.amplink.core.Siblings
+import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.MODEL
+import com.alemser.sl3.turntable.OceanoFinder
 import com.alemser.sl3.ui.AppUpdates
 import com.alemser.sl3.ui.DemoHost
 import com.alemser.sl3.ui.TurntableTheme
@@ -33,6 +35,7 @@ import com.alemser.sl3.ui.Faceplate
 import com.alemser.sl3.ui.FindScreen
 import com.alemser.sl3.ui.TurntableHost
 import com.alemser.sl3.ui.Way
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,11 +88,26 @@ private fun Root(activity: Activity, opened: Opened?) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(own, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { own.look() } }
 
+    // The "now playing" provider: the Oceanos on this Wi-Fi, found by their announcements and asked, while the app is
+    // on show and a turntable's page is up. Nothing to set.
+    val listening = remember {
+        Listening(prefs.getString(OCEANOS, null).orEmpty().split(' ').filter { it.isNotEmpty() }, save = { prefs.edit { putString(OCEANOS, it.joinToString(" ")) } })
+    }
+    val finder = remember { OceanoFinder(context.applicationContext) }
+
     val at = host
+    if (demo || at != null) {
+        LaunchedEffect(listening, owner) {
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { finder.watch(listening::found) }
+                listening.run()
+            }
+        }
+    }
     when {
-        demo -> DemoHost(local, way, own, onLeave = { show(false) }, onFound = { keep(it); show(false) })
+        demo -> DemoHost(local, way, own, listening, onLeave = { show(false) }, onFound = { keep(it); show(false) })
         at == null -> FindScreen(local, own, onFound = ::keep, onDemo = { show(true) })
-        else -> TurntableHost(at, way, own, onLookAgain = { keep(null) })
+        else -> TurntableHost(at, way, own, listening, onLookAgain = { keep(null) })
     }
 }
 
@@ -103,6 +121,7 @@ private fun wayFor(activity: Activity, opened: Opened?): Way? = when {
 private const val PREFS = "sl3"
 private const val HOST = "host"
 private const val DEMO = "demo"
+private const val OCEANOS = "oceanos"
 private const val NAME = "SL-3"
 private const val AMP = "mr780"
 private const val AMP_NAME = "MR 780"

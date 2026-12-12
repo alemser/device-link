@@ -26,7 +26,10 @@ const val MODEL = "sl3"
  */
 @Serializable
 data class TurntableState(
-    /** `stopped` (arm at rest), `starting` (arm on its way to the record), `playing`, `paused` (cueing up) or `returning`. */
+    /**
+     * `stopped` (arm at rest), `starting` (arm on its way to the record), `playing`, `paused` (cueing up), `searching`
+     * (stylus up, the arm on its way to another place on the record) or `returning`.
+     */
     val transport: String? = null,
     val arm: Arm? = null,
     val record: Record? = null,
@@ -42,9 +45,12 @@ data class TurntableState(
     val turning get() = transport != null && transport != STOPPED
 }
 
-/** Where the stylus is: its distance from the spindle, counted from the arm motor's pulses. */
+/**
+ * Where the stylus is: its distance from the spindle, counted from the arm motor's pulses. [seek] is true when the
+ * bridge can send the arm to a radius (its own route `/arm`), which takes the key lines and the pulses both.
+ */
 @Serializable
-data class Arm(val radiusMm: Float? = null)
+data class Arm(val radiusMm: Float? = null, val seek: Boolean? = null)
 
 /** How long the stylus has been down on this side, in seconds: the bridge counts it, a turntable has no clock. */
 @Serializable
@@ -68,6 +74,7 @@ const val STARTING = "starting"
 const val PLAYING = "playing"
 const val PAUSED = "paused"
 const val RETURNING = "returning"
+const val SEARCHING = "searching"
 
 /** The state out of one `/events` message; an unreadable one counts as nothing known. */
 fun turntableState(json: JsonObject): TurntableState = try {
@@ -94,6 +101,9 @@ interface Link {
 
     /** Sets the hours on the stylus fitted now. */
     suspend fun stylusHours(hours: Float)
+
+    /** Lifts the stylus, takes the arm to [radiusMm] from the spindle and lowers it there. */
+    suspend fun seek(radiusMm: Float)
 }
 
 /** The turntable's bridge: the contract's keys, and the SL-3's own route for the stylus's hours. */
@@ -101,13 +111,16 @@ class BridgeLink(private val client: BridgeClient) : Link {
     override suspend fun press(key: String) = client.press(key)
 
     override suspend fun stylusHours(hours: Float) = client.own("/stylus?hours=$hours")
+
+    override suspend fun seek(radiusMm: Float) = client.own("/arm?radius_mm=${Math.round(radiusMm * 10) / 10f}")
 }
 
 /** What the turntable was last told, in the words printed on its keys. */
 val SAID: Map<String, String> = mapOf("play" to "START", "stop" to "STOP", "cue" to "CUEING", "repeat" to "REPEAT")
 
-/** What [Remote.pressing] holds while the stylus's hours are being set: not one of the turntable's keys. */
+/** What [Remote.pressing] holds while the stylus's hours are being set, or the arm sent somewhere: not the turntable's keys. */
 const val STYLUS = "stylus_hours"
+const val ARM = "arm"
 
 /** A key that went out, and when (ms since the epoch). */
 data class Sent(val key: String, val atMs: Long)
@@ -155,6 +168,22 @@ class Remote(private val link: Link, private val scope: CoroutineScope, private 
         scope.launch {
             try {
                 line.withLock { link.stylusHours(hours) }
+            } catch (e: IOException) {
+                error = e.message ?: "The turntable's bridge didn't answer"
+            } finally {
+                pressing = null
+            }
+        }
+    }
+
+    /** Sends the arm to [radiusMm] from the spindle. Takes its turn with the keys; the arm's travel shows in the state. */
+    fun seek(radiusMm: Float) {
+        if (pressing != null) return
+        pressing = ARM
+        error = null
+        scope.launch {
+            try {
+                line.withLock { link.seek(radiusMm) }
             } catch (e: IOException) {
                 error = e.message ?: "The turntable's bridge didn't answer"
             } finally {

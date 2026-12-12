@@ -18,7 +18,9 @@ import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
 import com.alemser.sl3.R
+import com.alemser.sl3.turntable.Answer
 import com.alemser.sl3.turntable.Keys
+import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Demo
 import com.alemser.sl3.turntable.Remote
@@ -102,17 +104,29 @@ class PicturesTest {
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
     fun demo() = demoPicture("demo", found = false) { key("play"); repeat(630) { tick(100) } }
 
+    /** The demo's record named, its third track playing: a tall page, to see the tracks and the arm's steps whole. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1100dp-480dpi")
+    fun tracks() = demoPicture("demo-tracks", found = false) { key("play"); repeat(1000) { tick(100) } }
+
     /** The demo at rest with a single on the platter, the day the real turntable answers. */
     @Test
     fun demoFound() = demoPicture("demo-found", found = true) { place(17) }
 
-    private fun demoPicture(name: String, found: Boolean, setUp: Demo.() -> Unit) {
+    /** The foot of the demo with an Oceano found on the Wi-Fi: one line says where it is and what it hears. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1250dp-480dpi")
+    fun provider() = demoPicture("demo-provider", found = false,
+        listening = Listening(emptyList(), {}).apply { preset("http://192.168.1.20:7073", Answer(null, "An Artist — Second Song  ·  A2  ·  1:23 of 4:10  ·  vinyl")) },
+    ) { key("play"); repeat(300) { tick(100) } }
+
+    private fun demoPicture(name: String, found: Boolean, listening: Listening? = null, setUp: Demo.() -> Unit) {
         val demo = Demo().apply(setUp)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             TurntableTheme {
                 Faceplate(Modifier.fillMaxSize()) {
-                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found })
+                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found }, listening = listening)
                 }
             }
         }
