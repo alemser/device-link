@@ -52,4 +52,5 @@ The program file keeps its Portuguese name, `ponte.py` ("bridge"; the SP103's is
 | `devices/mr780` | Uses the base (2026-11-16) |
 | `devices/cds300` | Uses the base (2026-11-16) |
 | `devices/kx393` | Uses the base (2026-11-17) |
+| `devices/sl3` | Uses the base (2026-12-12) |
 | `devices/sp103` | Uses the base (2026-11-17) except `main.py` (its own imports `escuta.py` and shows errors on the LCD): `copy_base.py` keeps it (`KEEP`) |
