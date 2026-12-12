@@ -36,6 +36,7 @@ import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.discover
+import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Keys
 import com.alemser.sl3.turntable.MODEL
 import com.alemser.sl3.turntable.Remote
@@ -48,7 +49,7 @@ import java.io.IOException
  * the bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun TurntableHost(host: String, way: Way?, onLookAgain: () -> Unit) {
+fun TurntableHost(host: String, way: Way?, own: AppUpdates?, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -66,22 +67,22 @@ fun TurntableHost(host: String, way: Way?, onLookAgain: () -> Unit) {
     }
     val found = description
     if (found == null) {
-        Off(host, error, way, onLookAgain)
+        Off(host, error, way, onLookAgain, own)
     } else {
-        Live(client, remember(found) { Keys(found) }, found, way)
+        Live(client, remember(found) { Keys(found) }, found, way, own)
     }
 }
 
 @Composable
-private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?) {
+private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?) {
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::turntableState)
     val scope = rememberCoroutineScope()
-    val remote = remember(client) { Remote(client, scope) }
+    val remote = remember(client) { Remote(BridgeLink(client), scope) }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
-    TurntableScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates)
+    TurntableScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates, own)
 }
 
 /**
@@ -89,8 +90,9 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
  * everything. Keep trying: the page opens by itself a few seconds after the turntable is switched on.
  */
 @Composable
-fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit) {
+fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit, own: AppUpdates? = null) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp)) {
+        UpdateStrip(own)
         if (way != null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) { WayChip(way) }
         Column(
             Modifier.fillMaxSize().padding(8.dp),
@@ -116,30 +118,24 @@ fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit) {
 
 /**
  * The first time: the app asks the Wi-Fi who is a DeviceLink bridge until an SL-3 answers (docs/contract-v2.md,
- * Discovery), or takes an address typed in.
+ * Discovery), or takes an address typed in. With no turntable to find, [onDemo] opens the one inside the app.
  */
 @Composable
-fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
+fun FindScreen(local: LocalNetwork, own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
+    LaunchedEffect(Unit) { onFound(find(local)) }
+    FindPage(own, onFound, onDemo)
+}
+
+/** The search's page, which asks the Wi-Fi nothing itself. */
+@Composable
+fun FindPage(own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
     var address by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val found = try {
-                discover(open = local::wifiSocket).firstOrNull { it.model == MODEL }
-            } catch (_: IOException) {
-                null
-            }
-            if (found != null) {
-                onFound(found.ip)
-                return@LaunchedEffect
-            }
-            delay(RETRY_MS)
-        }
-    }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        UpdateStrip(own)
         Plinth(null, "SL-3", "looking", Modifier.fillMaxWidth(0.82f), powered = false)
         Spacer(Modifier.height(26.dp))
         Print("Looking for the turntable on this Wi-Fi", color = Panel.PrintDim)
@@ -162,6 +158,23 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("The turntable must be switched on, its bridge on the same Wi-Fi as this phone.",
             style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        Chip("See a demo", true, onClick = onDemo)
+        Spacer(Modifier.height(20.dp))
+        Print(APP_VERSION, size = 9.sp, color = Panel.PrintOff)
+    }
+}
+
+/** Asks the Wi-Fi who is a DeviceLink bridge, again and again with [rest] between, until an SL-3 answers: its address. */
+suspend fun find(local: LocalNetwork, rest: Long = RETRY_MS): String {
+    while (true) {
+        val found = try {
+            discover(open = local::wifiSocket).firstOrNull { it.model == MODEL }
+        } catch (_: IOException) {
+            null
+        }
+        if (found != null) return found.ip
+        delay(rest)
     }
 }
 

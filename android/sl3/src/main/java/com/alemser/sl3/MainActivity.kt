@@ -10,17 +10,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.Opened
 import com.alemser.amplink.core.Siblings
 import com.alemser.sl3.turntable.MODEL
+import com.alemser.sl3.ui.AppUpdates
+import com.alemser.sl3.ui.DemoHost
 import com.alemser.sl3.ui.TurntableTheme
 import com.alemser.sl3.ui.Faceplate
 import com.alemser.sl3.ui.FindScreen
@@ -42,7 +49,8 @@ class MainActivity : ComponentActivity() {
 
 /**
  * The app is for one turntable. The first time it looks for it on the Wi-Fi and keeps where it found it; opened by the
- * amp's app, it takes the address the amp knows. Then straight to the turntable.
+ * amp's app, it takes the address the amp knows. Then straight to the turntable. With no turntable yet, the search
+ * offers the demo: the app over a turntable inside it (ui/DemoScreen.kt).
  */
 @Composable
 private fun Root(activity: Activity, opened: Opened?) {
@@ -53,6 +61,12 @@ private fun Root(activity: Activity, opened: Opened?) {
         opened?.host?.let { prefs.edit { putString(HOST, it) } }
         mutableStateOf(prefs.getString(HOST, null))
     }
+    // The demo is kept too, so the app opens on it until the turntable is there; the amp's app opening this one for
+    // a turntable it found ends it.
+    var demo by remember {
+        if (opened?.host != null) prefs.edit { remove(DEMO) }
+        mutableStateOf(prefs.getBoolean(DEMO, false))
+    }
     val way = remember(opened) { wayFor(activity, opened) }
 
     fun keep(found: String?) {
@@ -60,9 +74,22 @@ private fun Root(activity: Activity, opened: Opened?) {
         host = found
     }
 
-    when (val at = host) {
-        null -> FindScreen(local, onFound = ::keep)
-        else -> TurntableHost(at, way, onLookAgain = { keep(null) })
+    fun show(on: Boolean) {
+        prefs.edit { putBoolean(DEMO, on) }
+        demo = on
+    }
+
+    // The app's own update is looked for whatever page is up: it needs GitHub, not the turntable.
+    val scope = rememberCoroutineScope()
+    val own = remember { AppUpdates(scope) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(own, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { own.look() } }
+
+    val at = host
+    when {
+        demo -> DemoHost(local, way, own, onLeave = { show(false) }, onFound = { keep(it); show(false) })
+        at == null -> FindScreen(local, own, onFound = ::keep, onDemo = { show(true) })
+        else -> TurntableHost(at, way, own, onLookAgain = { keep(null) })
     }
 }
 
@@ -75,6 +102,7 @@ private fun wayFor(activity: Activity, opened: Opened?): Way? = when {
 
 private const val PREFS = "sl3"
 private const val HOST = "host"
+private const val DEMO = "demo"
 private const val NAME = "SL-3"
 private const val AMP = "mr780"
 private const val AMP_NAME = "MR 780"

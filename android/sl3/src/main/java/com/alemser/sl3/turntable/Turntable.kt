@@ -79,10 +79,28 @@ fun turntableState(json: JsonObject): TurntableState = try {
 }
 
 /** The keys this bridge lists: the app draws the turntable's four and leaves out of reach what isn't there. */
-class Keys(description: Description) {
-    private val keys: Set<String> = description.controls.flatMap { g -> g.keys.map { it.key } }.toSet()
+class Keys(private val keys: Set<String>) {
+    constructor(description: Description) : this(description.controls.flatMap { g -> g.keys.map { it.key } }.toSet())
 
     fun has(key: String) = key in keys
+}
+
+/** Where the stylus is with the arm on its rest: 151.5 mm from the spindle. Chosen to look right, not measured yet. */
+const val REST_MM = 151.5f
+
+/** Where the keys go: to the turntable's bridge, or to the turntable inside the app (Demo.kt). */
+interface Link {
+    suspend fun press(key: String)
+
+    /** Sets the hours on the stylus fitted now. */
+    suspend fun stylusHours(hours: Float)
+}
+
+/** The turntable's bridge: the contract's keys, and the SL-3's own route for the stylus's hours. */
+class BridgeLink(private val client: BridgeClient) : Link {
+    override suspend fun press(key: String) = client.press(key)
+
+    override suspend fun stylusHours(hours: Float) = client.own("/stylus?hours=$hours")
 }
 
 /** What the turntable was last told, in the words printed on its keys. */
@@ -98,7 +116,7 @@ data class Sent(val key: String, val atMs: Long)
  * The keys to the turntable, one request at a time: the bridge holds the key's line for a moment and answers "busy"
  * to a second one. A key touched while another is going out is dropped. [last] is the last key the bridge took.
  */
-class Remote(private val client: BridgeClient, private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
+class Remote(private val link: Link, private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
     private val line = Mutex()
 
     var pressing by mutableStateOf<String?>(null)
@@ -116,7 +134,7 @@ class Remote(private val client: BridgeClient, private val scope: CoroutineScope
         error = null
         scope.launch {
             try {
-                line.withLock { client.press(key) }
+                line.withLock { link.press(key) }
                 last = Sent(key, now())
             } catch (e: IOException) {
                 error = e.message ?: "The turntable's bridge didn't answer"
@@ -127,7 +145,7 @@ class Remote(private val client: BridgeClient, private val scope: CoroutineScope
     }
 
     /**
-     * Sets the hours on the stylus fitted now (0: a new one), over the bridge's own route. Takes its turn with the
+     * Sets the hours on the stylus fitted now (0: a new one). Takes its turn with the
      * keys; the new figure comes back in the state.
      */
     fun stylusHours(hours: Float) {
@@ -136,7 +154,7 @@ class Remote(private val client: BridgeClient, private val scope: CoroutineScope
         error = null
         scope.launch {
             try {
-                line.withLock { client.own("/stylus?hours=$hours") }
+                line.withLock { link.stylusHours(hours) }
             } catch (e: IOException) {
                 error = e.message ?: "The turntable's bridge didn't answer"
             } finally {
