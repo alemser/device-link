@@ -19,6 +19,7 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | [devices/cds300/](devices/cds300/README.md) | Yamaha CD-S300 CD player: state and IR remote (installed) |
 | [devices/mr780/](devices/mr780/README.md) | Magnat MR 780 hybrid receiver: power, warm-up and IR control, input select (installed, read-only phase) |
 | [devices/kx393/](devices/kx393/README.md) | Yamaha KX-393 tape deck: power and IR control, no state yet (on the deck since 2026-11-18) |
+| [devices/sl3/](devices/sl3/README.md) | Technics SL-3 linear-tracking turntable: manuals read and bridge skeleton, nothing wired yet (started 2026-12-12) |
 
 The app lists every device on the Wi-Fi by itself, marks a new one, and opens each one's screen, built from the
 device's own description. It sets up a new device's Wi-Fi through the `DeviceLink-…` network the device opens, and
