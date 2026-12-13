@@ -19,11 +19,14 @@ import kotlin.math.min
  * fast the arm travels and where a side ends are made up to look right, there as here: none is measured yet.
  *
  * The demo is also its own "now playing" provider ([playing]): it knows its record, and where its stylus is on it. A
- * real provider hears the music and takes some seconds to name it; this one knows at once.
+ * real provider hears the music and takes some seconds to name it; this one knows at once. Its record is made up,
+ * unless a real one is lent to it ([lend]): then the demo plays that record's side at its real length, and the place
+ * in it is still the demo's own stylus, not what the house is hearing.
  */
 class Demo(stylusS: Long = STYLUS_S) : Link {
     private var transport = STOPPED
     private var record: Int? = 30       // its diameter in cm, or null: nothing on the platter
+    private var lent: Pair<Album, Int>? = null      // a real record and which of its sides is up
     private var radius = REST_MM
     private var target = REST_MM        // where the arm is going, while starting or searching
     private var repeat = false
@@ -86,6 +89,18 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
         target = radiusMm.coerceIn(sideEnd(size) + 1f, leadIn(size))
         transport = SEARCHING
         loweringMs = LOWER_MS
+        publish()
+    }
+
+    /**
+     * The record a real provider names, put on the demo's platter in place of the made-up one: [side] of [album], when
+     * every track on it has a length. Null takes it off again. Only with the arm on its rest, as any change of record.
+     */
+    fun lend(album: Album?, side: Int = 0) {
+        if (transport != STOPPED) return
+        val to = album?.takeIf { it.sides.getOrNull(side)?.durationS != null }?.let { it to side }
+        if (to == lent) return
+        lent = to
         publish()
     }
 
@@ -162,10 +177,20 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
     private fun heard(): Playing? {
         val size = record ?: return null
         if (transport != PLAYING && transport != PAUSED && transport != SEARCHING) return null
-        val album = if (size == 17) SINGLE else ALBUM
+        val (album, up) = on(size)
+        val side = album.sides[up]
         val sideS = ((leadIn(size) - radius) / pitch(size)).coerceAtLeast(0f)
-        val track = album.sides[0].trackAt(sideS) ?: 0
-        return Playing(album, side = 0, track = track, positionS = sideS - (album.sides[0].starts[track] ?: 0))
+        val track = side.trackAt(sideS) ?: side.tracks.lastIndex
+        return Playing(album, side = up, track = track, positionS = sideS - (side.starts[track] ?: 0))
+    }
+
+    /** The record on the platter and the side that is up: the lent one on a full-size platter, else the demo's own. */
+    private fun on(size: Int): Pair<Album, Int> = lent?.takeIf { size != 17 } ?: ((if (size == 17) SINGLE else ALBUM) to 0)
+
+    /** Millimetres towards the spindle for each second played: the side's length spread from the lead-in to its end. */
+    private fun pitch(size: Int): Float {
+        val (album, up) = on(size)
+        return (leadIn(size) - sideEnd(size)) / (album.sides[up].durationS ?: 180)
     }
 
     companion object {
@@ -176,8 +201,8 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
         const val STYLUS_S = 476_640L
 
         /**
-         * The demo's records, made up: nobody's music. Their sides add up to [sideS], and the tracks are named after
-         * the turntable.
+         * The demo's records, made up: nobody's music. Their sides are short on purpose (three minutes, and a minute
+         * and a half), and the tracks are named after the turntable.
          */
         val ALBUM = Album("demo-lp", "Demo Record", "The Turntable", listOf(Side(listOf(
             Track("Lead-in", 38), Track("Thirty-Three and a Third", 41), Track("Cueing", 29), Track("Hall Effect", 36), Track("Run-out", 36),
@@ -194,11 +219,5 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
 
         private fun leadIn(size: Int) = size * 5 - LEAD_IN_MM
         private fun sideEnd(size: Int) = if (size == 17) 52f else 60f
-
-        /** A side in the demo, in seconds: short on purpose. */
-        private fun sideS(size: Int) = if (size == 17) 90f else 180f
-
-        /** Millimetres towards the spindle for each second played. */
-        private fun pitch(size: Int) = (leadIn(size) - sideEnd(size)) / sideS(size)
     }
 }

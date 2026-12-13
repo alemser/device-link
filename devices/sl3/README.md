@@ -48,8 +48,9 @@ turntable seen from above:
   where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
   waits for the wires; until then this works in the demo, whose record is its own.
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
-  nothing to set, no screen for it. A line at the foot of the page says where it is and what it hears; without one
-  the app is the same, less the tracks.
+  nothing to set, no screen for it. The record it names shows as a sleeve (cover, track, side, how far into it) over
+  the side's tracks, with a lamp and "Oceano" beside the heading; without one the app is the same, less the record.
+  In the demo that record takes the place of the demo's made-up one.
 - **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does.
 - **A demo**, from the page that looks for the turntable ("See a demo"): the app over an SL-3 inside it
   (`turntable/Demo.kt`), for seeing it before the turntable is wired. Its keys do what the turntable's do, a side

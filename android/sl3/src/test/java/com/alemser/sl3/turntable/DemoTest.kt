@@ -156,4 +156,36 @@ class DemoTest {
         val again = demo.playing!!.sideS!! - 2f      // two seconds played since the stylus came down, give or take
         assertTrue("landed $again s into the side", again in 28f..38f)
     }
+
+    @Test
+    fun aRecordLentToTheDemoPlaysAtItsOwnLength() {
+        val demo = Demo()
+        val seeker = Seeker()
+        val album = Album("x", "An Album", "An Artist", listOf(
+            Side(listOf(Track("One", 300), Track("Two", 300)), "A"),
+            Side(listOf(Track("Three", 200), Track("Four", 400)), "B"),
+        ))
+        demo.lend(album, 1)
+        demo.key("play")
+        repeat(60) { demo.tick(100) }
+        val playing = demo.playing!!
+        assertEquals(album, playing.album)
+        assertEquals(1, playing.side)
+        assertEquals(0, playing.track)
+        assertTrue("${playing.positionS} s into it", playing.positionS!! in 1f..5f)     // the demo's stylus, just down
+        demo.lend(null)                                         // not with the stylus on it
+        assertEquals(album, demo.playing!!.album)
+        // "Four" begins 200 s into a side of ten minutes: the arm lands a little before it, and is in it soon after.
+        demo.arm(seeker.next(playing, 30, demo.state.arm!!.radiusMm!!)!!)
+        repeat(60) { demo.tick(100) }
+        assertTrue("landed ${demo.playing!!.sideS} s into the side", demo.playing!!.sideS!! in 185f..200f)
+        repeat(150) { demo.tick(100) }
+        assertEquals(1, demo.playing!!.track)
+        demo.key("stop")
+        repeat(100) { demo.tick(100) }
+        demo.lend(null)
+        demo.key("play")
+        repeat(60) { demo.tick(100) }
+        assertEquals(Demo.ALBUM, demo.playing!!.album)
+    }
 }

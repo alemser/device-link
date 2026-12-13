@@ -22,8 +22,8 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * A "now playing" provider: something on the home network that knows what music is playing, which the turntable
- * cannot. The app finds it on the Wi-Fi by itself (Finder.kt) and asks it: nothing to set, and nothing shown but a
- * line at the foot of the page.
+ * cannot. The app finds it on the Wi-Fi by itself (Finder.kt) and asks it: nothing to set, and nothing shown of it
+ * but its name beside the record it names (ui/RecordSection.kt).
  *
  * The first one is the Oceano, read as it is today, with nothing changed there (groove-catalog, on port 7073):
  *
@@ -39,7 +39,7 @@ import kotlin.coroutines.resumeWithException
 data class Answer(
     /** The record that is playing; null when nothing plays, or what plays is not a record. */
     val playing: Playing?,
-    /** What the provider said, in a line, for the owner checking the address. */
+    /** What the provider said, in a line: shown while it names no record. */
     val says: String,
 )
 
@@ -57,6 +57,7 @@ data class OceanoPlayback(
     val mediaFormat: String? = null,
     val trackPosition: String? = null,
     val trackId: Long? = null,
+    val artworkUrl: String? = null,
 )
 
 @Serializable
@@ -71,9 +72,9 @@ data class OceanoEntry(val position: String? = null, val ordinal: Int = 0, val t
 /**
  * The Oceano's answer as the app's own: the record, the side that is up and the track on it. [list] is the pressing's
  * track list when the Oceano has one. Without it, or when the track playing is not found in it, the side is partial:
- * the one track, whose place on the side is not known.
+ * the one track, whose place on the side is not known. [base] is the Oceano's address: the cover's is given from it.
  */
-fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>): Answer {
+fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>, base: String = ""): Answer {
     val p = status.playback
     if (!p.active) return Answer(null, "Nothing playing")
     val title = p.title?.takeIf { it.isNotBlank() } ?: return Answer(null, "Something is playing, not named yet")
@@ -90,6 +91,7 @@ fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>): Answer {
 
     val edition = status.playingEdition?.takeIf { !it.source.isNullOrBlank() && !it.releaseId.isNullOrBlank() }
     val id = edition?.let { "${it.source}:${it.releaseId}" } ?: "${p.artist}|${p.album}"
+    val artwork = p.artworkUrl?.takeIf { it.isNotBlank() }?.let { if (it.startsWith("/")) base + it else it }
     val entries = list.sortedBy { it.ordinal }
     val here = entries.indexOfFirst { it.position != null && it.position.equals(p.trackPosition, ignoreCase = true) }
         .takeIf { it >= 0 }
@@ -97,7 +99,7 @@ fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>): Answer {
         ?: entries.indexOfFirst { it.title.equals(title, ignoreCase = true) }.takeIf { it >= 0 }
     if (here == null) {
         val side = Side(listOf(Track(title, length)), sideOf(p.trackPosition), partial = true)
-        return Answer(Playing(Album(id, p.album, p.artist, listOf(side)), 0, 0, at), says)
+        return Answer(Playing(Album(id, p.album, p.artist, listOf(side), artwork), 0, 0, at), says)
     }
     // The sides in playing order: a side is the letters before a position's number ("A1", "B2"). A list without
     // letters (numbered as on a CD) is taken as one side, which is wrong for a record with two: its second side's
@@ -115,7 +117,7 @@ fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>): Answer {
             Track(e.title?.takeIf { it.isNotBlank() } ?: e.position ?: "Track ${i + 1}",
                 e.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() } ?: length.takeIf { i == here })
         }, name)
-    })
+    }, artwork)
     return Answer(Playing(album, side, sides[side].second.indexOf(here), at), says)
 }
 
@@ -155,7 +157,7 @@ class OceanoProvider(private val base: String, private val http: OkHttpClient = 
             }
             listOf = key
         }
-        return oceanoAnswer(status, list)
+        return oceanoAnswer(status, list, base)
     }
 
     private fun enc(text: String?) = URLEncoder.encode(text.orEmpty(), "UTF-8")
@@ -210,6 +212,7 @@ internal suspend fun OkHttpClient.get(url: String): String = suspendCancellableC
 class Listening(saved: List<String>, private val save: (List<String>) -> Unit, private val open: (String) -> OceanoProvider = { OceanoProvider(it) }) {
     private val providers = LinkedHashMap<String, OceanoProvider>().apply { saved.forEach { put(it, open(it)) } }
     private val misses = HashMap<String, Int>()
+    private val said = HashMap<String, Answer>()
 
     /** The last answer heard, and the address it came from; null while no Oceano answers. */
     var answer by mutableStateOf<Answer?>(null)
@@ -217,8 +220,9 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
     var from by mutableStateOf<String?>(null)
         private set
 
-    /** For the foot of the page: where the Oceano is and what it says; null when there is none. */
-    val line: String? get() = answer?.let { said -> "Oceano at ${from?.substringAfter("://")?.substringBefore(':')}: ${said.says}" }
+    /** When [answer] was heard, on the phone's running clock, in milliseconds: its place in the track is from then. */
+    var heardMs by mutableStateOf(0L)
+        private set
 
     val addresses: List<String> get() = providers.keys.toList()
 
@@ -231,24 +235,29 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
     }
 
     suspend fun ask() {
-        var heard: Pair<String, Answer>? = null
+        val fresh = HashSet<String>()
         for ((base, provider) in providers.toList()) {
             try {
-                val said = provider.ask()
+                said[base] = provider.ask()
+                fresh += base
                 misses.remove(base)
-                if (heard == null || (said.playing != null && heard.second.playing == null)) heard = base to said
             } catch (_: IOException) {
+                // One answer lost on the Wi-Fi is not a record taken off: what the board last said stands until the
+                // board is given up.
                 if ((misses[base] ?: 0) + 1 >= MISSES) {
                     providers.remove(base)
                     misses.remove(base)
+                    said.remove(base)
                     save(addresses)
                 } else {
                     misses[base] = (misses[base] ?: 0) + 1
                 }
             }
         }
-        answer = heard?.second
-        from = heard?.first
+        val heard = providers.keys.firstOrNull { said[it]?.playing != null } ?: providers.keys.firstOrNull { it in said }
+        if (heard == null || heard in fresh) heardMs = System.nanoTime() / 1_000_000
+        answer = heard?.let(said::get)
+        from = heard
     }
 
     suspend fun run(): Nothing {
@@ -258,10 +267,10 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
         }
     }
 
-    /** For the pictures: as if the Oceano at [base] had said [said]. */
-    internal fun preset(base: String, said: Answer) {
+    /** For the pictures: as if the Oceano at [base] had said [told]. */
+    internal fun preset(base: String, told: Answer) {
         from = base
-        answer = said
+        answer = told
     }
 
     private companion object {

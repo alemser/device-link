@@ -32,6 +32,8 @@ import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.sl3.turntable.Demo
 import com.alemser.sl3.turntable.Listening
+import com.alemser.sl3.turntable.Playing
+import com.alemser.sl3.turntable.STOPPED
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.STOPPED
 import com.alemser.sl3.turntable.Seeker
@@ -64,12 +66,16 @@ fun DemoHost(local: LocalNetwork, way: Way?, own: AppUpdates?, listening: Listen
     }
     val scope = rememberCoroutineScope()
     val remote = remember(demo) { Remote(demo, scope) }
-    DemoScreen(demo, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, found?.let { { onFound(it) } }, onLeave, own, listening)
+    DemoScreen(demo, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, found?.let { { onFound(it) } }, onLeave, own,
+        real = listening?.live(), provider = PROVIDER.takeIf { listening?.answer != null }, idle = listening?.answer?.says,
+    )
 }
 
 /**
- * [onOpen] is there once the real turntable has answered. The demo's record is the demo's own; [listening], the real
- * provider, only shows its line at the foot of the page, so that finding it can be seen before there is a turntable.
+ * [onOpen] is there once the real turntable has answered. [real] is the record a real provider names in the house,
+ * if any: the demo takes it for its own platter in place of its made-up one, so that the tracks touched are the
+ * record's. With the demo's arm on its rest the page shows what the house is hearing; once the demo's stylus is down,
+ * the place in the record is the demo's.
  */
 @Composable
 fun DemoScreen(
@@ -80,12 +86,16 @@ fun DemoScreen(
     onOpen: (() -> Unit)? = null,
     onLeave: () -> Unit = {},
     own: AppUpdates? = null,
-    listening: Listening? = null,
+    real: Playing? = null,
+    provider: String? = null,
+    idle: String? = null,
 ) {
     val seeker = remember(demo) { Seeker() }
+    val resting = demo.state.transport == STOPPED
+    LaunchedEffect(demo, real?.album, real?.side, resting) { demo.lend(real?.album, real?.side ?: 0) }
     TurntableScreen(
         Demo.KEYS, demo.state, LIVE, remote, modifier, way, own = own, above = { DemoPlate(demo, onOpen, onLeave) },
-        playing = demo.playing, seeker = seeker, listening = listening,
+        playing = demo.playing ?: real, seeker = seeker, provider = provider, idle = idle.takeIf { real == null },
     )
 }
 
