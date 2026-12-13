@@ -50,8 +50,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
 /**
- * The record that is playing, when a "now playing" provider names it: its sleeve in a dark window (the cover, the
- * track under the stylus and how far into it), and under it the side's tracks. Touching a track sends the arm to
+ * The record that is playing, when a "now playing" provider names it: its sleeve on a plate set into the silver (the
+ * cover, the track under the stylus and how far into it), and under it the side's tracks. Touching a track sends the arm to
  * where it begins ([onTrack]), for the tracks whose place can be worked out ([reach]). Then the arm by hand: a step
  * towards the spindle (forward in the music) or away from it ([onStep]: +1 forward, -1 back), and on to whatever
  * follows this track ([onNext]). Like the keys of the turntable itself, these buttons are always there: out of reach
@@ -114,47 +114,39 @@ fun RecordSection(
     }
 }
 
-/** The record's sleeve, in a window as dark as the turntable's own: cover, track, and a line that fills as it plays. */
+/** The record's sleeve, on a plate of the panel's own silver: cover, track, and a line that fills as it plays. */
 @Composable
 private fun Sleeve(playing: Playing) {
     val album = playing.album
     val side = album.sides.getOrNull(playing.side)
     val track = playing.track?.let { playing.tracks.getOrNull(it) }
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(Panel.CabinetTop, Panel.Cabinet)))
-            .border(1.dp, Brush.verticalGradient(listOf(Panel.WindowEdge, Color.Black)), shape)
-            .padding(14.dp),
-    ) {
+    Plate(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(album.artwork, Modifier.size(84.dp))
             Column(Modifier.padding(start = 14.dp).weight(1f)) {
                 val where = listOfNotNull(side?.name?.let { "Side $it" }, playing.track?.takeIf { playing.tracks.size > 1 }?.let { "Track ${it + 1}" })
-                if (where.isNotEmpty()) Print(where.joinToString("  ·  "), Modifier.padding(bottom = 5.dp), size = 9.sp, color = Panel.CabinetPrintDim)
+                if (where.isNotEmpty()) Print(where.joinToString("  ·  "), Modifier.padding(bottom = 5.dp), size = 9.sp, color = Panel.PrintDim)
                 Text(
                     track?.title ?: album.title.orEmpty(),
-                    style = body(Panel.CabinetPrint, 18).copy(fontWeight = FontWeight.Light, lineHeight = 22.sp),
+                    style = body(Panel.Print, 18).copy(fontWeight = FontWeight.Light, lineHeight = 22.sp),
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                album.artist?.let { Text(it, Modifier.padding(top = 4.dp), style = body(Panel.CabinetPrint, 13), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                album.title?.takeIf { track != null }?.let { Text(it, style = body(Panel.CabinetPrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                album.artist?.let { Text(it, Modifier.padding(top = 4.dp), style = body(Panel.Print, 13), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                album.title?.takeIf { track != null }?.let { Text(it, style = body(Panel.PrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         val at = playing.positionS
         if (at != null) {
             val length = track?.durationS
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Print(clock(at.toInt()), size = 9.sp, color = Panel.CabinetPrint)
-                Box(Modifier.padding(horizontal = 10.dp).weight(1f).height(2.dp).clip(RoundedCornerShape(50)).background(Panel.WindowEdge)) {
+                Print(clock(at.toInt()), size = 9.sp, color = Panel.Print)
+                Box(Modifier.padding(horizontal = 10.dp).weight(1f).height(2.dp).clip(RoundedCornerShape(50)).background(Panel.Shade.copy(alpha = 0.45f))) {
                     if (length != null && length > 0) Box(Modifier.fillMaxHeight().fillMaxWidth((at / length).coerceIn(0f, 1f)).background(Panel.Led))
                 }
-                if (length != null) Print(clock(length), size = 9.sp, color = Panel.CabinetPrintDim)
+                if (length != null) Print(clock(length), size = 9.sp, color = Panel.PrintDim)
             }
         }
-    }
+    } }
 }
 
 /** The cover the provider has for the record; until it comes, or when there is none, a record on a plain sleeve. */
@@ -163,7 +155,7 @@ private fun Cover(url: String?, modifier: Modifier = Modifier) {
     val image = url?.let { Covers.seen[it] }
     LaunchedEffect(url) { if (url != null && image == null) Covers.fetch(url) }
     val shape = RoundedCornerShape(3.dp)
-    val frame = modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+    val frame = modifier.clip(shape).border(1.dp, Color.Black.copy(alpha = 0.28f), shape)
     if (image != null) {
         Image(image, contentDescription = null, modifier = frame, contentScale = ContentScale.Crop)
     } else {
