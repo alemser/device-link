@@ -282,7 +282,7 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   each announces itself on the Wi-Fi as plain HTTP (`_http._tcp`), so whatever does is asked for `/status`, and what
   answers with `catalog_schema_version` is one. Their addresses are kept between runs and dropped after three
   missed answers. With more than one board, the one naming a record is heard. All that shows of it is a lamp and
-  its name beside the record it names: the record's sleeve in a dark window (the cover, from `artwork_url`; the
+  its name beside the record it names: the record's sleeve on a plate of the panel's silver (the cover, from `artwork_url`; the
   track, the side, a line that fills as it plays) and the side's tracks under it. Without an Oceano there is no
   sleeve and no tracks, and the rest of the app is as it was. What the Oceano names counts as this turntable's record only while
   its platter turns and the format is not a CD's or a tape's: the Oceano hears the whole system. It names a track
