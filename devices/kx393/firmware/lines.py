@@ -1,6 +1,6 @@
 """The deck's mode lines: read here, and handed to the state reader (deck.py) twice a second.
 
-    GET /lines      the level of each line now, the reel pulse's count and rate, the last changes, and what the
+    GET /lines      the level of each line now (and KEY1's, the panel's keys), the reel pulse's count and rate, the last changes, and what the
                     state reader makes of them
 
 Four plain wires from the microcontroller's legs (IC12, docs/wiring-guide.html), 0 to 5 V on and in standby
@@ -19,6 +19,9 @@ The RP2350's pads leak while their input buffer is on (erratum RP2350-E9): a lin
 capstan motor's driver on. So the three level pins keep their input buffer OFF and switch it on only for the
 instant of each reading (listen()). The reel pulse needs its buffer on for the edge count; its line is driven by
 the sensor's circuit.
+
+KEY1 (GP7, panel.py) is read here too: low while the bridge isn't pressing it means a key on the deck's panel, handed
+to the state reader (Deck.panel_pressed) once per press. It is how STANDBY/ON on the deck itself is followed.
 
 Runs on the Pico only.
 """
@@ -54,9 +57,11 @@ def level(pin, n):
 
 
 class Lines:
-    def __init__(self, deck=None, on_change=None):
+    def __init__(self, deck=None, on_change=None, panel=None):
         self.deck = deck                        # deck.Deck: gets the lines every TICK_MS
         self.on_change = on_change              # called when the deck's state changed
+        self.panel = panel                      # panel.Panel: KEY1, for the keys pressed on the deck
+        self.key1_down = False
         self.pins = tuple((name, Pin(n, Pin.IN, pull=None), n) for name, n in PINS)
         self.reel = Pin(REEL_PIN, Pin.IN, pull=None)
         self.edges = 0                          # rising edges of the reel pulse since boot
@@ -84,6 +89,13 @@ class Lines:
                 if v != self.levels[name]:
                     self.levels[name] = v
                     self._note(name, v)
+            if self.panel is not None:
+                down = self.panel.panel_down()
+                if down != self.key1_down:
+                    self.key1_down = down
+                    self._note("key1", 0 if down else 1)
+                    if down and self.deck is not None:
+                        self.deck.panel_pressed()
             now = time.ticks_ms()
             if self.deck is not None and time.ticks_diff(now, tick) >= TICK_MS:
                 tick = now
@@ -101,6 +113,7 @@ class Lines:
 
     def read(self):
         out = dict(self.levels)
+        out["key1"] = 0 if self.key1_down else 1
         out["reel"] = self.reel.value()
         out["reel_edges"] = self.edges
         out["reel_hz"] = round(self.hz, 1)

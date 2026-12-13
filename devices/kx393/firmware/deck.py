@@ -10,8 +10,13 @@ The lines, read on the deck on 2026-12-09 (docs/measurements.md):
 What the lines cannot tell, and how it is filled in:
 
     on or standby   No line differs. Anything moving, the motor on or a rec mode means on; after that the bridge's
-                    own STANDBY/ON presses are followed. A press on the deck's panel while it sits stopped goes
-                    unseen, so "on" can be stale until the next movement or press. Unknown until the first sign.
+                    own STANDBY/ON presses are followed, and so are the panel's, from the KEY1 line (panel_pressed):
+                    KEY1 going low that the bridge didn't pull. A plain input can't tell STANDBY/ON (0 V) from STOP
+                    (0.5 V) or PLAY (1.1 V) on that line, so a panel press is judged by what follows it: nothing
+                    moving for PANEL_TICKS after it, from standby, means on; from on and stopped, standby. STOP or
+                    PLAY pressed on the panel with nothing to stop or play reads as STANDBY/ON too, until the next
+                    movement. Pressed while the tape moves, it is left to the lines (it stops: "stopped").
+                    Unknown until the first sign.
     winding's way   The reel pulse has no direction. A wind the bridge started has the key's direction; one started
                     on the panel or the handset is "winding".
     the counter     Counted from the reel pulse once the bridge has reset it (counter_reset), and lost again at a
@@ -25,6 +30,7 @@ WIND_HZ = 9                     # reel pulses a second: playing stays under it (
 QUIET_TICKS = 5                 # no pulse for this long (2.5 s): the reels have stopped
 HOLD_TICKS = 2                  # a new transport must last this long (1 s) to be published
 HOLD_WIND_TO_PLAY = 6           # winding slows down through playing's rate as it stops: 3 s before believing it
+PANEL_TICKS = 3                 # a panel press with nothing moving for this long (1.5 s) was STANDBY/ON
 HINT_TICKS = 8                  # a wind key explains the reels starting for 4 s (they take a second to speed up)
 PULSES_PER_COUNT = 2            # reel pulses for one step of the deck's counter: 176 pulses read 0086 (2026-12-09)
 
@@ -47,6 +53,8 @@ class Deck:
         self._hint = None           # the direction of the last wind key
         self._hint_age = HINT_TICKS
         self._way = None            # the direction of the wind going on
+        self._panel = None          # (power, transport) when a key on the deck's panel went down, until judged
+        self._panel_age = 0
 
     @property
     def counter(self):
@@ -70,6 +78,28 @@ class Deck:
         else:
             self._hint_age = HINT_TICKS
 
+    def panel_pressed(self):
+        """KEY1 went low and the bridge wasn't pulling it: a key on the deck's own panel (lines.py)."""
+        if self._panel is None:
+            self._panel, self._panel_age = (self.power, self.transport), 0
+
+    def _judge_panel(self, moving):
+        """After a panel press: STANDBY/ON if nothing moved for PANEL_TICKS. Movement is the lines' to explain."""
+        if self._panel is None:
+            return
+        if moving:
+            self._panel = None
+            return
+        self._panel_age += 1
+        if self._panel_age < PANEL_TICKS:
+            return
+        power, transport = self._panel
+        self._panel = None
+        if power == "standby":
+            self.power, self.transport, self._candidate = "on", "stopped", "stopped"
+        elif power == "on" and transport == "stopped" and self.transport == "stopped":
+            self.power, self.transport, self._candidate = "standby", None, None
+
     def _want(self, motor, bias, rec_pb, turning):
         if not rec_pb:
             return "recording" if (not bias or turning) else "rec_pause"
@@ -92,8 +122,10 @@ class Deck:
         self._hint_age = min(self._hint_age + 1, HINT_TICKS)
         turning = self._quiet < QUIET_TICKS
 
-        if motor or turning or not rec_pb or not bias:
+        moving = motor or turning or not rec_pb or not bias
+        if moving:
             self.power = "on"
+        self._judge_panel(moving)
         if self.power != "on":
             self.transport = self._candidate = None
             return (self.power, self.transport, self.counter) != was

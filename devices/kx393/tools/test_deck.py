@@ -99,6 +99,41 @@ d = b.run(3, hz=3, motor=1)
 assert (d.power, d.transport) == ("on", "playing")
 b.run(5)
 
+# STANDBY/ON on the deck's own panel (KEY1 low, not the bridge's): judged by what follows. Stopped and on, nothing
+# moves: standby. In standby, nothing moves: on. Not before PANEL_TICKS.
+d = b.run(6, motor=0)
+assert (d.power, d.transport) == ("on", "stopped")
+d.panel_pressed()
+d = b.run(1)
+assert d.power == "on"
+d = b.run(1)
+assert (d.power, d.transport) == ("standby", None)
+d.panel_pressed()
+d = b.run(2)
+assert (d.power, d.transport) == ("on", "stopped")
+# PLAY on the panel: the reels start, so it was not STANDBY/ON.
+d.panel_pressed()
+b.run(0.5, motor=1)
+d = b.run(3, hz=3, motor=1)
+assert (d.power, d.transport) == ("on", "playing")
+# Pressed while playing (STOP, or STANDBY/ON: the lines can't tell): stopped, still on.
+d.panel_pressed()
+d = b.run(6)
+assert (d.power, d.transport) == ("on", "stopped")
+# Pressed while the power is not known: still not known.
+fresh = Deck()
+fresh.update(0, 1, 1, 0)
+fresh.panel_pressed()
+for _ in range(5):
+    fresh.update(0, 1, 1, 0)
+assert fresh.power is None
+# update() says the state changed, so /events carries it.
+d.panel_pressed()
+changed = [d.update(0, 1, 1, int(b.edges)) for _ in range(deck.PANEL_TICKS)]
+assert changed[-1] and d.power == "standby"
+d.panel_pressed()
+b.run(2)
+
 # The counter: only after the bridge's reset, in steps of PULSES_PER_COUNT, down when rewinding, lost at a wind
 # of unknown direction, and never published while the ratio is not measured.
 assert d.counter is None

@@ -9,15 +9,20 @@ Wiring (planned): GP7 on the KEY1 joint of CB8. Same rule as the IR line: GP7 is
 0 and only the direction changes. Released, the line sits at about 4.8 V through R142: the RP2350's pins tolerate it
 while the Pico is powered, and the Pico takes its power from the same deck.
 
+Read too (lines.py): KEY1 going low while the bridge isn't pulling it is a key pressed on the deck's panel. A plain
+input reads STANDBY/ON (0 V), STOP (0.5 V) and likely PLAY (1.1 V) alike as 0; deck.py judges which by what follows.
+
 press() runs on the Pico only; PRESS_MS is checked by tools/test_control.py.
 """
 
+import time
 import asyncio
 
 from machine import Pin
 
 KEY1_PIN = 7
 PRESS_MS = 200                  # long enough for the microcontroller's key scan; to confirm on the deck
+SETTLE_MS = 300                 # after the bridge's own press, KEY1 is not read: the line rises through 10 kΩ
 
 
 class Panel:
@@ -26,6 +31,15 @@ class Panel:
         self.key1.value(0)      # the output value stays 0; only the direction changes
         self.pressing = False
         self.presses = 0
+        self._released = None
+
+    def panel_down(self):
+        """True while KEY1 is low and the bridge isn't the one pulling it: a key held on the deck's panel."""
+        if self.pressing:
+            return False
+        if self._released is not None and time.ticks_diff(time.ticks_ms(), self._released) < SETTLE_MS:
+            return False
+        return self.key1.value() == 0
 
     async def press_power(self):
         self.pressing = True
@@ -34,5 +48,6 @@ class Panel:
             await asyncio.sleep_ms(PRESS_MS)
         finally:
             self.key1.init(Pin.IN, pull=None)
+            self._released = time.ticks_ms()
             self.pressing = False
         self.presses += 1
