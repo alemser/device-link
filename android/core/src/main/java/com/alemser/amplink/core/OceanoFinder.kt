@@ -1,4 +1,4 @@
-package com.alemser.sl3.turntable
+package com.alemser.amplink.core
 
 import android.content.Context
 import android.net.nsd.NsdManager
@@ -15,19 +15,23 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.jsonObject
 import java.net.Inet4Address
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
 /**
  * Finds the Oceanos on this Wi-Fi with nothing typed: each announces itself as plain HTTP (`_http._tcp`, as printers
- * and much else do), so everything that does is resolved to its address and asked for `/status`; what answers as an
- * Oceano is one. The same way the Groove app finds its board (groove-android, core/CatalogDiscovery.kt).
+ * and much else do), so everything that does is resolved to its address and asked [isThere] (the app's own reading of
+ * the Oceano's `/status`); what answers as an Oceano is one. The same way the Groove app finds its board
+ * (groove-android, core/CatalogDiscovery.kt). Used by the SL-3's app (what is playing) and the CD-S300's (whether
+ * anything is).
  *
  * The address kept is the IPv4 one: Android resolves an announcement to an address, not to its `.local` name. A
  * resolve can finish with IPv6 alone, so from Android 14 the service is watched until its IPv4 address arrives.
  */
-class OceanoFinder(context: Context, private val open: (String) -> OceanoProvider = { OceanoProvider(it) }) {
+class OceanoFinder(context: Context, private val isThere: suspend (String) -> Boolean) {
     private val nsd = context.getSystemService(NsdManager::class.java)
 
     /** NsdManager resolves one service at a time before Android 14. */
@@ -66,7 +70,7 @@ class OceanoFinder(context: Context, private val open: (String) -> OceanoProvide
         repeat(ATTEMPTS) { attempt ->
             if (attempt > 0) delay(RETRY_MS)
             val base = resolve(service)
-            if (base != null && open(base).isThere()) return base
+            if (base != null && isThere(base)) return base
         }
         return null
     }
@@ -117,4 +121,13 @@ class OceanoFinder(context: Context, private val open: (String) -> OceanoProvide
         const val ATTEMPTS = 3
         const val RETRY_MS = 2_000L
     }
+}
+
+/** True for a `/status` answer shaped like the Oceano's: plenty of other things on a home network speak HTTP. */
+fun looksLikeOceano(body: String): Boolean = try {
+    "catalog_schema_version" in Wire.parseToJsonElement(body).jsonObject
+} catch (_: SerializationException) {
+    false
+} catch (_: IllegalArgumentException) {
+    false
 }

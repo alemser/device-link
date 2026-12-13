@@ -1,5 +1,6 @@
 package com.alemser.cds300.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,26 +20,36 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.OceanoFinder
 import com.alemser.amplink.core.discover
+import com.alemser.cds300.player.Listener
 import com.alemser.cds300.player.MODEL
 import com.alemser.cds300.player.Player
+import com.alemser.cds300.player.PlayerRoutes
 import com.alemser.cds300.player.Remote
 import com.alemser.cds300.player.playerState
 import kotlinx.coroutines.delay
@@ -79,10 +90,42 @@ private fun Live(client: BridgeClient, player: Player, description: Description,
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::playerState)
     val scope = rememberCoroutineScope()
-    val remote = remember(client) { Remote(client, scope) }
+    val routes = remember(client) { PlayerRoutes(client.host) }
+    val oceanos = rememberOceanos()
+    val listener = remember { Listener() }
+    val remote = remember(client) { Remote(client, scope, routes) { listener.heard(oceanos.toList(), it.ampIp) } }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    val amp = remember(client) { AmpSettings(routes, scope) }
     LaunchedEffect(updates) { updates.look() }
-    PlayerScreen(player, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates)
+    LaunchedEffect(amp) { amp.load() }
+    PlayerScreen(player, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates, amp)
+}
+
+/**
+ * The Oceanos on this Wi-Fi, found by their announcements while the panel is on show (core's OceanoFinder) and kept
+ * between runs, so a play right after the app opens doesn't wait for the Wi-Fi's announcements. Only asked when the
+ * amp is on another input (Remote): nothing to set.
+ */
+@Composable
+private fun rememberOceanos(): SnapshotStateList<String> {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(OCEANOS_PREFS, Context.MODE_PRIVATE) }
+    val found = remember { mutableStateListOf<String>().apply { addAll(prefs.getString(OCEANOS, null).orEmpty().split(' ').filter { it.isNotEmpty() }) } }
+    val finder = remember { OceanoFinder(context.applicationContext) { Listener().isOceano(it) } }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(finder, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            finder.watch { base ->
+                if (base !in found) {
+                    found += base
+                    // A board that moved leaves its old address behind: each costs a timeout when asked, so few are kept.
+                    while (found.size > MAX_OCEANOS) found.removeAt(0)
+                    prefs.edit { putString(OCEANOS, found.joinToString(" ")) }
+                }
+            }
+        }
+    }
+    return found
 }
 
 /**
@@ -176,3 +219,7 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
 
 /** Chosen: each search already listens for about 2 s; the bridge needs some seconds to join the Wi-Fi after power-on. */
 private const val RETRY_MS = 3_000L
+
+private const val OCEANOS_PREFS = "cds300"
+private const val OCEANOS = "oceanos"
+private const val MAX_OCEANOS = 3
