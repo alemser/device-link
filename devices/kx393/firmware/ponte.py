@@ -49,7 +49,8 @@ net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),
            label=device.MODEL, kind=device.KIND, api=device.API)
 device.net = net
 # Early: until then GP6 and GP7 have the RP2350's pull-down, which loads the IR and KEY1 lines.
-control = Control(state, Remote(), Panel())
+panel = Panel()
+control = Control(state, Remote(), panel)
 pub = None
 wifi_ok = False
 
@@ -60,7 +61,7 @@ def changed():
         pub.changed()
 
 
-lines = Lines(state.deck, changed)      # the mode lines (lines.py): inputs, never driven
+lines = Lines(state.deck, changed, panel)   # the mode lines (lines.py): inputs, never driven; KEY1 for the panel
 
 
 def wifi_result(ok, info):

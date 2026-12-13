@@ -30,7 +30,8 @@ keys as the deck pairs them: □ ▷, intro scan, ◁◁ ▷▷, the music searc
 - **State (since 2026-12-09):** the bridge reads four of the microcontroller's mode lines (`firmware/lines.py`,
   `firmware/deck.py`) and `/state` carries `power`, `transport` and `counter`, which the app's display shows. On or
   standby is worked out (no line differs): unknown until something moves, then followed through the bridge's own
-  STANDBY/ON. A wind started on the panel has no direction, and the counter holds from a reset sent by the bridge.
+  STANDBY/ON and, since 2026-12-13, the panel's: `KEY1` going low that the bridge didn't pull, judged by what
+  follows (nothing moving: STANDBY/ON). Not yet tried on the deck. A wind started on the panel has no direction, and the counter holds from a reset sent by the bridge.
   `tape`, `dolby` and the meter are not read: the display's lines sit at −21 V.
 - **The amp and the deck, one touch apart** (`android/core` `Siblings.kt`), as with the CD-S300: the MR 780's tape
   input, linked to this deck, opens this app; "‹ MR 780" goes back.
