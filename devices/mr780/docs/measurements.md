@@ -21,7 +21,7 @@ Everything measured with the amp **unplugged**, multimeter black probe on PHONO 
 | 21 | Remote receiver: **signal**, idle at 3.46 V | Certain (2026-11-18: beeps with the top joint of cable 5) |
 | 18 | **Receiver power**, 4.8 V in standby and on | Certain (2026-11-18: beeps with the receiver's power joint) |
 | 4 | **Switched 5 V**: 0.02 V in standby, 4.78 V on. The Pico's "amp on" signal | Certain (2026-11-18) |
-| 1, 2, 3 | **VFD data**: ~0.1 V in standby, oscillating up to ~4.6 V when on. Also driven for ~0.8 s before pin 4 rises at power-on and ~2.9 s after it falls at power-off (captures, 2026-12-02) | Certain that they are the VFD's three lines (`protocol.md`); which pin is chip select, clock or data was never settled by continuity (log, 2026-11-18) |
+| 1, 2, 3 | **VFD data**: ~0.1 V in standby, oscillating up to ~4.6 V when on. Also driven for ~0.8 s before pin 4 rises at power-on and ~2.9 s after it falls at power-off (captures, 2026-12-02) | Certain that they are the VFD's three lines (`protocol.md`); which pin is chip select, clock or data was never settled by continuity (log, 2026-11-18); read again on 2026-12-13, the readings point to 1 = data, 2 = clock, 3 = chip select, to be confirmed by a capture through the interposer (`interposer.md`, "The order of lines 1–3") |
 | 6 | **Static level, high only in standby**: 3.17 V in standby, 0.12 V warming up, on, after DIM and with every key held (likely a standby LED / standby flag) | Likely (2026-12-02) |
 
 **2026-11-18 (amp powered):** the display's logic is **5 V**. On the display board's back, **cable 5** (the lilac
@@ -324,3 +324,15 @@ What it means:
 - The display's start-up transfers come ~0.66 s **after** line 4 rises, so a mux powered from line 4 passes them.
   They are the frames `GET /display` lists under `other` (`6c`, `70` and two 18-byte ones starting `a0` and `20`):
   each counted one more after this power-on.
+
+### 2026-12-13, before the interposer goes in (nothing measured by hand)
+
+- **Wi-Fi from behind the display board**: the bridge sees its own network at **−44 dBm** (`GET /wifi/networks`), the
+  amp closed and in standby. The figure to compare with once the Pico stands between the heatsink and the toroid.
+  The interference test of `plan.md`, step 2b, was never written down here; the install guide asks for ten seconds
+  on PHONO instead.
+- **Lines 1–3, read again**: the 2026-11-18 readings called inconsistent do fit one answer. Pin 1 reads 0 Ω only to
+  the right upright resistor (wire C, the data), pin 3 to the left one (wire A, chip select), pin 2 to the middle one
+  (wire B, the clock); every other zero is a neighbour, as a probe bridging two 1.0 mm legs gives. The beeps of the
+  same day and the pair of 8.62 kΩ on pins 2 and 3 agree. So likely **line 1 = data, 2 = clock, 3 = chip select**.
+  Still a reading, not a capture.

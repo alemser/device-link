@@ -39,7 +39,7 @@ amp and get the rest over Wi-Fi.
 | Amp state on the network (`/state`, `/device`) | Yes | The same contract as the app (`docs/contract-v2.md`) |
 | Control over Wi-Fi: remote codes straight into the IR line | Yes | By wire, no Broadlink. Plus the panel buttons (DIRECT, DIM), which the remote does not have |
 | Power the amp on from standby | Yes | On the MR 780 the amp warms up the valves for ~30 s at power-on |
-| VU meter on the display while playing | Likely | 2×16 as on the SP103; depends on the VFD controller accepting custom characters |
+| VU meter on the display while playing | Not with the interposer as built | 2×16 as on the SP103; depends on the VFD controller accepting custom characters, and the board has no audio input (`docs/interposer.md`, "Not covered yet") |
 | Information screens (needle, Bluetooth quality) | Yes | Same screen size as the SP103 |
 | Bass and treble over Wi-Fi | Hard | Knobs, probably analogue. DIRECT (tone on and off) is feasible |
 | Powered by the amp itself, also in standby | To be measured | The Pico from `D5V` |

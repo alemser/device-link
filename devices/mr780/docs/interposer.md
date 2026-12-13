@@ -342,27 +342,107 @@ python3 -I lcsc_stock.py 5          # every BOM line in JLCPCB's library, in sto
 
 ## Bring-up (once the board arrives)
 
-1. **Pick the flats, amp unplugged, before anything is powered.** A flat of the wrong type puts the lines in reverse
-   order (on CN8 that would tie the display clock to GND). For each link, plug one type in at both ends, then beep:
-   - CN8 link: CN8 leg 18 (counted from the left, from the front) ↔ test point 9 (L18). Beeps: right type. No beep:
-     swap for the other type and check again.
-   - Display link: the red wire's joint on the display board (pin 18) ↔ test point 9. Same rule.
-   Board check on its own, flats out: J1.n ↔ J2.(22−n) beep for every n from 4 to 21.
-2. Without the Pico: plug in, the display, the buttons and the knobs must work as today (S held low by R11).
-   Meter black on TP11 (GND), red on one board pad at a time, never between the connector's legs: the line-side pad
-   of R38 (line 13), R40 (14), R36 (15), R37 (16), in standby and on, turning each knob. Expected: between 0 and 5 V.
-3. Plug the amp into the mains a few times: it starts normally each time (line 18's charge current; a scope on TP9
-   if one is to hand).
-4. With the Pico, firmware unchanged: reading as today; Wi-Fi with the amp closed; the temperature and line 18 read.
-   If the display does not read: the board takes line 1 as chip select, 2 as clock and 3 as data, which continuity
-   never settled (`measurements.md`, 2026-11-18). The three channels are identical (same mux, same resistors), so
-   a different order is a change of pin numbers in the firmware, not of the board.
-   Read the chip's stepping once (`machine.mem32[0x40000000] >> 28`, the revision field of CHIP_ID: 2 on an A2,
-   the stepping with erratum E9; firmware requirements 7 and 8 hold whatever it reads).
-5. Only then the new firmware: S, the writer, each of the six buttons, the knobs. Watch the display while S
-   switches back and forth a few hundred times: no stray character (review 3, #8). Then force a hang with S on the
-   Pico: the watchdog must give the display back to the main board.
+Reviewed twice on 2026-12-13 against the netlist, the installed firmware and `measurements.md`, to keep only what
+protects the amp. The owner follows the page `docs/interposer-install-guide.html` (published:
+https://claude.ai/artifact/Ci4sU9mTuGMgMf8d8UqiSM) and pastes its result back. Five beeps, all on the board's test
+points with the amp unplugged; no voltage is measured by hand and no connector leg is probed.
+
+1. **The board alone.** A look at J1 and J2 for solder bridges. Two beeps: TP9 (L18) and TP8 (L4) against TP11 (GND)
+   stay silent after the capacitors' first chirp. These are the two 5 V lines, the only shorts that could hurt the
+   amp; an open or a bridge between signal lines shows at step 5. The insulating sheet on the back.
+2. **Out with the old wiring.** The seven wires come off the Pico and stay soldered on the display board, each end
+   insulated (the red one last: it is step 4's probe point). The original flat comes out and is kept: it is the way
+   back.
+3. **The CN8 flat (350 mm, into J1), Pico out, J2 empty.** PHONO GROUND ↔ TP11 beeps: the flat is seated and its
+   contacts touch at both ends. Then TP2 ↔ TP11 stays silent: the right type. A flat of the wrong type reverses the
+   order, which puts CN8's pin 20 (GND) on line 2, so TP2 beeps; GND still reaches TP11 either way, through lines 5
+   and 17, which swap with each other.
+4. **The display flat (100 mm, into J2).** The red wire's free end (display pin 18) ↔ TP9 beeps: the right type. If
+   it beeps on TP8 instead (line 4, where a reversed flat lands pin 18), the other type. Silent on both: not seated.
+5. **The Pico in, the board in its place, the cover resting on (no screws), then the mains.** One power-up. Checked
+   from the panel, each where the display answers: standby after plug-in, ON/STBY and the warm-up countdown, DIM,
+   DIRECT, VOLUME, SOURCE, the panel's ◄◄ ►► on FM, the remote, the app finding the amp. Then ten seconds on PHONO
+   with no record and the volume up: no new ticking or hum (the Pico moved from behind the display board to beside
+   the heatsink). Then the screws.
+6. Over the network, nothing for the owner to do: a capture to settle the line order (below), the chip's stepping
+   (`machine.mem32[0x40000000] >> 28`: 2 on an A2, the stepping with erratum E9; firmware requirements 7 and 8 hold
+   whatever it reads), the Wi-Fi signal against the −44 dBm the bridge saw from behind the display board
+   (`GET /wifi/networks`, 2026-12-13).
+7. Only then the new firmware: S, the writer, each of the six buttons, the knobs. Watch the display while S switches
+   back and forth a few hundred times: no stray character (review 3, #8). Then force a hang with S on the Pico: the
+   watchdog must give the display back to the main board.
+
+What the first plan had and this one dropped, and why:
+
+| Dropped | Why |
+|---|---|
+| J1.n ↔ J2.(22−n) for all 18 straight lines | The fab e-tests the tracks; the beeps only found opens, which are harmless and show at step 5. The two 5 V shorts are checked instead |
+| Beeping on CN8's legs | TP2 tells the flat type without going near a leg |
+| The knob lines' voltages by meter (R36–R40) | Every tap is safe for any 5 V-domain level; the Pico's ADC reads them at step 6 |
+| A power-up without the Pico | The installed firmware (023b08cd) sets up GP2–GP6 only, as today. GP7–GP21 and GP26–GP28 stay as the RP2350 leaves them out of reset (isolated, input buffer off, pull-down on), so the board is the same with or without the Pico. The Pico comes out only if something fails |
+| Powering up open, then closed | Everything checked is on the panel, and the Wi-Fi has to be tried under the cover anyway: one power-up, nobody near the mains and the valves |
+| Plugging into the mains several times, a scope on TP9 | C2 and C3 add ~32 µF to a rail that already feeds the Pico; a rail that starts once starts every time |
+| MONO | It shows nothing on the display (`protocol.md`): pressing it proves nothing by eye. Its line is exercised by the new firmware |
+
+If something fails: reseat the flats and repeat the beeps; then the Pico out (the board only passes the lines on);
+then the original flat back, which leaves the amp as it was. If the app sees the amp only with the cover off, it is
+the Wi-Fi: the other measured spot is on top of the iron bracket, the two flats swapped (100 mm to CN8, 350 mm to the
+display) and steps 3 and 4 repeated.
 
 Before the board goes into the amp: the insulating sheet on its back and the hold ("Layout").
 
 Acceptance: with the Pico out, burnt, unpowered, hung or off the Wi-Fi, the amp works exactly as without the board.
+
+### The order of lines 1–3 (2026-12-13)
+
+The board names line 1 chip select, 2 clock and 3 data, and the installed reader takes them that way (`clocked_bus.py`:
+GP2 = chip select, GP3 = clock, GP4 = data; on the board GP2–GP4 are lines 1–3). `measurements.md` never settled it,
+but three of its readings agree on the reverse, **line 1 = data, 2 = clock, 3 = chip select**:
+
+- Ohms from each flat pin to the three upright resistors (left, middle, right = wires A, B, C = chip select, clock,
+  data by the capture): pin 1 reads 0 only on the right one, pin 3 reads 0 on the left one, pin 2 on the middle one.
+  The extra zeros are neighbours bridged by the probe.
+- The first beeps said the same: pin 3 with joint 1, pin 2 with joints 1 and 2, pin 1 with joints 2 and 3; and joint
+  3 is the one that sits at 0.20 V with the amp on, as only the data line does at rest.
+- Pins 2 and 3 read the same to GND (8.62 kΩ) and pin 1 differently (13.53 kΩ): two lines that idle high on like
+  pull-ups, and the data line.
+
+Not proven: a capture through the board settles it (`POST /capture`: the line with ~19 k transitions a second is the
+clock, the one resting at 0 the data). Nothing on the board changes either way, since the three channels are
+identical; TP1–TP6 and the net names may simply be mislabelled. What changes is the firmware: the reader's pin
+order, and later the writer's (GP7–GP9). **Until then the bridge on the board will likely report the power state and
+take keys, but read no screen**: `lcd` empty, the input tracked from its own presses. That is expected, not a fault.
+The owner chose on 2026-12-13 not to touch the firmware before the install: the bridge in the amp works, the order
+is a hypothesis until captured, and the fix is one update once it is known.
+
+## Not covered yet (2026-12-13)
+
+What the board allows and nothing in the plan, the firmware or the app uses yet. Ideas, not decisions.
+
+- **Listening on the IR line.** GP6 already sits on the receiver's output (it idles at 3.46 V) and today only sends.
+  Reading it would learn the remote's remaining keys with no bench, and let any remote pointed at the amp drive the
+  other DeviceLink devices. Needs no board: it would work with today's wiring too.
+- **Now playing on line 2.** Line 2 is blank most of the time, and `settings.json` already links each input to the
+  bridge that plays into it: the CD's track and time, the deck's state, a streamed title.
+- **Looking after the VFD.** Blanking or dimming it after a while with no change, and levels between DIM's three
+  (the `0x50` frame carries a level byte: `20`, `70` and `ff` are the ones seen). One experiment once the writer
+  runs.
+- **Heat with no phone around.** The limits only reach the app today. The bridge could write the warning on the
+  display, or go to standby at the alarm.
+- **The sleep timer's countdown on the display.**
+- **The knobs.** The board reads VOLUME and SOURCE; no planned feature uses them (the display already tells both).
+  Read them at bring-up to know the levels, and write nothing more until there is a use.
+- **Line 6 on GP17.** If it is the standby LED, a blinking pattern there could tell a protection state. Log it first.
+- **Three pressers with no key in the app.** The simulator offers DIRECT, DIM and MONO; ON/STBY, ◄◄ and ►► also
+  have pressers. They repeat remote keys, so they are only a fallback if the IR line ever fails.
+
+What the project names and this board cannot give:
+
+- **The VU meter** (`README.md`, "Likely"). The board has no audio input, and the Pico's three ADC pins are taken
+  (line 18, VOLUME's two lines). Levels could only come over the network, for a streamed source, or from an I²C
+  converter on J3 with an audio tap that the no-soldering rule forbids. Custom characters have not been seen either.
+- **MONO's state.** The display shows nothing for it and the board presses buttons but cannot read them: in the app
+  MONO can only be a key with no state. The same for headphones coming out.
+
+Agreed to come back to when this firmware is written (owner, 2026-12-06): the watchdog, which requirement 3 makes
+mandatory, and closing dead `/events` connections sooner in the shared base.
