@@ -115,10 +115,11 @@ class ProviderTest {
                 playing.dispatcher = answering(vinyl)
                 val saved = mutableListOf<List<String>>()
                 val listening = Listening(emptyList(), { saved += it })
-                assertNull(listening.line)
+                assertNull(listening.answer)
                 listening.found(quiet.base())
                 listening.ask()
-                assertEquals("Oceano at ${quiet.hostName}: Nothing playing", listening.line)
+                assertEquals("Nothing playing", listening.answer?.says)
+                assertEquals(quiet.base(), listening.from)
                 listening.found(playing.base())
                 listening.found(playing.base())             // announced again: nothing new
                 listening.ask()
@@ -142,6 +143,53 @@ class ProviderTest {
         assertEquals(emptyList<String>(), listening.addresses)
         assertEquals(emptyList<String>(), kept)
         assertNull(listening.answer)
+    }
+
+    @Test
+    fun oneAnswerLostIsNotARecordTakenOff() = runTest {
+        val board = MockWebServer().apply { dispatcher = answering(vinyl); start() }
+        val listening = Listening(listOf(board.base()), {})
+        listening.ask()
+        assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
+        board.shutdown()
+        repeat(2) { listening.ask() }
+        assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
+        listening.ask()
+        assertNull(listening.answer)
+    }
+
+    /**
+     * What the board said on 2026-12-13 with a record playing on the owner's turntable, and that pressing's track
+     * list: the first answers captured, not written. Only the cover's address is shortened.
+     */
+    @Test
+    fun aRecordAsTheBoardSaidIt() {
+        val said = status("""{"playback":{"active":true,"epoch":93,"track_id":282,"artist":"Tears For Fears","title":"Swords And Knives",
+            "album":"The Seeds Of Love","source":"local_index","identify_attempt":1,"position_ms":187364,"duration_ms":372000,
+            "remaining_ms":184636,"listener_started_at":"2026-12-13T00:30:49.292571046Z","identified_at":"2026-12-13T00:31:00.648270048Z",
+            "confidence":0.9329044117647058,"artwork_url":"/catalog/artwork/remote?url=https%3A%2F%2Fexample.org%2Fcover.jpeg",
+            "artwork_version":"2026-12-07T19:17:42.940814995Z","media_format":"vinyl","track_position":"B2","edition_locked":true},
+            "catalog_schema_version":18,"catalog_db_path":"/var/lib/groove-catalog/catalog.db","identity_status_url":"http://127.0.0.1:7071/status",
+            "playing_edition":{"source":"user","release_id":"cabe49a9-9806-40b1-80a4-45af926f3e10","release_format":"vinyl",
+            "artist":"Tears For Fears","album":"The Seeds Of Love"},"ui_build":"a0373053b6d8"}""")
+        val pressing = list("""{"tracklist":[
+            {"position":"A1","ordinal":1,"title":"Woman In Chains","duration_ms":391000,"track_id":277},
+            {"position":"A2","ordinal":2,"title":"Badman's Song","duration_ms":512000,"track_id":278},
+            {"position":"A3","ordinal":3,"title":"Sowing The Seeds Of Love","duration_ms":379000,"track_id":279},
+            {"position":"A4","ordinal":4,"title":"Advice For The Young At Heart","duration_ms":290000,"track_id":280},
+            {"position":"B1","ordinal":101,"title":"Standing On The Corner Of The Third World","duration_ms":333000,"track_id":281},
+            {"position":"B2","ordinal":102,"title":"Swords And Knives","duration_ms":372000,"track_id":282},
+            {"position":"B3","ordinal":103,"title":"Year Of The Knife","duration_ms":428000,"track_id":283},
+            {"position":"B4","ordinal":104,"title":"Famous Last Words","duration_ms":266000,"track_id":284}]}""")
+        val playing = oceanoAnswer(said, pressing, "http://192.168.1.20:7073").playing!!
+        assertEquals("The Seeds Of Love", playing.album.title)
+        assertEquals("http://192.168.1.20:7073/catalog/artwork/remote?url=https%3A%2F%2Fexample.org%2Fcover.jpeg", playing.album.artwork)
+        assertEquals(listOf("A", "B"), playing.album.sides.map { it.name })
+        assertEquals(1, playing.side)
+        assertEquals(1, playing.track)
+        assertEquals(listOf("Standing On The Corner Of The Third World", "Swords And Knives", "Year Of The Knife", "Famous Last Words"), playing.tracks.map { it.title })
+        assertEquals(333 + 187.364f, playing.sideS!!, 0.01f)
+        assertEquals(1399, playing.album.sides[1].durationS)
     }
 
     private fun MockWebServer.base() = url("/").toString().trimEnd('/')

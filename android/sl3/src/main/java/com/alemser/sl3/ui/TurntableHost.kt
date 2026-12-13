@@ -89,7 +89,8 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
     val seeker = remember(client) { Seeker() }
     TurntableScreen(
         keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, updates, own,
-        playing = listening?.answer?.playing?.takeIf { state?.turning == true }, seeker = seeker, listening = listening,
+        playing = listening?.live()?.takeIf { state?.turning == true }, seeker = seeker,
+        provider = PROVIDER.takeIf { listening?.answer != null }, idle = listening?.answer?.says,
     )
 }
 
@@ -188,3 +189,6 @@ suspend fun find(local: LocalNetwork, rest: Long = RETRY_MS): String {
 
 /** Chosen: each search already listens for about 2 s; a short rest between them keeps the radio quiet. */
 private const val RETRY_MS = 3_000L
+
+/** The provider's name on the page. */
+const val PROVIDER = "Oceano"

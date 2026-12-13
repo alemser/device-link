@@ -22,7 +22,14 @@ data class Side(val tracks: List<Track>, val name: String? = null, val partial: 
 }
 
 /** [id] is whatever the provider calls this record: what the app keeps apart one record's sightings from another's by. */
-data class Album(val id: String? = null, val title: String? = null, val artist: String? = null, val sides: List<Side> = emptyList())
+data class Album(
+    val id: String? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val sides: List<Side> = emptyList(),
+    /** Where the provider keeps the record's cover, as a whole address. */
+    val artwork: String? = null,
+)
 
 /** What is playing: which side of [album] is up, which of its tracks, and how far into that track. */
 data class Playing(val album: Album, val side: Int = 0, val track: Int? = null, val positionS: Float? = null) {

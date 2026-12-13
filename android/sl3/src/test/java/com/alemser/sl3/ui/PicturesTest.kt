@@ -1,5 +1,8 @@
 package com.alemser.sl3.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -18,9 +22,11 @@ import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
 import com.alemser.sl3.R
-import com.alemser.sl3.turntable.Answer
+import com.alemser.sl3.turntable.Album
 import com.alemser.sl3.turntable.Keys
-import com.alemser.sl3.turntable.Listening
+import com.alemser.sl3.turntable.Playing
+import com.alemser.sl3.turntable.Side
+import com.alemser.sl3.turntable.Track
 import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Demo
 import com.alemser.sl3.turntable.Remote
@@ -113,20 +119,53 @@ class PicturesTest {
     @Test
     fun demoFound() = demoPicture("demo-found", found = true) { place(17) }
 
-    /** The foot of the demo with an Oceano found on the Wi-Fi: one line says where it is and what it hears. */
+    /**
+     * The demo at rest in a house where a record plays and an Oceano names it: the record's sleeve and its side, the
+     * track the house hears with its lamp. The record and its cover are made up.
+     */
     @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h1250dp-480dpi")
-    fun provider() = demoPicture("demo-provider", found = false,
-        listening = Listening(emptyList(), {}).apply { preset("http://192.168.1.20:7073", Answer(null, "An Artist — Second Song  ·  A2  ·  1:23 of 4:10  ·  vinyl")) },
-    ) { key("play"); repeat(300) { tick(100) } }
+    @Config(sdk = [34], qualifiers = "w360dp-h1300dp-480dpi")
+    fun record() = demoPicture("demo-record", found = false, real = Playing(sleeved(), side = 1, track = 1, positionS = 52f), provider = "Oceano") {}
 
-    private fun demoPicture(name: String, found: Boolean, listening: Listening? = null, setUp: Demo.() -> Unit) {
+    /** The same record lent to the demo and played there: the place in it is the demo's stylus, the tracks can be touched. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1300dp-480dpi")
+    fun recordPlayed() = sleeved().let { album ->
+        demoPicture("demo-record-played", found = false, real = Playing(album, side = 1, track = 1, positionS = 52f), provider = "Oceano") {
+            lend(album, 1); key("play"); repeat(400) { tick(100) }
+        }
+    }
+
+    /** An Oceano found and nothing playing. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1100dp-480dpi")
+    fun recordNone() = demoPicture("demo-record-none", found = false, provider = "Oceano", idle = "Nothing playing") {}
+
+    /** A made-up record with a made-up cover, already fetched. */
+    private fun sleeved(): Album {
+        val url = "http://192.168.1.20:7073/cover"
+        val cover = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        Canvas(cover).apply {
+            drawColor(0xFF1F3A5F.toInt())
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.color = 0xFFE8B04A.toInt(); drawCircle(210f, 110f, 70f, paint)
+            paint.color = 0xFFD9D4C7.toInt(); drawRect(0f, 200f, 300f, 300f, paint)
+            paint.color = 0xFF12233A.toInt(); drawRect(30f, 225f, 190f, 240f, paint); drawRect(30f, 255f, 130f, 266f, paint)
+        }
+        Covers.seen[url] = cover.asImageBitmap()
+        return Album("made-up", "An Album Of Songs", "An Artist", listOf(
+            Side(listOf(Track("First Song", 391), Track("Second Song", 512), Track("Third Song", 379)), "A"),
+            Side(listOf(Track("A Song With A Rather Long Name To It", 333), Track("Fifth Song", 372), Track("Sixth Song", 428), Track("Last Song", 266)), "B"),
+        ), url)
+    }
+
+    private fun demoPicture(name: String, found: Boolean, real: Playing? = null, provider: String? = null, idle: String? = null, setUp: Demo.() -> Unit) {
         val demo = Demo().apply(setUp)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             TurntableTheme {
                 Faceplate(Modifier.fillMaxSize()) {
-                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found }, listening = listening)
+                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found }, real = real, provider = provider, idle = idle)
                 }
             }
         }
