@@ -34,6 +34,8 @@ data class PlayerState(
     val lcd: List<String> = emptyList(),
     /** The 10 bytes behind the display's two icon grids, in hex. */
     val icons: String? = null,
+    /** While the bridge holds a play for the MR 780's warm-up (Amp.kt); null otherwise. */
+    val hold: Hold? = null,
 ) {
     val on get() = power == "on"
     val playing get() = transport == "playing"
@@ -99,8 +101,18 @@ fun digitsFor(track: Int): List<String> = track.toString().map { "digit_$it" }
 /**
  * The keys to the player, one request at a time: the bridge answers "busy" to a second one. A key touched while
  * another is going out is dropped; a track's digits go out together, in order.
+ *
+ * A play goes through the bridge's wait for the amp ([routes], Amp.kt) when there is one. When the amp is on another
+ * input the bridge asks first: [listen] tells what the Oceano that listens to the amp hears. Nothing playing, and the
+ * amp is switched to the CD; something playing, and [notice] says so and nothing changes; no such Oceano, and
+ * [question] asks the person.
  */
-class Remote(private val client: BridgeClient, private val scope: CoroutineScope) {
+class Remote(
+    private val client: BridgeClient,
+    private val scope: CoroutineScope,
+    private val routes: PlayerRoutes? = null,
+    private val listen: suspend (Ask) -> Heard = { Heard.NoOceano },
+) {
     private val line = Mutex()
 
     /** The key going out now, if any: the screen marks it and holds the others. */
@@ -110,9 +122,52 @@ class Remote(private val client: BridgeClient, private val scope: CoroutineScope
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun press(key: String) = send(listOf(key))
+    /** The amp is on another input and no Oceano could tell whether anything plays: switch it to the CD? */
+    var question by mutableStateOf<Ask?>(null)
+        private set
+
+    /** Something plays on the amp's other input: the play was left undone, and this says why. */
+    var notice by mutableStateOf<String?>(null)
+        private set
+
+    fun press(key: String) = if (key == PLAY && routes != null) play(switch = false) else send(listOf(key))
 
     fun play(track: Int) = send(digitsFor(track))
+
+    /** The person's answer to [question]. */
+    fun answer(switch: Boolean) {
+        question = null
+        if (switch) play(switch = true)
+    }
+
+    fun dismiss() {
+        notice = null
+    }
+
+    private fun play(switch: Boolean) {
+        val bridge = routes ?: return
+        if (pressing != null) return
+        pressing = PLAY
+        error = null
+        notice = null
+        question = null
+        scope.launch {
+            try {
+                val ask = line.withLock { bridge.play(switch) }
+                if (ask != null) {
+                    when (val heard = listen(ask)) {
+                        Heard.Quiet -> line.withLock { bridge.play(switch = true) }
+                        is Heard.Playing -> notice = noticeFor(ask, heard)
+                        Heard.NoOceano -> question = ask
+                    }
+                }
+            } catch (e: IOException) {
+                error = e.message ?: "The player's bridge didn't answer"
+            } finally {
+                pressing = null
+            }
+        }
+    }
 
     private fun send(keys: List<String>) {
         if (pressing != null || keys.isEmpty()) return
@@ -128,4 +183,19 @@ class Remote(private val client: BridgeClient, private val scope: CoroutineScope
             }
         }
     }
+
+    private companion object {
+        const val PLAY = "play"
+    }
 }
+
+/** Why a play was left undone: the Oceano hears music on the amp's other input. */
+fun noticeFor(ask: Ask, heard: Heard.Playing): String {
+    val on = ask.input?.let { " on $it" }.orEmpty()
+    val what = heard.what?.let { ": $it" }.orEmpty()
+    return "Something is playing$on$what. Stop it first, then play the CD."
+}
+
+/** The question when no Oceano can tell: the amp is on another input. */
+fun questionFor(ask: Ask): String =
+    "The MR 780 is on ${ask.input ?: "another input"}. Switch it to ${ask.cdInputName ?: "the CD"} and play?"

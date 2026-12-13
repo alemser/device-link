@@ -4,11 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.alemser.amplink.core.Wire
+import com.alemser.amplink.core.looksLikeOceano
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.jsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -22,7 +22,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * A "now playing" provider: something on the home network that knows what music is playing, which the turntable
- * cannot. The app finds it on the Wi-Fi by itself (Finder.kt) and asks it: nothing to set, and nothing shown of it
+ * cannot. The app finds it on the Wi-Fi by itself (core, OceanoFinder.kt) and asks it: nothing to set, and nothing shown of it
  * but its name beside the record it names (ui/RecordSection.kt).
  *
  * The first one is the Oceano, read as it is today, with nothing changed there (groove-catalog, on port 7073):
@@ -124,15 +124,6 @@ fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>, base: String = "
 /** The side a position is on: "A" for "A1", "AA" for "AA2"; null for "3" or nothing. */
 fun sideOf(position: String?): String? = position?.trim()?.takeWhile { it.isLetter() }?.uppercase()?.ifEmpty { null }
 
-/** True for a `/status` answer shaped like the Oceano's: plenty of other things on a home network speak HTTP. */
-fun looksLikeOceano(body: String): Boolean = try {
-    "catalog_schema_version" in Wire.parseToJsonElement(body).jsonObject
-} catch (_: SerializationException) {
-    false
-} catch (_: IllegalArgumentException) {
-    false
-}
-
 /** An Oceano at [base], such as `http://192.168.1.20:7073`. It keeps the last pressing's track list: asked once a record, not once a poll. */
 class OceanoProvider(private val base: String, private val http: OkHttpClient = HTTP) {
     private var listOf: String? = null
@@ -226,7 +217,7 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
 
     val addresses: List<String> get() = providers.keys.toList()
 
-    /** An Oceano answered at [base] (Finder.kt). */
+    /** An Oceano answered at [base] (core, OceanoFinder.kt). */
     fun found(base: String) {
         misses.remove(base)
         if (base in providers) return

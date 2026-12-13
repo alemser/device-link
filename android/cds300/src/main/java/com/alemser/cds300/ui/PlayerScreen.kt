@@ -49,6 +49,7 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     way: Way? = null,
     updates: Updates? = null,
+    amp: AmpSettings? = null,
 ) {
     fun reach(key: String) = player.has(key) && feed is Feed.Live && remote.pressing == null
 
@@ -65,7 +66,12 @@ fun PlayerScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(summary(state), Modifier.fillMaxWidth(), style = body(Deck.PrintDim, 12), textAlign = TextAlign.End)
+        val hold = state?.hold
+        if (hold != null) {
+            HoldLine(hold)
+        } else {
+            Text(summary(state), Modifier.fillMaxWidth(), style = body(Deck.PrintDim, 12), textAlign = TextAlign.End)
+        }
         Spacer(Modifier.height(22.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
@@ -78,6 +84,7 @@ fun PlayerScreen(
             DeckKey({ remote.press(STOP) }, symbol = Symbol.STOP, enabled = reach(STOP), tall = true, marked = state?.stopped == true)
         }
         Hint("Hold ⏮ or ⏭ to search within the track")
+        AmpTalk(remote)
 
         val tracks = state?.disc?.tracks
         if (tracks != null && tracks > 0) {
@@ -99,6 +106,7 @@ fun PlayerScreen(
             Spacer(Modifier.height(18.dp))
             Text(trouble, Modifier.fillMaxWidth(), style = body(Deck.Alert, 13), textAlign = TextAlign.Center)
         }
+        amp?.let { AmpSection(it) }
         updates?.let { FirmwareSection(it) }
     }
 }
@@ -217,7 +225,7 @@ private fun Tracks(count: Int, current: Int?, enabled: Boolean, onPick: (Int) ->
 private const val PER_ROW = 6
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Spacer(Modifier.height(28.dp))
     Print(title, color = Deck.PrintDim)
     Box(Modifier.padding(top = 6.dp, bottom = 14.dp).fillMaxWidth().height(1.dp).background(Deck.GlassEdge))

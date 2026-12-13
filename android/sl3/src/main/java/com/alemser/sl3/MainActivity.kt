@@ -23,11 +23,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.OceanoFinder
 import com.alemser.amplink.core.Opened
 import com.alemser.amplink.core.Siblings
 import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.MODEL
-import com.alemser.sl3.turntable.OceanoFinder
+import com.alemser.sl3.turntable.OceanoProvider
 import com.alemser.sl3.ui.AppUpdates
 import com.alemser.sl3.ui.DemoHost
 import com.alemser.sl3.ui.TurntableTheme
@@ -93,7 +94,7 @@ private fun Root(activity: Activity, opened: Opened?) {
     val listening = remember {
         Listening(prefs.getString(OCEANOS, null).orEmpty().split(' ').filter { it.isNotEmpty() }, save = { prefs.edit { putString(OCEANOS, it.joinToString(" ")) } })
     }
-    val finder = remember { OceanoFinder(context.applicationContext) }
+    val finder = remember { OceanoFinder(context.applicationContext) { OceanoProvider(it).isThere() } }
 
     val at = host
     if (demo || at != null) {
