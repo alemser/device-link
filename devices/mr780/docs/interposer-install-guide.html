@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instalar a placa ponte MR 780</title>
+<meta name="claude:search" content="Roteiro de bancada para instalar a placa ponte (interposer) dentro do amplificador Magnat MR 780. Seis passos com caixas de marcar, cinco testes de continuidade com o multímetro nos test points da placa, um desenho da placa e um botão que copia o resultado para colar na conversa. Folha clara de bancada, uma coluna.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a bench sheet, same family as "Placa ponte MR 780": one column of numbered steps, each a list to tick with
+   the few beeps that matter flagged live; a fixed bar copies everything for the chat. */
+:root {
+  --bg: #eef1f3;
+  --panel: #ffffff;
+  --ink: #18212b;
+  --muted: #5b6774;
+  --line: #d3d9df;
+  --probe: #c3302a;
+  --act: #0f6e7a;
+  --act-ink: #ffffff;
+  --mark: #e0a100;
+  --field: #f7f9fa;
+  --ok: #2c7a3f;
+  --warn: #b86a00;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+    --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+  --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(24px + env(safe-area-inset-top, 0px)) 130px;
+  margin: 0;
+}
+main { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; }
+h2 { font-size: 1.35rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+ul, ol { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+li + li { margin-top: 4px; }
+code, .mono { font-family: var(--mono); font-size: 0.92em; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: 8px; }
+.lede { color: var(--muted); }
+section.step, section.plain { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.step-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.tag.off { color: var(--act); }
+.tag.on { color: var(--probe); }
+.warn { border-left: 3px solid var(--probe); padding: 10px 14px; background: color-mix(in srgb, var(--probe) 8%, transparent); border-radius: 0 8px 8px 0; display: grid; gap: 6px; }
+.warn strong { color: var(--probe); }
+.why { color: var(--muted); font-size: 0.92rem; }
+.cut { display: grid; gap: 0; }
+.cut .table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 520px; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.was { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.checks { list-style: none; padding: 0; display: grid; gap: 8px; max-width: none; }
+.checks li { margin: 0; }
+.checks label { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; cursor: pointer; max-width: 72ch; }
+.checks input[type=checkbox] { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--act); }
+.checks input:checked + span { color: var(--muted); }
+.beep { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
+.beep-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); gap: 12px; align-items: center; }
+@media (max-width: 600px) { .beep-row { grid-template-columns: 1fr; } }
+.probes { font-family: var(--mono); font-weight: 500; }
+.probes b { color: var(--probe); font-weight: 600; }
+.expect { color: var(--muted); font-size: 0.9rem; }
+label.lbl { font-weight: 500; font-size: 0.92rem; }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+input[type=text], select, textarea {
+  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0;
+}
+textarea { min-height: 80px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+.verdict { font-size: 0.9rem; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+.verdict.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.verdict.diff { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.verdict.stop { color: var(--probe); border-color: color-mix(in srgb, var(--probe) 50%, var(--line)); font-weight: 600; }
+.board { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 640px) { .board { grid-template-columns: 1fr; } }
+.scheme { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.scheme svg { width: 100%; height: auto; display: block; }
+.s-label { font: 500 11px var(--mono); fill: var(--ink); }
+.s-muted { font: 400 10px var(--mono); fill: var(--muted); }
+.s-pcb { fill: color-mix(in srgb, var(--act) 14%, var(--panel)); stroke: var(--muted); stroke-width: 1.5; }
+.s-part { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; }
+.s-tp { fill: var(--panel); stroke: var(--muted); stroke-width: 1; }
+.s-tp.hot { fill: var(--mark); stroke: var(--ink); }
+.s-lead { stroke: var(--ink); stroke-width: 1; fill: none; }
+.legend { display: grid; gap: 6px; padding: 0; list-style: none; max-width: none; }
+.legend li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: baseline; margin: 0; }
+.legend .k { font-family: var(--mono); font-weight: 600; }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.bar-inner { max-width: 860px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.status { color: var(--muted); font-size: 0.88rem; }
+.status.ok { color: var(--ok); }
+button {
+  font: 600 0.95rem var(--body); border-radius: 8px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--act);
+  background: var(--act); color: var(--act-ink);
+}
+button.ghost { background: transparent; color: var(--act); }
+.bar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#fallback { width: 100%; min-height: 160px; font-family: var(--mono); font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } button:hover { filter: brightness(1.08); } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <span class="eyebrow">Magnat MR 780 · placa ponte r2.2</span>
+  <h1>Instalar a placa ponte</h1>
+  <p class="lede">Seis passos, uns 40 minutos. O multímetro só entra no modo bipe, cinco vezes, sempre com o amp fora da tomada e sempre nos test points da placa. Nenhuma tensão para medir.</p>
+</header>
+
+<div class="warn">
+  <p><strong>Antes de tudo</strong></p>
+  <ul>
+    <li>Do passo 1 ao 5 o amp fica <strong>fora da tomada</strong>, e só volta a ela com a tampa apoiada no lugar. Depois de tirar da tomada, espere um minuto antes de mexer.</li>
+    <li>Nunca encoste a ponta do multímetro nas pernas dos conectores de flat. Só nos test points numerados da placa.</li>
+    <li>Não ligue o amp antes dos três bipes dos passos 3 e 4 darem certo: um flat do tipo errado inverte as 21 linhas.</li>
+  </ul>
+</div>
+
+<section class="plain">
+  <h2>O que a revisão tirou do roteiro</h2>
+  <p class="why">O roteiro antigo foi escrito antes de a placa existir. Conferido contra as medições que já temos, sobrou só o que protege o amp.</p>
+  <div class="cut"><div class="table-wrap">
+  <table>
+    <thead><tr><th>Antes</th><th>Agora</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><td class="was">18 bipes J1 ↔ J2 na placa</td><td>2 bipes de curto (passo 1)</td><td>A fábrica testa as trilhas. O que pode estragar algo é só um curto das duas linhas de 5 V com o GND; o resto aparece no passo 6.</td></tr>
+      <tr><td class="was">Bipe nas pernas do CN8</td><td>Bipe nos test points (passo 3)</td><td>Com o flat invertido, o GND do CN8 cai no test point 2. Dá para saber sem chegar perto das pernas.</td></tr>
+      <tr><td class="was">Tensões dos knobs em R36–R40, standby e ligado</td><td>Nada</td><td>A placa aguenta qualquer nível dessas linhas e o próprio Pico mede, pela rede.</td></tr>
+      <tr><td class="was">Primeira ligada sem o Pico</td><td>Liga já com o Pico</td><td>Conferido no firmware instalado: ele só usa GP2 a GP6, os mesmos de hoje. Os pinos novos ficam isolados, então a placa se comporta igual com ou sem o Pico.</td></tr>
+      <tr><td class="was">Ligar com a tampa fora, fechar e ligar de novo</td><td>Uma ligada só, com a tampa apoiada</td><td>Tudo o que se confere está no painel, e o Wi-Fi tem de ser testado com a tampa de qualquer jeito. Ninguém fica perto de rede e válvulas com o amp aberto.</td></tr>
+      <tr><td class="was">Ligar na tomada várias vezes, osciloscópio</td><td>Nada</td><td>A placa soma uns 32 µF à linha 18, que já alimenta o Pico hoje. Se o standby sobe uma vez, sobe sempre.</td></tr>
+      <tr><td class="was">Testar MONO</td><td>Nada</td><td>MONO não mostra nada no display: não há como ver se funcionou. A linha dele fica para o firmware novo.</td></tr>
+      <tr><td class="was">Ler o stepping do chip, a temperatura, a linha 18</td><td>Nada</td><td>Eu leio pela rede depois que a ponte estiver no ar.</td></tr>
+    </tbody>
+  </table>
+  </div></div>
+</section>
+
+<section class="plain">
+  <h2>A placa e os pontos de teste</h2>
+  <div class="board">
+    <div class="scheme">
+      <svg viewBox="0 0 300 336" role="img" aria-label="Frente da placa: J1 na borda de cima, J2 na borda esquerda, o Pico à direita com a USB para baixo, e a coluna de onze test points entre eles">
+        <rect class="s-pcb" x="110" y="14" width="168" height="304" rx="4"/>
+        <rect class="s-part" x="138" y="24" width="112" height="20" rx="2"/>
+        <text class="s-label" x="194" y="38" text-anchor="middle">J1</text>
+        <rect class="s-part" x="120" y="64" width="20" height="112" rx="2"/>
+        <text class="s-label" x="130" y="124" text-anchor="middle">J2</text>
+        <rect class="s-part" x="186" y="104" width="84" height="204" rx="3"/>
+        <rect class="s-part" x="214" y="294" width="28" height="18" rx="2"/>
+        <text class="s-label" x="228" y="200" text-anchor="middle">Pico</text>
+        <text class="s-muted" x="228" y="120" text-anchor="middle">antena</text>
+        <text class="s-muted" x="228" y="288" text-anchor="middle">USB</text>
+        <g>
+          <circle class="s-tp" cx="175.6" cy="186" r="3.6"/>
+          <circle class="s-tp hot" cx="175.6" cy="196.4" r="4.2"/>
+          <circle class="s-tp" cx="175.6" cy="206.8" r="3.6"/>
+          <circle class="s-tp" cx="175.6" cy="217.2" r="3.6"/>
+          <circle class="s-tp" cx="175.6" cy="227.6" r="3.6"/>
+          <circle class="s-tp" cx="175.6" cy="238" r="3.6"/>
+          <circle class="s-tp" cx="175.6" cy="248.4" r="3.6"/>
+          <circle class="s-tp hot" cx="175.6" cy="258.8" r="4.2"/>
+          <circle class="s-tp hot" cx="175.6" cy="269.2" r="4.2"/>
+          <circle class="s-tp" cx="175.6" cy="279.6" r="3.6"/>
+          <circle class="s-tp hot" cx="175.6" cy="290" r="4.2"/>
+        </g>
+        <path class="s-lead" d="M171 196.4 H100"/><text class="s-label" x="96" y="200" text-anchor="end">2 · clock</text>
+        <path class="s-lead" d="M171 258.8 H100"/><text class="s-label" x="96" y="256" text-anchor="end">8 · linha 4</text>
+        <path class="s-lead" d="M171 269.2 H100"/><text class="s-label" x="96" y="273" text-anchor="end">9 · linha 18</text>
+        <path class="s-lead" d="M171 290 H100"/><text class="s-label" x="96" y="294" text-anchor="end">11 · GND</text>
+        <text class="s-muted" x="96" y="38" text-anchor="end">para o CN8 ▸</text>
+        <text class="s-muted" x="96" y="124" text-anchor="end">para o display ▸</text>
+        <text class="s-muted" x="194" y="330" text-anchor="middle">borda de baixo (apoia no chão do amp)</text>
+      </svg>
+    </div>
+    <div style="display:grid;gap:10px">
+      <p>A frente da placa. Os test points são a coluna de 11 ilhas entre os transistores e o Pico, numerados de cima para baixo; o número está impresso à direita de cada um.</p>
+      <ul class="legend">
+        <li><span class="k">J1</span><span>borda de cima: flat de 350 mm, vai ao CN8 da placa principal.</span></li>
+        <li><span class="k">J2</span><span>borda esquerda: flat de 100 mm, vai à placa do display.</span></li>
+        <li><span class="k">TP2</span><span>clock do lado do CN8. Usado no passo 3.</span></li>
+        <li><span class="k">TP8</span><span>linha 4, os 5 V que ligam com o amp. Passo 1.</span></li>
+        <li><span class="k">TP9</span><span>linha 18, os 5 V de standby. Passos 1 e 4.</span></li>
+        <li><span class="k">TP11</span><span>GND. A ponta preta fica aqui em quase todos os bipes.</span></li>
+      </ul>
+      <p class="why">Separe: a placa, os flats de 350 e de 100 mm (os dois tipos de cada), multímetro, fita Kapton ou isolante, termo-retrátil ou fita para sete pontas de fio, espuma ou uma abraçadeira.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>1. A placa sozinha, na mesa</h2><span class="tag off">fora do amp</span></div>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c1_look"><span>Olhei J1 e J2 com o zoom do celular: nenhuma ponte de solda entre pinos vizinhos, nenhum pino levantado.</span></label></li>
+  </ul>
+  <div class="beep">
+    <div class="beep-row">
+      <div><div class="probes">preta em <b>TP11</b>, vermelha em <b>TP9</b></div><div class="expect">Esperado: silêncio. Um estalo curto no começo é capacitor carregando e não conta.</div></div>
+      <select id="b1_tp9" aria-label="Resultado do bipe TP9 com TP11"><option value="">—</option><option>silêncio</option><option>bipe contínuo</option></select>
+    </div>
+    <div class="beep-row">
+      <div><div class="probes">preta em <b>TP11</b>, vermelha em <b>TP8</b></div><div class="expect">Esperado: silêncio.</div></div>
+      <select id="b1_tp8" aria-label="Resultado do bipe TP8 com TP11"><option value="">—</option><option>silêncio</option><option>bipe contínuo</option></select>
+    </div>
+    <div class="verdict" id="v1">Os dois em silêncio: nenhuma das linhas de 5 V está em curto com o GND.</div>
+  </div>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c1_kapton"><span>Cobri o verso inteiro da placa com Kapton ou fita isolante. As 40 soldas dos soquetes ficam expostas ali e a placa vai encostar em metal.</span></label></li>
+  </ul>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>2. Soltar o Pico e o flat original</h2><span class="tag off">amp fora da tomada</span></div>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c2_unplug"><span>Amp fora da tomada há um minuto, tampa fora.</span></label></li>
+    <li><label><input type="checkbox" id="c2_wires"><span>Soltei os sete fios do Pico (azul, vermelho, branco, dois laranja, oliva, roxo). Eles continuam soldados na placa do display: nada se dessolda.</span></label></li>
+    <li><label><input type="checkbox" id="c2_insul"><span>Isolei a ponta de cada fio separadamente, <strong>menos a do vermelho</strong>, que serve de ponto de teste no passo 4.</span></label></li>
+    <li><label><input type="checkbox" id="c2_flat"><span>Tirei o flat original das duas pontas (a trava é uma gaveta que se puxa) e guardei. Ele é o caminho de volta.</span></label></li>
+  </ul>
+  <div class="fields">
+    <div class="field"><label class="lbl" for="wires_how">Como os fios estavam presos no Pico?</label>
+      <select id="wires_how"><option value="">—</option><option>conectores de encaixar</option><option>soldados nos pinos do Pico</option></select></div>
+  </div>
+  <div class="verdict" id="v2">Os pinos do Pico precisam entrar limpos no soquete da placa.</div>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>3. Flat do CN8 (350 mm)</h2><span class="tag off">amp fora da tomada</span></div>
+  <p>Encaixe um dos flats de 350 mm no CN8 e em J1, a borda de cima da placa. O Pico ainda fora do soquete e J2 ainda vazio.</p>
+  <ul>
+    <li><strong>No CN8</strong> o flat entra em pé, com a lâmina de reforço virada para a frente do amp, como o original.</li>
+    <li><strong>Em J1</strong> (e depois em J2) os contatos do flat ficam virados para a placa e o reforço para você. A trava é uma gaveta: puxe, enfie o flat até o fim, empurre.</li>
+  </ul>
+  <div class="beep">
+    <div class="beep-row">
+      <div><div class="probes">preta no <b>PHONO GROUND</b> (traseira), vermelha em <b>TP11</b></div><div class="expect">Esperado: bipe contínuo. Prova que o flat está encaixado e com os contatos do lado certo nas duas pontas.</div></div>
+      <select id="b3_gnd" aria-label="Resultado do bipe PHONO GROUND com TP11"><option value="">—</option><option>bipe contínuo</option><option>silêncio</option></select>
+    </div>
+    <div class="beep-row">
+      <div><div class="probes">preta em <b>TP11</b>, vermelha em <b>TP2</b></div><div class="expect">Esperado: silêncio. Bipe contínuo quer dizer flat do tipo errado.</div></div>
+      <select id="b3_tp2" aria-label="Resultado do bipe TP2 com TP11"><option value="">—</option><option>silêncio</option><option>bipe contínuo</option></select>
+    </div>
+    <div class="verdict" id="v3">Faça o primeiro bipe antes do segundo: sem contato, o segundo fica em silêncio à toa.</div>
+  </div>
+  <div class="fields">
+    <div class="field"><label class="lbl" for="flat350">Flat de 350 mm que ficou</label>
+      <select id="flat350"><option value="">—</option><option>contatos no mesmo lado</option><option>contatos em lados opostos</option></select></div>
+  </div>
+  <p class="why">Com o flat invertido, o pino 20 do CN8, que é GND, cai na linha 2 da placa, onde está o TP2. Por isso o bipe ali denuncia o tipo errado.</p>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>4. Flat do display (100 mm)</h2><span class="tag off">amp fora da tomada</span></div>
+  <p>Encaixe um dos flats de 100 mm na placa do display e em J2, a borda esquerda da placa. Na placa do display, vista por trás, o reforço do flat fica virado para você, como o original.</p>
+  <div class="beep">
+    <div class="beep-row">
+      <div><div class="probes">uma ponta na <b>ponta solta do fio vermelho</b>, a outra em <b>TP9</b></div><div class="expect">Esperado: bipe contínuo. O fio vermelho é o pino 18 do display.</div></div>
+      <select id="b4_red" aria-label="Resultado do bipe fio vermelho com TP9"><option value="">—</option><option>bipe contínuo</option><option>silêncio, e bipa no TP8</option><option>silêncio nos dois</option></select>
+    </div>
+    <div class="verdict" id="v4">Se ficar em silêncio, encoste no TP8 antes de mexer no flat: diz se é o tipo ou o encaixe.</div>
+  </div>
+  <div class="fields">
+    <div class="field"><label class="lbl" for="flat100">Flat de 100 mm que ficou</label>
+      <select id="flat100"><option value="">—</option><option>contatos no mesmo lado</option><option>contatos em lados opostos</option></select></div>
+  </div>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c4_red"><span>Isolei a ponta do fio vermelho e prendi os sete fios num maço, longe da placa.</span></label></li>
+  </ul>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>5. O Pico no soquete, a placa no lugar</h2><span class="tag off">amp fora da tomada</span></div>
+  <div class="warn"><p><strong>Sentido do Pico:</strong> a USB aponta para a borda de baixo da placa e a antena para J1. Invertido, os 5 V entram no pino errado.</p></div>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c5_pico"><span>Pico encaixado até o fim, USB para baixo, os 40 pinos dentro dos soquetes e nenhum fora da fileira.</span></label></li>
+    <li><label><input type="checkbox" id="c5_place"><span>Placa em pé no chão do amp, entre o dissipador e o toroidal, J1 para cima.</span></label></li>
+    <li><label><input type="checkbox" id="c5_hold"><span>Presa com espuma ou abraçadeira no maço de cabos, sem colar nem furar nada do amp.</span></label></li>
+    <li><label><input type="checkbox" id="c5_flats"><span>Os dois flats sem tensão nas travas e sem encostar no dissipador.</span></label></li>
+  </ul>
+</section>
+
+<section class="step">
+  <div class="step-head"><h2>6. Ligar, com a tampa apoiada</h2><span class="tag on">amp na tomada</span></div>
+  <p>Ponha a tampa no lugar, sem parafusos, e só então ligue na tomada. Tudo o que se confere está no painel.</p>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c6_cover"><span>Tampa apoiada no lugar, nada solto dentro do amp.</span></label></li>
+    <li><label><input type="checkbox" id="c6_stby"><span>Na tomada, o amp para em standby como sempre.</span></label></li>
+    <li><label><input type="checkbox" id="c6_on"><span>ON/STBY liga, a contagem do aquecimento aparece no display, sem caractere estranho.</span></label></li>
+    <li><label><input type="checkbox" id="c6_dim"><span>DIM muda o brilho.</span></label></li>
+    <li><label><input type="checkbox" id="c6_direct"><span>DIRECT mostra "Direct on" ou "Direct off".</span></label></li>
+    <li><label><input type="checkbox" id="c6_vol"><span>VOLUME sobe e desce no display.</span></label></li>
+    <li><label><input type="checkbox" id="c6_src"><span>SOURCE troca a entrada. Pare em FM.</span></label></li>
+    <li><label><input type="checkbox" id="c6_skip"><span>Em FM, ►► e ◄◄ do painel mudam a estação ou a frequência.</span></label></li>
+    <li><label><input type="checkbox" id="c6_ir"><span>O controle remoto funciona.</span></label></li>
+    <li><label><input type="checkbox" id="c6_app"><span>O app do MR 780 encontra o amp e mostra que está ligado. A ponte leva uns 30 segundos para entrar na rede.</span></label></li>
+    <li><label><input type="checkbox" id="c6_phono"><span>Em PHONO, sem disco, volume alto por dez segundos: o chiado de sempre, sem estalos ritmados nem zumbido novo. Baixe o volume antes de trocar de entrada.</span></label></li>
+  </ul>
+  <div class="fields">
+    <div class="field"><label class="lbl" for="disp_text">O app mostra o texto do display?</label>
+      <select id="disp_text"><option value="">—</option><option>mostra</option><option>não mostra</option></select></div>
+  </div>
+  <div class="verdict" id="v6">Qualquer item que falhar: tire da tomada e veja "Se algo falhar".</div>
+  <p class="why">O texto do display pode não aparecer no app, e isso não é defeito. As medições indicam que as linhas 1 e 3 do flat estão na ordem inversa da que o firmware de hoje espera. Eu confirmo com uma captura pela rede e corrijo por atualização.</p>
+  <p class="why">O teste em PHONO é o único que cuida do som: o Pico mudou de lugar, de trás do display para perto do dissipador, e o rádio dele agora fica mais fundo no amp.</p>
+  <p>Tudo marcado: aparafuse a tampa, use o botão de baixo e cole o resultado na conversa. Daí em diante é comigo, pela rede, sem abrir o amp: leio a temperatura, a linha 18 e os knobs através da placa e escrevo o firmware novo (escrever no display, apertar os botões do painel), que chega por atualização.</p>
+</section>
+
+<section class="plain">
+  <h2>Se algo falhar</h2>
+  <ul>
+    <li><strong>Display apagado, com lixo, ou botão que não responde:</strong> tire da tomada, reencaixe os dois flats e refaça os bipes dos passos 3 e 4.</li>
+    <li><strong>Continua:</strong> tire o Pico do soquete e ligue de novo. Sem o Pico a placa só passa as linhas adiante. Se funcionar assim, o problema é do Pico ou do sentido dele.</li>
+    <li><strong>Continua sem o Pico:</strong> ponha o flat original de volta. O amp fica exatamente como era, só sem a ponte. Anote o que viu e me conte.</li>
+    <li><strong>Tudo funciona, mas o app não vê o amp:</strong> levante a tampa e espere um minuto. Se o app passar a ver, é o Wi-Fi: hoje a ponte recebe a rede a −44 dBm, e o lugar novo é mais fechado. O outro lugar medido é em cima do suporte de ferro, com os flats trocados (100 mm ao CN8, 350 mm ao display) e os bipes dos passos 3 e 4 refeitos. Se nem com a tampa fora o app vê, confira o sentido e o encaixe do Pico (passo 5).</li>
+    <li><strong>Estalos ou zumbido novo em PHONO:</strong> anote como soa e me conte antes de aparafusar. O mesmo outro lugar serve de teste.</li>
+  </ul>
+</section>
+
+<section class="plain">
+  <h2>Notas</h2>
+  <div class="field"><label class="lbl" for="notas">O que saiu diferente do esperado</label><textarea id="notas"></textarea></div>
+  <div id="fallback-wrap" hidden>
+    <div class="field"><label class="lbl" for="fallback">Selecione e copie</label><textarea id="fallback" readonly></textarea></div>
+  </div>
+</section>
+
+</main>
+
+<div class="bar"><div class="bar-inner">
+  <span class="status" id="status">O que você marcar fica guardado neste navegador.</span>
+  <div class="bar-buttons">
+    <button type="button" class="ghost" id="clear">Limpar</button>
+    <button type="button" id="copy">Copiar resultado para o chat</button>
+  </div>
+</div></div>
+
+<script>
+(function () {
+  var LS = "mr780-instalar-ponte";
+  var fields = Array.prototype.slice.call(document.querySelectorAll("main input, main select, main textarea"))
+    .filter(function (el) { return el.id && el.id !== "fallback"; });
+  var statusEl = document.getElementById("status");
+  var saveTimer = null, confirmClear = false;
+
+  function $(id) { return document.getElementById(id); }
+  function get(el) { return el.type === "checkbox" ? (el.checked ? "1" : "") : el.value.trim(); }
+  function put(el, s) { if (el.type === "checkbox") el.checked = s === "1"; else el.value = s; }
+  function val(id) { return get($(id)); }
+  function v(id) { return val(id) || "—"; }
+  function setStatus(text, ok) { statusEl.textContent = text; statusEl.className = "status" + (ok ? " ok" : ""); }
+  function verdict(id, cls, text) { var el = $(id); el.className = "verdict" + (cls ? " " + cls : ""); el.textContent = text; }
+
+  try { var saved = JSON.parse(localStorage.getItem(LS) || "{}"); fields.forEach(function (el) { if (typeof saved[el.id] === "string") put(el, saved[el.id]); }); } catch (e) {}
+
+  function save() {
+    var o = {};
+    fields.forEach(function (el) { var s = get(el); if (s !== "") o[el.id] = s; });
+    try { localStorage.setItem(LS, JSON.stringify(o)); setStatus("Guardado neste navegador.", true); }
+    catch (e) { setStatus("Não deu para guardar; copie antes de fechar."); }
+  }
+
+  var STEP6 = ["c6_cover", "c6_stby", "c6_on", "c6_dim", "c6_direct", "c6_vol", "c6_src", "c6_skip", "c6_ir", "c6_app", "c6_phono"];
+
+  function checkAll() {
+    var a = val("b1_tp9"), b = val("b1_tp8");
+    if (a === "bipe contínuo" || b === "bipe contínuo") verdict("v1", "stop", "Curto numa linha de 5 V. Não instale esta placa: use a segunda e me conte.");
+    else if (a && b) verdict("v1", "ok", "Sem curto nas duas linhas de 5 V.");
+    else verdict("v1", "", "Os dois em silêncio: nenhuma das linhas de 5 V está em curto com o GND.");
+
+    var w = val("wires_how");
+    if (w === "soldados nos pinos do Pico") verdict("v2", "stop", "Pare aqui e me conte: com solda nos pinos o Pico não entra no soquete.");
+    else if (w) verdict("v2", "ok", "É só puxar os conectores.");
+    else verdict("v2", "", "Os pinos do Pico precisam entrar limpos no soquete da placa.");
+
+    var g = val("b3_gnd"), t = val("b3_tp2");
+    if (g === "silêncio") verdict("v3", "diff", "Sem contato. Reencaixe as duas pontas até o fim; se continuar, a ponta está com os contatos virados para o lado errado.");
+    else if (t === "bipe contínuo") verdict("v3", "stop", "Flat do tipo errado: troque pelo outro de 350 mm e repita os dois bipes. Não ligue o amp assim.");
+    else if (g && t) verdict("v3", "ok", "Flat certo e encaixado.");
+    else verdict("v3", "", "Faça o primeiro bipe antes do segundo: sem contato, o segundo fica em silêncio à toa.");
+
+    var r = val("b4_red");
+    if (r === "bipe contínuo") verdict("v4", "ok", "Flat certo e encaixado.");
+    else if (r === "silêncio, e bipa no TP8") verdict("v4", "stop", "Flat do tipo errado: troque pelo outro de 100 mm e repita. Não ligue o amp assim.");
+    else if (r) verdict("v4", "diff", "Sem contato. Reencaixe as duas pontas; se continuar, vire a ponta do flat.");
+    else verdict("v4", "", "Se ficar em silêncio, encoste no TP8 antes de mexer no flat: diz se é o tipo ou o encaixe.");
+
+    var done = STEP6.filter(function (id) { return val(id); }).length;
+    if (done === STEP6.length) verdict("v6", "ok", "Tudo igual a antes. Pode aparafusar a tampa.");
+    else verdict("v6", "", done + " de " + STEP6.length + ". Qualquer item que falhar: tire da tomada e veja \"Se algo falhar\".");
+  }
+  checkAll();
+
+  document.querySelector("main").addEventListener("input", function (ev) {
+    if (ev.target.id === "fallback") return;
+    checkAll();
+    clearTimeout(saveTimer); setStatus("Guardando…"); saveTimer = setTimeout(save, 400);
+  });
+
+  function missing(ids, names) {
+    var m = []; ids.forEach(function (id, i) { if (!val(id)) m.push(names[i]); });
+    return m.length ? "falhou ou não feito: " + m.join(", ") : "tudo ok";
+  }
+  function text() {
+    var L = [];
+    L.push("INSTALAÇÃO DA PLACA PONTE MR 780 (" + new Date().toLocaleString("pt-BR") + ")");
+    L.push("1. placa: " + missing(["c1_look", "c1_kapton"], ["inspeção", "Kapton"]) + " | TP9-TP11: " + v("b1_tp9") + " | TP8-TP11: " + v("b1_tp8"));
+    L.push("2. " + missing(["c2_unplug", "c2_wires", "c2_insul", "c2_flat"], ["tomada", "fios soltos", "pontas isoladas", "flat original"]) + " | fios no Pico: " + v("wires_how"));
+    L.push("3. CN8: PHONO GROUND-TP11: " + v("b3_gnd") + " | TP2-TP11: " + v("b3_tp2") + " | flat 350: " + v("flat350"));
+    L.push("4. display: fio vermelho-TP9: " + v("b4_red") + " | flat 100: " + v("flat100") + " | " + missing(["c4_red"], ["fio vermelho isolado"]));
+    L.push("5. " + missing(["c5_pico", "c5_place", "c5_hold", "c5_flats"], ["Pico", "lugar", "fixação", "flats"]));
+    L.push("6. " + missing(STEP6, ["tampa apoiada", "standby", "ON/STBY", "DIM", "DIRECT", "VOLUME", "SOURCE", "◄◄ ►► em FM", "remoto", "app", "PHONO sem ruído"]) + " | texto do display no app: " + v("disp_text"));
+    L.push("Notas: " + v("notas"));
+    return L.join("\n");
+  }
+
+  $("copy").addEventListener("click", function () {
+    var t = text(), fb = $("fallback"), wrap = $("fallback-wrap");
+    function fallback() { fb.value = t; wrap.hidden = false; fb.focus(); fb.select(); setStatus("Selecione o texto em Notas e copie."); }
+    try { navigator.clipboard.writeText(t).then(function () { wrap.hidden = true; setStatus("Copiado. Cole na conversa.", true); }, fallback); }
+    catch (e) { fallback(); }
+  });
+
+  var clearBtn = $("clear");
+  clearBtn.addEventListener("click", function () {
+    if (!confirmClear) { confirmClear = true; clearBtn.textContent = "Apagar tudo?"; setTimeout(function () { confirmClear = false; clearBtn.textContent = "Limpar"; }, 4000); return; }
+    confirmClear = false; clearBtn.textContent = "Limpar";
+    fields.forEach(function (el) { put(el, ""); });
+    checkAll(); save();
+  });
+})();
+</script>
+</body>
+</html>
