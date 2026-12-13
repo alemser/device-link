@@ -11,7 +11,13 @@ network. The app also recognizes the legacy "AmpLink-" prefix for devices that h
 joins the setup network (the app, or a browser at http://192.168.4.1/) uses the routes below. Once connected, the
 setup network closes by itself after CLOSE_SETUP_AFTER_S, time for whoever set it up to read the IP.
 
-    GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}}
+    GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}
+                            health = {"uptime_s", "reset", "drops", "last_drop"}: how long since the Pico started,
+                            why it last started ("power_on", "watchdog" — also machine.reset() and updates —
+                            or another name), how often the home network was lost since, and the last loss
+                            ({"at_uptime_s", "offline_s"}, offline_s null while still offline). For telling a
+                            Wi-Fi drop from a restart when a bridge went missing. A loss shorter than the check
+                            interval (retry_s, 30 s) can go unseen.
                             state and detail: the last attempt (idle, connecting, connected, or failed with the
                             reason); ip: the address on the home network now; ssid: the saved network
     GET    /wifi/networks   [{"ssid", "rssi", "secure"}, ...], strongest first
@@ -86,6 +92,19 @@ def validate(data):
     return ssid, psk
 
 
+def reset_cause():
+    """Why the Pico last started, by name; "" off the Pico."""
+    try:
+        import machine
+        c = machine.reset_cause()
+    except Exception:
+        return ""
+    for name in ("PWRON_RESET", "WDT_RESET", "HARD_RESET", "SOFT_RESET", "DEEPSLEEP_RESET"):
+        if getattr(machine, name, None) == c:
+            return {"PWRON_RESET": "power_on", "WDT_RESET": "watchdog"}.get(name, name.lower())
+    return str(c)
+
+
 def collapse(scan, limit=MAX_NETWORKS):
     """WLAN.scan()'s result: one entry per name, the strongest signal, strongest first.
     On rp2 the 6th field is a count, not "hidden": a hidden network just shows an empty name."""
@@ -119,6 +138,14 @@ class Wifi:
         self.pending = None             # (ssid, psk) from PUT /wifi, carried out by task()
         self.close_setup_at = None      # time.time() when the setup network closes
         self.offline_since = None
+        # health (GET /wifi): a few numbers, counted in _supervise; ticks, since time.time() jumps if a bridge sets
+        # the clock (ntptime). _supervise runs at least every retry_s, well inside ticks_diff's range.
+        self.reset = reset_cause()
+        self.up_ms = 0
+        self._tick = time.ticks_ms()
+        self._online = False
+        self.drops = 0
+        self.last_drop = None           # {"at_uptime_s", "offline_s"}
 
     # --- the saved network ---
 
@@ -258,7 +285,19 @@ class Wifi:
     def _supervise(self):
         """Opens the setup network when Wi-Fi is missing, and closes it when no longer needed."""
         now = time.time()
-        if self.sta.isconnected():
+        t = time.ticks_ms()
+        self.up_ms += time.ticks_diff(t, self._tick)
+        self._tick = t
+        online = self.sta.isconnected()
+        if online != self._online:
+            up_s = self.up_ms // 1000
+            if self._online:
+                self.drops += 1
+                self.last_drop = {"at_uptime_s": up_s, "offline_s": None}
+            elif self.last_drop is not None:
+                self.last_drop["offline_s"] = up_s - self.last_drop["at_uptime_s"]
+            self._online = online
+        if online:
             self.offline_since = None
             if self.setup_open() and self.close_setup_at is None:
                 self.close_setup_at = now + CLOSE_SETUP_AFTER_S   # came back by itself (router restarted)
@@ -280,7 +319,9 @@ class Wifi:
         ip = self.sta.ifconfig()[0] if self.sta is not None and self.sta.isconnected() else ""
         return {"state": self.status["state"], "detail": self.status["detail"], "ip": ip,
                 "ssid": net["ssid"] if net else "",
-                "setup": {"open": self.setup_open(), "ssid": self.setup_ssid}}
+                "setup": {"open": self.setup_open(), "ssid": self.setup_ssid},
+                "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "drops": self.drops,
+                           "last_drop": self.last_drop}}
 
     async def handle(self, req, writer):
         """Routes /wifi (see web.Publisher)."""

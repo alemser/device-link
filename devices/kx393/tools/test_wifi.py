@@ -23,6 +23,12 @@ class Clock:
     def time(self):
         return self.now
 
+    def ticks_ms(self):
+        return int(self.now * 1000)
+
+    def ticks_diff(self, a, b):
+        return a - b
+
 
 clock = Clock()
 
@@ -240,6 +246,25 @@ assert net.setup_open()
 clock.now += wifi.CLOSE_SETUP_AFTER_S
 net._supervise()
 assert not net.setup_open()
+
+# --- health: uptime, drops and how long the last one lasted ---
+
+net = fresh("health", saved={"ssid": "Home", "psk": "12345678"}, routers={"Home": "12345678"})
+run(net._connect("Home", "12345678"))
+net._supervise()
+clock.now += 100
+net._supervise()
+h = request(net, "GET", "/wifi")[1]["health"]
+assert h["uptime_s"] == 100 and h["drops"] == 0 and h["last_drop"] is None and h["reset"] == "", h
+net.sta.disconnect()
+clock.now += 30
+net._supervise()
+assert net.describe()["health"]["last_drop"] == {"at_uptime_s": 130, "offline_s": None}
+run(net._connect("Home", "12345678"))
+clock.now += 30
+net._supervise()
+h = net.describe()["health"]
+assert h["drops"] == 1 and h["last_drop"] == {"at_uptime_s": 130, "offline_s": 30}, h
 
 # --- forgetting the network ---
 
