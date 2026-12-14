@@ -1,39 +1,20 @@
 """VU meter on the amp's display: the L and R channels, with the peak mark, in four layouts.
 
-Frames come from sp103-vu-relay (relay/main.go), which forwards the groove-detector's VU
-over UDP. The Pico subscribes every 2 s ("SUB1"); each frame is 12 bytes:
+Frames come from the VU source over UDP. The Pico subscribes every 2 s ("SUB1"); each frame is 12 bytes:
 
     "VU" 0x01 flags  float32 L  float32 R      (RMS 0..1; flags: bit 0 = music playing)
 
-Layouts (names.py "layout"); each has its own 8 custom characters (CGRAM), in Vu.glyphs,
-and on leaving proxy.py writes the controller's back:
+Layouts (names.py "layout"), each with its own 8 custom characters (Vu.glyphs):
 
-- "bars", thin bars: line 1 = L, line 2 = R. Column 0 shows the letter; columns 1..15
-  are the bar, 5 pixel columns each: 75 steps from floor to top. The scale ticks sit at
-  -30, -20, -10, -6 and -3 dB from the top.
-- "deck", cassette deck: like "bars", but with two separate segments per cell (30 steps);
-  those in the last 3 cells are taller, in place of the red zone. The peak is a single
-  lit segment; clip lights the last cell.
-- "scale", printed scale: L and R share line 1 (L in the top half of each cell, R in the
-  bottom; 2 segments per cell, 32 steps). Line 2 is the ruler, in dB below the top. The
-  peak is a single lit segment; on clip, the ruler's "0" becomes a full block (ROM
-  character 255, outside the 8 custom characters).
-- "kx393", the Yamaha KX-393 meter: L and R share line 1, no letters, one segment per
-  cell (16 steps) on the deck's scale, which is not linear: -30 to +8 dB, in steps of 2
-  near 0. The deck's 0 sits KX_ZERO dB below the top, and the segments above it are
-  taller, in place of the red. Line 2 is the deck's ruler. The peak is a single lit
-  segment; clip lights the last one.
+- "bars": line 1 = L, line 2 = R; 5 pixel columns per cell (75 steps), ticks at -30, -20, -10, -6 and -3 dB.
+- "deck": like "bars", with two segments per cell (30 steps); the last 3 cells are taller, for the red zone.
+- "scale": L and R share line 1 (top and bottom half of each cell; 32 steps); line 2 is the ruler in dB.
+- "kx393": L and R share line 1, one segment per cell on the deck's scale (-30 to +8 dB, 0 at KX_ZERO below the
+  top); line 2 is the ruler.
 
-Scale (names.py): REC OUT arrives at very different levels depending on the source
-(measured on 2026-10-29 on the Pi 5: DAB near -30 dBFS, vinyl near -11). With the
-automatic scale, the top sits AUTO_HEADROOM dB above the loudest frame: it rises at once
-and, with music, falls at AUTO_FALL_DB_S; the floor sits AUTO_SPAN dB below the top. The
-settings only offer the automatic one; the manual one (fixed floor and top, "auto": False)
-is kept for the tests, which need a still scale.
-
-The bar rises at once and a full bar empties in FALL_S. The peak holds for 1 s and falls
-the whole scale in PEAK_FALL_S. Above -1 dBFS (real clipping, not the top) the clip
-lights for 1 s.
+The top of the scale sits AUTO_HEADROOM dB above the loudest frame (it rises at once and falls at AUTO_FALL_DB_S);
+the floor AUTO_SPAN dB below it. The manual scale ("auto": False) is kept for the tests. A full bar empties in
+FALL_S; the peak holds 1 s; above -1 dBFS the clip lights for 1 s.
 """
 
 import math
@@ -50,9 +31,8 @@ STALE_MS = 1000                 # no frame for 1 s: back to the amp screen
 FALL_S = 0.5                    # a full bar empties in 0.5 s (proportional to the scale)
 PEAK_HOLD_MS = 1000
 PEAK_FALL_S = 1.0
-# Music varies little from one frame to the next (vinyl on 2026-10-29: 90 % of frames
-# within 7 dB). With 20 dB, like a needle VU, and 5 dB of headroom, the bar stays between
-# half and 3/4 and moves; with 30 dB and 3 dB it sat still near the end.
+# Music varies little from one frame to the next: with 20 dB and 5 dB of headroom the bar stays between half and
+# 3/4 and moves; with 30 dB and 3 dB it sat still near the end.
 AUTO_SPAN = 20                  # automatic scale: floor to top
 AUTO_HEADROOM = 5               # the top sits 5 dB above the loudest frame
 AUTO_FALL_DB_S = 1              # and falls 1 dB/s with music (from -3 to -27 in 24 s)
@@ -95,8 +75,7 @@ DECK_GLYPHS = b"".join((
 ))
 DECK_HOT, DECK_TICK = 12, 6     # from cell 12 on: hot zone
 
-# Printed scale: state of each channel in a cell = 0 off, 1 only the left segment,
-# 2 both. The character for the pair (l, r) is code 3 * l + r - 1.
+# Printed scale: each channel in a cell is 0 off, 1 the left segment, 2 both; the pair (l, r) is code 3 * l + r - 1.
 _HALF = (0, 0x18, 0x1B)
 SCALE_GLYPHS = b"".join(
     bytes([_HALF[l] if y < 3 else _HALF[r] if 4 <= y < 7 else 0 for y in range(8)])
@@ -186,8 +165,7 @@ class Vu:
         else:
             self.floor = cfg["floor"]
             self.top = cfg["top"]
-        # The ticks and the ruler sit at fixed distances from the top: on the automatic
-        # scale, which only shifts, their cells do not change.
+        # The ticks and the ruler sit at fixed distances from the top, so their cells never change.
         per_cell = 2 if self.layout == "deck" else 5
         steps = 15 * per_cell
         self._ticks = tuple(c for c in ((self._px(self.top + d, steps) - 1) // per_cell
@@ -263,7 +241,6 @@ class Vu:
         self.floor = self.top - AUTO_SPAN
 
     def active(self, now):
-        """On, with frames arriving and music playing."""
         return self.on and self.programme and self.last_frame is not None \
             and time.ticks_diff(now, self.last_frame) < STALE_MS
 

@@ -1,10 +1,6 @@
-"""Read a UDP socket without waiting, and without an error when the queue is empty (vu.py, info.py).
-
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
-
-A bridge's main loop may ask for packets about 1000 times a second. On a non-blocking socket, recv() with an empty
-queue raises OSError: each error is a new object in memory, and the garbage makes the collector run more often (each
-collection stops the loop for a few ms). With poll, recv() is only called when there is a packet.
+"""Read a UDP socket without waiting, and without an error when the queue is empty (each OSError from recv() on an
+empty socket is garbage for the collector).
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     p = poller(sock)            # once, when the socket is opened
     while ready(p):
@@ -18,8 +14,7 @@ except ImportError:
 
 
 def poller(sock):
-    """The socket's poll, or None when there is none: the tests' fake socket, or the computer's Python, which has no
-    ipoll."""
+    """The socket's poll, or None when there is none (a fake socket, the computer's Python)."""
     try:
         p = select.poll()
         p.register(sock, select.POLLIN)

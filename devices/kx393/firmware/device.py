@@ -1,13 +1,7 @@
-"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (device-link docs/contract-v2.md).
+"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (docs/contract-v2.md).
 
-The app builds the KX-393's screen from this: the state fields to show and the remote in groups (the
-contract carries nothing else). Nothing changes while the bridge runs, so the JSON is built once, on the first request, and served as stored
-bytes afterwards (a Pico should not rebuild 1 KB of JSON per request).
-
-The state comes from four of the microcontroller's mode lines (deck.py): power and transport, and the counter once
-its ratio to the reel pulse is measured. The tape type and Dolby are not read (the display's lines sit at -21 V).
-
-describe() runs the same in MicroPython (Pico) and CPython (tools/test_device.py).
+The app builds the KX-393's screen from this. Nothing changes while the bridge runs, so it is built once and served
+as stored bytes. The state is deck.py's: power, transport and the counter; the tape type and Dolby are not read.
 """
 
 
@@ -51,6 +45,5 @@ def check():
 
 
 async def handle(req, writer):
-    """Route /device (see web.Publisher): built once by the base and served as stored bytes."""
     from web import serve_description
     await serve_description(req, writer, lambda version: describe(version, net.name if net else NAME))

@@ -1,38 +1,27 @@
 """SP103 screen reader: turns the 2 LCD lines into the amplifier's state.
 
-Runs the same on MicroPython (Pico) and on the computer's Python (tests).
-
-Use:
     st = AmpState()
     if st.update(line1, line2, now_ms):
         print(st.to_dict())      # something changed
 
-The lines are the 16 positions of each LCD line, with the original codes
-(chr(0) = the bar box, see docs/protocol.md).
+The lines are the 16 positions of each LCD line, with the original codes (chr(0) = the bar box, docs/protocol.md).
 
-IMPORTANT: only call update() with the COMPLETE screen. The controller redraws
-character by character (about 8.5 ms per screen), and halfway through a line
-can mix the old value with the new one ("Volume -27.75" instead of "-27.50").
-The sniffer must wait a few milliseconds without writes before calling.
+IMPORTANT: only call update() with the COMPLETE screen: halfway through a redraw a line can mix the old value with
+the new one.
 
-Standby: on going to standby, the controller writes spaces to all 32 positions (seen on
-2026-10-29), and "power" becomes "standby"; on leaving it, it draws the normal screen
-directly. When mains power arrives the screen is also blank, but preceded by a "Clear
-display": that is why update() gets cleared=True in that case, and the blank screen does
-not count as standby. power = None: not known yet (the Pico has just started).
+Standby is a blank screen. At mains power-up the screen is blank too, but after a "Clear display": update() gets
+cleared=True then, and it does not count as standby. power = None: not known yet.
 """
 
 BOX = "\x00"                    # custom character 0: the bar box
 INPUTS = ("PHONO", "TUNER", "TAPE/AUX", "CD", "DVD", "DAB")
 STREAMING_INPUT = "DAB"         # chosen by the owner: the input wired to streaming (AirPlay, Bluetooth)
-# Stable lowercase identifiers for API clients.
 INPUT_IDS = {"PHONO": "phono", "TUNER": "tuner", "TAPE/AUX": "tape_aux",
              "CD": "cd", "DVD": "dvd", "DAB": "dab"}
 VOLUME_MIN = -78.75             # PT2314: 0 to -78.75 dB, 1.25 dB steps
 STEP = 1.25
 SPEAKERS_AFTER_STANDBY = True   # measured on 2026-11-06: speakers always goes back to ON on leaving standby
 
-# The state fields, in the order they appear in the JSON.
 FIELDS = ("power", "volume_db", "input", "input_id", "input_name", "bass_db", "treble_db", "balance",
           "loudness", "speakers", "screen", "firmware", "lcd", "updated_at")
 
@@ -63,10 +52,8 @@ def _ends_db(line):
 
 
 def _bar(line):
-    """Bipolar bar on line 2: '<>' at columns 7 and 8, boxes on one side.
-
-    Returns (left_boxes, right_boxes), or None if the line is not a bar.
-    """
+    """Bipolar bar on line 2: '<>' at columns 7 and 8, boxes on one side. (left_boxes, right_boxes), or None if the
+    line is not a bar."""
     if line[7:9] != "<>":
         return None
     left, right = line[:7], line[9:]
@@ -83,10 +70,7 @@ def _bar(line):
 
 
 def _choice(line):
-    """Line 2 of Loudness/Speakers: 'OFF' and 'ON', the chosen one between '< >'.
-
-    Returns True (ON), False (OFF) or None.
-    """
+    """Line 2 of Loudness/Speakers: 'OFF' and 'ON', the chosen one between '< >'. True (ON), False (OFF) or None."""
     a, b = line.find("<"), line.find(">")
     if a < 0 or b < a or line.count("<") != 1 or line.count(">") != 1:
         return None
@@ -100,11 +84,8 @@ def _choice(line):
 
 
 def parse(line1, line2):
-    """Recognises a complete screen.
-
-    Returns (screen_name, {field: value}) with only the fields the screen shows,
-    or ("unknown", {}) if the screen is not recognised.
-    """
+    """Recognises a complete screen: (screen_name, {field: value}) with only the fields the screen shows, or
+    ("unknown", {})."""
     l1, l2 = line1, line2
 
     # Normal or volume screen: "Volume -28.75 dB"
@@ -195,8 +176,6 @@ def lcd_text(line):
 
 
 class AmpState:
-    """The amplifier's state, built from the screens the controller draws."""
-
     def __init__(self, names=None):
         self.names = names or {}    # name table (names.py): {"TUNER": "Rega Planar 2"}
         self.power = None           # "on" (recognised screen), "standby" (blank screen) or None
@@ -216,9 +195,8 @@ class AmpState:
         self.version = 0            # goes up on every change (useful for /events)
 
     def update(self, line1, line2, now_ms=None, cleared=False):
-        """Reads a complete screen. Returns True if any field changed.
-
-        cleared: there was a "Clear display" since the previous screen (the amp is powering up)."""
+        """Reads a complete screen. True if any field changed. cleared: there was a "Clear display" since the
+        previous screen (the amp is powering up)."""
         screen, values = parse(line1, line2)
         if not cleared and not (line1 + line2).strip(" "):
             screen = "standby"

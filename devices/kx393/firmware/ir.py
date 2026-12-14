@@ -1,23 +1,12 @@
 """Sends the remote's keys to the KX-393 down the IR line, by wire.
 
-Wiring (planned, not yet soldered; docs/plan.md):
+GP6 = the REM line, on the CB8 joint of the 27-way flat, idle at 4.8 V (docs/plan.md).
 
-    GP6 = the REM line, on the CB8 joint of the 27-way flat (front board). The service manual's schematic: the
-    remote sensor U1 (SPS-421-1) drives REM straight into the microcontroller's REMOCON input (IC12 pin 22), with no
-    gate in between, as on the SP103. Idle at 4.8 V (schematic); the RP2350's pins tolerate it while powered.
+SAFETY RULE: GP6 is NEVER driven to 1. Its output value stays 0 and only the direction changes. Drive strength
+12 mA: at 2 mA the deck answered nothing.
 
-SAFETY RULE (the SP103's): GP6 is NEVER driven to 1. Its output value stays 0 and only the direction changes. The
-line rises through the sensor's own output.
-
-Drive strength 12 mA (2026-11-18): at 2 mA the deck answered no address (7F, 7A, FE, 5E), though the Pico read its
-own pin as 0; a stronger pull settles whether the line came down far enough for the deck's 5 V microcontroller.
-Pulling low only, so the strength can't push anything into the deck. hold() keeps the line at 0 for the multimeter.
-
-The PIO holds the line at 0 only for a counted time. While waiting for the next time, the line is released: if the
-DMA stopped midway, the line would not stay stuck at 0 and a real remote keeps working. The DMA feeds the times by
-itself, so a pause in Python does not spoil the code being sent.
-
-The PIO and DMA come from the CD-S300's ir.py (devices/cds300, itself from the SP103's), working in the CD-S300 since 2026-11-16.
+The PIO holds the line at 0 only for a counted time, fed by DMA: a pause in Python neither spoils the code nor
+leaves the line stuck.
 """
 
 import time
@@ -51,9 +40,8 @@ def _pulses():
     jmp(x_dec, "space")
 
 
-# MicroPython's ticks_ms wraps at 2**30 ms (12.4 days) and ticks_diff is only right within half of that (6.2 days).
-# A deadline compared after that flips sign: on 2026-12-03 the KX-393, 10 days up and 9 since its last key, answered
-# "busy" to every key. So the code keeps when a send started, never a deadline, and clears it once it is over.
+# ticks_diff is only right within 2**29 ms (6.2 days): a deadline compared after that flips sign. So the code keeps
+# when a send started, never a deadline, and clears it once it is over.
 TICKS_HALF = 1 << 29
 
 
@@ -93,7 +81,7 @@ class Remote:
         self.send_command(ir_codes.COMMANDS[key])
 
     def send_command(self, command, address=ir_codes.ADDRESS):
-        """Any command byte, at the deck's address or another: how the address is settled (ir_codes.py)."""
+        """Any command byte, at the deck's address or another."""
         self._send_words(ir_codes.frame_command(command, address), "%02X/%02X" % (address, command))
 
     def _send_words(self, words, label):

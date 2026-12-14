@@ -1,13 +1,11 @@
 """The MR 780 bridge: the program main.py imports when the Pico starts.
 
-Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py), /device, the remote-control keys by wire (control.py,
-ir.py), on/standby from the LIGA wire (power.py) and the rest of /state from the display (display.py, screen.py): the
-two lines, the input, the volume, mute and the warm-up. The read-only phase: nothing is ever written to the display.
+Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys by wire (control.py, ir.py), on/standby from the LIGA
+wire (power.py), the rest of /state from the display (display.py, screen.py) and the wake for a linked device's play
+(wake.py). Nothing is ever written to the display.
 
-Since 2026-12-13 the amp turns itself on when a device linked to one of its inputs starts playing (wake.py).
-
-Pins (the same harness serves the logic analyzer, channel = GP - 1): A, B, C (the VFD's data) on GP2, GP3, GP4;
-LIGA on GP5; IR on GP6; the Pico powered on VSYS from the 5V wire (flat pin 18).
+Pins: A, B, C (the VFD's data) on GP2, GP3, GP4; LIGA on GP5; IR on GP6; the Pico powered on VSYS from the 5V wire
+(flat pin 18).
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see the README)
 """
@@ -50,7 +48,7 @@ class State:
 
 
 class Amp:
-    """The amp as this bridge has it, for wake.py: read off the LIGA wire and the display, driven by the remote."""
+    """The amp as wake.py needs it: read off the LIGA wire and the display, driven by the remote."""
 
     def power(self):
         return state.power.state if state.power else None
@@ -116,7 +114,7 @@ def wifi_result(ok, info):
 
 
 def display_changed():
-    """The display's text changed: the input it names (if any) goes to the selector, the rest is read in to_dict()."""
+    """The display's text changed: the input it names (if any) goes to the selector."""
     state.selector.seen(state.display.screen.input_id)
     state_changed()
 
@@ -141,9 +139,8 @@ def start(what, make):
 
 
 async def confirm_update():
-    """A new version on trial (ota.py): confirm it once it proves healthy. Without that, main.py goes back to the
-    previous version. Healthy = Wi-Fi connected and the server answered someone (tools/send.py asks every 2 s), for
-    20 s in a row."""
+    """A new version on trial (ota.py) is confirmed once healthy: Wi-Fi connected and the server answered someone,
+    for 20 s in a row. Otherwise main.py rolls back."""
     if not ota.in_trial():
         return
     start = time.ticks_ms()

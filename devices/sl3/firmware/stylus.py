@@ -1,25 +1,13 @@
-"""The stylus's hours: how long the stylus has been down on a record, counted by the turntable itself.
+"""The stylus's hours: how long the stylus has been down on a record, counted from the turntable's own "playing"
+line (docs/plan.md, "The wiring"). In /state as `stylus`:
 
-groove-catalog works a stylus's wear out from the records the Oceano recognises (its docs/stylus-policy.md): an
-estimate. The bridge reads the turntable's own "playing" line (docs/plan.md, "The wiring"): low exactly while the
-stylus is on the record. So it can count the real time, with or without the Oceano.
+    down_s      seconds on the stylus that is fitted now. The owner sets it (set(), POST /stylus?hours=N).
+    total_s     seconds since the bridge was installed, never set back: an odometer.
 
-Two counts, in /state as `stylus`:
+Kept in stylus.json. The SL-3's power switch cuts the Pico without warning, so the file is written when the stylus
+lifts and every SAVE_EVERY_MS while it is down.
 
-    down_s      seconds on the stylus that is fitted now. The owner sets it: 0 for a new stylus, or the hours a
-                used one came with (set(), POST /stylus?hours=N).
-    total_s     seconds since the bridge was installed, never set back: an odometer. Whoever keeps a stylus's
-                history elsewhere (groove-catalog) takes the difference between two readings as exact wear, whatever
-                was set here in between.
-
-Kept in stylus.json, which updates over Wi-Fi leave alone (ota.py carries .py files only). The SL-3's power switch
-cuts the Pico without warning, so the file is written when the stylus lifts (the end of a side, cueing up) and every
-SAVE_EVERY_MS while it is down: a power cut loses that much at most. That is about a dozen small writes for an
-evening of records.
-
-Not wired into ponte.py yet: nothing reads the "playing" line until its wire is in (docs/plan.md, step 6). update()
-is to be called every TICK_MS by the state reader. Runs the same in MicroPython (Pico) and CPython
-(tools/test_stylus.py).
+Not wired into ponte.py yet; update() is to be called every TICK_MS by the state reader.
 """
 
 import json
@@ -74,7 +62,7 @@ class Stylus:
         self.writes += 1
 
     def set(self, hours):
-        """The hours on the stylus fitted now: 0 for a new one. Raises ValueError for what is not a sensible number."""
+        """The hours on the stylus fitted now: 0 for a new one. ValueError for what is not a sensible number."""
         hours = float(hours)                # ValueError for text
         if not 0 <= hours <= MAX_HOURS:     # False for nan too
             raise ValueError("hours must be between 0 and %d" % MAX_HOURS)

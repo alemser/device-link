@@ -1,4 +1,5 @@
-"""The HTTP server's request parsing, the description route and waits.until, on the computer.
+"""The HTTP server on the computer: request parsing, the description route, /events and its listeners, answers
+to clients that stop confirming, and waits.until.
 
 This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
@@ -127,9 +128,11 @@ class Sock:
     def __init__(self, takes):
         self.takes = takes              # how many bytes the socket takes on each write
         self.got = b""
+        self.sizes = []
 
     def write(self, buf):
         n = min(self.takes, len(buf))
+        self.sizes.append(n)
         self.got += bytes(buf[:n])
         return n or None
 
@@ -145,6 +148,9 @@ class Stream:
     def write(self, buf):
         n = self.s.write(buf) or 0 if not self.out_buf else 0
         self.out_buf += buf[n:]
+
+    async def drain(self):
+        assert not self.out_buf
 
     def get_extra_info(self, _):
         return ("10.0.0.9", 1)
@@ -183,5 +189,111 @@ async def events():
 
 
 asyncio.run(events())
+
+
+# --- a client that stopped confirming gets nothing more (backlog.py), whatever its socket still takes ---
+async def unconfirmed():
+    web.EVENT_GAP_S, web.STUCK_S = 0.01, 0.05
+    web.backlog.held = lambda w: len(w.s.got) - getattr(w, "confirmed", len(w.s.got))
+    pub = web.Publisher(types.SimpleNamespace(to_dict=lambda: {"v": pub.version}))
+    live, gone = Stream(), Stream()
+    gone.get_extra_info = lambda _: ("10.0.0.8", 1)
+    tasks = [asyncio.create_task(pub._events(w)) for w in (live, gone)]
+    await asyncio.sleep(0.005)
+    gone.confirmed = 0                          # its first state is never confirmed
+    first = gone.s.got
+    assert first.startswith(b"HTTP/1.1 200 OK") and first.count(b"data: ") == 1 and gone.s.sizes == [len(first)]
+    for _ in range(5):
+        pub.changed()
+        await asyncio.sleep(0.03)
+    assert gone.closed and gone.s.got == first, "nothing more went to the listener that confirms nothing"
+    assert not live.closed and live.s.got.count(b"data: ") >= 3
+    del pub.listeners[:]
+    for task in tasks:
+        await task
+
+    # an answer goes a packet at a time, one packet ahead of the client's confirmation at most
+    body = bytes(range(256)) * 10
+    w = Stream()
+    w.confirmed = 0
+    task = asyncio.create_task(web.reply(w, "200 OK", "text/plain", body))
+    await asyncio.sleep(0.02)
+    assert w.s.sizes == [800, 800], w.s.sizes
+    w.confirmed = 800
+    await asyncio.sleep(0.02)
+    assert w.s.sizes == [800, 800, 800]
+    while not task.done():
+        w.confirmed = len(w.s.got)
+        await asyncio.sleep(0.01)
+    await task
+    assert w.s.got.endswith(b"\r\n\r\n" + body) and max(w.s.sizes) == 800 and sum(w.s.sizes) == len(w.s.got)
+
+    # a short answer is one packet
+    w = Stream()
+    await web.reply_json(w, {"ok": True})
+    assert len(w.s.sizes) == 1 and w.s.got.endswith(b'{"ok": true}')
+
+    # a client that stops confirming midway: the answer is given up, not waited for
+    w = Stream()
+    w.confirmed = 0
+    try:
+        await web.reply(w, "200 OK", "text/plain", body)
+        assert False, "the answer should have been given up"
+    except OSError:
+        pass
+    assert w.s.sizes == [800, 800]
+
+    # the connection closes when everything was confirmed, or after the wait
+    start = web._ms()
+    await web.finish(w, 60)
+    assert w.closed and web._since(start) >= 60
+    w = Stream()
+    start = web._ms()
+    await web.finish(w, 1000)
+    assert w.closed and web._since(start) < 500
+
+
+asyncio.run(unconfirmed())
+
+
+# --- every connection is watched once and left once, before it is closed; only a finished answer is waited for ---
+async def lifecycle():
+    web.EVENT_GAP_S = 0.01
+    web.backlog.held = lambda w: 0
+    calls = []
+    watch, leave, finish = web.backlog.watch, web.backlog.leave, web.finish
+    web.backlog.watch = lambda w, port: calls.append("watch") or watch(w, port)
+    web.backlog.leave = lambda w: calls.append("left after the close" if w.closed else "leave") or leave(w)
+
+    async def spy(w, wait_ms=web.CLOSE_WAIT_MS):
+        calls.append(wait_ms)
+        await finish(w, wait_ms)
+
+    web.finish = spy
+    big = {"v": "x" * 2000}
+    pub = web.Publisher(types.SimpleNamespace(to_dict=lambda: big))
+    w = Stream()
+    await pub._client(Reader(b"GET /nothing HTTP/1.1\r\n\r\n"), w)
+    assert calls == ["watch", web.CLOSE_WAIT_MS, "leave"] and w.closed, calls
+
+    del calls[:]
+    w = Stream()
+    w.s.write = lambda buf: (_ for _ in ()).throw(OSError(104))     # the client reset the connection
+    await pub._client(Reader(b"GET /state HTTP/1.1\r\n\r\n"), w)
+    assert calls == ["watch", 0, "leave"] and w.closed, calls
+
+    del calls[:]
+    w = Stream()
+    task = asyncio.create_task(pub._client(Reader(b"GET /events HTTP/1.1\r\n\r\n"), w))
+    await asyncio.sleep(0.03)
+    # a state larger than a packet still goes, whole, to a listener that holds nothing
+    assert w.s.sizes[0] > 2000 and w.s.got.count(b"data: ") == 1
+    del pub.listeners[:]
+    await task
+    assert calls == ["watch", 0, "leave"] and w.closed, calls
+    web.backlog.watch, web.backlog.leave, web.finish = watch, leave, finish
+
+
+asyncio.run(lifecycle())
 
 print("all good")

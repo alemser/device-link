@@ -1,17 +1,11 @@
-"""On or standby, from the LIGA wire: flat pin 4, the display's 5 V, which the amp switches on with itself.
+"""On or standby, from the LIGA wire: flat pin 4, the display's 5 V, which the amp switches on with itself
+(0.02 V in standby, 4.78 V on; docs/measurements.md). On GP5.
 
-Measured 2026-11-18 (docs/measurements.md): 0.02 V in standby, 4.78 V on. The wire is on the VFD row's joint of pin 4,
-and goes to GP5 (the logic analyzer's channel 4, as the same harness serves both).
+SAFETY: GP5 is an input only, with no pull: the amp drives the line in both states, and the RP2350's pull-down
+misbehaves on a pin that was held high (erratum E9).
 
-GP5 is an input only, with no pull: the line is driven by the amp in both states, and the RP2350's pull-down
-misbehaves on a pin that was held high (erratum E9). The RP2350's pins take 5 V while the Pico is powered, and the Pico
-is powered from the same amp.
-
-The line must read the same for STABLE_MS before it counts, so a slow edge or a glitch while the amp switches doesn't
-make the state flicker. decide() runs the same in MicroPython and in the computer's Python (tools/test_power.py).
-
-"power" stays "on" through the valves' warm-up (the amp is on); the warm-up itself comes from the display
-(screen.py).
+The line must read the same for STABLE_MS before it counts. "power" stays "on" through the valves' warm-up; the
+warm-up itself comes from the display (screen.py).
 """
 
 LIGA_PIN = 5
@@ -20,8 +14,8 @@ POLL_MS = 100
 
 
 def decide(level, since_ms, current):
-    """The power state for a line that has read `level` for `since_ms`: "on", "standby", or `current` while not yet
-    stable."""
+    """The power state for a line that has read `level` for `since_ms`: "on", "standby", or `current` while not
+    yet stable."""
     if since_ms < STABLE_MS:
         return current
     return "on" if level else "standby"

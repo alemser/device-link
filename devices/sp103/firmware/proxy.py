@@ -1,30 +1,17 @@
-"""Stage 6: the Pico in the middle, between the amp's controller and the display (option 3b).
+"""The Pico in the middle, between the amp's controller and the display (docs/installation.md).
 
-The amp's display was desoldered at pins 4..14 (docs/installation.md):
-- controller side: GP2..GP12 (E, RS, RW, D0..D7), as in the listener. The Pico only reads
-  (sniffer.py) and answers "free" to busy-flag reads (busy.py), pulling D7 to 0;
+- controller side: GP2..GP12 (E, RS, RW, D0..D7). The Pico only reads (sniffer.py) and answers "free" to busy-flag
+  reads (busy.py), pulling D7 to 0;
 - display side: GP16..21 (RS, E, D4..D7), 4-bit mode, display RW tied to GND (lcd1602.py).
 
-Each complete controller screen is rebuilt (hd44780.py), goes to the reader (amp_state)
-and is drawn on the amp's display with the custom texts already applied (names.rewrite).
-The custom characters (CGRAM) and "display on/off" follow the controller's.
+Each complete controller screen is rebuilt (hd44780.py), read (amp_state) and drawn on the display with the custom
+texts (names.rewrite). With the VU on (vu.py) the two lines become the L and R bars while music plays; each
+controller redraw brings the amp screen back for 3 s. The info screens (info.py, screens.py) take turns too.
 
-With the VU enabled in the settings (vu.py), the two lines become the L and R bars while
-music is playing; each controller redraw brings the amp screen back for 3 s. With the info
-screens enabled (info.py receives, screens.py chooses), the display also shows the stylus
-(on the turntable) and the Bluetooth quality (on DAB). The standby clock was removed on 2026-11-16.
-
-Publishes the state on the network (web.py; the client is the app in the device-link
-repository), with /bus and updates over Wi-Fi, like the listener. The display texts, the
-VU and the info screens are changed on the SP103's own page (config_page.py, GET /),
-not through the app. Without Wi-Fi, the display keeps working.
-
-Commands the amp over the IR line, turns the amp on when someone turns the volume knob in
-standby (ir.py) and presses the Function button from inside (panel.py). The direct
-settings are in control.py.
+Also here: the state on the network (web.py), /bus, the IR line and the volume knob (ir.py), the Function button
+(panel.py) and the direct adjustments (control.py). Without Wi-Fi the display keeps working.
 
 Run from the computer:  .venv/bin/mpremote run firmware/proxy.py
-Or on its own, when the Pico powers up: main.py imports escuta.py, which imports this file.
 """
 
 # First of all: the controller sits still, asking "busy?", until the Pico answers.
@@ -59,8 +46,7 @@ from lcd1602 import Lcd1602
 from web import Publisher
 from wifi import Wifi
 
-# A screen is complete when the controller goes this long without writing
-# (it redraws both lines in about 8.5 ms, with one write every ~115 µs).
+# A screen is complete when the controller goes this long without writing (it redraws both lines in about 8.5 ms).
 QUIET_US = 2000
 REFRESH_MS = 30_000                     # redraw everything now and then (noise on the wires)
 AMP_HOLD_MS = 3000                      # with the VU on, the amp screen stays 3 s after each redraw
@@ -75,9 +61,7 @@ state = AmpState(texts["inputs"])
 remote.standby = lambda: state.power == "standby"
 control = Control(state, remote, front_panel)
 bus = Bus()
-# The Pico may power up after the controller has written the characters (when the amp
-# powers on): start with the ones from the captures; the model swaps them if the
-# controller writes others.
+# The Pico may power up after the controller has written the characters: start with the ones from the captures.
 bus.lcd.cgram[:] = bytes(b for rows in s.CGRAM for b in rows)
 log = BusLog(bus)
 net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),   # home network, setup, discovery
@@ -103,9 +87,8 @@ amp_until = time.ticks_ms()             # until then, the amp screen has the tur
 
 
 def configure_feeds(cfg):
-    """Apply the VU and screen settings. In fixed mode the VU does not even request frames.
-    Source packets come whenever there is a source, even with the screens off: they provide
-    the streaming name on the amp screen ("AirPlay" in place of the DAB input name)."""
+    """Apply the VU and screen settings. Source packets come whenever there is a source, even with the screens off:
+    they provide the streaming name on the amp screen."""
     screens.configure(cfg["info"])
     vu_cfg = dict(cfg["vu"])
     vu_cfg["on"] = vu_cfg["on"] and screens.vu_allowed()
@@ -118,9 +101,8 @@ configure_feeds(texts)
 
 
 def draw(full=False):
-    """Put the controller's screen on the amp's display, with the custom texts and the name
-    of the stream playing. Sends only what changed; full=True resyncs and rewrites
-    everything (without clearing the screen)."""
+    """Put the controller's screen on the amp's display, with the custom texts and the name of the stream playing.
+    Sends only what changed; full=True resyncs and rewrites everything."""
     global shown_cgram, shown_on, last_full, own
     own = None
     m = bus.lcd
@@ -148,9 +130,8 @@ def draw(full=False):
 
 
 def show_own(key, ms, full=False):
-    """Put one of our own screens on the display: the VU or an info screen. Its characters
-    replace the controller's; the next draw() writes the controller's back (shown_cgram
-    changes). Sends only the lines that changed."""
+    """Put one of our own screens on the display (the VU or an info screen). Its characters replace the
+    controller's; the next draw() writes the controller's back. Sends only the lines that changed."""
     global shown_cgram, last_full, own, own_at
     own, own_at = key, ms
     if full:
@@ -170,7 +151,7 @@ def show_own(key, ms, full=False):
 
 
 def set_texts(cfg):
-    """Called by PATCH /settings (settings.py, from the SP103's own page): validates, saves to flash and applies at once."""
+    """Called by PATCH /settings (settings.py): validates, saves to flash and applies at once."""
     global texts
     texts = names.validate(cfg)
     names.save(texts)
@@ -205,8 +186,8 @@ async def listen():
         ms = time.ticks_ms()
         for word in sniffer.read():
             if word & RW:
-                # Before the first "free", "busy" is just the Pico still starting up (the sniffer
-                # starts a few ms before the Responder). After that it is a Responder failure: it should stay at 0.
+                # Before the first "free", "busy" is just the Pico still starting up. After that it is a Responder
+                # failure: it should stay at 0.
                 if not word & D7:
                     answered = True
                 elif answered:
@@ -236,11 +217,9 @@ async def listen():
                 show_own(own, ms, full=True)
             else:
                 draw(full=True)
-        # Our own screens (VU and info): only with the display on and the amp screen not
-        # having the turn. Choosing is cheap, but runs at most every PICK_MS, or when a VU
-        # frame or a screens packet arrives. An error here turns off the VU and the screens
-        # and keeps the amp display: with them saved as on, an error that crashed the program
-        # would make the Pico reboot endlessly.
+        # Our own screens (VU and info): only with the display on and the amp screen not having the turn. An error
+        # here turns them off and keeps the amp display: left on, an error that crashed the program would make the
+        # Pico reboot endlessly.
         try:
             new_frame = vu.poll(ms)
             new_info = info.poll(ms)
@@ -302,10 +281,8 @@ async def clock_task():
 
 
 async def confirm_update():
-    """New version on trial (ota.py): confirm it once it proves healthy. Without this,
-    main.py rolls back to the previous version. Healthy = the listener runs, Wi-Fi has
-    connected and the server has answered someone (tools/send.py polls every 2 s), for
-    20 s in a row."""
+    """New version on trial (ota.py): confirmed once healthy (the listener runs, Wi-Fi has connected and the server
+    has answered someone, for 20 s in a row). Otherwise main.py rolls back."""
     if not ota.in_trial():
         return
     start = time.ticks_ms()

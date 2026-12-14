@@ -1,18 +1,13 @@
 """Listens to the amp's LCD bus with the PIO, never driving any signal onto it.
 
-Wiring (the same as for the captures, docs/analyzer-wiring.md):
-
     GP2 = E   GP3 = RS   GP4 = RW   GP5..GP12 = D0..D7   (+ GND on LCD pin 1)
 
-SAFETY RULE: GP2..GP12 receive 5 V from the amp and there are no series resistors.
-They must NEVER be outputs driving 1: that would fight the controller.
-Here they are all inputs. Future experiments may only PULL to 0
-(output value fixed at 0, changing only the pin direction).
+SAFETY RULE: GP2..GP12 receive 5 V from the amp and there are no series resistors. They must NEVER be outputs
+driving 1: that would fight the controller. Here they are all inputs; anything else may only PULL to 0 (output
+value fixed at 0, changing only the pin direction).
 
-How it works: on each falling edge of E (when the LCD reads the byte), the PIO reads
-the 11 wires and pushes the word into the FIFO. A DMA channel copies the FIFO, nonstop,
-into a ring buffer in memory (pio_ring.py). So nothing is lost while Python is busy with Wi-Fi;
-read() returns the new words (format in hd44780.py).
+On each falling edge of E (when the LCD reads the byte), the PIO pushes the 11 wires as one word, and a DMA ring
+(pio_ring.py) keeps the words while Python is busy. read() returns the new ones (format in hd44780.py).
 """
 
 import rp2
@@ -27,9 +22,8 @@ RING_BITS = 14                  # ring buffer of 2^14 bytes = 4096 words (about 
 
 @rp2.asm_pio(in_shiftdir=rp2.PIO.SHIFT_LEFT)
 def _sniff():
-    # Noise filter: with long wires, the E edge "rings" and looks like an extra pulse. The amp's
-    # real pulses last 10 µs or more (captures); the noise, 1 µs or less. A pulse only counts if
-    # it stays at 1 for ~3 µs, followed by E at 0 for ~1.7 µs. (At 150 MHz; jmp_pin = E.)
+    # Noise filter: with long wires the E edge "rings". The amp's pulses last 10 µs or more, the noise 1 µs or
+    # less: a pulse only counts if it stays at 1 for ~3 µs, followed by E at 0 for ~1.7 µs. (At 150 MHz.)
     label("idle")
     wait(1, pin, 0)             # E rises
     set(x, 31)
@@ -58,5 +52,4 @@ class Sniffer:
                             jmp_pin=Pin(BUS_BASE))
 
     def read(self):
-        """The words that arrived since the last call (generator)."""
         return self.ring.read()

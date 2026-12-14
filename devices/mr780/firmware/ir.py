@@ -1,20 +1,12 @@
 """Sends the remote's keys to the MR 780 down the IR line, by wire.
 
-Wiring (planned, not yet soldered; docs/plan.md):
+GP6 = the remote receiver's signal leg, which goes on to flat pin 21 (docs/measurements.md).
 
-    GP6 = the remote receiver's signal leg (leg 1, on the receiver's own small board, between VOLUME and DIRECT),
-    which goes on to flat pin 21 (docs/measurements.md). The wire is added to the existing solder joint: nothing on
-    the amp is cut or desoldered (owner, 2026-11-18). The line's idle voltage is still to be measured; the RP2350's
-    pins tolerate 5 V while powered, and the Pico takes its power from the same amp.
+SAFETY RULE: GP6 is NEVER driven to 1. Its output value stays 0 and only the direction changes, at the lowest drive
+strength (2 mA).
 
-SAFETY RULE (the SP103's): GP6 is NEVER driven to 1. Its output value stays 0 and only the direction changes, at the
-lowest drive strength (2 mA). The line rises through the receiver's own output.
-
-The PIO holds the line at 0 only for a counted time. While waiting for the next time, the line is released: if the
-DMA stopped midway, the line would not stay stuck at 0 and the real remote keeps working. The DMA feeds the times by
-itself, so a pause in Python does not spoil the code being sent.
-
-The PIO and DMA are the KX-393's ir.py (devices/kx393), itself the CD-S300's, working in the CD-S300 since 2026-11-16.
+The PIO holds the line at 0 only for a counted time, fed by DMA: a pause in Python neither spoils the code nor
+leaves the line stuck.
 """
 
 import time
@@ -46,9 +38,8 @@ def _pulses():
     jmp(x_dec, "space")
 
 
-# MicroPython's ticks_ms wraps at 2**30 ms (12.4 days) and ticks_diff is only right within half of that (6.2 days).
-# A deadline compared after that flips sign: on 2026-12-03 the KX-393, 10 days up and 9 since its last key, answered
-# "busy" to every key. So the code keeps when a send started, never a deadline, and clears it once it is over.
+# ticks_diff is only right within 2**29 ms (6.2 days): a deadline compared after that flips sign. So the code keeps
+# when a send started, never a deadline, and clears it once it is over.
 TICKS_HALF = 1 << 29
 
 
@@ -88,7 +79,7 @@ class Remote:
         self.send_command(ir_codes.COMMANDS[key])
 
     def send_command(self, command, address=ir_codes.ADDRESS):
-        """Any command byte, at the amp's address or another: how the missing keys are found (tools/ir_try.py)."""
+        """Any command byte, at the amp's address or another (tools/ir_try.py)."""
         words = ir_codes.frame_command(command, address)
         self._words = array("I", words)
         self._send_ms = sum(words) // 1000 + 10

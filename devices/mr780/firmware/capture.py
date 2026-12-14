@@ -1,26 +1,16 @@
-"""A raw capture of the display's lines, on demand, for working out the VFD protocol (docs/plan.md, step 3).
+"""A raw capture of the display's lines, on demand: a diagnosis route outside the contract (tools/bus_capture.py).
 
     POST /capture?rate=2000000&ms=30     samples GP2..GP5 at `rate` per second for `ms` (capped by MAX_SAMPLES);
                                          answers {"rate", "samples", "bytes", "parts", "part_bytes", "pins"}
-         &trigger=1                      starts only when A, B or C leaves 0; gives up after `wait` s (default 10).
-                                         A and B rest at 1 while the amp is on (docs/measurements.md, 2026-11-23),
-                                         so it starts at once then; it only waits while the amp is in standby
-         &key=volume_up                  sends that remote key by IR right after arming, so the change comes on cue
+         &trigger=1                      starts only when A, B or C leaves 0; gives up after `wait` s (default 10)
+         &key=volume_up                  sends that remote key by IR right after arming
     GET  /capture?part=0                 one part of the last capture, raw bytes (PART_BYTES each)
     GET  /capture                        what the last capture holds, as POST answers
 
-Outside the DeviceLink contract: a diagnosis route of this bridge's own, used by tools/bus_capture.py to capture
-screens the display reader doesn't know yet (docs/protocol.md, "Still to capture").
+Each sample is 4 bits (GP2 = A, GP3 = B, GP4 = C, GP5 = LIGA), eight per 32-bit word, the earliest in the lowest
+nibble; words little-endian.
 
-Each sample is 4 bits: bit 0 = GP2 (A), bit 1 = GP3 (B), bit 2 = GP4 (C), bit 3 = GP5 (LIGA). Eight samples per
-32-bit word, the earliest in the lowest nibble; words little-endian. The PIO samples once per cycle (one `in` and a
-wrap), a DMA channel moves its FIFO into the buffer, so Python and Wi-Fi can't make it miss a sample.
-
-SAFETY: the pins are only read. Each is set up as an input with no pull before sampling: on the RP2350 a pad comes
-out of reset isolated, with its input buffer off and a pull-down on, so the PIO reads 0 from a pin nothing configured.
-Nothing here drives a pin, and the IR line (GP6) is not among them.
-
-parse() and plan() run the same in MicroPython and in the computer's Python (tools/test_capture.py).
+SAFETY: the pins are only read, each set up as an input with no pull before sampling. Nothing here drives a pin.
 """
 
 from pio_ring import PIO_BASE, RXF0, DREQ_PIO_RX0
@@ -65,9 +55,8 @@ class Capture:
         self.programs = None            # (untriggered, triggered), assembled once: see _programs()
 
     def _programs(self):
-        """The two PIO programs, assembled on the first capture and reused. MicroPython loads a program it has not
-        seen into the PIO's 32-instruction memory and never frees the old one, so assembling them on every capture
-        filled PIO1 after about 30 captures (2026-11-23), and every later capture failed until a restart."""
+        """The two PIO programs, assembled once and reused: MicroPython never frees a program from the PIO's
+        32-instruction memory, so assembling them per capture fills it."""
         if self.programs is not None:
             return self.programs
         import rp2
@@ -133,7 +122,6 @@ class Capture:
         return full
 
     async def handle(self, req, writer):
-        """Route /capture (see web.Publisher)."""
         from web import reply, reply_json
         if req.method == "POST":
             try:

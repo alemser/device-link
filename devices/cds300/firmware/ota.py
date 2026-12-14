@@ -1,9 +1,6 @@
-"""Firmware update over Wi-Fi, with automatic rollback.
+"""Firmware update over Wi-Fi, with automatic rollback (docs/contract-v2.md). No password: home LAN only.
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
-
-Used by tools/send.py on the computer and by the device's app (docs/contract-v2.md). No password: the routes are on
-the home LAN only, and a bad version rolls itself back.
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     GET    /update            state: version, files (sha256), staged files, tried (the last update's version)
     PUT    /update/<name>.py  receives a file into new/ (checks its syntax)
@@ -12,10 +9,8 @@ the home LAN only, and a bad version rolls itself back.
     POST   /update/apply      keeps the running version in old/, applies new/, restarts
     POST   /update/rollback   goes back to the version in old/ and restarts
 
-Deleting also goes through old/: if the new version fails, main.py brings the file back.
-
-After apply the new version is on trial (update.json, state "trial"). The bridge program calls confirm() once it proves
-healthy; if it doesn't, main.py restores the previous version (see main.py, which only changes over USB).
+After apply the new version is on trial (update.json). The bridge calls confirm() once it proves healthy; if it
+doesn't, main.py restores old/.
 """
 
 import os
@@ -110,8 +105,7 @@ def _files(folder=""):
 
 
 def version(files):
-    """A short code that changes whenever a program file changes (except main.py, which doesn't go to old/, so the
-    kept previous version has the same code it had before)."""
+    """A short code that changes whenever a program file changes (main.py left out: it doesn't go to old/)."""
     h = hashlib.sha256()
     for name in sorted(files):
         if name in LOCKED:
@@ -188,7 +182,6 @@ async def _stage(req, name):
 
 
 def _stage_delete(name):
-    """Marks a program file for deletion at the next apply."""
     if not _valid_name(name):
         raise ValueError("%s cannot be deleted over Wi-Fi" % name)
     if name not in _program():
@@ -232,10 +225,8 @@ async def _reset_soon():
 
 
 async def handle(req, writer):
-    """Route /update (see web.Publisher)."""
     if req.method == "GET" and req.path == "/update":
         return await reply_json(writer, await status())
-    # No password (contract v2, decided 2026-11-16): home LAN only, and a bad version rolls itself back.
     action = req.path[len("/update/"):]
     try:
         if req.method == "PUT":

@@ -1,10 +1,7 @@
-"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (device-link docs/contract-v2.md).
+"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (docs/contract-v2.md).
 
-The app builds the CD-S300's screen from this: the state fields to show and the remote in groups (the
-contract carries nothing else). Nothing changes while the bridge runs, so the JSON is built once, on the first request, and served as stored
-bytes afterwards (a Pico should not rebuild 1 KB of JSON per request).
-
-describe() runs the same in MicroPython (Pico) and CPython (tools/test_device.py).
+The app builds the CD-S300's screen from this. Nothing changes while the bridge runs, so it is built once and
+served as stored bytes.
 """
 
 
@@ -51,6 +48,5 @@ def check():
 
 
 async def handle(req, writer):
-    """Route /device (see web.Publisher): built once by the base and served as stored bytes."""
     from web import serve_description
     await serve_description(req, writer, lambda version: describe(version, net.name if net else NAME))
