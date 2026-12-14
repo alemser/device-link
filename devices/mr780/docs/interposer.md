@@ -450,9 +450,16 @@ The board goes back only as built (`interposer-reinstall-guide.html`, step 0 fir
 **Later that evening**, the jumper removed and the board back in the amp as built: standby, on, no smoke, the Pico
 on the Wi-Fi, and **line 4 reads high again** (LIGA = 1 throughout a 120 ms capture, `power` "on") with the main
 board sending screens as usual. So line 4 was not dead for good, and why it read 0 V for some hours is not known.
-The display is still dark with it. Not measured yet: the voltage on TP8 (a weak 5 V would explain it), whether U1
+The display is still dark with it, and dark with the original flat straight to CN8 too (the owner, the same
+day), so U1 is not the only cause, if it is one at all. Not measured yet: the voltage on TP8 (a weak 5 V would explain it), whether U1
 still passes lines 1–3 (the Pico reads them on the main board's side of U1, so it sees the screens either way), and
-the display board itself. The owner left the display for another day; the bridge works without it. `GET /power`
+the display board itself. The owner left the display for another day; the bridge works without it. A suspect outside
+the board (the owner, 2026-12-14): the seven wires of the first bridge were pulled off the display board, not
+desoldered, before the first power-up with the interposer, and the display has not been seen lit since. A strand or a
+spike of solder left against a neighbouring joint, or a joint cracked by the pull, would do it: the LIGA wire sat on
+the VFD's own pin row (pin 4), and A, B and C on the three upright resistors in the display's data lines, whose lower
+joints are large, rough blobs close together in the photo of that evening. To check with the amp unplugged: a sharp
+photo, a beep between each of those joints and its neighbours, and each resistor's value across it. `GET /power`
 shows LIGA and the standby flag (GP17) side by side, so the flag can be checked in both states before anything
 leans on it.
 

@@ -25,6 +25,19 @@ class OwnTest {
     }
 
     @Test
+    fun `the standby supply reads as the board sends it, against its low mark`() {
+        val s = Wire.decodeFromString<Supply>("""{"rail_v": 4.77, "rail_min_v": 4.76, "rail_max_v": 4.84,
+            "temperature_c": 21.125, "volume_v": [0.3, 0.26], "sensor": "ok"}""")       // GET /board, 2026-12-14
+        assertEquals(Supply(4.77, 4.76, 4.84), s)
+        assertEquals(Rail.STEADY, rail(s))
+        assertEquals(Rail.DIPPED, rail(s.copy(lowestV = 4.31)))
+        assertEquals(Rail.LOW, rail(s.copy(nowV = 4.49)))
+        assertEquals(Rail.STEADY, rail(Supply(nowV = 4.5)))
+        assertEquals(Rail.UNKNOWN, rail(null))
+        assertEquals(Rail.UNKNOWN, rail(Wire.decodeFromString<Supply>("""{"rail_v": null}""")))
+    }
+
+    @Test
     fun `display text keeps to what the VFD draws, 16 to a line`() {
         assertEquals("Cafe Rega", displayText("Café Rega"))
         assertEquals("Strasse", displayText("Straße"))
