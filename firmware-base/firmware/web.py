@@ -3,7 +3,7 @@
 This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     GET /state    the state as JSON
-    GET /events   Server-Sent Events: one "data: {json}" on change (at most 4 per second, always the latest)
+    GET /events   Server-Sent Events: one "data: {json}" on change (at most 2 per second in a run, always the latest)
     others        extra routes, by prefix: routes={"/update": ota.handle, "/device": device.handle}
 
 Use (with asyncio):
@@ -89,6 +89,10 @@ CHUNK = 1024                    # the body goes in chunks: the Pico's Wi-Fi has 
 # /events: at most one state every EVENT_GAP_S, always the latest. Sending one on every change (turning the SP103's
 # volume gives dozens per second) fills lwIP's memory, and then each write stalls the Pico for 10 s (SP103 issue #2).
 EVENT_GAP_S = 0.25
+# While the state keeps changing (a volume ramp, the warm-up's countdown with a key held), a listener gets every
+# second gap only: a change after a quiet moment still goes out within EVENT_GAP_S, a run of them at 2 per second.
+# Half the packets held in lwIP's little memory for each listener, which is what ran out on 2026-12-14.
+BURST_GAPS = 2
 PING_S = 1                      # groove-rig gives up after 5 s of silence
 
 
@@ -169,9 +173,14 @@ async def discard(req):
 
 async def reply(writer, status, ctype, body):
     # no-store: everything here changes with the state and with OTA updates.
-    write(writer, ("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
-                   "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n"
-                   % (status, ctype, len(body))).encode())
+    head = ("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
+            "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n" % (status, ctype, len(body))).encode()
+    if len(body) <= CHUNK:
+        # One write, so one packet and one piece of lwIP's memory for the whole answer: a volume ramp is dozens of
+        # these in a row, and head and body apart took two of each (2026-12-14).
+        write(writer, head + body)
+        return await writer.drain()
+    write(writer, head)
     await writer.drain()
     # In chunks: a large answer in one go squeezes the Wi-Fi's memory (SP103 issue #2).
     for i in range(0, len(body), CHUNK):
@@ -282,6 +291,7 @@ class Publisher:
         sent = self.version
         quiet = 0
         stuck = 0
+        since = BURST_GAPS              # gaps since the last state went out
         try:
             while entry in self.listeners:      # off the list = another connection took its place, or was dropped
                 await asyncio.sleep(EVENT_GAP_S)
@@ -295,11 +305,13 @@ class Publisher:
                         break
                     continue
                 stuck = 0
-                if self.version != sent:
+                since += 1
+                if self.version != sent and since >= BURST_GAPS:
                     sent = self.version
                     quiet = 0
+                    since = 0
                     write(writer, ("data: " + self._json() + "\n\n").encode())
-                else:
+                elif self.version == sent:
                     quiet += 1
                     if quiet * EVENT_GAP_S >= PING_S:
                         quiet = 0
