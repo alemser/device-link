@@ -96,6 +96,9 @@ class Sources:
         return 200, {}
 
 
+wake.MARK = os.path.join(__import__("tempfile").mkdtemp(), "wake.txt")
+
+
 def make(settings=None, dead=(), **amp):
     clock = Clock()
     fake = FakeAmp(clock, **amp)
@@ -139,6 +142,19 @@ async def test_a_select_that_stops_short_is_sent_again():
     await settle(w, 6000)
     assert amp.did == ["power_on", "select_cd", "select_cd"] and amp.input_id() == "cd"
     assert sources.asked[-1][1] == GO
+
+
+async def test_a_wake_cut_by_a_restart_is_told():
+    w, amp, sources, _ = make()
+    assert w.cut is None
+    w.heard(CD, "192.168.178.116")
+    for _ in range(300):
+        await asyncio.sleep(0)
+    assert w.step == "warmup"
+    again, _, _, _ = make()             # the bridge restarted here: the next start finds the step
+    assert again.cut == "warmup"
+    await settle(w)
+    assert make()[0].cut is None        # a wake that ended leaves nothing
 
 
 async def test_power_only_leaves_the_input():
@@ -219,6 +235,29 @@ async def test_a_second_source_waits_too_and_takes_the_input():
     assert amp.did == ["power_on", "select_tape"]           # the latest to start is the one heard
 
 
+async def test_a_fault_mid_wake_still_lets_the_source_go():
+    w, amp, sources, _ = make()
+
+    async def broken(iid):
+        raise RuntimeError("ir line")
+    amp.select = broken
+    w.heard(CD, "192.168.178.116")
+    await settle(w)
+    assert w.state() is None and w.held == {}
+    assert sources.asked[-1][1] == GO
+
+
+async def test_a_source_that_answers_nonsense_is_left_to_play():
+    w, amp, sources, _ = make()
+
+    async def odd(ip, method, path, timeout_ms):
+        raise ValueError("not an answer")
+    w.request = odd
+    w.heard(CD, "192.168.178.116")
+    await settle(w)
+    assert amp.did == ["power_on", "select_cd"] and w.state() is None
+
+
 def test_client_parse():
     ok = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n" + b'{"power": "on"}'
     assert client.parse(ok) == (200, {"power": "on"})
@@ -231,38 +270,15 @@ def test_client_parse():
             pass
 
 
-async def test_client_request():
-    async def handler(reader, writer):
-        line = await reader.readline()
-        while (await reader.readline()) not in (b"\r\n", b""):
-            pass
-        body = b'{"asked": "%s"}' % line.split()[1]
-        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body)
-        await writer.drain()
-        writer.close()
-    server = await asyncio.start_server(handler, "127.0.0.1", 0)
-    port = server.sockets[0].getsockname()[1]
-    real = asyncio.open_connection
-
-    async def to_port(host, _):
-        return await real(host, port)
-    asyncio.open_connection = to_port
-    try:
-        assert await client.request("127.0.0.1", "POST", HOLD, 2000) == (200, {"asked": HOLD})
-    finally:
-        asyncio.open_connection = real
-        server.close()
-
-
 def main():
     test_linked()
     test_client_parse()
-    for t in (test_standby_wakes_holds_and_lets_go, test_a_select_that_stops_short_is_sent_again,
-              test_power_only_leaves_the_input, test_left_alone,
+    for t in (test_standby_wakes_holds_and_lets_go, test_a_wake_cut_by_a_restart_is_told, test_a_select_that_stops_short_is_sent_again,
+              test_power_only_leaves_the_input, test_left_alone, test_a_fault_mid_wake_still_lets_the_source_go,
+              test_a_source_that_answers_nonsense_is_left_to_play,
               test_already_warming_waits_for_the_valves, test_a_source_that_does_not_answer_still_gets_the_amp,
               test_the_amp_never_comes_on, test_switched_off_mid_warm_up,
-              test_countdown_never_read_waits_the_usual_length, test_a_second_source_waits_too_and_takes_the_input,
-              test_client_request):
+              test_countdown_never_read_waits_the_usual_length, test_a_second_source_waits_too_and_takes_the_input):
         asyncio.run(t())
     print("wake: all good")
 

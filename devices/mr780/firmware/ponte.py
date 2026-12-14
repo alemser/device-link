@@ -44,6 +44,8 @@ class State:
              "updated_at": time.ticks_ms(), "version": self.version}
         if wake is not None and wake.task is not None:
             d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
+        if wake is not None and wake.cut:
+            d["wake_cut"] = wake.cut    # the bridge restarted in the middle of a wake, at this step
         return d
 
 

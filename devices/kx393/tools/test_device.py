@@ -18,7 +18,7 @@ d = json.loads(raw)
 assert d["api"] == 2 and d["kind"] == "tape_deck" and d["model"] == "Yamaha KX-393"
 assert d["name"] == "KX393-1A2B" and d["bridge_version"] == "abcd1234"
 assert d["firmware"] == "alemser/device-link/kx393"
-assert d["features"] == ["control", "update", "wifi_setup"]
+assert d["features"] == ["control", "update", "wifi_setup", "hold"]
 assert [s["id"] for s in d["state"]] == ["transport", "counter"]
 assert "rec_pause" in d["state"][0]["values"] and "winding" in d["state"][0]["values"]
 assert [c["group"] for c in d["controls"]] == ["power", "transport", "record", "modes"]

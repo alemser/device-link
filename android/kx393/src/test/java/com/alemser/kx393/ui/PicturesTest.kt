@@ -12,10 +12,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.alemser.amplink.core.AmpNow
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
+import com.alemser.amplink.core.holdLine
 import com.alemser.kx393.R
 import com.alemser.kx393.deck.Keys
 import com.alemser.kx393.deck.Remote
@@ -39,7 +41,7 @@ class PicturesTest {
 
     private val keys = Keys(Wire.decodeFromString<Description>(checkNotNull(javaClass.getResource("/kx393-device.json")).readText()))
 
-    private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null) {
+    private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null, holdLine: String? = null) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         compose.mainClock.autoAdvance = false       // the cassette's hubs turn for ever while the deck plays
         compose.setContent {
@@ -47,7 +49,7 @@ class PicturesTest {
                 Faceplate(Modifier.fillMaxSize()) {
                     val remote = Remote(BridgeClient("127.0.0.1:9"), rememberCoroutineScope())
                     if (sent != null) remote.preset(sent, 1_765_140_000_000)
-                    DeckScreen(keys, (feed as? Feed.Live)?.state?.let(::deckState), feed, remote, way = way)
+                    DeckScreen(keys, (feed as? Feed.Live)?.state?.let(::deckState), feed, remote, way = way, holdLine = holdLine)
                 }
             }
         }
@@ -61,6 +63,11 @@ class PicturesTest {
     /** What the bridge reads today: power, transport and the counter. */
     @Test
     fun playing() = picture("deck-playing", """{"power": "on", "transport": "playing", "counter": 113}""", sent = "play", way = Way("MR 780", back = false) {})
+
+    /** Held, stopped, while the MR 780's valves warm up. */
+    @Test
+    fun waiting() = picture("deck-waiting", """{"power": "on", "transport": "stopped", "counter": 2, "hold": {"by": "MR780-D8A4"}}""",
+        sent = "play", holdLine = holdLine(AmpNow("on", 22, "tape"), "Magnat MR 780"))
 
     @Test
     fun standby() = picture("deck-standby", """{"power": "standby"}""", sent = "power_toggle")

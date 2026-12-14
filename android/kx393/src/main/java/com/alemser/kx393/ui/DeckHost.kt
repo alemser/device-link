@@ -25,18 +25,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.alemser.amplink.core.AmpGate
+import com.alemser.amplink.core.AmpNow
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.OceanoBook
 import com.alemser.amplink.core.discover
+import com.alemser.amplink.core.holdLine
 import com.alemser.kx393.deck.Keys
 import com.alemser.kx393.deck.MODEL
 import com.alemser.kx393.deck.Remote
@@ -79,10 +87,51 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::deckState)
     val scope = rememberCoroutineScope()
-    val remote = remember(client) { Remote(client, scope) }
+    val context = LocalContext.current
+    val local = remember { LocalNetwork(context.applicationContext) }
+    val gate = remember(client) { AmpGate(description.name, { discover(open = local::wifiSocket) }) }
+    val oceanos = remember { OceanoBook(context) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(oceanos, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { oceanos.watch() } }
+    val remote = remember(client) { Remote(client, scope, gate = gate, listen = oceanos::heard) }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
-    DeckScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates)
+    // The amp is looked for as the panel opens, so the first play doesn't wait for the Wi-Fi's answers.
+    LaunchedEffect(gate) { gate.amp() }
+    DeckScreen(keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates,
+        heldLine(gate, held = state?.hold != null))
+}
+
+/**
+ * The line under the display while the deck is held: the amp's own state says whether it is turning on or how
+ * many seconds of warm-up are left. The amp is asked every few seconds, and the seconds are counted here in between:
+ * its bridge has better things to do while the amp starts. Null when the deck is not held.
+ */
+@Composable
+private fun heldLine(gate: AmpGate, held: Boolean): String? {
+    var label by remember(gate) { mutableStateOf("amplifier") }
+    var now by remember(gate) { mutableStateOf<AmpNow?>(null) }
+    LaunchedEffect(gate, held) {
+        now = null
+        if (!held) return@LaunchedEffect
+        val amp = gate.amp() ?: return@LaunchedEffect
+        label = amp.label
+        var second = 0
+        while (true) {
+            if (second % HOLD_ASK_EVERY_S == 0) {
+                now = try {
+                    gate.now(amp.host)
+                } catch (_: IOException) {
+                    null
+                }
+            } else {
+                now = now?.let { n -> n.warmupS?.let { n.copy(warmupS = (it - 1).coerceAtLeast(0)) } ?: n }
+            }
+            second++
+            delay(1_000)
+        }
+    }
+    return if (held) holdLine(now, label) else null
 }
 
 /** The bridge isn't answering: it stays on in standby, so the deck is unplugged or out of the Wi-Fi's reach. Keep trying. */
@@ -173,3 +222,6 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
 
 /** Chosen: each search already listens for about 2 s; a short rest between them keeps the radio quiet. */
 private const val RETRY_MS = 3_000L
+
+/** Chosen: often enough to catch the amp turning on and the countdown starting, rarely enough to leave it alone. */
+private const val HOLD_ASK_EVERY_S = 4

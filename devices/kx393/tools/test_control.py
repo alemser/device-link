@@ -123,4 +123,25 @@ assert len(remote.sent) == 5 and panel.presses == 1
 bare = control.Control(FakeState(), FakeRemote())
 assert call(bare, "POST", "/control?target=key&name=power_toggle") == (400, {"error": "unknown key"})
 
+
+
+# The contract's hold: /control hands target=hold to hold.py, and the bridge's own keys go out one after the other.
+class FakeHold:
+    def __init__(self):
+        self.queries = []
+
+    async def handle(self, req, writer, state):
+        self.queries.append(dict(req.query))
+        await web.reply_json(writer, state.to_dict())
+
+
+panel.pressing = False
+assert call(ctl, "POST", "/control?target=hold&on=1") == (400, {"error": "unknown target"})   # a bridge without it
+ctl.hold = FakeHold()
+assert call(ctl, "POST", "/control?target=hold&on=1&by=MR780-D8A4")[0] == 200
+assert ctl.hold.queries == [{"target": "hold", "on": "1", "by": "MR780-D8A4"}]
+before = len(remote.sent)
+asyncio.run(ctl.keys(["stop", "play"]))
+assert len(remote.sent) == before + 2
+
 print("all good")

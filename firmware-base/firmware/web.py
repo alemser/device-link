@@ -15,9 +15,75 @@ Use (with asyncio):
 """
 
 import json
+import time
 import asyncio
 
 from listeners import make_room
+
+# A write that takes this long was stuck in the Pico's network code. When lwIP has no memory left for a write,
+# MicroPython waits inside socket.write for up to 10 s, even on a non-blocking socket, and nothing else runs
+# meanwhile. What fills the memory is data nobody takes: a /events listener that went quiet without closing (a phone
+# that slept or left the Wi-Fi) keeps up to 11 kB queued, more than lwIP has. Found 2026-12-14 on the MR 780, whose
+# bridge "vanished" the night before: every write was taking its 10 s. So the first slow write drops every listener
+# (the live ones come back by themselves within seconds), which frees what they held.
+SLOW_WRITE_MS = 1500
+STUCK_S = 3                     # a listener that has not taken what it was sent for this long is dropped
+slow_writes = 0                 # since the Pico started (/wifi's health)
+last_slow = None                # the last of them: {"ms", "at_uptime_s", "to", "listeners"}
+_publishers = []
+
+
+def _ms():
+    return time.ticks_ms() if hasattr(time, "ticks_ms") else int(time.monotonic() * 1000)
+
+
+def _since(start):
+    return time.ticks_diff(time.ticks_ms(), start) if hasattr(time, "ticks_diff") else _ms() - start
+
+
+def _peer(writer):
+    try:
+        return writer.get_extra_info("peername")[0]
+    except Exception:
+        return None
+
+
+def _slow(start, writer):
+    """A write to `writer` that began at `start` just returned: a slow one drops every /events listener, and
+    last_slow keeps who was being written to and who was listening, to find what filled the memory."""
+    global slow_writes, last_slow
+    if _since(start) >= SLOW_WRITE_MS:
+        slow_writes += 1
+        last_slow = {"ms": _since(start), "at_uptime_s": _ms() // 1000, "to": _peer(writer),
+                     "listeners": [ip for pub in _publishers for ip, _ in pub.listeners]}
+        print("web: slow write", last_slow)
+        for pub in _publishers:
+            del pub.listeners[:]
+
+
+def push(writer):
+    """Hands the socket what the stream still holds, as far as it takes now. True when nothing is left."""
+    buf = getattr(writer, "out_buf", b"")
+    if not buf:
+        return True
+    start = _ms()
+    try:
+        n = writer.s.write(buf) or 0
+    except OSError as e:
+        if not e.args or e.args[0] != 11:       # EAGAIN: the socket is full
+            raise
+        n = 0
+    _slow(start, writer)
+    writer.out_buf = buf[n:]
+    return not writer.out_buf
+
+
+def write(writer, data):
+    """writer.write(data), timed, and sent as far as the socket takes it now."""
+    start = _ms()
+    writer.write(data)
+    _slow(start, writer)
+    push(writer)
 
 CHUNK = 1024                    # the body goes in chunks: the Pico's Wi-Fi has little memory
 # /events: at most one state every EVENT_GAP_S, always the latest. Sending one on every change (turning the SP103's
@@ -103,13 +169,13 @@ async def discard(req):
 
 async def reply(writer, status, ctype, body):
     # no-store: everything here changes with the state and with OTA updates.
-    writer.write(("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
-                  "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n"
-                  % (status, ctype, len(body))).encode())
+    write(writer, ("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
+                   "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n"
+                   % (status, ctype, len(body))).encode())
     await writer.drain()
     # In chunks: a large answer in one go squeezes the Wi-Fi's memory (SP103 issue #2).
     for i in range(0, len(body), CHUNK):
-        writer.write(body[i:i + CHUNK])
+        write(writer, body[i:i + CHUNK])
         await writer.drain()
 
 
@@ -150,6 +216,7 @@ class Publisher:
         self.listeners = []             # open /events connections: (ip, writer), see listeners.py
         self.served = 0                 # requests answered since the Pico started
         self.version = 0                # goes up on every changed(); each listener keeps the last one it sent
+        _publishers.append(self)
 
     def _json(self):
         return json.dumps(self.state.to_dict())
@@ -209,26 +276,34 @@ class Publisher:
         except Exception:
             ip = None
         make_room(self.listeners, ip)
-        writer.write(("data: " + self._json() + "\n\n").encode())   # the current state straight away
         entry = (ip, writer)
         self.listeners.append(entry)
+        write(writer, ("data: " + self._json() + "\n\n").encode())   # the current state straight away
         sent = self.version
         quiet = 0
+        stuck = 0
         try:
-            while entry in self.listeners:      # off the list = another connection took its place
-                await writer.drain()            # fails if the connection dropped
+            while entry in self.listeners:      # off the list = another connection took its place, or was dropped
                 await asyncio.sleep(EVENT_GAP_S)
                 if entry not in self.listeners:
                     break
+                # Nothing more is written to a listener that has not taken the last: a drain() that waited for it
+                # would wait for ever on a phone that slept, and each new state would pile up in the Pico's memory.
+                if not push(writer):
+                    stuck += 1
+                    if stuck * EVENT_GAP_S >= STUCK_S:
+                        break
+                    continue
+                stuck = 0
                 if self.version != sent:
                     sent = self.version
                     quiet = 0
-                    writer.write(("data: " + self._json() + "\n\n").encode())
+                    write(writer, ("data: " + self._json() + "\n\n").encode())
                 else:
                     quiet += 1
                     if quiet * EVENT_GAP_S >= PING_S:
                         quiet = 0
-                        writer.write(b": ping\n\n")   # SSE comment: keeps the connection alive
+                        write(writer, b": ping\n\n")  # SSE comment: keeps the connection alive
         except Exception:
             pass
         finally:

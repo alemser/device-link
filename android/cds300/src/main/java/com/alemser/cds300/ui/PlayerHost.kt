@@ -1,6 +1,5 @@
 package com.alemser.cds300.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +19,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +32,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,8 +42,7 @@ import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
-import com.alemser.amplink.core.OceanoFinder
-import com.alemser.amplink.core.OceanoListener
+import com.alemser.amplink.core.OceanoBook
 import com.alemser.amplink.core.discover
 import com.alemser.amplink.core.holdLine
 import com.alemser.cds300.player.MODEL
@@ -95,9 +90,10 @@ private fun Live(client: BridgeClient, player: Player, description: Description,
     val context = LocalContext.current
     val local = remember { LocalNetwork(context.applicationContext) }
     val gate = remember(client) { AmpGate(description.name, { discover(open = local::wifiSocket) }) }
-    val oceanos = rememberOceanos()
-    val listener = remember { OceanoListener() }
-    val remote = remember(client) { Remote(client, scope, gate) { listener.heard(oceanos.toList(), it.amp.host) } }
+    val oceanos = remember { OceanoBook(context) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(oceanos, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { oceanos.watch() } }
+    val remote = remember(client) { Remote(client, scope, gate, oceanos::heard) }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
     // The amp is looked for as the panel opens, so the first play doesn't wait for the Wi-Fi's answers.
@@ -107,8 +103,9 @@ private fun Live(client: BridgeClient, player: Player, description: Description,
 }
 
 /**
- * The line under the display while the player is held: the amp's own state, read each second, says whether it is
- * turning on or how many seconds of warm-up are left. Null when the player is not held.
+ * The line under the display while the player is held: the amp's own state says whether it is turning on or how
+ * many seconds of warm-up are left. The amp is asked every few seconds, and the seconds are counted here in between:
+ * its bridge has better things to do while the amp starts. Null when the player is not held.
  */
 @Composable
 private fun heldLine(gate: AmpGate, held: Boolean): String? {
@@ -119,43 +116,22 @@ private fun heldLine(gate: AmpGate, held: Boolean): String? {
         if (!held) return@LaunchedEffect
         val amp = gate.amp() ?: return@LaunchedEffect
         label = amp.label
+        var second = 0
         while (true) {
-            now = try {
-                gate.now(amp.host)
-            } catch (_: IOException) {
-                null
+            if (second % HOLD_ASK_EVERY_S == 0) {
+                now = try {
+                    gate.now(amp.host)
+                } catch (_: IOException) {
+                    null
+                }
+            } else {
+                now = now?.let { n -> n.warmupS?.let { n.copy(warmupS = (it - 1).coerceAtLeast(0)) } ?: n }
             }
-            delay(HOLD_POLL_MS)
+            second++
+            delay(1_000)
         }
     }
     return if (held) holdLine(now, label) else null
-}
-
-/**
- * The Oceanos on this Wi-Fi, found by their announcements while the panel is on show (core's OceanoFinder) and kept
- * between runs, so a play right after the app opens doesn't wait for the Wi-Fi's announcements. Only asked when the
- * amp is on another input (Remote): nothing to set.
- */
-@Composable
-private fun rememberOceanos(): SnapshotStateList<String> {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(OCEANOS_PREFS, Context.MODE_PRIVATE) }
-    val found = remember { mutableStateListOf<String>().apply { addAll(prefs.getString(OCEANOS, null).orEmpty().split(' ').filter { it.isNotEmpty() }) } }
-    val finder = remember { OceanoFinder(context.applicationContext) { OceanoListener().isOceano(it) } }
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(finder, owner) {
-        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            finder.watch { base ->
-                if (base !in found) {
-                    found += base
-                    // A board that moved leaves its old address behind: each costs a timeout when asked, so few are kept.
-                    while (found.size > MAX_OCEANOS) found.removeAt(0)
-                    prefs.edit { putString(OCEANOS, found.joinToString(" ")) }
-                }
-            }
-        }
-    }
-    return found
 }
 
 /**
@@ -250,9 +226,5 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
 /** Chosen: each search already listens for about 2 s; the bridge needs some seconds to join the Wi-Fi after power-on. */
 private const val RETRY_MS = 3_000L
 
-/** Chosen: the warm-up counts in seconds, and the amp's bridge answers a state in a few ms. */
-private const val HOLD_POLL_MS = 1_000L
-
-private const val OCEANOS_PREFS = "cds300"
-private const val OCEANOS = "oceanos"
-private const val MAX_OCEANOS = 3
+/** Chosen: often enough to catch the amp turning on and the countdown starting, rarely enough to leave it alone. */
+private const val HOLD_ASK_EVERY_S = 4

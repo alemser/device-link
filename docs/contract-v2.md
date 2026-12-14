@@ -103,13 +103,15 @@ POST /control?target=hold&on=0                    go on
 ```
 
 Both answer the state. How a device waits and goes on is its own: the CD-S300 pauses, and on release starts the same
-track again from 0:00. While held, `/state` carries `"hold": {"by": "MR780-D8A4"}`; `by` is the asker's discovery
+track again from 0:00; the KX-393, a deck with no pause, stops, and on release plays on from where the tape is (the
+second or two that ran before the stop are not played again). While held, `/state` carries `"hold": {"by": "MR780-D8A4"}`; `by` is the asker's discovery
 name, for an app to show whom the device waits for.
 
 - A hold only takes a device that is playing; `on=1` otherwise changes nothing.
 - A hold never outlasts 90 s: the device then goes on by itself. The asker failing is never a reason to keep the
   music.
-- The person stopping the device ends the hold, and a later `on=0` does nothing.
+- The person stopping the device ends the hold, and a later `on=0` does nothing. A device that waits stopped can't
+  tell that stop from its own: there only switching it off ends the hold early.
 - Every other route works as always during a hold. In particular a key is never refused or delayed because of another
   device: `POST /control?target=key&name=play` means the same to every client.
 

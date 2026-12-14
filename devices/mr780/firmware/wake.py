@@ -21,6 +21,10 @@ The device's own hold also ends by itself after 90 s (hold.py).
 
 While it runs, /state carries "wake": {"for": "CDS300-D85E", "step": "power" | "warmup" | "input"}.
 
+Each step is also written to wake.txt, removed when the wake ends. A file found at start means the bridge restarted
+in the middle of one (the watchdog, after a hang: the bridge hung once on 2026-12-14, cause not found): /state then
+carries "wake_cut": "<the step>" until the next wake, to tell where.
+
 linked() and Wake run in the computer's Python, with a fake amp, clock and requests (tools/test_wake.py).
 """
 
@@ -38,7 +42,8 @@ SETTLE_MS = 1500                # after the countdown leaves the display, before
                                 # remote while it warms up (a select sent on "0" stopped one input short, rig 2026-12-13)
 SELECT_TRIES = 3                # the select is checked on the display and sent again when it stopped short
 SELECT_SHOWN_MS = 2500          # the display shows the input it landed on within ~1 s of the last step
-ASK_MS = 3000                   # a source's bridge answers in well under a second at home
+MARK = "wake.txt"
+ASK_MS = 6000                   # a source answers once its keys are out: a track's digits and play took ~3 s
 POWER_TRIES = 5                 # "busy" (a key going out): tried again, 300 ms apart
 
 
@@ -48,6 +53,28 @@ def linked(links, name):
         if device == name:
             return iid
     return None
+
+
+def _mark(step):
+    """The step being run, on the flash; None removes it. Never raises."""
+    try:
+        if step is None:
+            import os
+            os.remove(MARK)
+        else:
+            with open(MARK, "w") as f:
+                f.write(step)
+    except OSError:
+        pass
+
+
+def _cut():
+    """The step a wake was in when the bridge last restarted, or None."""
+    try:
+        with open(MARK) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
 
 
 def _now():
@@ -82,6 +109,7 @@ class Wake:
         self.last = None                # the latest of them: its input is the one selected
         self.step = None
         self.gone = False               # the amp went back to standby mid-wait
+        self.cut = _cut()               # the step a wake was in when the bridge last restarted
 
     def state(self):
         """/state's "wake", or None."""
@@ -90,6 +118,7 @@ class Wake:
     def _step(self, step):
         if step != self.step:
             self.step = step
+            _mark(step)
             self.on_change()
 
     def heard(self, msg, ip):
@@ -118,7 +147,9 @@ class Wake:
         try:
             status, _ = await self.request(ip, "POST", path, ASK_MS)
             return status == 200
-        except OSError:
+        except Exception as e:          # whatever went wrong with a source, the amp's own part goes on
+            if not isinstance(e, OSError):
+                print("wake: ask", repr(e))
             return False
 
     async def _until(self, ready, ms):
@@ -140,6 +171,8 @@ class Wake:
 
     async def _run(self, ip):
         self.gone = False
+        self.cut = None
+        _mark("hold")
         try:
             await self._hold(ip, True)
             if self.amp.power() == "standby":
@@ -166,13 +199,19 @@ class Wake:
                     await self.amp.select(iid)
                     if await self._until(lambda: self.amp.input_id() == iid or self._off(), SELECT_SHOWN_MS):
                         break
+        except Exception as e:          # a fault here must not leave a source waiting, nor the next play unheard
+            print("wake:", repr(e))
         finally:
             held, self.held = self.held, {}
-            for source_ip, _ in held.values():
-                await self._hold(source_ip, False)
-            self.task = None
-            self.step = None
-            self.on_change()
+            try:
+                _mark("release")
+                for source_ip, _ in held.values():
+                    await self._hold(source_ip, False)
+                _mark(None)
+            finally:
+                self.task = None
+                self.step = None
+                self.on_change()
 
     def _off(self):
         """The amp went back to standby while it warmed up (the person switched it off): the wait is over."""

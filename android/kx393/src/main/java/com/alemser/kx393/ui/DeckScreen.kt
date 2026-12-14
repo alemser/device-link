@@ -61,6 +61,7 @@ fun DeckScreen(
     modifier: Modifier = Modifier,
     way: Way? = null,
     updates: Updates? = null,
+    holdLine: String? = null,
 ) {
     fun reach(key: String) = keys.has(key) && feed is Feed.Live && remote.pressing == null
     fun key(key: String) = { remote.press(key) }
@@ -84,7 +85,11 @@ fun DeckScreen(
             Display(state, Modifier.padding(horizontal = 16.dp, vertical = 16.dp), powered = state?.on != false)
         }
         Spacer(Modifier.height(8.dp))
-        Text(said(remote, state), Modifier.fillMaxWidth(), style = body(Panel.PrintDim, 12), textAlign = TextAlign.End)
+        if (state?.hold != null && holdLine != null) {
+            HoldLine(holdLine)
+        } else {
+            Text(said(remote, state), Modifier.fillMaxWidth(), style = body(Panel.PrintDim, 12), textAlign = TextAlign.End)
+        }
 
         Section("Transport")
         Pair({ DeckKey(key(STOP), it, symbol = Symbol.STOP, enabled = reach(STOP), marked = remote.pressing == STOP) },
@@ -107,6 +112,7 @@ fun DeckScreen(
             DeckKey(key(COUNTER_RESET), Modifier.width(120.dp), words = "Reset", enabled = reach(COUNTER_RESET), marked = remote.pressing == COUNTER_RESET)
         }
 
+        AmpTalk(remote)
         val trouble = remote.error ?: (feed as? Feed.Lost)?.let { "Not connected: ${it.why}. Trying again…" }
         if (trouble != null) {
             Spacer(Modifier.height(18.dp))

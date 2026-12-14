@@ -48,9 +48,9 @@ class Device:
         self.said.append(event)
 
 
-def make():
+def make(**kw):
     clock, dev = Clock(), Device()
-    h = hold.Hold(dev.pause, dev.resume, announce=dev.announce, now=clock.now, sleep=clock.sleep)
+    h = hold.Hold(dev.pause, dev.resume, announce=dev.announce, now=clock.now, sleep=clock.sleep, **kw)
     h.on_change = lambda: setattr(dev, "changes", dev.changes + 1)
     return h, dev, clock
 
@@ -72,6 +72,65 @@ async def test_playing_is_announced_once():
     h.seen("playing")                   # going on after a pause is a start too: the amp may have gone to standby
     await spin()
     assert dev.said == ["playing", "playing"]
+
+
+async def test_a_device_first_seen_long_after_the_start_is_announced():
+    h, dev, clock = make()              # a deck: nothing is known of it until the person moves something
+    clock.ms = hold.BOOT_MS
+    h.seen("playing")
+    await spin()
+    assert dev.said == ["playing"]
+
+
+async def test_a_deck_waits_stopped():
+    h, dev, _ = make(waits_stopped=True)
+    h.seen("stopped")
+    h.seen("playing")
+    await h.start("amp")
+    h.seen("stopped")                   # the hold's own stop: still held
+    assert h.state() == {"by": "amp"}
+    h.drop()                            # the deck was switched off
+    assert h.state() is None and await h.release() is False
+    assert dev.did == ["pause"]
+    h.drop()                            # nothing held: nothing happens
+
+
+async def test_play_pressed_while_held_ends_the_hold():
+    h, dev, clock = make()
+    h.seen("playing")
+    await h.start("amp")
+    h.seen("paused")
+    h.seen("playing")                   # the transport still settling after the hold's own key: still held
+    h.seen("paused")
+    assert h.state() == {"by": "amp"}
+    clock.ms += hold.SETTLE_MS
+    h.seen("playing")                   # the person, on the panel
+    assert h.state() is None and await h.release() is False
+    assert dev.did == ["pause"]
+
+
+async def test_a_pause_that_fails_holds_nothing():
+    h, dev, _ = make()
+
+    async def broken():
+        raise RuntimeError("line busy")
+    h.pause = broken
+    h.seen("playing")
+    assert await h.start("amp") is False and h.state() is None
+
+
+async def test_a_resume_that_fails_is_tried_again():
+    h, dev, _ = make()
+    calls = []
+
+    async def flaky():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("line busy")
+    h.resume = flaky
+    h.seen("playing")
+    await h.start("amp")
+    assert await h.release() is True and len(calls) == 2 and h.state() is None
 
 
 async def test_hold_and_release():
@@ -171,7 +230,9 @@ async def test_the_route():
 
 
 def main():
-    for t in (test_playing_is_announced_once, test_hold_and_release, test_nothing_to_hold_when_not_playing,
+    for t in (test_playing_is_announced_once, test_a_device_first_seen_long_after_the_start_is_announced,
+              test_a_deck_waits_stopped, test_play_pressed_while_held_ends_the_hold,
+              test_a_pause_that_fails_holds_nothing, test_a_resume_that_fails_is_tried_again, test_hold_and_release, test_nothing_to_hold_when_not_playing,
               test_a_stop_ends_the_hold, test_a_hold_never_outlasts_its_time,
               test_a_released_hold_does_not_expire_a_later_one, test_the_route):
         asyncio.run(t())
