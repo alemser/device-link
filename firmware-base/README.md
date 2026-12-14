@@ -12,11 +12,12 @@ MicroPython runs the copy.
 | `firmware/web.py` | The HTTP server: `/state`, `/events` and the routes the bridge registers. A listener is written to only after it confirmed the last packet, and an answer runs one packet ahead at most (`backlog.py`); a client that confirms nothing for 5 s is dropped. Should a write still get stuck in lwIP (MicroPython then waits up to 10 s inside `write`), every listener is dropped and the live ones come back. Also `/device` from the bridge's `describe()` (`serve_description`), JSON errors (`not_found`), query decoding (`hex_byte` for `/ir/send?code=`) |
 | `firmware/listeners.py` | Who may stay on `/events` |
 | `firmware/backlog.py` | What each connection holds unconfirmed, read from lwIP's own memory: MicroPython has no call for it. The offsets are MicroPython 1.29.0's, checked on every connection. A connection being closed is marked so lwIP drops it when a new one needs its place. In `/wifi`'s health as `backlog` |
-| `firmware/clocked_bus.py` | Only for the CD-S300 and the MR 780 (`ONLY` in `copy_base.py`): listening to a chip-select/clock/data VFD bus (`Sniffer`) and cutting the words into frames (`Framer`) |
+| `firmware/clocked_bus.py` | Only for the CD-S300 and the MR 780 (`ONLY` in `copy_base.py`): listening to a chip-select/clock/data VFD bus (`Sniffer`) and cutting the words into frames (`Framer`). The chip select and the data can be on either outer pin (`cs`, `data`): the MR 780's interposer has them the other way round from the CD-S300 |
 | `firmware/hold.py` | Only for sources that can be held (`ONLY`; the CD-S300 and the KX-393 today): announces "playing" and waits when an amplifier asks (`docs/contract-v2.md`, Announcements and Hold). The device gives its own pause and resume; one with no pause waits stopped (`waits_stopped`) |
 | `firmware/client.py` | Only for bridges that ask other bridges (`ONLY`; the MR 780): one HTTP request on a socket of its own, tried every 30 ms, whole at its `Content-Length` and always closed: no stream is left cancelled in the event loop when the other bridge is late |
 | `tools/send.py` | Sends the new program to the Pico over Wi-Fi; `--publish` makes the GitHub release the device's app updates from |
 | `tools/test_wifi.py`, `tools/test_listeners.py`, `tools/test_backlog.py`, `tools/test_web.py` | The base's tests, on the computer |
+| `tools/test_clocked_bus.py` | `clocked_bus.py`'s PIO program run on the computer, instruction by instruction, against a drawn bus in both pin orders |
 
 ## What each device needs
 

@@ -45,6 +45,8 @@ INPUTS = (("usb_audio", "USB"), ("bluetooth", "BT"), ("phono", "PHONO"), ("cd", 
           ("aux1", "AUX 1"), ("aux2", "AUX 2"), ("tape", "TAPE"), ("line_in", "LINE IN"), ("fm", "FM"),
           ("dab", "DAB"), ("opt1", "OPT 1"), ("opt2", "OPT 2"), ("coax1", "COAX 1"), ("coax2", "COAX 2"))
 
+TEMPERATURE = {"id": "temperature_c", "type": "number", "unit": "°C", "label": "Temperature"}
+temperature = False             # ponte.py sets it: the interposer board's sensor is there (board.py)
 net = None                      # ponte.py sets it: the discovery name comes from the chip ("MR780-D85E")
 names = {}                      # ponte.py sets it: the owner's input names (settings.py), by id
 
@@ -69,7 +71,8 @@ def _group(group, content):
 def describe(version, name):
     controls = [_group(g, c) for g, c in CONTROLS]
     return {"api": API, "kind": KIND, "model": MODEL, "name": name, "bridge_version": version,
-            "firmware": FIRMWARE, "features": list(FEATURES), "state": list(STATE), "controls": controls}
+            "firmware": FIRMWARE, "features": list(FEATURES),
+            "state": list(STATE) + ([TEMPERATURE] if temperature else []), "controls": controls}
 
 
 def check():

@@ -38,6 +38,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 
+import board    # noqa: E402
 import device   # noqa: E402
 import journal  # noqa: E402
 import night    # noqa: E402
@@ -65,12 +66,11 @@ ARM_SETTLE_S, STEP_S = 1.5, 0.6
 # Made up, to look right: the real range is not measured, and the board has never been in the amp.
 VOLUME_MIN, VOLUME_MAX = -80, 2
 TEMP_STANDBY_C, TEMP_ON_C, TEMP_TAU_S = 27.0, 46.0, 240.0
-TEMP_STEP_C = 0.125         # the LM75B's resolution
+TEMP_STEP_C = board.STEP_C  # the LM75B's resolution
 
 PANEL_KEYS = ("direct", "dim", "mono")
-TEMPERATURE_FIELD = {"id": "temperature_c", "type": "number", "unit": "°C", "label": "Temperature"}
 # GET /temperature: one reading every HISTORY_EVERY_S, the last day of them (288 numbers: ~2 KB, small for a Pico).
-HISTORY_EVERY_S, HISTORY_N = 300, 288
+HISTORY_EVERY_S, HISTORY_N = board.EVERY_S, board.KEPT
 
 
 def centred(text):
@@ -118,9 +118,9 @@ class Amp:
 
     def description(self):
         device.names = self.settings["inputs"]
+        device.temperature = self.board
         d = device.describe(VERSION, NAME)
         if self.board:
-            d["state"].append(TEMPERATURE_FIELD)
             d["controls"].append({"group": "panel", "keys": list(PANEL_KEYS)})
         return d
 

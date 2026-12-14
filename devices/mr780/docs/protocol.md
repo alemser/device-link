@@ -6,11 +6,14 @@ amp on, after the warm-up.
 
 ## The lines
 
-| Wire | Pico | Role | Rest |
-|---|---|---|---|
-| A | GP2 | Chip select, active at 0 | 1 |
-| B | GP3 | Clock: the data bit is read on the **rising** edge | 1 |
-| C | GP4 | Data, **LSB first** | 0 |
+| Role | Rest | Flat line | Pico, on the interposer (since 2026-12-14) | Pico, on the seven wires (until then) |
+|---|---|---|---|---|
+| Chip select, active at 0 | 1 | 3 | GP4 | GP2 (wire A) |
+| Clock: the data bit is read on the **rising** edge | 1 | 2 | GP3 | GP3 (wire B) |
+| Data, **LSB first** | 0 | 1 | GP2 | GP4 (wire C) |
+
+The captures name the pins, not the roles: A = GP2, B = GP3, C = GP4. So in a capture taken before 2026-12-14 A is
+the chip select and C the data, and in one taken through the interposer A is the data and C the chip select.
 
 Measured timing (2 MHz capture): clock high 6–6.5 µs, low 13–14 µs (about 51 kHz); one byte every ~173 µs.
 

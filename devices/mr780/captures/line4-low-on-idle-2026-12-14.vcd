@@ -1,0 +1,13 @@
+$timescale 2000 ns $end
+$scope module mr780 $end
+$var wire 1 ! A $end
+$var wire 1 " B $end
+$var wire 1 # C $end
+$var wire 1 $ LIGA $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+1"
+1#
+0$
