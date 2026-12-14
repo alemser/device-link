@@ -17,7 +17,7 @@ firmware will use once the board is in.
     curl 'localhost/sim?hours=1200'            # ages the journal: the valves' hours, as after years of use
 
 The bridge's own routes, for the MR 780 app: /settings (firmware/settings.py), /journal (journal.py) and /sleep
-(night.py), with the firmware's own code. With the board, also GET /temperature, the sensor's last day, and the
+(night.py), with the firmware's own code. With the board, also GET /temperature, the sensor's last day, GET /board, and the
 display shows what the board's writer will: the owner's input names on line 1, and the welcome during the warm-up.
 
 The description, the input cycle and the texts come from the firmware's own files (firmware/device.py, screen.py), so
@@ -403,6 +403,10 @@ async def serve(amp, reader, writer):
             await reply(writer, {"left_s": amp.night.left_s(), "fade": amp.night.fade})
         elif url.path == "/temperature" and method == "GET" and amp.board:
             await reply(writer, {"every_s": HISTORY_EVERY_S, "c": amp.history})
+        elif url.path == "/board" and method == "GET" and amp.board:
+            # As firmware/board.py answers; the voltages are the real board's of 2026-12-14.
+            await reply(writer, {"sensor": "ok", "temperature_c": round(amp.temperature / TEMP_STEP_C) * TEMP_STEP_C,
+                                 "rail_v": 4.77, "rail_min_v": 4.76, "rail_max_v": 4.84, "volume_v": [0.3, 0.26]})
         elif url.path == "/sim":
             if "temperature" in query:
                 amp.held_temperature = float(query["temperature"]) if query["temperature"] else None

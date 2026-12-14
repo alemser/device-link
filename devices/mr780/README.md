@@ -53,7 +53,7 @@ All of this is detailed in `docs/plan.md`.
 warm-up, the volume knob and the panel's buttons (Panel); the inputs under the owner's names, each linked to the
 DeviceLink device that plays into it, found on the network and offered the input it most likely belongs to (Source);
 the valves' hours and cold starts, the heat inside the amp over the last day with its limits and a notification when
-it crosses them (Valves); and the display: its brightness, the welcome during the warm-up, every input's line 1
+it crosses them, and the standby supply as the board measures it (Valves); and the display: its brightness, the welcome during the warm-up, every input's line 1
 (Display). The sleep timer sits on the panel. At the foot of Source, what a linked device's play does: turn the amp
 on, and switch to its input.
 
@@ -66,7 +66,7 @@ every phone sees the same and the amp keeps to it with no phone around:
 | `GET /journal`, `POST /journal?reset=valves` | `journal.py` | Hours on, the valves' hours and cold starts, listening time by input |
 | (none: `on_play` in `/settings`, `wake` in `/state`) | `wake.py` | A linked device starts playing with the amp in standby: the amp turns on, the device is held through the warm-up (`docs/contract-v2.md`, Announcements and Hold), the amp goes to its input, the device is let go. An amp already on is left alone. Off until the owner turns it on |
 | `GET /sleep`, `POST /sleep?min=N&fade=1` | `night.py` | Standby after N minutes, the volume fading over the last minute |
-| `GET /temperature` | `board.py` | The board's sensor, the last day: `{"every_s": 300, "c": [...]}`, oldest first, kept in memory (a restart starts the day again). The reading itself is `temperature_c` in `/state`, in half degrees. `GET /board`, outside the contract, shows the sensor, the standby 5 V (now, lowest, highest since the start) and the VOLUME knob's two lines as read |
+| `GET /temperature` | `board.py` | The board's sensor, the last day: `{"every_s": 300, "c": [...]}`, oldest first, kept in memory (a restart starts the day again). The reading itself is `temperature_c` in `/state`, in half degrees. `GET /board` shows the sensor, the standby 5 V (now, lowest, highest since the start: the app's Valves page draws it) and the VOLUME knob's two lines as read |
 
 ## Documents
 

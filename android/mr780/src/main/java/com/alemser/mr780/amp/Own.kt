@@ -26,7 +26,7 @@ import kotlin.coroutines.resumeWithException
 
 /*
  * What only this amp's bridge has, on routes of its own (devices/mr780/firmware: settings.py, journal.py, night.py;
- * GET /temperature with the board): outside the DeviceLink contract, which allows a device its own (docs/contract-v2.md,
+ * GET /temperature and GET /board with the board): outside the DeviceLink contract, which allows a device its own (docs/contract-v2.md,
  * "A device's own page"). Each is read on demand, when its screen opens: the contract's rule 4 holds here too.
  */
 
@@ -62,6 +62,18 @@ data class SleepTimer(@SerialName("left_s") val leftS: Int? = null, val fade: Bo
 @Serializable
 data class TemperatureLog(@SerialName("every_s") val everyS: Int = 300, val c: List<Double> = emptyList())
 
+/**
+ * What the interposer board reads besides the temperature (devices/mr780/firmware/board.py, GET /board): the standby
+ * 5 V, the supply that stays on with the amp in standby and feeds its logic and the bridge. Now, and the lowest and
+ * highest since the bridge last started.
+ */
+@Serializable
+data class Supply(
+    @SerialName("rail_v") val nowV: Double? = null,
+    @SerialName("rail_min_v") val lowestV: Double? = null,
+    @SerialName("rail_max_v") val highestV: Double? = null,
+)
+
 /** The bridge's own routes. Errors come back as [BridgeError] with the bridge's own message, which is for people. */
 class OwnRoutes(private val host: String) {
     private val http = OkHttpClient.Builder()
@@ -93,6 +105,8 @@ class OwnRoutes(private val host: String) {
         decode(post("/sleep?min=$minutes&fade=${if (fade) 1 else 0}"))
 
     suspend fun temperature(): TemperatureLog = decode(get("/temperature"))
+
+    suspend fun supply(): Supply = decode(get("/board"))
 
     private suspend fun get(path: String) = send(request(path).build())
 
@@ -165,6 +179,26 @@ fun centred(text: String): String {
     val t = text.take(DISPLAY_COLUMNS)
     val left = (DISPLAY_COLUMNS - t.length) / 2
     return (" ".repeat(left) + t).padEnd(DISPLAY_COLUMNS)
+}
+
+// ------------------------------------------------------------------------------------------------------ the supply
+
+enum class Rail { UNKNOWN, STEADY, DIPPED, LOW }
+
+/**
+ * Under this the standby supply counts as low. Chosen: 10 % under its nominal 5 V; the amp's own rests at 4.8 V
+ * (devices/mr780/docs/measurements.md), and the bridge itself runs down to far less.
+ */
+const val SUPPLY_LOW_V = 4.5
+
+/** The supply against [SUPPLY_LOW_V]: low now, or steady now after a dip under it since the bridge started. */
+fun rail(supply: Supply?): Rail {
+    val now = supply?.nowV ?: return Rail.UNKNOWN
+    return when {
+        now < SUPPLY_LOW_V -> Rail.LOW
+        (supply.lowestV ?: now) < SUPPLY_LOW_V -> Rail.DIPPED
+        else -> Rail.STEADY
+    }
 }
 
 // -------------------------------------------------------------------------------------------------------- the heat

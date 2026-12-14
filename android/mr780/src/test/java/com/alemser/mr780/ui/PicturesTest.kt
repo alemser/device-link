@@ -24,6 +24,7 @@ import com.alemser.mr780.amp.Journal
 import com.alemser.mr780.amp.OwnRoutes
 import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
+import com.alemser.mr780.amp.Supply
 import com.alemser.mr780.amp.TemperatureLog
 import com.alemser.mr780.amp.ampState
 import kotlin.math.sin
@@ -69,7 +70,7 @@ class PicturesTest {
                             linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null,
                             onOpenLinked = if (shown?.inputId == "cd") ({}) else null)
                         Page.SOURCE -> InputsScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
-                        Page.VALVES -> ValvesScreen(amp, shown, owner, alerts = true, onAlerts = {}, preset = JOURNAL to DAY)
+                        Page.VALVES -> ValvesScreen(amp, shown, owner, alerts = true, onAlerts = {}, preset = Triple(JOURNAL, DAY, SUPPLY.takeIf { amp.hasTemperature }))
                         Page.DISPLAY -> DisplayScreen(amp, shown, feed, remote, owner)
                     }
                 }
@@ -146,6 +147,7 @@ class PicturesTest {
         )
         val JOURNAL = Journal(onS = 4_323_600, valvesS = 2_880_000, coldStarts = 481, valveColdStarts = 320,
             inputs = mapOf("phono" to 1_944_000L, "cd" to 1_296_000L, "tape" to 432_000L, "usb_audio" to 300_000L, "fm" to 90_000L))
+        val SUPPLY = Supply(nowV = 4.77, lowestV = 4.76, highestV = 4.84)     // as the amp's board read on 2026-12-14
         val DAY = TemperatureLog(300, List(288) { i ->
             val hour = i * 300 / 3600.0
             (if (hour in 18.0..23.0) 46.0 else 27.0) + sin(i / 7.0) * 0.8

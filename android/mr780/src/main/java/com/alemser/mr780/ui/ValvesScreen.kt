@@ -50,9 +50,13 @@ import com.alemser.mr780.amp.Heat
 import com.alemser.mr780.amp.Journal
 import com.alemser.mr780.amp.Limits
 import com.alemser.mr780.amp.Owner
+import com.alemser.mr780.amp.Rail
+import com.alemser.mr780.amp.SUPPLY_LOW_V
+import com.alemser.mr780.amp.Supply
 import com.alemser.mr780.amp.TemperatureLog
 import com.alemser.mr780.amp.heat
 import com.alemser.mr780.amp.hours
+import com.alemser.mr780.amp.rail
 import com.alemser.mr780.amp.shares
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -61,7 +65,7 @@ import java.util.Locale
 /**
  * The valves' own page, what a valve amp's owner wants and the amp never tells: how long these valves have glowed
  * and how often they started cold (both wear them), the heat inside the amp over the last day with the limits it is
- * held to, and where the listening hours went. The journal comes from the bridge (journal.py), so it counts with no
+ * held to, the standby supply as the board measures it, and where the listening hours went. The journal comes from the bridge (journal.py), so it counts with no
  * phone around.
  */
 @Composable
@@ -72,10 +76,11 @@ fun ValvesScreen(
     alerts: Boolean,
     onAlerts: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    preset: Pair<Journal, TemperatureLog?>? = null,
+    preset: Triple<Journal, TemperatureLog?, Supply?>? = null,
 ) {
     var journal by remember { mutableStateOf(preset?.first) }
     var log by remember { mutableStateOf(preset?.second) }
+    var supply by remember { mutableStateOf(preset?.third) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf(false) }
     var estimating by remember { mutableStateOf(false) }
@@ -87,6 +92,13 @@ fun ValvesScreen(
             if (amp.hasTemperature) log = owner.routes.temperature()
         } catch (e: IOException) {
             error = e.message
+        }
+        if (amp.hasTemperature) {
+            try {
+                supply = owner.routes.supply()
+            } catch (_: IOException) {
+                // A bridge with the sensor and no GET /board yet (firmware before 2026-12-14): the page goes without.
+            }
         }
     }
     val limits = owner.settings?.temperature ?: Limits()
@@ -133,6 +145,11 @@ fun ValvesScreen(
             Section("Inside the amp")
             Text("The temperature comes with the interposer board: its sensor sits between the heatsink and the toroid.",
                 style = body(Panel.PrintDim, 13))
+        }
+
+        supply?.takeIf { it.nowV != null }?.let {
+            Section("Standby supply")
+            SupplyGauge(it)
         }
 
         val listened = journal?.let(::shares).orEmpty()
@@ -255,6 +272,48 @@ private fun Thermal(temperatureC: Double?, limits: Limits, log: TemperatureLog?)
     }
 }
 
+/**
+ * The standby 5 V: the reading, a word for how it holds, and a scale with the span it has kept to since the bridge
+ * started (the band), where it is now (the dot) and the level under which it counts as low (the dashes).
+ */
+@Composable
+private fun SupplyGauge(supply: Supply) {
+    val now = supply.nowV ?: return
+    val level = rail(supply)
+    val colour = railColour(level)
+    Glass(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(String.format(Locale.US, "%.2f", now),
+                    style = TextStyle(color = colour, fontSize = 30.sp, fontWeight = FontWeight.Light))
+                Text(" V", Modifier.padding(bottom = 4.dp), style = body(Panel.PrintDim, 14))
+                Spacer(Modifier.weight(1f))
+                Print(railWord(level), Modifier.padding(bottom = 6.dp), color = colour)
+            }
+            Spacer(Modifier.height(14.dp))
+            val lowest = supply.lowestV ?: now
+            val highest = supply.highestV ?: now
+            Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                fun x(v: Double) = (size.width * ((v - SCALE_LOW_V) / (SCALE_HIGH_V - SCALE_LOW_V)).coerceIn(0.0, 1.0)).toFloat()
+                val mid = size.height / 2
+                drawLine(Panel.GlassEdge, Offset(0f, mid), Offset(size.width, mid), 3f, cap = StrokeCap.Round)
+                drawLine(Panel.Amber.copy(alpha = 0.6f), Offset(x(SUPPLY_LOW_V), 0f), Offset(x(SUPPLY_LOW_V), size.height), 1.5f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f)))
+                drawLine(colour.copy(alpha = 0.45f), Offset(x(lowest), mid), Offset(x(highest), mid), 7f, cap = StrokeCap.Round)
+                drawCircle(colour, 5f, Offset(x(now), mid))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Print(String.format(Locale.US, "Lowest %.2f V", lowest), color = Panel.PrintOff)
+                Spacer(Modifier.weight(1f))
+                Print(String.format(Locale.US, "Highest %.2f V", highest), color = Panel.PrintOff)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("The 5 V that stays on in standby: it feeds the amp's logic and its bridge. Lowest and highest " +
+                "since the bridge last started.", style = body(Panel.PrintDim, 12))
+        }
+    }
+}
+
 /** The day's readings as a glowing orange line over the two limits, dashed. */
 @Composable
 private fun Curve(readings: List<Double>, limits: Limits, modifier: Modifier) {
@@ -333,6 +392,20 @@ fun heatColour(level: Heat): Color = when (level) {
     Heat.UNKNOWN -> Panel.PrintDim
 }
 
+fun railColour(level: Rail): Color = when (level) {
+    Rail.LOW -> Panel.Alert
+    Rail.DIPPED -> Panel.Amber
+    Rail.STEADY -> Panel.Ink
+    Rail.UNKNOWN -> Panel.PrintDim
+}
+
+fun railWord(level: Rail): String = when (level) {
+    Rail.LOW -> "Low"
+    Rail.DIPPED -> "Dipped earlier"
+    Rail.STEADY -> "Steady"
+    Rail.UNKNOWN -> ""
+}
+
 fun heatWord(level: Heat): String = when (level) {
     Heat.HOT -> "Too hot"
     Heat.WARM -> "Running warm"
@@ -360,5 +433,7 @@ private fun Big(text: String) {
 fun body(colour: Color, size: Int = 14) = TextStyle(color = colour, fontSize = size.sp, letterSpacing = 0.3.sp)
 
 private const val MAX_SHARES = 6
+private const val SCALE_LOW_V = 4.0     // the gauge's ends: chosen to hold the 4.5 V mark and the nominal 5 V
+private const val SCALE_HIGH_V = 5.5
 private const val LOWEST_C = 30.0
 private const val HIGHEST_C = 90.0
