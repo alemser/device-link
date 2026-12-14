@@ -12,7 +12,7 @@ joins the setup network (the app, or a browser at http://192.168.4.1/) uses the 
 setup network closes by itself after CLOSE_SETUP_AFTER_S, time for whoever set it up to read the IP.
 
     GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}
-                            health = {"uptime_s", "reset", "drops", "last_drop"}: how long since the Pico started,
+                            health = {"uptime_s", "reset", "watchdog", "drops", "last_drop"}: how long since the Pico started,
                             why it last started ("power_on", "watchdog" — also machine.reset() and updates —
                             or another name), how often the home network was lost since, and the last loss
                             ({"at_uptime_s", "offline_s"}, offline_s null while still offline). For telling a
@@ -56,6 +56,8 @@ PROBE = b"DEVICELINK?"          # discovery: what an app broadcasts
 ANNOUNCE = b"DEVICELINK!"       # an announcement: what a bridge broadcasts when something happened to it
 ANNOUNCE_TIMES = 3              # as discovery's probes: the first packet is sometimes lost
 ANNOUNCE_GAP_S = 0.15
+WATCHDOG_MS = 8000              # the RP2350's watchdog counts at most ~8.3 s; the program feeds it every second
+watching = False                # the watchdog is running (/wifi's health says so)
 NET_FILE = "wifi.json"
 DISCOVERY_PORT = 47800
 OPEN_SETUP_AFTER_S = 120    # not connected for this long (with a saved network): open the setup network
@@ -151,6 +153,95 @@ def broadcast_of(ip, mask):
         return ".".join(str(a[i] | (~m[i] & 255)) for i in range(4))
     except (ValueError, IndexError):
         return "255.255.255.255"
+
+
+def on_usb():
+    """Whether the Pico is powered by USB (on the bench, with mpremote): its VBUS sense, on the Wi-Fi chip's GPIO 2.
+    Inside a device the Pico is powered on VSYS and this reads low."""
+    try:
+        import machine
+        return bool(machine.Pin("WL_GPIO2", machine.Pin.IN).value())
+    except Exception:
+        return False
+
+
+STALL_S = 4                     # the loop not turning for this long is written down
+GRACE_S = 25                    # and for this long it is waited for: a write can sit 10 s in lwIP (web.py)
+STALL_FILE = "stall.txt"
+CRASH_FILE = "crash.txt"        # main.py's: the traceback of a program that ended
+beat = 0                        # counted by the loop, each second
+_stall = [0, 0, None, None]     # the beat last seen, for how many seconds, the timer and the watchdog
+
+
+def _slow_writes():
+    """The writes that got stuck in the network code since the Pico started, and the last of them (web.py)."""
+    try:
+        import web
+        return {"count": web.slow_writes, "last": web.last_slow}
+    except Exception:
+        return None
+
+
+def note(file):
+    """What a note left on the flash says ("" when there is none): the last stall or crash, for /wifi's health."""
+    try:
+        with open(file) as f:
+            return f.read(400)
+    except Exception:
+        return ""
+
+
+def _look(_timer):
+    """Each second, from a timer: feeds the watchdog while the loop turns, and for GRACE_S after it stops; when it
+    has not turned for STALL_S, writes down which task holds it. It runs between two instructions of whatever Python
+    is running and while the firmware waits politely (a write stuck in lwIP), so those get GRACE_S; it never runs
+    when the firmware itself is dead, and then the watchdog restarts the Pico in WATCHDOG_MS with nothing written."""
+    if beat != _stall[0]:
+        _stall[0], _stall[1] = beat, 0
+    else:
+        _stall[1] += 1
+    if _stall[1] < GRACE_S and _stall[3] is not None:
+        _stall[3].feed()
+    if _stall[1] != STALL_S:
+        return
+    try:
+        task = asyncio.core.cur_task
+        what = repr(getattr(task, "coro", task))
+    except Exception as e:
+        what = repr(e)
+    try:
+        with open(STALL_FILE, "w") as f:
+            f.write("%s at uptime %d s" % (what, time.ticks_ms() // 1000))
+    except Exception:
+        pass
+
+
+async def watchdog():
+    """Restarts the Pico when the program stops running: a hardware watchdog, fed every second from the same loop
+    that serves everything else. Added 2026-12-14, after the MR 780's bridge hung with its Wi-Fi chip still answering
+    pings and had to be unplugged: nothing else restarts a program that hangs once its update is confirmed (main.py
+    only restarts one that ends). A watchdog can't be stopped once started, and would restart the Pico under
+    mpremote's hands, so on USB power it is left off."""
+    try:
+        import machine
+        if on_usb():
+            return
+        dog = machine.WDT(timeout=WATCHDOG_MS)
+    except Exception as e:
+        print("watchdog:", repr(e))
+        return
+    global watching, beat
+    watching = True
+    try:
+        _stall[2] = machine.Timer(period=1000, mode=machine.Timer.PERIODIC, callback=_look)
+        _stall[3] = dog                 # from here the timer feeds it (_look)
+    except Exception as e:
+        print("watchdog: timer", repr(e))
+    while True:
+        if _stall[3] is None:
+            dog.feed()
+        beat += 1
+        await asyncio.sleep(1)
 
 
 class Wifi:
@@ -290,6 +381,7 @@ class Wifi:
                     self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
                     self.setup_ssid = SETUP_PREFIX + self.name
                     asyncio.create_task(self._discovery())
+                    asyncio.create_task(watchdog())
                 if self.pending:
                     ssid, psk = self.pending
                     self.pending = None
@@ -359,8 +451,9 @@ class Wifi:
         return {"state": self.status["state"], "detail": self.status["detail"], "ip": ip,
                 "ssid": net["ssid"] if net else "",
                 "setup": {"open": self.setup_open(), "ssid": self.setup_ssid},
-                "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "drops": self.drops,
-                           "last_drop": self.last_drop}}
+                "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "watchdog": watching, "drops": self.drops,
+                           "last_drop": self.last_drop, "slow_writes": _slow_writes(), "last_stall": note(STALL_FILE),
+                           "last_crash": note(CRASH_FILE)}}
 
     async def handle(self, req, writer):
         """Routes /wifi (see web.Publisher)."""

@@ -122,4 +122,66 @@ def quiet():
 assert asyncio.run(waits.until(quiet, 1000)) is True and left[0] == 0
 assert asyncio.run(waits.until(lambda: False, 30)) is False
 
+# --- /events: a listener that stops taking data is dropped, and a write stuck in lwIP drops them all ---
+class Sock:
+    def __init__(self, takes):
+        self.takes = takes              # how many bytes the socket takes on each write
+        self.got = b""
+
+    def write(self, buf):
+        n = min(self.takes, len(buf))
+        self.got += bytes(buf[:n])
+        return n or None
+
+
+class Stream:
+    """MicroPython's stream writer, as far as web.py uses it."""
+
+    def __init__(self, takes=10 ** 6):
+        self.s = Sock(takes)
+        self.out_buf = b""
+        self.closed = False
+
+    def write(self, buf):
+        n = self.s.write(buf) or 0 if not self.out_buf else 0
+        self.out_buf += buf[n:]
+
+    def get_extra_info(self, _):
+        return ("10.0.0.9", 1)
+
+    def close(self):
+        self.closed = True
+
+    async def wait_closed(self):
+        pass
+
+
+async def events():
+    web.EVENT_GAP_S, web.STUCK_S = 0.01, 0.05
+    pub = web.Publisher(types.SimpleNamespace(to_dict=lambda: {"v": pub.version}))
+    live, asleep = Stream(), Stream(takes=0)
+    asleep.get_extra_info = lambda _: ("10.0.0.8", 1)
+    tasks = [asyncio.create_task(pub._events(w)) for w in (live, asleep)]
+    await asyncio.sleep(0.03)
+    pub.changed()
+    await asyncio.sleep(0.2)
+    assert asleep.closed and not live.closed, "only the listener that takes nothing is dropped"
+    assert live.s.got.count(b"data: ") == 2 and len(pub.listeners) == 1
+    held = len(asleep.out_buf)
+    assert held < 200, "nothing piles up for a listener that takes nothing: %d" % held
+    # a write that sat in the network code: every listener goes, the live ones come back by themselves
+    real, t = web._since, [0]
+    web._since = lambda start: 5000
+    web.write(Stream(), b"x")
+    web._since = real
+    assert pub.listeners == [] and web.slow_writes == 1
+    assert web.last_slow["to"] == "10.0.0.9" and web.last_slow["listeners"] == ["10.0.0.9"], web.last_slow
+    await asyncio.sleep(0.05)
+    assert live.closed
+    for task in tasks:
+        await task
+
+
+asyncio.run(events())
+
 print("all good")

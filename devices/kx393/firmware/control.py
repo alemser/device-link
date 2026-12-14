@@ -8,7 +8,9 @@
     GET  /ir                               the IR line's status and the list of keys
 
 The remote keys go out as IR (ir.py). power_toggle has no IR code: it presses STANDBY/ON on the KEY1 line (panel.py).
-Only the "key" target exists: the contract's other targets (volume, tone) belong to amplifiers.
+    POST /control?target=hold&on=1         the contract's hold (hold.py): the deck waits, stopped; &on=0 plays on
+
+The "key" and "hold" targets exist: the contract's other targets (volume, tone) belong to amplifiers.
 
 One request at a time: while a key is going out, the next one gets "busy". An IR key takes about 650 ms (six frames, each
 with its silence); power_toggle about 200 ms.
@@ -40,6 +42,15 @@ class Control:
         self.state = state
         self.remote = remote
         self.panel = panel
+        self.hold = None                # hold.Hold, set by ponte.py
+
+    async def keys(self, keys):
+        """The deck's keys one after the other, each once the line is free: the bridge's own presses (the hold's
+        stop and play)."""
+        for key in keys:
+            await until(lambda: not self._busy(), DONE_MAX_MS)
+            if await self._press(key) is None:
+                await self._done()
 
     def _busy(self):
         return self.remote.sending() or (self.panel is not None and self.panel.pressing)
@@ -87,6 +98,8 @@ class Control:
         if req.method != "POST" or req.path not in ("/control", "/ir/send"):
             return await not_found(writer)
         if req.path == "/control":
+            if req.query.get("target") == "hold" and self.hold is not None:
+                return await self.hold.handle(req, writer, self.state)
             if req.query.get("target") != "key":
                 return await reply_json(writer, {"error": "unknown target"}, "400 Bad Request")
             error = await self._press(req.query.get("name"))

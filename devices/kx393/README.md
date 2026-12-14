@@ -18,6 +18,7 @@ network, it describes itself, and its own app (`android/kx393`) is drawn from wh
 | Power over Wi-Fi | In code, not tested: `power_toggle` pulls the `KEY1` line low, which is what STANDBY/ON does |
 | Easy to undo | Planned: wires on existing joints, nothing removed |
 | DeviceLink | `/device`, discovery, Wi-Fi setup and updates from the shared base |
+| Works with the amplifier | Works (rig, 2026-12-14: play with the amp in standby, the deck stopped within 2 s, the amp came on, warmed up, went to TAPE and the tape played on, 46 s after the key): the bridge announces `playing` and can be held (`docs/contract-v2.md`, Announcements and Hold). The deck has no pause, so held it is stopped and let go it plays on from there. The MR 780's bridge does the rest (`devices/mr780/firmware/wake.py`) |
 
 Next: the photos (`docs/plan.md`, step 1), then the multimeter guide.
 
@@ -66,7 +67,7 @@ The manuals stay in the local copy only, in `docs/manual/` (copyrighted, not on 
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device ir control; do python3 tools/test_$t.py; done
+for t in wifi listeners device ir control hold; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

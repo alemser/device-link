@@ -101,7 +101,7 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device control ir settings wake; do python3 tools/test_$t.py; done
+for t in wifi listeners device control ir settings wake client; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

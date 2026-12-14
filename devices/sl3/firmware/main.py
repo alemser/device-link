@@ -91,5 +91,10 @@ except Exception as e:
     # Any error: show it and try again in 30 s.
     # On a version on trial, this restart makes _check_update() go back to the previous one.
     sys.print_exception(e)
-    time.sleep(30)
+    try:                            # kept for /wifi's health ("last_crash"): nobody watches this output in the unit
+        with open("crash.txt", "w") as f:
+            sys.print_exception(e, f)
+    except Exception:
+        pass
+    time.sleep(30)                  # with the watchdog running (wifi.py) the Pico restarts sooner, by itself
     machine.reset()
