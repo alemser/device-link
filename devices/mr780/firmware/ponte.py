@@ -30,6 +30,7 @@ class State:
         self.power = None               # power.Power, once started
         self.selector = None            # inputs.Selector: the input, from the display (seen()) or tracked presses
         self.display = None             # display.Display, once started
+        self.board = None               # board.Board, once started: the interposer's sensor and ADC pins
 
     def to_dict(self):
         sel = self.selector
@@ -40,6 +41,8 @@ class State:
              "input": sel.name() if sel else None, "input_id": sel.current if sel else None,
              "lcd": list(scr.lines) if scr and scr.seen else [],
              "updated_at": time.ticks_ms(), "version": self.version}
+        if self.board:
+            d["temperature_c"] = self.board.temperature_c
         if wake is not None and wake.task is not None:
             d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
         if wake is not None and wake.cut:
@@ -129,6 +132,11 @@ def _display():
     return Display(on_change=display_changed)
 
 
+def _board():
+    from board import Board
+    return Board(on_change=state_changed)
+
+
 def start(what, make):
     """make(), or None if it fails: the bridge must stay reachable for updates regardless."""
     try:
@@ -157,6 +165,8 @@ async def main():
     global pub
     state.power = start("power", _power)
     state.display = start("display", _display)
+    state.board = start("board", _board)
+    device.temperature = state.board is not None
     from capture import Capture     # the display lines, raw, for working out the protocol (tools/bus_capture.py)
     capture = Capture(control.remote)
     routes = {"/update": ota.handle, "/device": device.handle, "/control": control.handle, "/ir": control.handle,
@@ -164,12 +174,16 @@ async def main():
               "/journal": journal.handle, "/sleep": night.handle, "/wifi": net.handle, "/": net.page}
     if state.display:
         routes["/display"] = state.display.handle
+    if state.power:
+        routes["/power"] = state.power.handle
+    if state.board:
+        routes["/temperature"] = routes["/board"] = state.board.handle
     pub = Publisher(state, routes=routes)
     asyncio.create_task(net.task(wifi_result))
     await asyncio.sleep(0.1)            # Wi-Fi comes up before the server opens its socket
     await pub.serve()
     asyncio.create_task(confirm_update())
-    for part in (state.power, state.display):
+    for part in (state.power, state.display, state.board):
         if part:
             asyncio.create_task(part.task())
     asyncio.create_task(journal.task(state))

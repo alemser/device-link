@@ -66,7 +66,7 @@ every phone sees the same and the amp keeps to it with no phone around:
 | `GET /journal`, `POST /journal?reset=valves` | `journal.py` | Hours on, the valves' hours and cold starts, listening time by input |
 | (none: `on_play` in `/settings`, `wake` in `/state`) | `wake.py` | A linked device starts playing with the amp in standby: the amp turns on, the device is held through the warm-up (`docs/contract-v2.md`, Announcements and Hold), the amp goes to its input, the device is let go. An amp already on is left alone. Off until the owner turns it on |
 | `GET /sleep`, `POST /sleep?min=N&fade=1` | `night.py` | Standby after N minutes, the volume fading over the last minute |
-| `GET /temperature` | with the board | The sensor's last day: `{"every_s": 300, "c": [...]}`, oldest first (the simulator serves it; the board's firmware will match) |
+| `GET /temperature` | `board.py` | The board's sensor, the last day: `{"every_s": 300, "c": [...]}`, oldest first, kept in memory (a restart starts the day again). The reading itself is `temperature_c` in `/state`, in half degrees. `GET /board`, outside the contract, shows the sensor, the standby 5 V (now, lowest, highest since the start) and the VOLUME knob's two lines as read |
 
 ## Documents
 

@@ -1,6 +1,8 @@
 """Listens to the MR 780's VFD bus (clocked_bus.py, never driving it) and keeps screen.Screen up to date.
 
-A = GP2 chip select, B = GP3 clock, C = GP4 data (docs/measurements.md); the display's logic is 5 V.
+Through the interposer the Pico sits on the flat's lines 1-3: GP2 = data, GP3 = clock, GP4 = chip select
+(docs/interposer.md, "The order of lines 1-3"; the seven wires it replaced had chip select on GP2 and data on GP4).
+The display's logic is 5 V.
 
 SAFETY: GP2..GP4 are inputs, always, with no pull resistors. Nothing on the display is ever written.
 """
@@ -19,7 +21,7 @@ class Display:
     def __init__(self, on_change):
         self.screen = Screen()
         self.framer = Framer(FRAME_BYTES)   # a line closes on its last byte, not 20 ms to 1 s later at the next one
-        self.sniffer = Sniffer(SM_ID, RING_BITS)
+        self.sniffer = Sniffer(SM_ID, RING_BITS, cs=2, data=0)
         self.on_change = on_change
 
     def _feed(self, word, now_ms):

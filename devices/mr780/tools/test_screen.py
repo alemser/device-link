@@ -23,15 +23,17 @@ from clocked_bus import MARKER, Framer   # noqa: E402
 CAPTURES = os.path.join(HERE, "..", "captures")
 
 
-def sniffer_words(name):
-    with open(os.path.join(CAPTURES, name + "-2026-11-23.json")) as f:
+def sniffer_words(name, day="2026-11-23", cs=0, data=2):
+    """`cs` and `data`: which of A, B, C (0-2) carries the chip select and the data. The seven wires of 2026-11-23
+    had them on A and C; the interposer has them the other way round (docs/protocol.md, The lines)."""
+    with open(os.path.join(CAPTURES, "%s-%s.json" % (name, day))) as f:
         info = json.load(f)
-    with open(os.path.join(CAPTURES, name + "-2026-11-23.bin"), "rb") as f:
+    with open(os.path.join(CAPTURES, "%s-%s.bin" % (name, day)), "rb") as f:
         samples = capture.parse(f.read(), info["samples"])
     out, bits, prev = [], None, samples[0]
     for s in samples[1:]:
-        a, b, c = s & 1, s >> 1 & 1, s >> 2 & 1
-        if prev & 1 and not a:                  # A falls: a frame begins
+        a, b, c = s >> cs & 1, s >> 1 & 1, s >> data & 1
+        if prev >> cs & 1 and not a:            # A falls: a frame begins
             out.append(MARKER)
             bits = []
         elif a:
@@ -45,12 +47,12 @@ def sniffer_words(name):
     return out
 
 
-def replay(name, scr=None):
+def replay(name, scr=None, **where):
     """The screen after a capture, and whether the capture changed it."""
     scr = scr or screen.Screen()
     framer = Framer(screen.FRAME_BYTES)       # as display.py builds it
     changed = False
-    for w in sniffer_words(name):
+    for w in sniffer_words(name, **where):
         frame = framer.feed(w)
         if frame is not None:
             changed |= scr.apply(frame)
@@ -76,6 +78,13 @@ check("selector-open-usb", ["<   USB AUDIO  >", BLANK], input_id="usb_audio")
 check("opt1-no-signal", ["  DIGITAL OPT1  ", "    No Signal   "], input_id="opt1")
 check("standby-entering", ["    STANDBY     ", BLANK], input_id=None)
 check("warm-up-19", [" MAGNAT  MR780  ", "  WARM UP  19   "], warmup_s=19, input_id=None)
+
+# Through the interposer (2026-12-14) the data is on A and the chip select on C, as display.py tells the sniffer.
+scr, _ = replay("on-tape-interposer", day="2026-12-14", cs=2, data=0)
+assert scr.lines == ["      TAPE      ", BLANK] and scr.input_id == "tape", scr.lines
+scr, _ = replay("line4-low-volume-up", day="2026-12-14", cs=2, data=0)
+assert scr.lines == ["      TAPE      ", BLANK], scr.lines
+assert not replay("on-tape-interposer", day="2026-12-14")[0].seen, "the old order reads nothing from it"
 
 # The scroll starts mid-frame: the first, partial frame is not a line; the scrolled text is kept as shown.
 scr, _ = replay("usb-sample-rate-scroll")

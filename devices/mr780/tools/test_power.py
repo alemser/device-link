@@ -27,4 +27,5 @@ assert power.decide(0, S + 5000, "on") == "standby"
 assert power.decide(1, S + 5000, "standby") == "on"
 
 assert power.LIGA_PIN == 5      # the analyzer's channel 4: the same harness serves both
+assert power.FLAG_PIN == 17     # the interposer's line 6 (docs/interposer.md, the pin table)
 print("all good")

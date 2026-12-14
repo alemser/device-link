@@ -24,6 +24,7 @@ FOLDERS = ("firmware", "tools")
 KEEP = {"sp103": ("firmware/main.py",)}
 # Base files only some devices use, and which: the others don't get them.
 ONLY = {"firmware/clocked_bus.py": ("cds300", "mr780"),
+        "tools/test_clocked_bus.py": ("cds300", "mr780"),
         "firmware/hold.py": ("cds300", "kx393"),    # the sources that can be held (docs/contract-v2.md, Hold)
         "tools/test_hold.py": ("cds300", "kx393"),
         "firmware/client.py": ("mr780",),       # the bridges that ask other bridges (the amp's wake.py)
