@@ -2,7 +2,7 @@
 
 With the Pico installed inside the amp, the USB cable is hard to use (and with the VSYS wire connected, it is even dangerous: see
 `installation.md`, "USB rule"). So the new program goes over Wi-Fi, and the Pico **goes back on its own to the previous
-version** if the new one does not work. It can be sent from the computer (`tools/send.py`) or from the DeviceLink app,
+version** if the new one does not work. It can be sent from the computer (`tools/send.py`) or from an app that speaks the contract,
 which installs the latest GitHub release of this repository.
 
 **No password since 2026-11-17** (version 973fed99): `ota.py`, `send.py` and the other shared files now come from the

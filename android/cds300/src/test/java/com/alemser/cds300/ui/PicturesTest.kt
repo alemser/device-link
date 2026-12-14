@@ -11,14 +11,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.alemser.amplink.core.AmpNow
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
+import com.alemser.amplink.core.holdLine
 import com.alemser.cds300.R
 import com.alemser.cds300.player.Player
-import com.alemser.cds300.player.PlayerRoutes
-import com.alemser.cds300.player.PlayerSettings
 import com.alemser.cds300.player.Remote
 import com.alemser.cds300.player.playerState
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -41,15 +41,14 @@ class PicturesTest {
     private val player = Player(Wire.decodeFromString<Description>(
         checkNotNull(javaClass.getResource("/cds300-device.json")).readText()))
 
-    private fun picture(name: String, state: String?, way: Way? = null, amp: PlayerSettings? = null) {
+    private fun picture(name: String, state: String?, way: Way? = null, holdLine: String? = null) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         compose.setContent {
             DeckTheme {
                 Faceplate(Modifier.fillMaxSize()) {
                     val scope = rememberCoroutineScope()
                     val remote = Remote(BridgeClient("127.0.0.1:9"), scope)
-                    val settings = amp?.let { AmpSettings(PlayerRoutes("127.0.0.1:9"), scope, it) }
-                    PlayerScreen(player, (feed as? Feed.Live)?.state?.let(::playerState), feed, remote, way = way, amp = settings)
+                    PlayerScreen(player, (feed as? Feed.Live)?.state?.let(::playerState), feed, remote, way = way, holdLine = holdLine)
                 }
             }
         }
@@ -65,10 +64,9 @@ class PicturesTest {
     @Test
     fun open() = picture("player-open", """{"power": "on", "lcd": ["    OPEN    "], "icons": "00000000000000000000", "transport": "open"}""")
 
-    /** Waiting for the MR 780's valves, with the switches at the foot of the panel (a tall screen, to show them). */
+    /** Held, paused, while the MR 780's valves warm up. */
     @Test
-    @Config(qualifiers = "w411dp-h1500dp-420dpi")
-    fun waiting() = picture("player-waiting", WAITING, amp = PlayerSettings(ampPower = true, ampInput = false))
+    fun waiting() = picture("player-waiting", WAITING, holdLine = holdLine(AmpNow("on", 22, "cd"), "Magnat MR 780"))
 
     @Test
     fun lost() = picture("player-lost", null)
@@ -87,9 +85,9 @@ class PicturesTest {
     private companion object {
         const val PLAYING = """{"power": "on", "lcd": ["  3    2:17 "], "icons": "00000000000804000000", "transport": "playing",
             "media": {"track": 3, "elapsed_s": 137}, "disc": {"tracks": 12, "total_s": 3697}}"""
-        const val WAITING = """{"power": "on", "lcd": [" 12   61:37 "], "icons": "00000000000004000000", "transport": "stopped",
-            "media": {"track": null, "elapsed_s": null}, "disc": {"tracks": 12, "total_s": 3697},
-            "hold": {"step": "warmup", "warmup_s": 22}}"""
+        const val WAITING = """{"power": "on", "lcd": ["  1    0:01 "], "icons": "0000000000000C000000", "transport": "paused",
+            "media": {"track": 1, "elapsed_s": 1}, "disc": {"tracks": 12, "total_s": 3697},
+            "hold": {"by": "MR780-D8A4"}}"""
         const val STOPPED = """{"power": "on", "lcd": [" 12   61:37 "], "icons": "00000000000004000000", "transport": "stopped",
             "media": {"track": null, "elapsed_s": null}, "disc": {"tracks": 12, "total_s": 3697}}"""
     }

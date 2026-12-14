@@ -49,7 +49,7 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     way: Way? = null,
     updates: Updates? = null,
-    amp: AmpSettings? = null,
+    holdLine: String? = null,
 ) {
     fun reach(key: String) = player.has(key) && feed is Feed.Live && remote.pressing == null
 
@@ -66,9 +66,8 @@ fun PlayerScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        val hold = state?.hold
-        if (hold != null) {
-            HoldLine(hold)
+        if (state?.hold != null && holdLine != null) {
+            HoldLine(holdLine)
         } else {
             Text(summary(state), Modifier.fillMaxWidth(), style = body(Deck.PrintDim, 12), textAlign = TextAlign.End)
         }
@@ -106,7 +105,6 @@ fun PlayerScreen(
             Spacer(Modifier.height(18.dp))
             Text(trouble, Modifier.fillMaxWidth(), style = body(Deck.Alert, 13), textAlign = TextAlign.Center)
         }
-        amp?.let { AmpSection(it) }
         updates?.let { FirmwareSection(it) }
     }
 }

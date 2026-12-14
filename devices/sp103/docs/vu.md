@@ -57,7 +57,7 @@ place of the amp's bar glyphs; when going back to the amp's screen, the Pico wri
 
 ## Settings (the Pico's own page, "VU meter" section; ids `vu.on`, `vu.layout`, `vu.relay` in `/settings`)
 
-Not in the DeviceLink app: the VU is the SP103's own extra, outside the contract (`docs/api-state.md`).
+Not in any app: the VU is the SP103's own extra, outside the contract (`docs/api-state.md`).
 
 | Field | Default | Range |
 |---|---|---|

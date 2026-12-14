@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-/** The version is the number of commits in this repository, as in the DeviceLink app (app/build.gradle.kts). */
+/** The version is the number of commits in this repository, the same in every app here. */
 val commits: Int = try {
     providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toInt()
 } catch (e: Exception) {
@@ -14,7 +14,7 @@ val commits: Int = try {
 
 /**
  * The Technics SL-3's own app: one turntable, drawn as it is seen from above. It speaks the DeviceLink contract through
- * `core`, like the DeviceLink app, which keeps listing the turntable too.
+ * `core`.
  */
 android {
     namespace = "com.alemser.sl3"

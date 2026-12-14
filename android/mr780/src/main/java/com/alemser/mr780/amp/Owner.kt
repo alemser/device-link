@@ -66,6 +66,14 @@ class Owner(val routes: OwnRoutes, private val scope: CoroutineScope) {
         put("links", buildJsonObject { put(input, JsonPrimitive(link)) })
     })
 
+    /** What a linked device starting to play does: turn the amp on, and put it on that device's input. */
+    fun onPlay(power: Boolean, input: Boolean) = change(buildJsonObject {
+        put("on_play", buildJsonObject {
+            put("power", JsonPrimitive(power))
+            put("input", JsonPrimitive(input))
+        })
+    })
+
     fun welcome(text: String) = change(buildJsonObject { put("welcome", JsonPrimitive(text)) })
 
     fun limits(limits: Limits) = change(buildJsonObject {

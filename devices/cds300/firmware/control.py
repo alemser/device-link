@@ -4,12 +4,10 @@
     POST /ir/send?cmd=play                 the same key; answers with the IR line's status
     GET  /ir                               the IR line's status and the list of keys
 
-Only the "key" target exists: the contract's other targets (volume, tone) belong to amplifiers.
+    POST /control?target=hold&on=1         the contract's hold (hold.py): the player waits, paused; &on=0 lets it
+                                           go on, the track again from 0:00
 
-A play goes through autoplay.py when the owner turned on what it does with the amp: it may wait for the amp's warm-up
-(the answer comes at once, with "hold" in the state), or be refused with 409 {"error": "amp on another input",
-"input": "Rega Planar 2", ...} until the app sends it again with &switch=1. A stop, pause or eject gives up the
-wait.
+The "key" and "hold" targets exist: the contract's other targets (volume, tone) belong to amplifiers.
 
 One request at a time: while a key is going out, the next one gets "busy". A key takes about 110 ms, with the
 silence at the end.
@@ -33,17 +31,15 @@ def check(key, sending):
     return None
 
 
-CANCELS = ("stop", "pause", "eject")
-
-
 class Control:
     def __init__(self, state, remote):
         self.state = state
         self.remote = remote
-        self.autoplay = None            # autoplay.Autoplay, set by ponte.py
+        self.hold = None                # hold.Hold, set by ponte.py
 
     async def keys(self, keys):
-        """The player's keys one after the other, each once the line is free (autoplay.py's own presses)."""
+        """The player's keys one after the other, each once the line is free: the bridge's own presses (the hold's
+        pause, and the number keys that start a track again)."""
         for key in keys:
             await until(lambda: not self.remote.sending(), DONE_MAX_MS)
             if self._press(key) is None:
@@ -68,17 +64,11 @@ class Control:
         if req.method != "POST" or req.path not in ("/control", "/ir/send"):
             return await not_found(writer)
         if req.path == "/control":
+            if req.query.get("target") == "hold" and self.hold is not None:
+                return await self.hold.handle(req, writer, self.state)
             if req.query.get("target") != "key":
                 return await reply_json(writer, {"error": "unknown target"}, "400 Bad Request")
             key = req.query.get("name")
-            if self.autoplay is not None and key == "play" and not self.remote.sending():
-                ask = await self.autoplay.play(switch=req.query.get("switch") == "1")
-                if ask is not None:
-                    ask["error"] = "amp on another input"
-                    return await reply_json(writer, ask, "409 Conflict")
-                return await reply_json(writer, self.state.to_dict())
-            if self.autoplay is not None and key in CANCELS:
-                self.autoplay.cancel()
         else:
             key = req.query.get("cmd")
         error = self._press(key)

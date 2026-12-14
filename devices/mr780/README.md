@@ -23,7 +23,7 @@ unplugged, the GND lines, all the buttons, VOLUME, SOURCE and the remote's signa
 (`docs/measurements.md`). Next step: the voltages with the amp powered, then the logic analyzer (`docs/plan.md`).
 
 The firmware started on 2026-11-09, without the amp: the **bridge base** (`firmware/ponte.py`), which sets up Wi-Fi
-without a cable through the `DeviceLink-MR780-XXXX` network, is found by the DeviceLink app with no IP typed in, and
+without a cable through the `DeviceLink-MR780-XXXX` network, is found by its app with no IP typed in, and
 updates itself over Wi-Fi. It already runs on the shared base (`firmware-base/`) (see "Folders"); updates
 over Wi-Fi take no password (a contract v2 decision; `firmware/secrets.example.py` explains). The bridge is on the
 DeviceLink contract `api` 2 since 2026-11-17 (`firmware/device.py`), with no state, controls or settings yet, and
@@ -54,15 +54,17 @@ warm-up, the volume knob and the panel's buttons (Panel); the inputs under the o
 DeviceLink device that plays into it, found on the network and offered the input it most likely belongs to (Source);
 the valves' hours and cold starts, the heat inside the amp over the last day with its limits and a notification when
 it crosses them (Valves); and the display: its brightness, the welcome during the warm-up, every input's line 1
-(Display). The sleep timer sits on the panel. The DeviceLink app keeps listing the amp as any other device.
+(Display). The sleep timer sits on the panel. At the foot of Source, what a linked device's play does: turn the amp
+on, and switch to its input.
 
 What only this amp has lives on the bridge, on routes of its own (`docs/contract-v2.md`, "A device's own page"), so
 every phone sees the same and the amp keeps to it with no phone around:
 
 | Route | Firmware | What |
 |---|---|---|
-| `GET`, `PATCH /settings` | `settings.py` | Input names (in `/device`'s select; on line 1 once the board's writer is in), the device linked to each input, the welcome, the temperature limits |
+| `GET`, `PATCH /settings` | `settings.py` | Input names (in `/device`'s select; on line 1 once the board's writer is in), the device linked to each input, the welcome, the temperature limits, what a linked device's play does (`on_play`) |
 | `GET /journal`, `POST /journal?reset=valves` | `journal.py` | Hours on, the valves' hours and cold starts, listening time by input |
+| (none: `on_play` in `/settings`, `wake` in `/state`) | `wake.py` | A linked device starts playing with the amp in standby: the amp turns on, the device is held through the warm-up (`docs/contract-v2.md`, Announcements and Hold), the amp goes to its input, the device is let go. An amp already on is left alone. Off until the owner turns it on |
 | `GET /sleep`, `POST /sleep?min=N&fade=1` | `night.py` | Standby after N minutes, the volume fading over the last minute |
 | `GET /temperature` | with the board | The sensor's last day: `{"every_s": 300, "c": [...]}`, oldest first (the simulator serves it; the board's firmware will match) |
 
@@ -99,7 +101,7 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device control ir; do python3 tools/test_$t.py; done
+for t in wifi listeners device control ir settings wake; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 
@@ -109,5 +111,5 @@ python3 ../../firmware-base/copy_base.py --check    # are the base copies up to 
 mpremote fs cp firmware/*.py : + reset
 ```
 
-With no saved network, the Pico opens the `DeviceLink-MR780-XXXX` network (key `amplink-setup`): in the DeviceLink app,
-"Set up a new device's Wi-Fi". From then on, updates go over Wi-Fi: `python3 tools/send.py`.
+With no saved network, the Pico opens the `DeviceLink-MR780-XXXX` network (key `amplink-setup`): join it and open
+`http://192.168.4.1/`, the Pico's own setup page (each device's app finds the bridge on the Wi-Fi from then on). From then on, updates go over Wi-Fi: `python3 tools/send.py`.

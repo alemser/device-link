@@ -17,6 +17,7 @@ import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.OnPlay
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpSettings
 import com.alemser.mr780.amp.Journal
@@ -110,6 +111,11 @@ class PicturesTest {
     @Test
     fun inputs() = picture("source", "board", PLAYING, Page.SOURCE)
 
+    /** The whole Source page on a tall screen: what a linked device's play does sits at its foot. */
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-420dpi")
+    fun inputsFoot() = picture("source-foot", "board", PLAYING, Page.SOURCE)
+
     @Test
     fun valves() = picture("valves", "board", PLAYING, Page.VALVES)
 
@@ -130,6 +136,7 @@ class PicturesTest {
             inputs = mapOf("cd" to "Yamaha CD-S300", "phono" to "Rega Planar 3", "tape" to "Technics RS-B"),
             links = mapOf("cd" to "CDS300-1A2B", "tape" to "KX393-77C1"),
             welcome = "Boa noite",
+            onPlay = OnPlay(power = true, input = false),
         )
         val NEIGHBOURS = listOf(
             FoundBridge("CDS300-1A2B", "cds300", "192.168.1.31", "Yamaha CD-S300", "cd_player"),

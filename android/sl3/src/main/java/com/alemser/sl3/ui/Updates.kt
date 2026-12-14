@@ -92,7 +92,7 @@ class AppUpdates(private val scope: CoroutineScope, private val now: () -> Long 
 
 /**
  * The turntable's firmware against its releases on GitHub (`sl3-<version>`, devices/sl3/tools/send.py --publish).
- * Looked up once when the turntable opens. The firmware goes to the bridge as the DeviceLink app sends it (core
+ * Looked up once when the turntable opens. The firmware goes to the bridge as every app here sends it (core
  * Updater: only the files that changed, then the bridge's trial and its own rollback).
  */
 class Updates(private val client: BridgeClient, private val firmware: String?, running: String?, private val scope: CoroutineScope) {

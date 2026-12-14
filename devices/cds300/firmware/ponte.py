@@ -4,8 +4,9 @@ Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py), /device, the remot
 since 2026-11-16, the display reader (display.py, vfd.py): /state carries the 12 characters on the display and the
 raw icon bits; /display shows the reader's full view, for mapping which bit is which icon (docs/plan.md).
 
-Since 2026-12-13, a play that waits for the amplifier (autoplay.py, amp.py), on the bridge's own settings
-(settings.py, GET/PATCH /settings).
+Since 2026-12-13 the player can be held (the base's hold.py): it announces when it starts playing, and an amplifier's
+bridge that has to warm up first asks it to wait. Held, the player is paused; let go, the track starts again from
+0:00 with the remote's number keys and a play. The bridge knows nothing of the amplifier.
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
@@ -15,11 +16,9 @@ import asyncio
 
 import device
 import ota
-from amp import Amp
-from autoplay import Autoplay
 from control import Control
+from hold import Hold
 from ir import Remote
-from settings import Settings
 from vfd import Player
 from web import Publisher
 from wifi import Wifi
@@ -44,8 +43,8 @@ class State:
             d["transport"] = p["transport"]
             d["media"] = {"track": p["track"], "elapsed_s": p["elapsed_s"]}
             d["disc"] = {"tracks": p["tracks"], "total_s": p["total_s"]}
-        if autoplay is not None and autoplay.hold is not None:
-            d["hold"] = autoplay.hold      # waiting for the amp (autoplay.py): outside the contract, for the CD-S300 app
+        if hold.by is not None:
+            d["hold"] = hold.state()
         return d
 
 
@@ -54,9 +53,7 @@ net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),
            label=device.MODEL, kind=device.KIND, api=device.API)
 device.net = net
 control = Control(state, Remote())      # early: until then GP6 has the RP2350's pull-down, which loads the IR line
-settings = Settings()
 pub = None
-autoplay = None
 wifi_ok = False
 
 
@@ -64,6 +61,21 @@ def state_changed():
     state.version += 1
     if pub is not None:
         pub.changed()
+
+
+async def hold_pause():
+    await control.keys(["pause"])
+
+
+async def hold_resume():
+    """The track the display shows, again from 0:00: its number on the remote, then play. Paused, the player takes
+    the number as the track to cue and stays paused (seen on the rig, 2026-12-13); the play starts it."""
+    track = state.player.state["track"]
+    await control.keys((["digit_" + c for c in str(track)] if track else []) + ["play"])
+
+
+hold = Hold(hold_pause, hold_resume, announce=net.announce, on_change=state_changed)
+control.hold = hold
 
 
 def wifi_result(ok, info):
@@ -77,9 +89,7 @@ def display_changed():
     s = state.display.screen
     state.player.update(s.text(), s.lit())
     state_changed()
-    if autoplay is not None:
-        p = state.player.state
-        autoplay.seen(p["transport"], p["track"])
+    hold.seen(state.player.state["transport"])
 
 
 def start_display():
@@ -113,13 +123,10 @@ async def not_found(req, writer):
 
 
 async def main():
-    global pub, autoplay
-    autoplay = Autoplay(settings, Amp(lambda: net.name), control.keys, on_change=state_changed)
-    control.autoplay = autoplay
+    global pub
     state.display = start_display()
     pub = Publisher(state, routes={"/update": ota.handle, "/device": device.handle,
                                    "/control": control.handle, "/ir": control.handle,
-                                   "/settings": settings.handle,
                                    "/display": state.display.handle if state.display else not_found,
                                    "/wifi": net.handle, "/": net.page})
     asyncio.create_task(net.task(wifi_result))

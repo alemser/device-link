@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.SelectOption
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpState
@@ -116,10 +119,47 @@ fun InputsScreen(
             }
         }
         (remote.error ?: owner.error)?.let { Text(it, style = TextStyle(color = Panel.Alert, fontSize = 13.sp)) }
+        if (settings != null && settings.links.isNotEmpty()) OnPlaySwitches(settings.onPlay, enabled = !owner.saving, owner::onPlay)
     }
 
     editing?.let { option ->
         InputEditor(option, owner, neighbours, onClose = { editing = null })
+    }
+}
+
+/**
+ * What a linked device starting to play does to the amp (devices/mr780/firmware/wake.py): kept on the amp's bridge, so
+ * it holds for a play on the device's own panel, from its app or from anywhere else. Only shown with a device linked.
+ */
+@Composable
+private fun OnPlaySwitches(onPlay: OnPlay, enabled: Boolean, change: (Boolean, Boolean) -> Unit) {
+    Spacer(Modifier.height(14.dp))
+    Print("When a linked device plays", color = Panel.PrintDim)
+    Glass(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 10.dp)) {
+            OnPlaySwitch(
+                "Turn the amp on",
+                "From standby. The device waits for the valves to warm up, about 30 s, then starts.",
+                onPlay.power, enabled,
+            ) { change(it, onPlay.input) }
+            OnPlaySwitch(
+                "Switch to its input",
+                "When the amp turns on for it. An amp already on is never switched by itself: the device's app asks.",
+                onPlay.input, enabled,
+            ) { change(onPlay.power, it) }
+        }
+    }
+}
+
+@Composable
+private fun OnPlaySwitch(title: String, what: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = body(Panel.Print, 15))
+            Text(what, style = body(Panel.PrintDim, 12))
+        }
+        Switch(on, onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedThumbColor = Panel.Chassis,
+            checkedTrackColor = Panel.Amber))
     }
 }
 

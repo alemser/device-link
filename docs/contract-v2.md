@@ -1,15 +1,17 @@
 # DeviceLink contract, `api` 2
 
-**2026-11-17.** The one contract between the bridges and the DeviceLink app. It replaced `api` 1 (the amplifier-only
+**2026-11-17.** The one contract between the bridges, their apps and each other. It replaced `api` 1 (the amplifier-only
 contract, removed on 2026-11-17; it is in the git history). Spoken by the Yamaha CD-S300 (keys, since 2026-11-16), the
 Acoustic Solutions SP103 (steps, switches and a select, since 2026-11-17), the Magnat MR 780 (keys, a volume step, a select,
 power with its warm-up and the display's lines, installed 2026-11-18) and the Yamaha KX-393 (keys, no state yet, installed 2026-11-18).
 
-A **device** is a piece of equipment with a Pico inside (the **bridge**). The **app** (DeviceLink) finds every device on
-the home Wi-Fi, shows them in one list, and builds each device's screen from what the device says about itself: **what
-it is, its state and its remote (IR)**. Nothing more: the contract is the same lean one for every device, the one the
-CD-S300 set. Adding a device type means writing its bridge; the app needs no change unless the device brings a new
-kind of control.
+A **device** is a piece of equipment with a Pico inside (the **bridge**). An **app** finds its device on the home
+Wi-Fi and draws its screen from what the device says about itself: **what it is, its state and its remote (IR)**.
+Nothing more: the contract is the same lean one for every device, the one the CD-S300 set. DeviceLink is the name of
+this protocol. Each device has its own app (`android/<device>`, over `android/core`); the generic app that listed
+every device and built any screen from the description alone was removed on 2026-12-13, and the description still
+allows one. Since the same day the bridges also talk to each other: [announcements](#announcements) and
+[hold](#hold-hold).
 
 What is particular to one device (the SP103's display texts, VU meter and info screens) stays out of the contract. Such
 a bridge serves [its own page](#a-devices-own-page) for it; the app neither shows nor links it.
@@ -30,9 +32,11 @@ a bridge serves [its own page](#a-devices-own-page) for it; the app neither show
 | Route | Group | Notes |
 |---|---|---|
 | UDP `DEVICELINK?` on port 47800 | core | [Discovery](#discovery) |
+| UDP `DEVICELINK!` on port 47800 | core | [Announcements](#announcements), bridge to bridge |
 | `GET /device` | core | The description. Changes only when the bridge restarts or when the device's own page renames something it shows (the SP103's input names in its input chips); the app reads it on opening the device |
 | `GET /state`, `GET /events` | core | The state, once or as Server-Sent Events |
 | `POST /control` | `control` | Keys, steps, switches |
+| `POST /control?target=hold` | `hold` | [Hold](#hold-hold): a source waits for an amplifier |
 | `GET /update` and the upload routes | `update` | Firmware over Wi-Fi (`firmware-base/firmware/ota.py`) |
 | `GET /wifi` and the setup routes | `wifi_setup` | [Wi-Fi setup](#wi-fi-setup-wifi_setup) |
 
@@ -64,8 +68,50 @@ each bridge answers the sender:
 `name` is unique and stable (the chip's id): the app keys devices by it, so a device that changes IP is the same device.
 `kind` picks the icon in the list, `label` is the name to show. The answer fits a packet easily (under 200 bytes).
 
-While the device list is on screen (and only then, app in the foreground), the app repeats the broadcast every 5 s, so
-a device switched on appears without a refresh, and one switched off is greyed after 3 missed rounds.
+An app repeats the broadcast only while it is looking for its device (app in the foreground), every few seconds, so a
+device switched on appears without a refresh.
+
+## Announcements
+
+A bridge tells the others on the Wi-Fi that something happened to its device: a broadcast to the same port, 47800, of
+`DEVICELINK!` followed by JSON, sent three times 0.15 s apart (as with discovery, a packet is sometimes lost):
+
+```
+DEVICELINK!{"name": "CDS300-D85E", "ip": "192.168.178.116", "event": "playing", "seq": 81234}
+```
+
+- `name` and `ip` are discovery's. `seq` is the same in the three copies of one announcement and different in the
+  next; a listener drops a `name` and `seq` it has just heard.
+- `event`: `playing` is the only one. A source announces it when its transport turns to playing from anything else,
+  whoever started it (its panel, its remote, an app), and not when the bridge itself resumed it after a hold.
+- Nobody answers an announcement, and nothing depends on it arriving: it is a hint. Whoever acts on it reads the
+  state it needs over HTTP.
+- A bridge only listens when it has a use for it (`wifi.py`, `on_announce`). The MR 780's turns the amp on
+  (`devices/mr780/firmware/wake.py`).
+
+Announcements, and not `/events`, because a bridge keeps very few `/events` connections (3) and a bridge that held one
+open to every source would use them up; a source's bridge is also often off with its device.
+
+## Hold (`hold`)
+
+For sources (CD player, deck, turntable). Something that has to get ready before the music is worth hearing, an
+amplifier warming up, asks the source to wait, and lets it go when ready:
+
+```
+POST /control?target=hold&on=1&by=MR780-D8A4     wait, silent, in a way that can be resumed
+POST /control?target=hold&on=0                    go on
+```
+
+Both answer the state. How a device waits and goes on is its own: the CD-S300 pauses, and on release starts the same
+track again from 0:00. While held, `/state` carries `"hold": {"by": "MR780-D8A4"}`; `by` is the asker's discovery
+name, for an app to show whom the device waits for.
+
+- A hold only takes a device that is playing; `on=1` otherwise changes nothing.
+- A hold never outlasts 90 s: the device then goes on by itself. The asker failing is never a reason to keep the
+  music.
+- The person stopping the device ends the hold, and a later `on=0` does nothing.
+- Every other route works as always during a hold. In particular a key is never refused or delayed because of another
+  device: `POST /control?target=key&name=play` means the same to every client.
 
 ## `GET /device`
 
@@ -227,14 +273,13 @@ location permission.
 
 ## For the app
 
-1. **At most one `/events` connection, and only on the open device's screen.** The list shows what discovery gives
-   (name, kind, online), not live state.
+1. **At most one `/events` connection, and only while the device's screen is open.**
 2. **Close `/events` when the app goes to the background.** A dead connection, such as a sleeping phone's, holds the
    bridge's network memory and can freeze it for 10 s.
 3. **With nothing for 5 s, consider the state unknown** and reconnect with a growing wait, from 1 s to 30 s.
 4. **The other routes are on demand:** one request when opening the screen or the section, no repeating.
 5. **Don't treat `null` as off.** After a bridge restarts with its device in standby, `power` stays `null`.
-6. **Discovery repeats every 5 s, but only while the device list is visible.**
+6. **Discovery repeats only while the app is looking for its device.**
 
 ## Decided (2026-11-16 and 17)
 
@@ -251,6 +296,11 @@ location permission.
 
 - **`kind` values (2026-11-18):** `amplifier`, `cd_player`, `tape_deck`, `tuner`, `turntable`, `streamer`, `dac`,
   `other`. A new kind of device adds its value here and an icon in the app; until then the app shows it generically.
+- **Devices work together through the bridges, not through an app (2026-12-13).** A source announces `playing` and
+  can be held; the amplifier's bridge decides what to do about it (the MR 780 turns itself on and holds the source
+  through its warm-up). A first version, the same day, had the CD-S300's bridge find and drive the MR 780 and answer
+  `409` to a play while the amp was on another input: it made `play` mean something else to each client and would have
+  been written again in every source, so it was removed.
 - **`GET /update` says `tried` (2026-11-18).** A bridge from before doesn't; a client then takes `rolled_back` as is.
 
 ## Open

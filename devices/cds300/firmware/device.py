@@ -15,7 +15,7 @@ NAME = "cds300"                 # the discovery and network name (cds300.local, 
 KIND = "cd_player"
 MODEL = "Yamaha CD-S300"
 FIRMWARE = "alemser/device-link/cds300"   # its releases: alemser/device-link, tagged cds300-<version> (send.py --publish)
-FEATURES = ("control", "update", "wifi_setup")
+FEATURES = ("control", "update", "wifi_setup", "hold")
 
 STATE = (
     {"id": "transport", "type": "enum", "values": ["playing", "paused", "stopped", "loading", "open"]},

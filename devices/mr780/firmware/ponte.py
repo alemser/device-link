@@ -4,6 +4,8 @@ Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py), /device, the remot
 ir.py), on/standby from the LIGA wire (power.py) and the rest of /state from the display (display.py, screen.py): the
 two lines, the input, the volume, mute and the warm-up. The read-only phase: nothing is ever written to the display.
 
+Since 2026-12-13 the amp turns itself on when a device linked to one of its inputs starts playing (wake.py).
+
 Pins (the same harness serves the logic analyzer, channel = GP - 1): A, B, C (the VFD's data) on GP2, GP3, GP4;
 LIGA on GP5; IR on GP6; the Pico powered on VSYS from the 5V wire (flat pin 18).
 
@@ -34,12 +36,37 @@ class State:
     def to_dict(self):
         sel = self.selector
         scr = self.display.screen if self.display else None
-        return {"power": self.power.state if self.power else None,
-                "warmup_s": scr.warmup_s if scr else None, "volume_db": scr.volume_db if scr else None,
-                "muted": scr.muted if scr else None, "direct": scr.direct if scr else None,
-                "input": sel.name() if sel else None, "input_id": sel.current if sel else None,
-                "lcd": list(scr.lines) if scr and scr.seen else [],
-                "updated_at": time.ticks_ms(), "version": self.version}
+        d = {"power": self.power.state if self.power else None,
+             "warmup_s": scr.warmup_s if scr else None, "volume_db": scr.volume_db if scr else None,
+             "muted": scr.muted if scr else None, "direct": scr.direct if scr else None,
+             "input": sel.name() if sel else None, "input_id": sel.current if sel else None,
+             "lcd": list(scr.lines) if scr and scr.seen else [],
+             "updated_at": time.ticks_ms(), "version": self.version}
+        if wake is not None and wake.task is not None:
+            d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
+        return d
+
+
+class Amp:
+    """The amp as this bridge has it, for wake.py: read off the LIGA wire and the display, driven by the remote."""
+
+    def power(self):
+        return state.power.state if state.power else None
+
+    def warmup_s(self):
+        return state.display.screen.warmup_s if state.display else None
+
+    def input_id(self):
+        return state.selector.current
+
+    async def power_on(self):
+        """The power key, only from standby: it is a toggle. True once it went out."""
+        if self.power() != "standby":
+            return self.power() == "on"
+        return control.press_key("power_toggle") is None
+
+    async def select(self, iid):
+        return await state.selector.select(iid) is None
 
 
 def state_changed():
@@ -49,6 +76,7 @@ def state_changed():
 
 
 state = State()
+wake = None                             # wake.Wake, below
 net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),
            label=device.MODEL, kind=device.KIND, api=device.API)
 device.net = net
@@ -70,6 +98,10 @@ from journal import Journal             # noqa: E402
 from night import Night                 # noqa: E402
 journal = Journal()
 night = Night(control.press_key, time.time)
+from client import request              # noqa: E402
+from wake import Wake                   # noqa: E402
+wake = Wake(settings, Amp(), request, lambda: net.name, on_change=state_changed)
+net.on_announce = wake.heard            # a linked device says it started playing (the base's wifi.py)
 pub = None
 wifi_ok = False
 

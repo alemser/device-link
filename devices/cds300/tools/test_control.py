@@ -91,31 +91,21 @@ assert remote.keys == ["play", "next"]
 remote.busy = False
 
 
-# A play goes through autoplay.py: it plays, starts the wait, or asks (409) until switch=1.
-class FakeAutoplay:
-    def __init__(self, ask=None):
-        self.ask = ask
-        self.plays = []
-        self.cancels = 0
+# The contract's hold: /control hands target=hold to hold.py, and the bridge's own keys go out one after the other.
+class FakeHold:
+    def __init__(self):
+        self.queries = []
 
-    async def play(self, switch=False):
-        self.plays.append(switch)
-        return None if switch else self.ask
-
-    def cancel(self):
-        self.cancels += 1
+    async def handle(self, req, writer, state):
+        self.queries.append(dict(req.query))
+        await web.reply_json(writer, state.to_dict())
 
 
-ctl.autoplay = FakeAutoplay({"input_id": "aux1", "input": "Rega Planar 2", "cd_input": "cd",
-                             "cd_input_name": "Yamaha CD-S300"})
-status, body = call(ctl, "POST", "/control?target=key&name=play")
-assert status == 409 and body["error"] == "amp on another input" and body["input"] == "Rega Planar 2", body
-assert call(ctl, "POST", "/control?target=key&name=play&switch=1") == (200, {"power": None, "version": 0})
-assert ctl.autoplay.plays == [False, True]
-assert remote.keys == ["play", "next"]                  # autoplay sends the play itself, when it is time
-assert call(ctl, "POST", "/control?target=key&name=stop")[0] == 200
-assert ctl.autoplay.cancels == 1 and remote.keys[-1] == "stop"
-asyncio.run(ctl.keys(["digit_1", "digit_2"]))           # autoplay's own keys, one after the other
+assert call(ctl, "POST", "/control?target=hold&on=1") == (400, {"error": "unknown target"})   # a bridge without it
+ctl.hold = FakeHold()
+assert call(ctl, "POST", "/control?target=hold&on=1&by=MR780-D8A4")[0] == 200
+assert ctl.hold.queries == [{"target": "hold", "on": "1", "by": "MR780-D8A4"}]
+asyncio.run(ctl.keys(["digit_1", "digit_2"]))
 assert remote.keys[-2:] == ["digit_1", "digit_2"] and remote.out == 0
 
 print("all good")
