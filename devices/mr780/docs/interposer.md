@@ -415,6 +415,65 @@ take keys, but read no screen**: `lcd` empty, the input tracked from its own pre
 The owner chose on 2026-12-13 not to touch the firmware before the install: the bridge in the amp works, the order
 is a hypothesis until captured, and the fix is one update once it is known.
 
+**Settled 2026-12-14** by a capture through the board (`captures/line4-low-volume-up-2026-12-14.*`, one
+VOLUME ▲ by IR): GP2 (line 1) rests at 0 with ~20 µs pulses, the data; GP3 (line 2) has ~19 k transitions a second,
+the clock; GP4 (line 3) idles high and goes low twice for ~3.1 ms, the chip select. Line 1 = data, 2 = clock,
+3 = chip select, as the three readings said. That afternoon line 4 read 0 V and an idle capture held no transitions
+(`line4-low-on-idle-*`); in the evening, with line 4 back at 5 V, the usual screen every ~26 ms
+(`on-tape-interposer-*`, which decodes to `      TAPE      ` and a blank line 2). The reader takes this order since
+2026-12-14: `Sniffer(cs=2, data=0)` in `firmware/display.py`, the PIO program checked in both orders by
+`tools/test_clocked_bus.py` and the capture replayed by `tools/test_screen.py`.
+
+### The install of 2026-12-14
+
+The flats were swapped for a handier routing after the beeps had passed, and the beeps were not repeated (the
+owner, the same day); the guide never said that any change to a flat voids them. The first plug-in gave no standby
+and the Pico off the network, which fits the standby 5 V landing on GND (a shifted or wrong-type flat on CN8).
+Reseated, standby and the Pico worked; pressing ON/STBY gave smoke. One conductor of that flat (pads 16–18) was
+burnt end to end. Afterwards, with the original flat straight from the display to CN8, the display stayed dark:
+pin 4 (switched 5 V) reads 0.02 V with the amp on (was 4.78 V), pin 18 4.8 V, pin 4 to GND 8.78 kΩ unplugged (no
+short on the display). The switch is Q11 next to CN8 (its lone pin beeps with display pin 4), most likely burnt open.
+The board's U1 and U2 were checked by photo (right way round); the Pico, on USB alone, joined the Wi-Fi.
+Reinstalled the same day with a new 350 mm flat (`interposer-reinstall-guide.html`), TP9–TP11 silent with both
+flats in before the mains: standby and on, no smell, the Pico on the Wi-Fi at −44 dBm. With line 4 at 0 V, U1 is
+not powered and `power.py`'s LIGA reads standby whatever the amp does.
+
+**The jumper, the same evening (Claude's suggestion, wrong).** To light the display, TP8 (line 4) was wired to TP9
+(line 18). On power, smoke again, this time from the main board, around U200 (an XL2596 buck regulator with its
+"330" inductor, D200 and EC200). Line 4 is not an isolated load: it runs back into the main board, so the jumper fed
+the standby 5 V into whatever is wrong there. With the original flat alone the amp still does standby, warm-up, relay
+and valves; the display stays dark. What failed on the main board is **not known**: "Q11 open" was an inference from
+one beep, and the smoke near U200 suggests the fault may sit in that 5 V supply instead. No schematic of the main
+board is at hand. Rule: nothing on the interposer ever feeds a line of the amp; no jumpers between test points.
+The board goes back only as built (`interposer-reinstall-guide.html`, step 0 first: the amp alone, U200 by touch).
+
+**Later that evening**, the jumper removed and the board back in the amp as built: standby, on, no smoke, the Pico
+on the Wi-Fi, and **line 4 reads high again** (LIGA = 1 throughout a 120 ms capture, `power` "on") with the main
+board sending screens as usual. So line 4 was not dead for good, and why it read 0 V for some hours is not known.
+The display is still dark with it. Not measured yet: the voltage on TP8 (a weak 5 V would explain it), whether U1
+still passes lines 1–3 (the Pico reads them on the main board's side of U1, so it sees the screens either way), and
+the display board itself. The owner left the display for another day; the bridge works without it. `GET /power`
+shows LIGA and the standby flag (GP17) side by side, so the flag can be checked in both states before anything
+leans on it.
+
+The lesson for any later install: the beeps on the bare board and on the flat type do not catch a flat seated one
+pin off; TP9–TP11 (and TP8–TP11) must be silent with both flats in, before the mains.
+
+## What the firmware uses of the board (2026-12-14)
+
+| On the board | Firmware | State |
+|---|---|---|
+| Lines 1–3 read (GP2–GP4), LIGA (GP5), IR by wire (GP6) | `display.py`, `power.py`, `ir.py` | In use, as on the seven wires, with the reader's line order corrected |
+| U2, the temperature (GP20, GP21) | `board.py` | Read every 2 s: `temperature_c` in `/state`, `GET /temperature` |
+| Line 18, the standby 5 V (GP26) | `board.py` | Read every 2 s: `GET /board` (now, lowest, highest) |
+| VOLUME's two lines (GP27, GP28) | `board.py` | Read on `GET /board` only: no feature uses them |
+| Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing until seen right in both states |
+| The six pressers (GP11–GP16) | none | Not written. Each first press is a bring-up step with the owner at the panel: what sits behind the button lines is unmeasured (they rest between 3 and 10.5 V, `measurements.md`) |
+| U1, the writer (GP7–GP10) | none | Not written; waits for the display to be repaired, and for U1 to be proven after 2026-12-14 |
+| SOURCE's two lines (GP18, GP19) | none | Not read: requirement 8 (the input buffer on only for the read) is not written |
+
+GP7–GP16, GP18 and GP19 stay as the RP2350 leaves them out of reset: isolated, input buffer off, pull-down on.
+
 ## Not covered yet (2026-12-13)
 
 What the board allows and nothing in the plan, the firmware or the app uses yet. Ideas, not decisions.
