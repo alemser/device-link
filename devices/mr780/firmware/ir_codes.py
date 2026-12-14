@@ -1,21 +1,11 @@
 """The MR 780's remote codes, as pulses on the IR line.
 
 NEC format: a long leader, the address 40, its inverse (BF), the command and its inverse, each LSB first, and a final
-pulse. Where the bytes come from:
+pulse. The bytes are groove-rig's (its built-in profile and the codes learned on the board; the decoded table is in
+tools/test_ir.py).
 
-- groove-rig's built-in profile (internal/catalog/profiles/magnat_mr780.yaml, Broadlink, 2026-09): next_input,
-  prev_input and volume_down. tools/test_ir.py decodes them against this file.
-- The codes learned on the oceano-0003 board (/var/lib/groove-rig/codebook.yaml, Broadlink, 2026-11-15 and 16): all
-  ten keys below, decoded on 2026-11-18 (every one 40/BF, checksums right, the three above the same bytes). The
-  decoded table is copied in tools/test_ir.py.
-
-next and previous are the remote's ◄◄ and ►► (Bluetooth and USB); tune_down and tune_up are the tuner's. A key not in
-this list can be tried on the amp with tools/ir_try.py; each new one goes in COMMANDS and KEYS, and in
-device.CONTROLS.
-
-The timings are the NEC standard's, not measured on this device.
-
-frame() runs the same in MicroPython (Pico) and in the computer's Python.
+next and previous are the remote's ◄◄ and ►► (Bluetooth and USB); tune_down and tune_up are the tuner's. A new key
+(tools/ir_try.py) goes in COMMANDS and KEYS, and in device.CONTROLS. The timings are the NEC standard's.
 """
 
 ADDRESS = 0x40
@@ -43,5 +33,4 @@ def frame_command(command, address=ADDRESS):
 
 
 def frame(key):
-    """A named key's times (see frame_command)."""
     return frame_command(COMMANDS[key])

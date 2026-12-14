@@ -1,7 +1,7 @@
-"""Bench, stage 1: shows every SP103 screen on the spare display, one every 2 s.
+"""Bench: shows every SP103 screen on the spare display, one every 2 s.
 
-Run from the computer:  .venv/bin/mpremote run firmware/demo_screens.py
-(first copy the modules: .venv/bin/mpremote cp firmware/lcd1602.py firmware/sp103_screens.py :)
+Run from the computer:  .venv/bin/mpremote run firmware/demo_screens.py  (after copying lcd1602.py and
+sp103_screens.py to the Pico)
 """
 
 import time

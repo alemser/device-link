@@ -1,24 +1,18 @@
-"""The MR 780's own settings: what the owner names things, kept on the bridge so every phone sees the same and the
-display can show them with no phone around (the MR 780 app; outside the DeviceLink contract, as its "A device's own
-page" allows). In the Pico's settings.json:
+"""The MR 780's own settings: what the owner names things, kept on the bridge so every phone sees the same (outside
+the DeviceLink contract). In the Pico's settings.json:
 
     {"inputs":  {"cd": "Yamaha CD-S300"},       # the input's name: in /device's select, and on line 1 with the board
      "links":   {"cd": "CDS300-1A2B"},          # the DeviceLink bridge that plays into the input (its discovery name)
-     "welcome": "Hello Alessandro",             # line 1 during the warm-up, instead of "MAGNAT  MR780" (with the board)
+     "welcome": "Hello Alessandro",             # line 1 during the warm-up (with the board)
      "temperature": {"warn_c": 55, "hot_c": 65},   # the board's sensor: when the app warns, and when it alarms
      "on_play": {"power": true, "input": true}}    # a linked device starts playing with the amp in standby: turn the
-                                                   # amp on, and put it on that device's input (wake.py). Both off
-                                                   # until the owner turns them on
+                                                   # amp on, and put it on that device's input (wake.py); off by default
 
     GET   /settings     the whole object, every key present
     PATCH /settings     only what changes, same shape; "" clears a name, a link or the welcome. Answers the whole
                         object, or 400 {"error"}. Nothing is saved unless all of it is valid.
 
-Texts are what the VFD can draw: ASCII 32 to 126, at most 16 characters (docs/protocol.md). The names show in /device
-from the next request on (web.forget_description); on the display only once the board's writer is in
-(docs/interposer.md).
-
-load(), patch() and to_dict() run the same in MicroPython and in the computer's Python (tools/test_settings.py).
+Texts are what the VFD can draw: ASCII 32 to 126, at most 16 characters (docs/protocol.md).
 """
 
 import json
@@ -28,8 +22,7 @@ import device
 FILE = "settings.json"
 COLUMNS = 16
 MAX_LINK = 32                   # a discovery name ("CDS300-1A2B"); generous
-# Chosen, not measured: the board's spot (between the heatsink and the toroid) has never been logged over a long
-# evening. The simulator settles at 46 °C on. Move them once the log says where the amp really sits.
+# Chosen, not measured: move them once a long evening's log says where the amp really sits.
 WARN_C, HOT_C = 55.0, 65.0
 TEMP_RANGE = (30.0, 90.0)
 
@@ -147,7 +140,7 @@ def load():
 
 
 def save(cfg):
-    """Written to a temporary file and renamed over the real one: a mains cut mid-save keeps the last good settings."""
+    """Written to a temporary file and renamed over the real one: a mains cut mid-save keeps the last good one."""
     import os
     with open(FILE + ".tmp", "w") as f:
         json.dump(cfg, f)
@@ -155,12 +148,11 @@ def save(cfg):
 
 
 def name(cfg, iid, original):
-    """The input's name: the owner's, or the amp's own."""
     return cfg["inputs"].get(iid) or original
 
 
 class Settings:
-    """Route /settings. on_change(cfg) runs after a change is saved (the description is rebuilt, the writer told)."""
+    """Route /settings. on_change(cfg) runs after a change is saved."""
 
     def __init__(self, on_change=None):
         self.cfg = load()

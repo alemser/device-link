@@ -1,25 +1,18 @@
 """Custom display texts: input names and boot screens.
 
-They live in the Pico's names.json file and are edited on the SP103's own page (config_page.py, through
-PATCH /settings, settings.py), outside the DeviceLink contract:
+In the Pico's names.json, edited on the SP103's own page (config_page.py, PATCH /settings), outside the contract:
 
     {"inputs": {"TUNER": "Rega Planar 2", ...},
      "boot":   ["Welcome", "Alessandro"],     # instead of "ACOUSTIC" / "SOLUTIONS"
      "about":  ["", ""],                      # instead of "Amplifier SP103" / "SW version 1.0"
-     "vu":     {"on": False, "layout": "bars",                      # VU meter (vu.py), always with
-                "relay": "192.168.1.50"}}                            # the automatic scale
-                                                                     # layout: bars, deck, scale, kx393
-     "info":   {"on": False, "mode": "temp",                            # info screens
-                "show": ["stylus", "quality"],                          # (screens.py, info.py)
-                "secs": 8, "source": "",                                # quality: Bluetooth on DAB; source "" = the VU's
-                "turntable": ["PHONO", "TUNER"]}}                       # the stylus only on these inputs
+     "vu":     {"on": False, "layout": "bars",              # VU meter (vu.py); layout: bars, deck, scale, kx393
+                "relay": "192.168.1.50"},                    # the VU source's IP (no .local names); required with on
+     "info":   {"on": False, "mode": "temp",                # info screens (screens.py, info.py)
+                "show": ["stylus", "quality"],              # quality: Bluetooth on DAB
+                "secs": 8, "source": "",                    # source "" = the VU's
+                "turntable": ["PHONO", "TUNER"]}}           # the stylus only on these inputs
 
-Empty (or missing) text = the amp's original text. The boot screen lines are
-centered, like the original ones.
-
-"relay" is the IP of the board running sp103-vu-relay: MicroPython does not resolve .local names.
-It starts empty; with the VU on, it is required.
-The screens' "source" is the IP of whoever speaks the docs/api-screens.md contract; empty = the same as the VU.
+Empty (or missing) text = the amp's original text. The boot screen lines are centered.
 """
 
 import json
@@ -36,7 +29,7 @@ INFO_DEFAULT = {"on": False, "mode": "temp", "show": ["stylus", "quality"], "sec
 INFO_KINDS = ("stylus", "quality")      # the same as screens.KINDS
 INFO_GONE = ("track", "pos", "side")    # screens that were removed (2026-11-07): ignored in an old names.json
 INFO_SECS = (3, 60)
-# The standby clock was removed (2026-11-16): an old names.json or client may still send these; ignored.
+# The standby clock was removed: an old names.json or client may still send these; ignored.
 INFO_CLOCK_GONE = ("clock", "utc_offset", "eu_dst")
 
 
@@ -144,9 +137,8 @@ def _center(text):
 
 
 def rewrite(line1, line2, cfg, stream=None):
-    """Swaps in the custom texts on a complete screen. Other screens pass through unchanged.
-    stream: the name of the streaming service playing ("AirPlay"; screens.stream_label), which
-    takes the place of the streaming input's name on that input."""
+    """Swaps in the custom texts on a complete screen; other screens pass through unchanged. stream: the name of
+    the streaming service playing, which takes the place of the streaming input's name."""
     name = line2.rstrip()
     if line1.startswith("Volume ") and name == STREAMING_INPUT and stream:
         return line1, (stream + " " * MAX_LEN)[:MAX_LEN]

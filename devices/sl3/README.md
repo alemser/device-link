@@ -89,7 +89,7 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
   - This project's: `ponte.py` (the program), `device.py` (`/device`) and `stylus.py` (the stylus's hours counter,
     not used by the program until the "playing" wire is in).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
-    `udp.py`, `listeners.py`, `waits.py`, `pio_ring.py` and `main.py`. Change them there and copy with
+    `udp.py`, `listeners.py`, `backlog.py`, `waits.py`, `pio_ring.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
 - `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
@@ -99,7 +99,7 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
 ## Test on the computer
 
 ```sh
-for t in wifi listeners web device stylus; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog web device stylus; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

@@ -1,25 +1,20 @@
-"""The amp's journal: how long it has been on, how long the valves in it have glowed, how many times they started
-cold, and how long each input has been listened to. What a valve amp's owner wants to know and the amp never tells:
-valves wear by the hour and by each cold start (the MR 780 app's Valves screen). Kept on the bridge, from what it
-already reads (power.py's LIGA, the display's warm-up and input), so it counts with no phone around.
+"""The amp's journal: how long it has been on, how long the valves have glowed, how many times they started cold,
+and how long each input has been listened to (the MR 780 app's Valves screen). Counted on the bridge, from what it
+already reads.
 
     GET  /journal                  {"on_s", "valves_s", "cold_starts", "valve_cold_starts", "inputs": {id: s}}
     POST /journal?reset=valves     new valves went in: their hours and cold starts start again from 0
     POST /journal?valves_h=800&on_h=1200   the owner's estimate of the use before the journal began (either or both)
 
-Saved to journal.json every SAVE_S and when the amp goes to standby: a mains cut loses at most SAVE_S of counting.
-Each save writes journal.tmp and renames it over journal.json (atomic on the Pico's littlefs), so a mains cut in the
-middle of a save leaves the last good journal, never a broken one. OTA updates touch only .py files: the journal
-stays across them.
-Journal.tick() runs the same in MicroPython and in the computer's Python (tools/test_journal.py).
+Saved to journal.json every SAVE_S and when the amp goes to standby, by writing journal.tmp and renaming it (atomic
+on littlefs): a mains cut mid-save leaves the last good journal.
 """
 
 import json
 
 FILE = "journal.json"
 TICK_S = 10
-# Chosen: 30 small writes an hour of listening are nothing to the Pico's wear-levelled flash (littlefs), and a mains
-# cut or a restart (an update) costs at most two minutes. Measured 2026-12-06: at 600 s an update lost a cold start.
+# 30 small writes an hour are nothing to the flash, and a mains cut or a restart costs at most two minutes.
 SAVE_S = 120
 MAX_H = 200000                  # about 23 years without a break: anything above is a typo
 KEYS = ("on_s", "valves_s", "cold_starts", "valve_cold_starts")
@@ -64,7 +59,7 @@ class Journal:
 
     def tick(self, dt_s, power, warming, input_id):
         """dt_s seconds have gone by with the amp in power ("on", "standby" or None), warming up or not, on input_id.
-        Returns True when it is time to save."""
+        True when it is time to save."""
         on = power == "on"
         d = self.data
         cold = on and self.was_on is False
@@ -83,8 +78,7 @@ class Journal:
         return cold or gone_off or self.unsaved_s >= SAVE_S
 
     def estimate(self, valves_h=None, on_h=None):
-        """The owner's estimate of the hours before the journal: replaces the count so far (what was counted since is
-        part of the estimate the owner just gave)."""
+        """The owner's estimate of the hours before the journal: replaces the count so far."""
         if valves_h is not None:
             self.data["valves_s"] = int(valves_h * 3600)
         if on_h is not None:

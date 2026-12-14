@@ -1,27 +1,15 @@
-"""A source that can be held: it tells the Wi-Fi when it starts playing, and waits when asked to.
+"""A source that can be held: it announces when it starts playing, and waits when asked to
+(docs/contract-v2.md, Announcements and Hold).
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
-
-For the bridges of things that play music (a CD player, a deck, a turntable). Such a bridge knows nothing of the
-amplifier it plays into; it only does two things, both in the contract (docs/contract-v2.md, Announcements and Hold):
-
-- When the device starts playing, it announces it (wifi.py, announce("playing")). Whoever cares hears it: an
-  amplifier's bridge that is in standby turns its amp on.
-- POST /control?target=hold&on=1 makes the device wait, silent, in a way it can go on from; &on=0 lets it go on. How
-  is the device's own: the bridge gives pause() and resume() (a CD player pauses, and starts the track again from
-  0:00). While held, /state carries "hold": {"by": "<who asked>"}.
-
-A hold never outlasts HOLD_MAX_S: if whoever asked never lets go (its bridge stopped answering), the device goes on
-by itself. The person stopping the device (transport "stopped" or "open") ends the hold too, and nothing is resumed.
-A device with no pause (a cassette deck) waits stopped (waits_stopped=True): there a stop can't be told from the
-hold's own, so only drop() ends it early (the device switched off).
+POST /control?target=hold&on=1 makes the device wait (the bridge's pause()); &on=0 lets it go on (resume()). While
+held, /state carries "hold": {"by": "<who asked>"}. A hold never outlasts HOLD_MAX_S, and a stop by the person ends
+it with nothing resumed. A device with no pause waits stopped (waits_stopped=True): only drop() ends that early.
 
     hold = Hold(pause, resume, announce=net.announce, on_change=state_changed)
     hold.seen(transport)                    # on every change of the device's transport
     hold.drop()                             # the device can't go on any more (switched off)
     await hold.handle(req, writer, state)   # from /control, for target=hold
-
-Hold runs in the computer's Python with a fake clock (the devices' tools/test_hold.py).
 """
 
 try:
@@ -52,8 +40,7 @@ async def _sleep(ms):
 
 
 class Hold:
-    """pause(), resume(): async, the device's own way to wait and to go on. announce(event): async (wifi.py).
-    on_change(): /state changed."""
+    """pause(), resume(), announce(event): async. on_change(): /state changed."""
 
     def __init__(self, pause, resume, announce=None, on_change=lambda: None, waits_stopped=False, now=_now,
                  sleep=_sleep):
@@ -72,12 +59,11 @@ class Hold:
         self.held_ms = 0
 
     def state(self):
-        """/state's "hold", or None."""
         return {"by": self.by} if self.by is not None else None
 
     def seen(self, transport):
-        """The device's transport, on every change. A turn to playing that is not the bridge's own doing is
-        announced; a stop while held ends the hold."""
+        """The device's transport, on every change: a play that is not the bridge's own is announced, a stop while
+        held ends the hold."""
         before, self.transport = self.transport, transport
         if self.by is not None:
             if transport in STOPPED and not (self.waits_stopped and transport == "stopped"):

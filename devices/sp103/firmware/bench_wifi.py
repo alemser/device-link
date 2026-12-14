@@ -1,11 +1,7 @@
-"""Bench, stage 3: the amp's state on the network, with a "fake amp".
-
-A simulated amp draws the SP103 screens on the spare display, as the controller
-would. Each screen goes through the reader (amp_state), exactly as it will
-with the sniffer, and the state is published at http://sp103.local/ (or by IP).
+"""Bench: a simulated amp draws the SP103 screens on the spare display; each goes through the reader (amp_state)
+and the state is published on the network.
 
 Run from the computer:  .venv/bin/mpremote run firmware/bench_wifi.py
-Or standalone, when the Pico powers up: main.py imports this file (see main.py).
 """
 
 import time
@@ -40,8 +36,7 @@ def draw(l1, l2):
 
 
 def show(screen):
-    """The "amp" drew a screen: the reader reads the original and the display shows the rewritten one,
-    as it will be on the real amp."""
+    """The "amp" drew a screen: the reader reads the original and the display shows the rewritten one."""
     global last_screen
     last_screen = screen
     if state.update(screen[0], screen[1], time.ticks_ms()):

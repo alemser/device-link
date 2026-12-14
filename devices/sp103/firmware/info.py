@@ -1,13 +1,12 @@
 """Info screens: receives what is playing from the source (docs/api-screens.md).
 
-The Pico doesn't know where the data comes from: it only knows the contract. It subscribes every 2 s ("SUB2" with
-the screens bit) and receives an "NP" packet when something changes and every 5 s:
+The Pico subscribes every 2 s ("SUB2" with the screens bit) and receives an "NP" packet when something changes and
+every 5 s:
 
     "NP" 0x01 flags  field 0x1F field ...     (flags: bit 0 = playing, bit 1 = the side has ended)
 
-The screens only use the stylus, the streaming and "playing" (screens.py); the contract's other
-fields (track, side, times) are read and ignored. Empty field = None. Light on
-purpose: one split per packet, no JSON.
+The screens only use the stylus, the streaming and "playing" (screens.py); the other fields are read and ignored.
+Empty field = None.
 """
 
 import socket

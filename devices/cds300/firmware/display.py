@@ -1,12 +1,8 @@
 """Listens to the CD-S300's VFD bus (clocked_bus.py, never driving it) and keeps vfd.Screen up to date.
 
-Wiring (soldered 2026-11-16 on the CB701 joints, docs/plan.md; the same harness the logic analyzer used):
-
     GP2 = FL_/CS    GP3 = FL_CLK    GP4 = FL_DATA    GP5 = FL_/RST (not used yet)
 
 SAFETY: GP2..GP5 carry the microcontroller's 3.3 V signals. They are inputs, always, with no pull resistors.
-
-The bus runs at ~62 kHz and carries ~1000 words a second.
 """
 
 import time

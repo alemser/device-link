@@ -86,7 +86,7 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
   - This project's: `ponte.py` (the program), `device.py` (`/device`), `control.py` (`/control`, `/ir`), `ir.py`
     (the IR sender, by wire, from the KX-393) and `ir_codes.py` (the known codes).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
-    `udp.py`, `listeners.py` and `main.py`. Change them there and copy with
+    `udp.py`, `listeners.py`, `backlog.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
 - `tools/simulator.py`: an MR 780 on the computer, for the apps: discovery, `/device`, `/state`, `/events`,
@@ -101,7 +101,7 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device control ir settings wake client; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog device control ir settings wake client; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

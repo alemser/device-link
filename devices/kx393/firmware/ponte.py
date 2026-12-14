@@ -1,12 +1,8 @@
 """The KX-393 bridge: the program main.py imports when the Pico starts.
 
-Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py), /device, the remote-control keys (control.py, ir.py)
-and STANDBY/ON on the KEY1 line (panel.py). Since 2026-12-09 the state reader: four of the microcontroller's mode
-lines (lines.py) and what they say about the deck (deck.py), published in /state; /lines shows them raw.
-
-Since 2026-12-14 the deck can be held (the base's hold.py): it announces when it starts playing, and an amplifier's
-bridge that has to warm up first asks it to wait. The deck has no pause: held, it is stopped; let go, it plays on from
-there, the second or two of tape that ran before the stop not played again. The bridge knows nothing of the amplifier.
+Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys (control.py, ir.py), STANDBY/ON on the KEY1 line
+(panel.py), the state reader (lines.py, deck.py: /state, and /lines raw) and the hold (hold.py): the deck has no
+pause, so held it is stopped, and let go it plays on from there.
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
@@ -34,7 +30,7 @@ class State:
         self.deck = Deck()
 
     def pressed(self, key):
-        """A key that went out to the deck (control.py): the reader follows STANDBY/ON and a wind's direction."""
+        """A key that went out to the deck: the reader follows STANDBY/ON and a wind's direction."""
         self.deck.pressed(key)
         changed()
 
@@ -70,7 +66,6 @@ def publish():
 
 
 def changed():
-    """The deck's state changed (the lines, or a key that went out)."""
     publish()
     if hold is not None:
         if state.deck.power == "on":
@@ -102,8 +97,8 @@ def wifi_result(ok, info):
 
 
 async def confirm_update():
-    """A new version on trial (ota.py): confirm it once it proves healthy, or main.py rolls back to the previous one.
-    Healthy = Wi-Fi connected and the server answered someone (tools/send.py asks every 2 s), for 20 s in a row."""
+    """A new version on trial (ota.py) is confirmed once healthy: Wi-Fi connected and the server answered someone,
+    for 20 s in a row. Otherwise main.py rolls back."""
     if not ota.in_trial():
         return
     start = time.ticks_ms()

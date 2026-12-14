@@ -1,25 +1,12 @@
 """The Pico's Wi-Fi: the home network, the setup network, and discovery by the app.
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
+The home network lives in wifi.json (written by the setup, never by OTA); without it, secrets.py's applies. With no
+saved network, or unable to connect for OPEN_SETUP_AFTER_S, the Pico opens the setup network
+"DeviceLink-<PREFIX>-XXXX" (WPA2, key SETUP_KEY) and keeps trying; connected, it closes after CLOSE_SETUP_AFTER_S.
 
-The home network lives in wifi.json (written by the setup, never by OTA). Without it, secrets.py's WIFI_SSID and
-WIFI_PASSWORD apply, for Picos installed before this version.
-
-With no saved network, or unable to connect for OPEN_SETUP_AFTER_S, the Pico opens the setup network
-"DeviceLink-<PREFIX>-XXXX" (WPA2, key SETUP_KEY, the same on every Pico; the app knows it) and keeps trying the saved
-network. The app also recognizes the legacy "AmpLink-" prefix for devices that have not yet been updated. Whoever
-joins the setup network (the app, or a browser at http://192.168.4.1/) uses the routes below. Once connected, the
-setup network closes by itself after CLOSE_SETUP_AFTER_S, time for whoever set it up to read the IP.
-
-    GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}
-                            health = {"uptime_s", "reset", "watchdog", "drops", "last_drop"}: how long since the Pico started,
-                            why it last started ("power_on", "watchdog" — also machine.reset() and updates —
-                            or another name), how often the home network was lost since, and the last loss
-                            ({"at_uptime_s", "offline_s"}, offline_s null while still offline). For telling a
-                            Wi-Fi drop from a restart when a bridge went missing. A loss shorter than the check
-                            interval (retry_s, 30 s) can go unseen.
-                            state and detail: the last attempt (idle, connecting, connected, or failed with the
-                            reason); ip: the address on the home network now; ssid: the saved network
+    GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}; health: uptime_s,
+                            reset, watchdog, drops, last_drop, slow_writes, backlog, lwip, last_stall, last_crash
     GET    /wifi/networks   [{"ssid", "rssi", "secure"}, ...], strongest first
     PUT    /wifi            {"ssid": "...", "psk": "..."}: switches network (empty psk = open network).
                             Only with the setup network open. If the new one fails, back to the previous one.
@@ -27,19 +14,12 @@ setup network closes by itself after CLOSE_SETUP_AFTER_S, time for whoever set i
     DELETE /wifi            forgets the saved network (only with the setup network open)
     GET    /                the setup page, only with the setup network open
 
-Discovery: the app broadcasts "DEVICELINK?" on UDP port DISCOVERY_PORT and the Pico answers {"name", "model", "ip",
-"api"}, plus "label" (the full name, to show) and "kind" (the type of device) when the bridge provides them
-(docs/contract-v2.md, Discovery). So the app finds the Pico without a fixed IP and knows what it found.
+Discovery and announcements, on UDP port DISCOVERY_PORT (docs/contract-v2.md): the app broadcasts "DEVICELINK?" and
+the Pico answers who it is; net.announce("playing") broadcasts "DEVICELINK!" + JSON three times, and
+net.on_announce(msg, ip) hears the other bridges', each once.
 
-Announcements, on the same port: a bridge tells the others that something happened to it, "DEVICELINK!" followed by
-{"name", "ip", "event", "seq"} (docs/contract-v2.md, Announcements). await net.announce("playing") broadcasts one,
-three times (a packet is sometimes lost); a bridge that set net.on_announce(msg, ip) hears the others', each once.
-
-Use (with asyncio):
-    net = Wifi(model="mr780", hostname="mr780", prefix="MR780",     # each bridge with its own (device.py)
-               label="Magnat MR 780", kind="amplifier", api=2)
+    net = Wifi(model="mr780", hostname="mr780", prefix="MR780", label="Magnat MR 780", kind="amplifier", api=2)
     asyncio.create_task(net.task(report))     # report(ok, info) once; never raises
-    routes={"/wifi": net.handle, "/": net.page, ...}
 """
 
 import json
@@ -115,8 +95,7 @@ def reset_cause():
 
 
 def collapse(scan, limit=MAX_NETWORKS):
-    """WLAN.scan()'s result: one entry per name, the strongest signal, strongest first.
-    On rp2 the 6th field is a count, not "hidden": a hidden network just shows an empty name."""
+    """WLAN.scan()'s result: one entry per name, strongest first. A hidden network shows an empty name."""
     best = {}
     for ssid, _bssid, _channel, rssi, security, _count in scan:
         if not ssid:
@@ -128,7 +107,6 @@ def collapse(scan, limit=MAX_NETWORKS):
 
 
 def announcement(name, ip, event, seq):
-    """An announcement's packet."""
     return ANNOUNCE + json.dumps({"name": name, "ip": ip, "event": event, "seq": seq}).encode()
 
 
@@ -156,8 +134,7 @@ def broadcast_of(ip, mask):
 
 
 def on_usb():
-    """Whether the Pico is powered by USB (on the bench, with mpremote): its VBUS sense, on the Wi-Fi chip's GPIO 2.
-    Inside a device the Pico is powered on VSYS and this reads low."""
+    """Whether the Pico is powered by USB (the bench): its VBUS sense, on the Wi-Fi chip's GPIO 2."""
     try:
         import machine
         return bool(machine.Pin("WL_GPIO2", machine.Pin.IN).value())
@@ -182,6 +159,25 @@ def _slow_writes():
         return None
 
 
+def _backlog():
+    """What the connections hold unconfirmed (backlog.py)."""
+    try:
+        import backlog
+        return backlog.health()
+    except Exception:
+        return None
+
+
+def _lwip():
+    """lwIP's memory, where MicroPython was built with the counter (firmware-base/micropython): heap, connections
+    and packets, each [size, used, most used, failures]."""
+    try:
+        import lwipstat
+        return lwipstat.read()
+    except Exception:
+        return None
+
+
 def note(file):
     """What a note left on the flash says ("" when there is none): the last stall or crash, for /wifi's health."""
     try:
@@ -192,10 +188,9 @@ def note(file):
 
 
 def _look(_timer):
-    """Each second, from a timer: feeds the watchdog while the loop turns, and for GRACE_S after it stops; when it
-    has not turned for STALL_S, writes down which task holds it. It runs between two instructions of whatever Python
-    is running and while the firmware waits politely (a write stuck in lwIP), so those get GRACE_S; it never runs
-    when the firmware itself is dead, and then the watchdog restarts the Pico in WATCHDOG_MS with nothing written."""
+    """Each second, from a timer: feeds the watchdog while the loop turns and for GRACE_S after it stops (a write
+    stuck in lwIP), and at STALL_S writes down which task holds it. It never runs when the firmware itself is dead:
+    the watchdog then restarts the Pico in WATCHDOG_MS."""
     if beat != _stall[0]:
         _stall[0], _stall[1] = beat, 0
     else:
@@ -217,11 +212,8 @@ def _look(_timer):
 
 
 async def watchdog():
-    """Restarts the Pico when the program stops running: a hardware watchdog, fed every second from the same loop
-    that serves everything else. Added 2026-12-14, after the MR 780's bridge hung with its Wi-Fi chip still answering
-    pings and had to be unplugged: nothing else restarts a program that hangs once its update is confirmed (main.py
-    only restarts one that ends). A watchdog can't be stopped once started, and would restart the Pico under
-    mpremote's hands, so on USB power it is left off."""
+    """Restarts the Pico when the program stops running: a hardware watchdog, fed every second from the loop that
+    serves everything else. It can't be stopped once started, so on USB power (mpremote) it is left off."""
     try:
         import machine
         if on_usb():
@@ -264,8 +256,7 @@ class Wifi:
         self.pending = None             # (ssid, psk) from PUT /wifi, carried out by task()
         self.close_setup_at = None      # time.time() when the setup network closes
         self.offline_since = None
-        # health (GET /wifi): a few numbers, counted in _supervise; ticks, since time.time() jumps if a bridge sets
-        # the clock (ntptime). _supervise runs at least every retry_s, well inside ticks_diff's range.
+        # health (GET /wifi), counted in _supervise; in ticks, since time.time() jumps if a bridge sets the clock.
         self.reset = reset_cause()
         self.up_ms = 0
         self._tick = time.ticks_ms()
@@ -276,8 +267,6 @@ class Wifi:
         self._sock = None               # the discovery socket, once open: announcements go out from it
         self._seq = 0
         self._last_seq = {}             # name -> the last seq heard from it: the repeats are dropped
-
-    # --- the saved network ---
 
     def saved(self):
         return _load(self.net_file)
@@ -292,8 +281,6 @@ class Wifi:
             os.remove(self.net_file)
         except OSError:
             pass
-
-    # --- the setup network ---
 
     def setup_open(self):
         return self.ap is not None and self.ap.active()
@@ -312,14 +299,11 @@ class Wifi:
             self.ap.active(False)
             print("Wi-Fi setup network closed")
 
-    # --- connecting ---
-
     async def _connect(self, ssid, psk, first=False):
         """One attempt. Returns (True, ip) or (False, reason) and updates the status."""
         self.status = {"state": "connecting", "detail": ssid, "ip": ""}
         if not first:
-            # Only after the first: with the chip just up, a disconnect() before connect() makes the first attempt
-            # fail (status -1).
+            # Only after the first: with the chip just up, a disconnect() before connect() makes the attempt fail.
             self.sta.disconnect()
         if psk:
             self.sta.connect(ssid, psk)
@@ -343,8 +327,7 @@ class Wifi:
         previous = self.saved()
         ok, reason = await self._connect(ssid, psk)
         if not ok and reason == REASONS[-1]:
-            # "connection failed" (status -1) is sometimes only the first attempt: seen with a phone hotspot on
-            # 2026-11-08, as at a chip reset. A wrong password or a missing network don't improve by retrying.
+            # "connection failed" (status -1) is sometimes only the first attempt: worth one retry.
             ok, reason = await self._connect(ssid, psk)
         if ok:
             self._save(ssid, psk)
@@ -362,9 +345,8 @@ class Wifi:
             await asyncio.sleep(0.25)
 
     async def task(self, on_first_result=None):
-        """Connects and keeps the Wi-Fi up, in the background. Never raises: without Wi-Fi the rest of the program
-        carries on. on_first_result(ok, info) is called once: on connecting, or when the quick attempts run out
-        (info = the IP or the reason)."""
+        """Connects and keeps the Wi-Fi up, in the background; never raises. on_first_result(ok, info) is called
+        once: on connecting, or when the quick attempts run out (info = the IP or the reason)."""
         tries = 0
         reported = False
         while True:
@@ -441,26 +423,22 @@ class Wifi:
         if self.close_setup_at is not None and now >= self.close_setup_at:
             self.close_setup()
 
-    # --- HTTP ---
-
     def describe(self):
-        """state and detail: the last attempt. ip: the address on the home network now (after a failed switch, the
-        previous network's, which the Pico went back to)."""
+        """state and detail: the last attempt. ip: the address on the home network now."""
         net = self.saved()
         ip = self.sta.ifconfig()[0] if self.sta is not None and self.sta.isconnected() else ""
         return {"state": self.status["state"], "detail": self.status["detail"], "ip": ip,
                 "ssid": net["ssid"] if net else "",
                 "setup": {"open": self.setup_open(), "ssid": self.setup_ssid},
                 "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "watchdog": watching, "drops": self.drops,
-                           "last_drop": self.last_drop, "slow_writes": _slow_writes(), "last_stall": note(STALL_FILE),
+                           "last_drop": self.last_drop, "slow_writes": _slow_writes(), "backlog": _backlog(),
+                           "lwip": _lwip(), "last_stall": note(STALL_FILE),
                            "last_crash": note(CRASH_FILE)}}
 
     async def handle(self, req, writer):
-        """Routes /wifi (see web.Publisher)."""
         from web import reply_json, not_found, discard, MAX_BODY
         path, method = req.path.rstrip("/"), req.method
-        # The body is always read before answering: closing the connection with unread bytes makes lwIP send a
-        # reset, and the client loses the answer (seen with PUT's 403). A body too big for the Pico is dropped unread.
+        # The body is always read before answering: unread bytes make lwIP send a reset, and the answer is lost.
         if req.length > MAX_BODY:
             await discard(req)
             return await reply_json(writer, {"error": "request too large"}, "400 Bad Request")
@@ -493,8 +471,6 @@ class Wifi:
         if req.path != "/" or not self.setup_open():
             return await not_found(writer)
         await reply(writer, "200 OK", "text/html; charset=utf-8", PAGE.replace("NAME", self.setup_ssid).encode())
-
-    # --- discovery ---
 
     def answer(self):
         if self.sta is not None and self.sta.isconnected():

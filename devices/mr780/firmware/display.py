@@ -1,10 +1,8 @@
 """Listens to the MR 780's VFD bus (clocked_bus.py, never driving it) and keeps screen.Screen up to date.
 
-Wiring (docs/measurements.md, "the esperas"): A = GP2 chip select, B = GP3 clock, C = GP4 data. The display's logic is
-5 V and the RP2350's pins take it while the Pico is powered, which it is from the same amp.
+A = GP2 chip select, B = GP3 clock, C = GP4 data (docs/measurements.md); the display's logic is 5 V.
 
-SAFETY: GP2..GP4 are inputs, always, with no pull resistors. Nothing on the display is ever written (the read-only
-phase, docs/plan.md).
+SAFETY: GP2..GP4 are inputs, always, with no pull resistors. Nothing on the display is ever written.
 """
 
 from clocked_bus import Framer, Sniffer

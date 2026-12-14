@@ -1,14 +1,10 @@
-"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (device-link docs/contract-v2.md).
+"""GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (docs/contract-v2.md).
 
-The app builds the SP103's screen from this: the device, the state fields to show and the remote in groups (power,
-volume, input, tone, switches). Nothing else: the display texts, the VU and the info screens are the SP103's own
-extras, edited on its own page (config_page.py, settings.py), outside the contract. The JSON is built on the first
-request and served as stored bytes afterwards; only a change to the input names rebuilds it (the input chips carry
-the names the person chose on that page).
+The app builds the SP103's screen from this. The display texts, the VU and the info screens are the SP103's own
+extras (config_page.py, settings.py), outside the contract. Built once and served as stored bytes; only a change to
+the input names rebuilds it.
 
 /state keeps the flat amplifier fields (volume_db, input_id, bass_db...), which groove-rig also reads.
-
-describe() runs the same in MicroPython (Pico) and in the computer's Python (tools/test_device.py).
 """
 
 
@@ -50,7 +46,7 @@ input_names = None              # proxy.py sets it: () -> names.json "inputs" ({
 
 
 def forget():
-    """The input names changed (proxy.set_texts, from the SP103's page): the next GET /device rebuilds the description."""
+    """The input names changed (proxy.set_texts): the next GET /device rebuilds the description."""
     import web
     web.forget_description()
 
@@ -77,7 +73,6 @@ def keys():
 
 
 async def handle(req, writer):
-    """Route /device (see web.Publisher): built once by the base, with the input names chosen on the SP103's page."""
     from web import serve_description
     await serve_description(req, writer, lambda version: describe(
         version, net.name if net else NAME, input_names() if input_names else None))

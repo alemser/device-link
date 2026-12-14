@@ -1,25 +1,16 @@
-"""Parser for the CD-S300 front-panel VFD bus, as seen by the Pico's sniffer (display.py).
+"""Parser for the CD-S300 front-panel VFD bus, as seen by the Pico's sniffer (display.py); docs/protocol.md.
 
-The protocol comes from the logic-analyzer capture captures/02-playing.lac (docs/protocol.md):
-
-- One frame per command: /CS low, a command byte, then its data bytes, LSB first, data valid on the rising clock.
+- One frame per command: /CS low, a command byte, then its data bytes, LSB first.
 - The command's high nibble is the command, the low nibble an address (Princeton PT6302-style controller):
-    0x1n  write characters to the display RAM, starting at position n (positions 0-11 are the 12 characters,
-          12 and 13 the two icon grids)
-    0x2n  write custom characters, starting at custom character n, 5 bytes each (the icon grids show custom
-          characters 0 and 1, so their bits are the icons)
-    0x3n  (not seen yet) write the additional-data RAM
-    other configuration (0x50 brightness?, 0x63, 0x70); kept raw
+    0x1n  write characters to the display RAM from position n (0-11 the 12 characters, 12 and 13 the icon grids)
+    0x2n  write custom characters from n, 5 bytes each (the icon grids show custom characters 0 and 1)
+    other configuration (0x50, 0x63, 0x70); kept raw
 - The microcontroller rewrites everything every ~38 ms.
-
-The sniffer (clocked_bus.py) hands over 32-bit words, and its Framer turns them back into frames.
-
-Runs the same in MicroPython (Pico) and CPython (tools/test_vfd.py).
 """
 
 from clocked_bus import MARKER, Framer   # noqa: F401  (MARKER: the tests build sniffer words with it)
 
-# Icon dots ("grid.byte.bit", see Screen.lit), mapped on the device on 2026-11-16 with the panel keys:
+# Icon dots ("grid.byte.bit", see Screen.lit), mapped on the device with the panel keys:
 ICON_PLAY = "13.0.3"
 ICON_PAUSE = "13.1.3"
 ICON_DISC = "13.1.2"            # lit while a disc is in; off with the tray open
@@ -39,12 +30,11 @@ def _clock(s):
 
 
 class Player:
-    """What the display means, in CD mode (mapped on the device on 2026-11-16). Call update() on every change.
+    """What the display means, in CD mode. Call update() on every change.
 
-    transport: "playing", "paused", "stopped", "loading", "open" (tray), or None when unknown.
-    The display shows "track  elapsed" while playing or paused ("  1    0:07 "), "tracks  total" when stopped with a
-    disc (" 12   61:37 "), and "track  0:00" when a track is picked while stopped. The disc's track count and total time
-    are remembered from the stopped display, until the tray opens. Anything else (messages, USB mode) stays in text.
+    transport: "playing", "paused", "stopped", "loading", "open" (tray), or None when unknown. The display shows
+    "track  elapsed" while playing or paused, "tracks  total" when stopped with a disc (remembered until the tray
+    opens), and "track  0:00" when a track is picked while stopped. Anything else stays in text.
     """
 
     def __init__(self):
@@ -96,8 +86,6 @@ class Screen:
         self.icon_changes = []                      # [(ms, text, lit dots)] when the icons change, newest last
         self._last = (self.text(), self.icons().hex())     # a blank screen is not a change
 
-    # ---------------------------------------------------------------- input
-
     @property
     def bad(self):
         """Words that were neither a marker nor a byte."""
@@ -129,8 +117,6 @@ class Screen:
                 self.custom[(addr + i) & 0x0F] = bytes(data[5 * i:5 * i + 5])
         else:
             self.config["%02X" % cmd] = bytes(data).hex()
-
-    # ---------------------------------------------------------------- output
 
     def text(self):
         return "".join(chr(c) if 32 <= c < 127 else "?" for c in self.ram[:TEXT_LEN])
@@ -166,7 +152,7 @@ class Screen:
         return True
 
     def debug(self):
-        """GET /display: the reader's view, kept under ~1 KB (large replies choke the Pico's Wi-Fi)."""
+        """GET /display: the reader's view, kept under ~1 KB."""
         return {"text": self.text(), "lit": self.lit(), "config": self.config,
                 "frames": self.frames, "bad": self.bad,
                 "icon_changes": [[ms, t, " ".join(l)] for ms, t, l in self.icon_changes]}

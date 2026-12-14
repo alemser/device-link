@@ -1,20 +1,17 @@
 """Who may stay on /events: one connection per IP, and few in total.
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
-A dead connection (a phone that lost Wi-Fi) only goes away after minutes, and each one holds lwIP memory and receives
-writes. With 4 dead at once the server stopped for good (SP103 issue #2). A client that reconnects comes from the same
-IP: the new connection takes the old one's place. The cap only acts with too many clients, and then the oldest goes.
-
-Runs the same in MicroPython (Pico) and in the computer's Python (tools/test_listeners.py).
+A dead connection (a phone that lost Wi-Fi) holds lwIP memory for minutes. A client that reconnects takes its old
+connection's place; with too many clients the oldest goes.
 """
 
 MAX_LISTENERS = 3
 
 
 def make_room(listeners, ip, limit=MAX_LISTENERS):
-    """Makes room for a new connection from ip. listeners: [(ip, writer)], oldest first.
-    Whoever leaves the list notices by itself and closes (web.py): nothing writes to it any more."""
+    """Makes room for a new connection from ip. listeners: [(ip, writer)], oldest first. Whoever leaves the list
+    closes by itself (web.py)."""
     for entry in [e for e in listeners if ip is not None and e[0] == ip]:
         listeners.remove(entry)
     while len(listeners) >= limit:

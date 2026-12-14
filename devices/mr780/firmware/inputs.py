@@ -1,23 +1,15 @@
 """Choosing the MR 780's input from the app, and knowing which one the amp is on.
 
-The MR 780 has no direct code per input: the remote only steps the input cycle (next_input, prev_input), and the
-cycle wraps. So the bridge reaches a chosen input by stepping the shorter way round from the current one.
+The remote has no code per input: it only steps the input cycle (next_input, prev_input), which wraps. So the bridge
+steps the shorter way round from the current input, which the display names (display.py calls seen()). Until the
+display has named one, the presses sent are tracked (input.json); with nothing tracked, the first choice in the app,
+or GET /input?set=<id>, only tells the bridge where the amp is.
 
-The current input comes from the display (display.py calls seen()), so turning SOURCE or using the remote shows up
-within a screen. Until the display has named an input since the Pico started (a DAB station on screen names none),
-the bridge falls back to tracking the presses it sends, kept in input.json:
-
-- The first time (nothing tracked), choosing an input in the app only tells the bridge where the amp is: the person
-  picks the input the amp's display shows. No IR goes out.
-- GET /input?set=<id> (this bridge's own route, outside the contract) tells it where the amp is.
-
-The selector's timing, measured by groove-rig on this amp (internal/catalog/profiles/magnat_mr780.yaml):
+The selector's timing on this amp:
 - With the selector closed, a press only opens it (shows the input, doesn't move): the "arming" press.
-- After the arming press, a press within ~1 s is ignored; at 1.33 s it landed: wait ARM_SETTLE_MS.
+- After the arming press, a press within ~1 s is ignored: wait ARM_SETTLE_MS.
 - Steps 600 ms apart all land.
 - The selector is still open 2 s after a press and closed by 5 s: in between, a press may arm or step.
-
-plan() and after_raw() and the Selector (with an injected clock) run in the computer's Python (tools/test_inputs.py).
 """
 
 import json
@@ -45,8 +37,8 @@ def plan(current, target):
 
 
 def after_raw(current, key, since_ms, last_was_arm):
-    """The tracked input after one next/prev press that the bridge sent (not through plan()), given the time since
-    the previous press (None: none known). None when it can't be told."""
+    """The tracked input after one next/prev press sent on its own, given the time since the previous press (None:
+    none known). None when it can't be told."""
     if current is None:
         return None
     if since_ms is None or since_ms >= CLOSED_MS:
@@ -119,8 +111,7 @@ class Selector:
             self._set(value)
 
     def raw(self, key):
-        """A next/prev key sent on its own (POST /control): keeps the tracking honest about it, until the display
-        reads the input."""
+        """A next/prev key sent on its own (POST /control): tracked, until the display reads the input."""
         since = self._since()
         if not self.read:
             self._set(after_raw(self.current, key, since, self.last_was_arm))
@@ -170,8 +161,7 @@ class Selector:
         return None
 
     async def handle(self, req, writer):
-        """Route /input (this bridge's own, outside the contract): GET /input, or /input?set=<id> to say where the
-        amp is when the tracking got lost."""
+        """Route /input (outside the contract): GET /input, or /input?set=<id> to say where the amp is."""
         from web import reply_json
         if "set" in req.query:
             value = req.query["set"]

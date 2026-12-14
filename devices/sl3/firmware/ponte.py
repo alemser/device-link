@@ -1,7 +1,7 @@
 """The SL-3 bridge: the program main.py imports when the Pico starts.
 
-Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py) and /device. No pin of the Pico is used yet: the state
-reader and the keys come after the bench work (docs/plan.md). Until then /state says only that the bridge is alive.
+Wi-Fi (wifi.py), updates (ota.py) and /device. No pin of the Pico is used yet (docs/plan.md): /state says only that
+the bridge is alive.
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
@@ -22,8 +22,7 @@ class State:
         self.version = 0
 
     def to_dict(self):
-        # The SL-3 has no standby: its power switch cuts everything, the bridge included. Nothing is read yet, so
-        # power stays null (the contract: null is "not known", never "off").
+        # Nothing is read yet, so power stays null (the contract: null is "not known", never "off").
         return {"power": None, "updated_at": time.ticks_ms(), "version": self.version}
 
 
@@ -43,8 +42,8 @@ def wifi_result(ok, info):
 
 
 async def confirm_update():
-    """A new version on trial (ota.py): confirm it once it proves healthy, or main.py rolls back to the previous one.
-    Healthy = Wi-Fi connected and the server answered someone (tools/send.py asks every 2 s), for 20 s in a row."""
+    """A new version on trial (ota.py) is confirmed once healthy: Wi-Fi connected and the server answered someone,
+    for 20 s in a row. Otherwise main.py rolls back."""
     if not ota.in_trial():
         return
     start = time.ticks_ms()

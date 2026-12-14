@@ -1,13 +1,9 @@
 """Copy of the amp's LCD memory (HD44780), built from the bytes the sniffer reads off the bus.
 
-Runs the same on MicroPython (Pico) and on the computer's Python (tools/test_sniffer.py).
-
-Each "word" is the bus at the moment E falls (that is the edge on which the LCD reads the byte),
-in the order of the wires GP2..GP12 (docs/analyzer-wiring.md):
+Each "word" is the bus at the moment E falls, in the order of the wires GP2..GP12 (docs/analyzer-wiring.md):
 
     bit 0 = E   bit 1 = RS   bit 2 = RW   bits 3..10 = D0..D7
 
-Usage:
     bus = Bus()
     for word in sniffer.read():
         bus.feed(word)
@@ -22,7 +18,7 @@ DATA_SHIFT = 3
 
 
 class Lcd:
-    """The part of the HD44780 that matters to rebuild the screen (see tools/hd44780_decode.py)."""
+    """The part of the HD44780 that matters to rebuild the screen."""
 
     def __init__(self):
         self.ddram = bytearray(b" " * 0x80)   # 0x00-0x27 = line 1, 0x40-0x67 = line 2
@@ -108,8 +104,7 @@ class Bus:
 
 
 def describe(word):
-    """A word as text, for the bus log (buslog.py). It does not know whether a data byte
-    goes to CGRAM or to the screen (that depends on the previous commands)."""
+    """A word as text, for the bus log (buslog.py). It can't tell a CGRAM data byte from a screen one."""
     value = (word >> DATA_SHIFT) & 0xFF
     if word & RW:
         return "read data" if word & RS else "read busy flag"

@@ -29,8 +29,9 @@ for bad in (b"", b"hello", b"HTTP/1.0 200 OK\r\n\r\nnot json"):
         pass
 
 
-def server(answer, wait_s=0.0):
-    """A server on this machine that answers one connection (after wait_s; never when answer is None)."""
+def server(answer, wait_s=0.0, open_s=0.0):
+    """A server on this machine that answers one connection (after wait_s; never when answer is None) and closes it
+    open_s later."""
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     s.listen(1)
@@ -42,6 +43,7 @@ def server(answer, wait_s=0.0):
         time.sleep(wait_s)
         if answer is not None:
             c.sendall(answer)
+            time.sleep(open_s)
         else:
             time.sleep(1.0)
         c.close()
@@ -66,6 +68,14 @@ assert got[0].startswith(b"POST /control?target=hold&on=1&by=amp HTTP/1.0\r\n")
 
 port, _ = server(b'HTTP/1.0 409 Conflict\r\n\r\n{"error": "busy"}')
 assert ask(3000) == (409, {"error": "busy"})
+
+# an answer that says its length is whole at that length: the bridge closes later
+port, _ = server(b'HTTP/1.1 200 OK\r\nContent-Length: 12\r\nConnection: close\r\n\r\n{"ok": true}', open_s=1.0)
+t0 = time.monotonic()
+assert ask(3000) == (200, {"ok": True}) and time.monotonic() - t0 < 0.5
+assert not client.whole(b"HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\n{\"ok\": tr")
+assert not client.whole(b"HTTP/1.1 200 OK\r\nContent-Length: 12\r\n")
+assert not client.whole(b"HTTP/1.0 200 OK\r\nContent-Length: x\r\n\r\n{}")
 
 port, _ = server(None)                  # it takes the request and never answers
 t0 = time.monotonic()

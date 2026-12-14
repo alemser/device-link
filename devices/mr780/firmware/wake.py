@@ -1,31 +1,17 @@
 """A linked device starts playing while the amp is in standby: the amp turns itself on, and the music waits for the
-valves. The owner's idea (2026-12-13), on the "on_play" settings (settings.py), for every device linked to an input
-("links"): the CD player today, the deck and the turntable when their bridges announce and hold too.
-
-The amp is the one that knows which device plays into which input and how long its valves take, so the whole of it
-lives here. A source knows nothing of the amp: it announces "playing" on the Wi-Fi (the base's wifi.py) and can be
-held (the base's hold.py), both in the contract (docs/contract-v2.md, Announcements and Hold).
+valves. For every device linked to an input (settings.py: "links", and the "on_play" switches).
 
     a linked device announces "playing", the amp in standby (or still warming up), on_play.power on
-      -> the device is asked to hold (POST /control?target=hold&on=1): it waits, silent, its own way
+      -> the device is asked to hold (POST /control?target=hold&on=1)
       -> the amp is turned on (power_toggle, only from standby) and the warm-up runs (~30 s, read off the display)
       -> with on_play.input, the amp is put on that device's input (checked on the display, sent again if short)
-      -> the device is let go (target=hold&on=0): the music starts, from the beginning where the device can
+      -> the device is let go (target=hold&on=0)
 
-An amp that is on and warm is left alone, whatever its input: someone may be listening to it. Switching it then is
-the person's choice, made in the device's app (android/core, AmpGate).
+An amp that is on and warm is left alone, whatever its input: someone may be listening to it. Every step that fails
+lets the music through rather than keep it.
 
-Every step that fails lets the music through rather than keep it: a device that can't be held (an older bridge) plays
-into the warming amp; an amp that doesn't come on, or goes back to standby, ends the wait and the device is let go.
-The device's own hold also ends by itself after 90 s (hold.py).
-
-While it runs, /state carries "wake": {"for": "CDS300-D85E", "step": "power" | "warmup" | "input"}.
-
-Each step is also written to wake.txt, removed when the wake ends. A file found at start means the bridge restarted
-in the middle of one (the watchdog, after a hang: the bridge hung once on 2026-12-14, cause not found): /state then
-carries "wake_cut": "<the step>" until the next wake, to tell where.
-
-linked() and Wake run in the computer's Python, with a fake amp, clock and requests (tools/test_wake.py).
+While it runs, /state carries "wake": {"for": "CDS300-D85E", "step": "power" | "warmup" | "input"}. The step is also
+kept in wake.txt: found at start, the bridge restarted mid-wake, and /state carries "wake_cut" until the next one.
 """
 
 try:
@@ -92,9 +78,8 @@ async def _sleep(ms):
 
 
 class Wake:
-    """settings: settings.Settings (its cfg). amp: the amp as this bridge has it (ponte.py's Amp): power(),
-    warmup_s(), input_id(), and the async power_on() and select(iid). request: the base's client.request.
-    name(): this bridge's discovery name. on_change(): /state changed."""
+    """amp: ponte.py's Amp (power(), warmup_s(), input_id(), async power_on() and select(iid)). request: the base's
+    client.request. name(): this bridge's discovery name. on_change(): /state changed."""
 
     def __init__(self, settings, amp, request, name, on_change=lambda: None, now=_now, sleep=_sleep):
         self.settings = settings
@@ -112,7 +97,6 @@ class Wake:
         self.cut = _cut()               # the step a wake was in when the bridge last restarted
 
     def state(self):
-        """/state's "wake", or None."""
         return {"for": self.last, "step": self.step} if self.task is not None else None
 
     def _step(self, step):
@@ -153,8 +137,8 @@ class Wake:
             return False
 
     async def _until(self, ready, ms):
-        """Looks at the amp every STEP_MS until ready() holds: True, or False when ms ran out or the amp went back to
-        standby."""
+        """Looks at the amp every STEP_MS until ready() holds: True, or False when ms ran out or the amp went back
+        to standby."""
         start = self.now()
         while not ready():
             if _diff(self.now(), start) >= ms or self.gone:
@@ -214,7 +198,7 @@ class Wake:
                 self.on_change()
 
     def _off(self):
-        """The amp went back to standby while it warmed up (the person switched it off): the wait is over."""
+        """The amp went back to standby while it warmed up: the wait is over."""
         if self.amp.power() == "standby":
             self.gone = True
         return self.gone

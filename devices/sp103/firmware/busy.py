@@ -1,18 +1,12 @@
 """Answers the amp's controller in place of the display: "free" (busy flag = 0) on every read.
 
-With the display disconnected from the controller (option 3b, docs/installation.md), nobody
-else answers the reads. The controller reads the busy flag before each command and each
-character and, to do so, releases only D7, which the 4.7 kΩ resistor pulls to 1 = "busy".
-With no answer, it asks again forever (docs/protocol.md).
+With the display disconnected from the controller (docs/installation.md), nobody else answers, and the controller
+asks again forever. On each read (RW = 1 at the rising edge of E), the PIO pulls D7 (GP12) to 0 until E falls.
 
-On each read (RW = 1 at the rising edge of E), the PIO pulls D7 (GP12) to 0 until E falls.
+SAFETY RULE (the same as sniffer.py's): GP12 is NEVER driven to 1. Its output value stays 0 and only the direction
+changes, at the lowest drive strength (2 mA).
 
-SAFETY RULE (the same as sniffer.py's): GP12 is NEVER driven to 1. Its output value stays
-0 (set_init and exec below) and only the direction changes. D7 is on the controller's P0, which
-only rises through the pull-up: pulling it to 0 is always safe (~1 mA). Output at the lowest drive strength (2 mA).
-
-Create AFTER the Sniffer: the Sniffer sets GP2..GP12 as plain inputs (Pin.IN), and that
-would take GP12 away from the PIO.
+Create AFTER the Sniffer, which sets GP2..GP12 as plain inputs and would take GP12 away from the PIO.
 """
 
 import rp2

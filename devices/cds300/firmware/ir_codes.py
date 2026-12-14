@@ -1,19 +1,12 @@
 """The CD-S300's remote codes, as pulses on the IR line.
 
 NEC format: a long leader, the address 79, its inverse (86), the command and its inverse, each LSB first, and a final
-pulse. The commands are the service manual's table (page 56, docs/research.md). The names are groove-rig's
-(internal/catalog/models/yamaha_cd_s300.yaml), and tools/test_ir.py checks the bits against that file.
-
-The CD-S300's remote has no power key: the device has no standby (docs/plan.md, "Power on and off").
-
-The timings are the NEC standard's, not measured on this device.
-
-frame() runs the same in MicroPython (Pico) and in the computer's Python.
+pulse. The commands are the service manual's table (docs/research.md); the names are groove-rig's. The remote has no
+power key. The timings are the NEC standard's, not measured on this device.
 """
 
 ADDRESS = 0x79
 
-# In the remote's order: mode, transport, play modes, display, numbers, folders.
 KEYS = ("cd_usb", "pure_direct", "eject",
         "play", "pause", "stop", "previous", "next", "rewind", "fast_forward",
         "repeat", "shuffle", "program", "repeat_a_b",

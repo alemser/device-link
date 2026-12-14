@@ -1,29 +1,20 @@
 """The deck's mode lines: read here, and handed to the state reader (deck.py) twice a second.
 
-    GET /lines      the level of each line now (and KEY1's, the panel's keys), the reel pulse's count and rate, the last changes, and what the
-                    state reader makes of them
-
-Four plain wires from the microcontroller's legs (IC12, docs/wiring-guide.html), 0 to 5 V on and in standby
-(docs/measurements.md, 2026-12-09):
+    GET /lines      each line's level now (and KEY1's), the reel pulse's count and rate, the last changes, and what
+                    the state reader makes of them
 
     leg 23  capstan motor   GP8     high while the motor runs
-    leg 21  bias            GP10    low while recording (it switches the bias supply through an inverter)
+    leg 21  bias            GP10    low while recording
     leg 32  rec/PB select   GP12    low in rec pause and in rec
-    leg 7   reel pulse      GP13    pulses while the reels turn: the counter, and winding against playing
+    leg 7   reel pulse      GP13    pulses while the reels turn
 
-There is no resistor in these wires, so the pins are inputs with no pull and are NEVER driven: an output here would
-fight the deck's microcontroller. Nothing in this file may call Pin.init(Pin.OUT) or value(x) on them.
+SAFETY: there is no resistor in these wires, so the pins are inputs with no pull and are NEVER driven. Nothing in
+this file may call Pin.init(Pin.OUT) or value(x) on them.
 
-The RP2350's pads leak while their input buffer is on (erratum RP2350-E9): a line the deck lets go of stays near
-2.2 V. Seen on the motor line on 2026-12-09: high when the deck went to standby, it stayed high, which holds the
-capstan motor's driver on. So the three level pins keep their input buffer OFF and switch it on only for the
-instant of each reading (listen()). The reel pulse needs its buffer on for the edge count; its line is driven by
-the sensor's circuit.
+The RP2350's pads leak while their input buffer is on (erratum RP2350-E9), enough to hold the capstan motor's driver
+on. So the three level pins keep their input buffer OFF except for the instant of each reading (listen()).
 
-KEY1 (GP7, panel.py) is read here too: low while the bridge isn't pressing it means a key on the deck's panel, handed
-to the state reader (Deck.panel_pressed) once per press. It is how STANDBY/ON on the deck itself is followed.
-
-Runs on the Pico only.
+KEY1 (GP7, panel.py) is read here too: low while the bridge isn't pressing it is a key on the deck's panel.
 """
 
 import time
@@ -125,6 +116,5 @@ class Lines:
         return out
 
     async def handle(self, req, writer):
-        """Route /lines (see web.Publisher)."""
         from web import reply_json
         await reply_json(writer, self.read())

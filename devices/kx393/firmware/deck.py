@@ -1,28 +1,17 @@
 """What the deck is doing, worked out from its four mode lines (lines.py) and the keys the bridge sent.
 
-The lines, read on the deck on 2026-12-09 (docs/measurements.md):
-
     reel pulse      about 3 a second playing, 35 fast forward, none stopped
     capstan motor   high while a mode runs, low stopped and in standby (it drops for 0.1 s as a mode starts)
-    rec/PB select   low in rec pause and in rec (the service manual's schematic; not tried on the deck yet)
+    rec/PB select   low in rec pause and in rec (from the schematic; not tried on the deck)
     bias            low in rec only (same source)
 
-What the lines cannot tell, and how it is filled in:
+What the lines cannot tell:
 
-    on or standby   No line differs. Anything moving, the motor on or a rec mode means on; after that the bridge's
-                    own STANDBY/ON presses are followed, and so are the panel's, from the KEY1 line (panel_pressed):
-                    KEY1 going low that the bridge didn't pull. A plain input can't tell STANDBY/ON (0 V) from STOP
-                    (0.5 V) or PLAY (1.1 V) on that line, so a panel press is judged by what follows it: nothing
-                    moving for PANEL_TICKS after it, from standby, means on; from on and stopped, standby. STOP or
-                    PLAY pressed on the panel with nothing to stop or play reads as STANDBY/ON too, until the next
-                    movement. Pressed while the tape moves, it is left to the lines (it stops: "stopped").
-                    Unknown until the first sign.
-    winding's way   The reel pulse has no direction. A wind the bridge started has the key's direction; one started
-                    on the panel or the handset is "winding".
-    the counter     Counted from the reel pulse once the bridge has reset it (counter_reset), and lost again at a
-                    wind of unknown direction. A reset on the deck's panel goes unseen.
-
-update() is called every TICK_MS by lines.py. Runs the same in MicroPython (Pico) and CPython (tools/test_deck.py).
+    on or standby   Anything moving, the motor on or a rec mode means on; after that the STANDBY/ON presses are
+                    followed, the bridge's and the panel's. KEY1 reads STANDBY/ON, STOP and PLAY alike, so a panel
+                    press with nothing moving for PANEL_TICKS after it counts as STANDBY/ON.
+    winding's way   A wind the bridge started has the key's direction; any other is "winding".
+    the counter     Counted from the reel pulse once the bridge has reset it, lost at a wind of unknown direction.
 """
 
 TICK_MS = 500
@@ -63,7 +52,6 @@ class Deck:
         return (self.pulses // PULSES_PER_COUNT) % 10000
 
     def pressed(self, key):
-        """A key the bridge sent to the deck."""
         if key == POWER:
             if self.power == "on":
                 self.power, self.transport, self._candidate = "standby", None, None

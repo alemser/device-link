@@ -1,28 +1,21 @@
 """Commands to the KX-393 over the network (the contract's "control" group).
 
     POST /control?target=key&name=play     one remote key (ir_codes.KEYS) or power_toggle; answers with the state
+    POST /control?target=hold&on=1         the contract's hold (hold.py): the deck waits, stopped; &on=0 plays on
     POST /ir/send?cmd=play                 one remote key; answers with the IR line's status
-    POST /ir/send?code=00&address=7A       any command byte (hex), at the given address or the default one: for
-                                           settling the address (ir_codes.py) and trying other codes
+    POST /ir/send?code=00&address=7A       any command byte (hex), at the given address or the default one
     POST /ir/hold?ms=5000                  holds the IR line at 0 (at most 10 s), to measure it with a multimeter
     GET  /ir                               the IR line's status and the list of keys
 
-The remote keys go out as IR (ir.py). power_toggle has no IR code: it presses STANDBY/ON on the KEY1 line (panel.py).
-    POST /control?target=hold&on=1         the contract's hold (hold.py): the deck waits, stopped; &on=0 plays on
-
-The "key" and "hold" targets exist: the contract's other targets (volume, tone) belong to amplifiers.
-
-One request at a time: while a key is going out, the next one gets "busy". An IR key takes about 650 ms (six frames, each
-with its silence); power_toggle about 200 ms.
-
-check() runs the same in MicroPython (Pico) and in the computer's Python (tools/test_control.py).
+The remote keys go out as IR (ir.py); power_toggle presses STANDBY/ON on the KEY1 line (panel.py). One request at a
+time: while a key is going out (about 650 ms as IR, 200 ms for power_toggle), the next one gets "busy".
 """
 
 import ir_codes
 from waits import until
 from web import hex_byte
 
-# /control answers once the key is out: a key takes about 650 ms (six frames). A cap, in case the line never goes quiet.
+# /control answers once the key is out; a cap, in case the line never goes quiet.
 DONE_MAX_MS = 3000
 
 POWER = "power_toggle"
@@ -45,8 +38,7 @@ class Control:
         self.hold = None                # hold.Hold, set by ponte.py
 
     async def keys(self, keys):
-        """The deck's keys one after the other, each once the line is free: the bridge's own presses (the hold's
-        stop and play)."""
+        """The deck's keys one after the other, each once the line is free (the bridge's own presses)."""
         for key in keys:
             await until(lambda: not self._busy(), DONE_MAX_MS)
             if await self._press(key) is None:
@@ -78,12 +70,10 @@ class Control:
         return None
 
     async def _done(self):
-        """Waits for the IR line to go quiet: /control answers when the device has done it (docs/contract-v2.md,
-        Controls), so the app's next tap doesn't get "busy". /ir/send too, so its status shows the key sent."""
+        """Waits for the IR line to go quiet, so the answer means the key went out and the next tap is not "busy"."""
         await until(lambda: not self.remote.sending(), DONE_MAX_MS)
 
     async def handle(self, req, writer):
-        """Routes /control and /ir (see web.Publisher)."""
         from web import reply_json, not_found
         if req.path == "/ir" and req.method == "GET":
             return await reply_json(writer, self.remote.status())

@@ -1,11 +1,7 @@
-"""A PIO state machine's output, copied nonstop by a DMA channel into a ring buffer, and the RP2350 addresses the PIO
-and DMA code needs.
+"""A PIO state machine's output, copied nonstop by a DMA channel into a ring buffer (nothing is lost while Python is
+busy), and the RP2350 addresses the PIO and DMA code needs.
 
-The DMA drains the state machine's RX FIFO into the ring by itself, so nothing is lost while Python is busy with
-Wi-Fi; read() returns the words that arrived since the last call. Used by the bus readers (the SP103's sniffer.py,
-clocked_bus.py); capture.py and the IR senders take only the addresses.
-
-rp2 and uctypes are imported inside PioRing, so the addresses import in the computer's Python too (the tests).
+rp2 and uctypes are imported inside PioRing, so the addresses import in the computer's Python too.
 """
 
 # RP2350 addresses (datasheet, PIO and DMA chapters).
@@ -19,8 +15,8 @@ ENDLESS = 0xF0000001            # TRANS_COUNT with MODE = 0xF: the DMA never sto
 
 class PioRing:
     def __init__(self, sm_id, program, ring_bits, **sm_args):
-        """Starts `program` on state machine `sm_id` (sm_args go to rp2.StateMachine) and the DMA that copies its
-        words into a ring of 2^ring_bits bytes."""
+        """Starts `program` on state machine `sm_id` and the DMA that copies its words into a ring of 2^ring_bits
+        bytes."""
         import rp2
         import uctypes
         from array import array

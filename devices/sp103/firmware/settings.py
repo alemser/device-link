@@ -1,16 +1,13 @@
-"""What a person may change on the display (names.json, see names.py), over HTTP: the SP103's own extras.
-
-Not part of the DeviceLink contract (device-link docs/contract-v2.md), which carries only the device, its state and
-its remote. The SP103's own page (config_page.py, http://<the Pico's IP>/) edits these; curl works too.
+"""What a person may change on the display (names.json, see names.py), over HTTP: the SP103's own extras, outside
+the DeviceLink contract. Edited on the SP103's own page (config_page.py).
 
     GET   /settings          {"<id>": value, ...}
     PATCH /settings          only the ids that change; answers the whole object, or 400 {"error", "id"}
     GET   /settings/fields   what the page draws: fields(), below
 
 The ids flatten names.json: "inputs.TUNER", "boot.0", "vu.on", "info.show.stylus", "info.turntable.PHONO". fields()
-gives each one's type, label, group, hint, "when" (shown only while other settings have those values) and placeholder
-(the amp's own text, when a text is empty). to_flat() and patch() run the same on the Pico and on the computer
-(tools/test_device.py).
+gives each one's type, label, group, hint, "when" (shown only while other settings have those values) and
+placeholder (the amp's own text).
 """
 
 import json
@@ -120,8 +117,8 @@ def _toggle(items, item, on):
 
 
 def patch(cfg, changes):
-    """A new, validated names.json: cfg with only `changes` ({"<id>": value}) applied. Raises SettingError (or
-    ValueError, from names.validate) and leaves cfg untouched."""
+    """A new, validated names.json: cfg with only `changes` ({"<id>": value}) applied. Raises SettingError or
+    ValueError, and leaves cfg untouched."""
     if not isinstance(changes, dict):
         raise ValueError("the settings must be a JSON object")
     new = json.loads(json.dumps(cfg))
@@ -147,7 +144,7 @@ def patch(cfg, changes):
 
 
 class Routes:
-    """/settings and /settings/fields. get_cfg() gives the current names.json; apply(cfg) saves and applies a valid one."""
+    """/settings and /settings/fields. get_cfg(): the current names.json; apply(cfg) saves and applies a valid one."""
 
     def __init__(self, get_cfg, apply):
         self.get_cfg = get_cfg

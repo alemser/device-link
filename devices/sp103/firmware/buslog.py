@@ -1,19 +1,13 @@
 """LCD bus statistics and a timestamped log of the last words read.
 
     GET  /bus.json     the statistics as JSON
-    GET  /bus.csv      the last words, oldest first
-                       (?tz=<minutes>: time zone)
-    POST /bus/clear    resets the log and the statistics (to start a clean test)
+    GET  /bus.csv      the last words, oldest first (?tz=<minutes>: time zone)
+    POST /bus/clear    resets the log and the statistics
 
-CSV columns: time (wall time, if the Pico has set its clock from the internet), ms (the
-Pico's internal clock, in ms), rs, rw, byte (hex), meaning (see hd44780.describe). The CSV
-opens in Numbers/Excel and in tools/read_bus.py, which rebuilds the screens.
+CSV columns: time (wall time, if the Pico's clock is set), ms (the Pico's clock), rs, rw, byte (hex), meaning
+(hd44780.describe). tools/read_bus.py rebuilds the screens from it.
 
-Each word's time is when Python READ it, and Python picks up words in batches (every
-~1 ms, or longer when Wi-Fi is busy): words in the same batch share the same time, but
-the order is always right. For fine timing, use the logic analyser.
-
-Runs the same on MicroPython (Pico) and on the computer's Python (tools/test_buslog.py).
+Each word's time is when Python READ it, in batches: words in the same batch share a time, but the order is right.
 """
 
 import gc
@@ -101,10 +95,8 @@ class BusLog:
         }
 
     def csv(self, tz_min=0, chunk=100):
-        """The log as CSV, in text chunks (a generator). Goes only up to the last word present
-        when the download started. No copy (it would not fit in memory): words arriving between
-        one chunk and the next go to the end of the buffer; if so many arrive that they
-        overwrite ones not yet sent, those are skipped."""
+        """The log as CSV, in text chunks (a generator), up to the last word present when the download started. No
+        copy (it would not fit in memory): words overwritten before they were sent are skipped."""
         size, end = self.size, self.n
         k = max(0, end - size)
         yield "time,ms,rs,rw,byte,meaning\n"
@@ -123,8 +115,7 @@ class BusLog:
             gc.collect()                        # small chunks and clean memory: the Pico has little
 
     async def handle(self, req, writer):
-        """Route /bus (see web.Publisher)."""
-        from web import reply_json, not_found
+        from web import reply_json, not_found, send
         now = time.ticks_ms()
         if req.path == "/bus.json":
             await reply_json(writer, self.stats(now))
@@ -140,11 +131,10 @@ class BusLog:
             if self.clock:
                 name = "sp103-bus-%s.csv" % self._wall(now, tz)[:16].replace(" ", "-").replace(":", "")
             # No Content-Length: the size is only known at the end; the connection closes when done.
-            writer.write(("HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\n"
-                          "Content-Disposition: attachment; filename=\"%s\"\r\n"
-                          "Connection: close\r\n\r\n" % name).encode())
+            await send(writer, ("HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\n"
+                                "Content-Disposition: attachment; filename=\"%s\"\r\n"
+                                "Connection: close\r\n\r\n" % name).encode())
             for part in self.csv(tz):
-                writer.write(part.encode())
-                await writer.drain()            # here the listener keeps running between chunks
+                await send(writer, part.encode())       # here the listener keeps running between chunks
         else:
             await not_found(writer)

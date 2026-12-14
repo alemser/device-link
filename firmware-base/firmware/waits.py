@@ -1,11 +1,8 @@
 """Waiting for something to happen, without stopping the rest of the bridge.
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     await until(lambda: not remote.sending(), 2000)     # True as soon as it holds, False if ms ran out
-
-Runs the same in MicroPython (Pico) and in the computer's Python (the devices' tools/test_*.py). On the Pico it sleeps
-with asyncio.sleep_ms; a test may replace that to make waits instant.
 """
 
 import asyncio

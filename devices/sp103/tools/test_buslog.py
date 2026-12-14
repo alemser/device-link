@@ -103,6 +103,32 @@ def main():
     log, text = run(words[:3])
     check(text.splitlines()[1].startswith(",10000,"), "no clock: empty time column")
 
+    # The download over HTTP: the whole CSV, a packet at a time (web.send).
+    import asyncio
+    import time
+    import types
+    if not hasattr(time, "ticks_ms"):
+        time.ticks_ms = lambda: 20_000
+
+    class Writer:
+        def __init__(self):
+            self.sizes, self.data = [], b""
+
+        def write(self, buf):
+            self.sizes.append(len(buf))
+            self.data += buf
+
+        async def drain(self):
+            pass
+
+    log, _ = run(words[:150])
+    w = Writer()
+    asyncio.run(log.handle(types.SimpleNamespace(path="/bus.csv", method="GET", query={"tz": "120"}), w))
+    head, _, body = w.data.partition(b"\r\n\r\n")
+    check(head.startswith(b"HTTP/1.1 200 OK") and b"Content-Length" not in head, "download: the answer's head")
+    check(body.decode() == "".join(log.csv(tz_min=120)) and max(w.sizes) <= 800 and len(w.sizes) > 5,
+          "download: the whole CSV in %d packets" % len(w.sizes))
+
     print("\n%s" % ("all good" if not bad else "%d failure(s)" % bad))
     sys.exit(1 if bad else 0)
 

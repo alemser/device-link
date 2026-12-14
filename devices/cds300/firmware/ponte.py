@@ -1,12 +1,8 @@
 """The CD-S300 bridge: the program main.py imports when the Pico starts.
 
-Wi-Fi without a cable (wifi.py), updates over Wi-Fi (ota.py), /device, the remote-control keys (control.py, ir.py) and,
-since 2026-11-16, the display reader (display.py, vfd.py): /state carries the 12 characters on the display and the
-raw icon bits; /display shows the reader's full view, for mapping which bit is which icon (docs/plan.md).
-
-Since 2026-12-13 the player can be held (the base's hold.py): it announces when it starts playing, and an amplifier's
-bridge that has to warm up first asks it to wait. Held, the player is paused; let go, the track starts again from
-0:00 with the remote's number keys and a play. The bridge knows nothing of the amplifier.
+Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys (control.py, ir.py), the display reader (display.py,
+vfd.py: /state carries the display's 12 characters and the raw icon bits) and the hold (hold.py): held, the player
+is paused; let go, the track starts again from 0:00.
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
@@ -33,7 +29,6 @@ class State:
         self.player = Player()
 
     def to_dict(self):
-        """api 2 proposal (device-link docs/contract-v2.md): transport, media and disc groups."""
         d = {"power": None, "lcd": [], "updated_at": time.ticks_ms(), "version": self.version}
         if self.display is not None and self.display.alive():
             p = self.player.state
@@ -68,8 +63,8 @@ async def hold_pause():
 
 
 async def hold_resume():
-    """The track the display shows, again from 0:00: its number on the remote, then play. Paused, the player takes
-    the number as the track to cue and stays paused (seen on the rig, 2026-12-13); the play starts it."""
+    """The track the display shows, again from 0:00: its number on the remote (paused, the player only cues it),
+    then play."""
     track = state.player.state["track"]
     await control.keys((["digit_" + c for c in str(track)] if track else []) + ["play"])
 
@@ -103,8 +98,8 @@ def start_display():
 
 
 async def confirm_update():
-    """A new version on trial (ota.py): confirm it once it proves healthy, or main.py rolls back to the previous one.
-    Healthy = Wi-Fi connected and the server answered someone (tools/send.py asks every 2 s), for 20 s in a row."""
+    """A new version on trial (ota.py) is confirmed once healthy: Wi-Fi connected and the server answered someone,
+    for 20 s in a row. Otherwise main.py rolls back."""
     if not ota.in_trial():
         return
     start = time.ticks_ms()

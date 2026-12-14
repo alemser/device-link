@@ -1,10 +1,8 @@
 """The MR 780's display, rebuilt from the frames its microcontroller sends to the VFD, and what the bridge reads from
 it: the input, the volume, mute and the valves' warm-up (docs/protocol.md).
 
-A frame is one line: a command byte (LINE_COMMANDS), 0x00, then the 16 characters, the rightmost column first. The
-microcontroller resends both lines about every 26 ms, so only a change of text counts.
-
-Runs the same in MicroPython and in the computer's Python (tools/test_screen.py).
+A frame is one line: a command byte (LINE_COMMANDS), 0x00, then the 16 characters, the rightmost column first. Both
+lines are resent about every 26 ms, so only a change of text counts.
 """
 
 COLUMNS = 16
@@ -12,9 +10,8 @@ LINE_COMMANDS = {0x90: 0, 0x10: 1}      # the command byte -> the line it writes
 FRAME_BYTES = 2 + COLUMNS
 BLANK = " " * COLUMNS
 
-# Line 1 names the input (in the cycle's order). While the selector is open the name sits between "<" and ">". FM and
-# DAB name themselves only until the tuner settles: then FM shows its frequency ("FM    100.75MHz") and DAB the
-# station, which keeps the input read last.
+# Line 1 names the input; while the selector is open the name sits between "<" and ">". FM and DAB name themselves
+# only until the tuner settles (then a frequency or a station), which keeps the input read last.
 SHOWN = {"USB AUDIO": "usb_audio", "BLUETOOTH": "bluetooth", "PHONO": "phono", "CD": "cd", "DVD": "dvd",
          "AUX 1": "aux1", "AUX 2": "aux2", "TAPE": "tape", "LINE IN": "line_in", "FM Input": "fm",
          "DAB Input": "dab", "DAB/DAB+": "dab", "DIGITAL OPT1": "opt1", "DIGITAL OPT2": "opt2",
@@ -23,13 +20,11 @@ FM_PREFIX, FM_UNIT = "FM ", "MHz"
 
 # Line 2: what last changed, for a few seconds. Mute On stays while muted.
 VOLUME_PREFIX, VOLUME_UNIT = "Volume", "dB"    # "   Volume  -36dB"
-# The on/off texts line 2 shows for a key, and the Screen field each sets (seen on the amp 2026-11-23: the remote's
-# mute, the panel's DIRECT).
+# The on/off texts line 2 shows for a key, and the Screen field each sets.
 SWITCHES_SHOWN = {"Mute On": ("muted", True), "Mute Off": ("muted", False),
                   "Direct on": ("direct", True), "Direct off": ("direct", False)}
 WARM_UP_PREFIX = "WARM UP"                      # "  WARM UP  19   ", counting down after power-on
-# The panel's DIM: a 2-byte frame, BRIGHTNESS_COMMAND then the level, sent only when it changes (seen on the amp
-# 2026-11-23, one press at a time from the lowest: 50 70, 50 ff, 50 20).
+# The panel's DIM: a 2-byte frame, BRIGHTNESS_COMMAND then the level, sent only when it changes.
 BRIGHTNESS_COMMAND = 0x50
 BRIGHTNESS_LEVELS = {0x20: "low", 0x70: "medium", 0xFF: "high"}
 OTHER_KEPT = 8                                  # chosen: enough distinct non-line frames to tell a DIM press apart
@@ -128,5 +123,4 @@ class Screen:
         return True
 
     def debug(self):
-        """GET /display: what the reader saw, for mapping screens it doesn't read yet (docs/protocol.md)."""
         return {"lines": self.lines, "brightness": self.brightness, "frames": self.frames, "other": self.other}

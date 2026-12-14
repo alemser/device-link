@@ -3,22 +3,15 @@
     POST /control?target=key&name=play     one remote key (ir_codes.KEYS); answers with the state
     POST /ir/send?cmd=play                 the same key; answers with the IR line's status
     GET  /ir                               the IR line's status and the list of keys
+    POST /control?target=hold&on=1         the contract's hold (hold.py); &on=0 lets the player go on
 
-    POST /control?target=hold&on=1         the contract's hold (hold.py): the player waits, paused; &on=0 lets it
-                                           go on, the track again from 0:00
-
-The "key" and "hold" targets exist: the contract's other targets (volume, tone) belong to amplifiers.
-
-One request at a time: while a key is going out, the next one gets "busy". A key takes about 110 ms, with the
-silence at the end.
-
-check() runs the same in MicroPython (Pico) and in the computer's Python (tools/test_control.py).
+One request at a time: while a key is going out (about 110 ms), the next one gets "busy".
 """
 
 import ir_codes
 from waits import until
 
-# /control answers once the key is out: a key takes about 110 ms. A cap, in case the line never goes quiet.
+# /control answers once the key is out; a cap, in case the line never goes quiet.
 DONE_MAX_MS = 2000
 
 
@@ -38,8 +31,7 @@ class Control:
         self.hold = None                # hold.Hold, set by ponte.py
 
     async def keys(self, keys):
-        """The player's keys one after the other, each once the line is free: the bridge's own presses (the hold's
-        pause, and the number keys that start a track again)."""
+        """The player's keys one after the other, each once the line is free (the bridge's own presses)."""
         for key in keys:
             await until(lambda: not self.remote.sending(), DONE_MAX_MS)
             if self._press(key) is None:
@@ -52,12 +44,10 @@ class Control:
         return error
 
     async def _done(self):
-        """Waits for the IR line to go quiet: /control answers when the device has done it (docs/contract-v2.md,
-        Controls), so the app's next tap doesn't get "busy". /ir/send too, so its status shows the key sent."""
+        """Waits for the IR line to go quiet, so the answer means the key went out and the next tap is not "busy"."""
         await until(lambda: not self.remote.sending(), DONE_MAX_MS)
 
     async def handle(self, req, writer):
-        """Routes /control and /ir (see web.Publisher)."""
         from web import reply_json, not_found
         if req.path == "/ir" and req.method == "GET":
             return await reply_json(writer, self.remote.status())

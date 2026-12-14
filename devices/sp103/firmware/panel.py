@@ -1,16 +1,14 @@
-"""Presses the Function button on the amp's front panel, from the inside.
-
-Wiring (docs/installation.md):
+"""Presses the Function button on the amp's front panel, from the inside (docs/installation.md).
 
     GP0 = controller leg 6     GP1 = controller leg 13
 
-The controller pulses leg 6 and reads leg 13: with the button pressed, leg 13 falls together with leg 6
-(capture from 2026-11-06). The PIO imitates that: while GP0 is at 0, it pulls GP1 to 0.
+The controller pulses leg 6 and reads leg 13: with the button pressed, leg 13 falls together with leg 6. The PIO
+imitates that: while GP0 is at 0, it pulls GP1 to 0.
 
-SAFETY RULE: GP0 is never an output. GP1 is never driven to 1: its output value stays 0 and only the
-direction changes, at 2 mA. Leg 13 rises through a 4.7 kΩ resistor, so pulling it costs about 1 mA.
+SAFETY RULE: GP0 is never an output. GP1 is never driven to 1: its output value stays 0 and only the direction
+changes, at 2 mA.
 
-On about 1 click in 32 (measured 2026-11-23), the amp also selects the PHONO input. control.py corrects that.
+On about 1 click in 32, the amp also selects the PHONO input. control.py corrects that.
 """
 
 import time
@@ -30,8 +28,7 @@ _DRIVE_MASK = 0x3 << 4
 
 @rp2.asm_pio(set_init=rp2.PIO.IN_LOW)
 def _mirror():
-    # At 10 MHz, so leg 13 follows leg 6 within 0.2 µs. Measured with /panel on 2026-11-23: every leg 6
-    # pulse lasts 11.6 µs, one every ~72 µs, so there is no width to tell pulses apart by.
+    # At 10 MHz, so leg 13 follows leg 6 within 0.2 µs (each leg 6 pulse lasts 11.6 µs, one every ~72 µs).
     wait(0, gpio, 0)            # leg 6 at 0
     set(pindirs, 1)             # leg 13 at 0
     wait(1, gpio, 0)            # leg 6 back at 1
@@ -93,8 +90,8 @@ class Panel:
         return out
 
     async def handle(self, req, writer):
-        """/panel route, for diagnosis. GET: the widths of the leg 6 pulses (GP0), which _mirror follows.
-        POST: one press, with the pulses seen on leg 13 (GP1) meanwhile; none means GP1 never pulled the line."""
+        """/panel route, for diagnosis. GET: the widths of the leg 6 pulses (GP0). POST: one press, with the pulses
+        seen on leg 13 (GP1) meanwhile; none means GP1 never pulled the line."""
         from web import reply_json, not_found
         if req.path != "/panel" or req.method not in ("GET", "POST"):
             return await not_found(writer)

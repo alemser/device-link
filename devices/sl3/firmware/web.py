@@ -1,44 +1,34 @@
 """The Pico's HTTP server: publishes the device's state on the network (Wi-Fi is in wifi.py).
 
-This file belongs to the shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
+Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     GET /state    the state as JSON
     GET /events   Server-Sent Events: one "data: {json}" on change (at most 2 per second in a run, always the latest)
     others        extra routes, by prefix: routes={"/update": ota.handle, "/device": device.handle}
 
-Use (with asyncio):
-    pub = Publisher(state, routes={...})
-    (routes: async handler(req, writer); req = Request, below; answers with reply())
+    pub = Publisher(state, routes={...})        # routes: async handler(req, writer), answering with reply()
     asyncio.create_task(pub.serve())
-    ...
-    pub.changed()      # call after every state change
+    pub.changed()                               # after every state change
 """
 
 import json
-import time
 import asyncio
 
+import backlog
+from backlog import ms as _ms, since as _since
 from listeners import make_room
 
-# A write that takes this long was stuck in the Pico's network code. When lwIP has no memory left for a write,
-# MicroPython waits inside socket.write for up to 10 s, even on a non-blocking socket, and nothing else runs
-# meanwhile. What fills the memory is data nobody takes: a /events listener that went quiet without closing (a phone
-# that slept or left the Wi-Fi) keeps up to 11 kB queued, more than lwIP has. Found 2026-12-14 on the MR 780, whose
-# bridge "vanished" the night before: every write was taking its 10 s. So the first slow write drops every listener
-# (the live ones come back by themselves within seconds), which frees what they held.
+# lwIP keeps what the clients have not confirmed in one small memory. With none left, MicroPython waits inside
+# socket.write for up to 10 s, even on a non-blocking socket, and nothing else runs. So a listener is written to only
+# after it confirmed the last packet, and an answer runs one packet ahead at most (backlog.py). Should a write still
+# take this long, every listener is dropped (the live ones come back).
 SLOW_WRITE_MS = 1500
-STUCK_S = 3                     # a listener that has not taken what it was sent for this long is dropped
+# A client that confirms nothing for this long is dropped. One lost packet is sent again by lwIP after 1.5 to 2.5 s.
+STUCK_S = 5
+CLOSE_WAIT_MS = 1000            # an answer's connection closes once the client confirmed it all, or after this long
 slow_writes = 0                 # since the Pico started (/wifi's health)
 last_slow = None                # the last of them: {"ms", "at_uptime_s", "to", "listeners"}
 _publishers = []
-
-
-def _ms():
-    return time.ticks_ms() if hasattr(time, "ticks_ms") else int(time.monotonic() * 1000)
-
-
-def _since(start):
-    return time.ticks_diff(time.ticks_ms(), start) if hasattr(time, "ticks_diff") else _ms() - start
 
 
 def _peer(writer):
@@ -49,8 +39,8 @@ def _peer(writer):
 
 
 def _slow(start, writer):
-    """A write to `writer` that began at `start` just returned: a slow one drops every /events listener, and
-    last_slow keeps who was being written to and who was listening, to find what filled the memory."""
+    """A write that began at `start` just returned: a slow one drops every /events listener, and last_slow keeps who
+    was written to and who was listening."""
     global slow_writes, last_slow
     if _since(start) >= SLOW_WRITE_MS:
         slow_writes += 1
@@ -79,19 +69,44 @@ def push(writer):
 
 
 def write(writer, data):
-    """writer.write(data), timed, and sent as far as the socket takes it now."""
+    """writer.write(data), timed."""
     start = _ms()
     writer.write(data)
     _slow(start, writer)
-    push(writer)
 
-CHUNK = 1024                    # the body goes in chunks: the Pico's Wi-Fi has little memory
-# /events: at most one state every EVENT_GAP_S, always the latest. Sending one on every change (turning the SP103's
-# volume gives dozens per second) fills lwIP's memory, and then each write stalls the Pico for 10 s (SP103 issue #2).
+
+async def send(writer, data, start=0):
+    """data[start:] to this connection, a packet at a time, each when lwIP's memory has room for it (backlog.py).
+    One packet may still be unconfirmed: a client confirms two at once, and one alone only after a while."""
+    mss = backlog.mss(writer)
+    for i in range(start, len(data), mss):
+        piece = data[i:i + mss]
+        began = _ms()
+        while not backlog.room(writer, True):
+            if _since(began) >= STUCK_S * 1000:
+                raise OSError("the client stopped taking data")
+            await asyncio.sleep(0.005)
+        write(writer, piece)
+        await writer.drain()
+
+
+async def finish(writer, wait_ms=CLOSE_WAIT_MS):
+    """Closes the connection once the client confirmed everything, or after wait_ms: closed sooner, what is still
+    on its way would count as held by a client that left."""
+    began = _ms()
+    while backlog.held(writer) and _since(began) < wait_ms:
+        await asyncio.sleep(0.01)
+    backlog.leave(writer)
+    try:
+        writer.close()
+        await writer.wait_closed()
+    except Exception:
+        pass
+
+
+# /events: at most one state every EVENT_GAP_S, always the latest. One per change fills lwIP's memory.
 EVENT_GAP_S = 0.25
-# While the state keeps changing (a volume ramp, the warm-up's countdown with a key held), a listener gets every
-# second gap only: a change after a quiet moment still goes out within EVENT_GAP_S, a run of them at 2 per second.
-# Half the packets held in lwIP's little memory for each listener, which is what ran out on 2026-12-14.
+# While the state keeps changing, a listener gets every second gap only: half the packets held in lwIP's memory.
 BURST_GAPS = 2
 PING_S = 1                      # groove-rig gives up after 5 s of silence
 
@@ -118,7 +133,6 @@ def unquote(text):
 
 
 def _hex(two):
-    """Two ASCII hex digits as a byte, or None."""
     if len(two) != 2 or any(c not in b"0123456789abcdefABCDEF" for c in two):
         return None
     return int(two.decode(), 16)
@@ -136,8 +150,8 @@ def hex_byte(text):
 
 
 class Request:
-    """An HTTP request read up to its headers. The body is left in reader (length bytes). bad: why it can't be served
-    (the server answers 400 with it), or None."""
+    """An HTTP request read up to its headers; the body is left in reader (length bytes). bad: why it can't be
+    served (400), or None."""
 
     def __init__(self, method, path, headers, reader):
         self.method = method
@@ -162,7 +176,7 @@ class Request:
 
 async def discard(req):
     """Reads and drops the request body: answering without reading it makes lwIP send a reset, and the client never
-    sees the answer (an error message included)."""
+    sees the answer."""
     left = req.length
     while left > 0:
         chunk = await req.reader.read(min(1024, left))
@@ -175,17 +189,9 @@ async def reply(writer, status, ctype, body):
     # no-store: everything here changes with the state and with OTA updates.
     head = ("HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
             "Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n" % (status, ctype, len(body))).encode()
-    if len(body) <= CHUNK:
-        # One write, so one packet and one piece of lwIP's memory for the whole answer: a volume ramp is dozens of
-        # these in a row, and head and body apart took two of each (2026-12-14).
-        write(writer, head + body)
-        return await writer.drain()
-    write(writer, head)
-    await writer.drain()
-    # In chunks: a large answer in one go squeezes the Wi-Fi's memory (SP103 issue #2).
-    for i in range(0, len(body), CHUNK):
-        write(writer, body[i:i + CHUNK])
-        await writer.drain()
+    first = backlog.mss(writer) - len(head)
+    await send(writer, head + body[:first])     # a short answer is one packet
+    await send(writer, body, first)
 
 
 async def reply_json(writer, obj, status="200 OK"):
@@ -231,14 +237,15 @@ class Publisher:
         return json.dumps(self.state.to_dict())
 
     def changed(self):
-        """Marks the state as changed (call after each change). Each listener's loop in _events() does the sending, at
-        most one state every EVENT_GAP_S, always the latest."""
+        """Marks the state as changed (call after each change); each listener's loop in _events() does the sending."""
         self.version += 1
 
     async def serve(self):
         await asyncio.start_server(self._client, "0.0.0.0", self.port)
 
     async def _client(self, reader, writer):
+        backlog.watch(writer, self.port)
+        wait_ms = CLOSE_WAIT_MS
         try:
             request = await reader.readline()
             headers = {}
@@ -263,66 +270,59 @@ class Publisher:
             elif path == "/state":
                 await reply(writer, "200 OK", "application/json", self._json().encode())
             elif path == "/events":
-                await self._events(writer)
-                return
+                return await self._events(writer)
             elif "/" + route in self.routes:
                 await self.routes["/" + route](req, writer)
             else:
                 await not_found(writer)
         except Exception as e:
             print("http:", e)
-        try:
-            writer.close()
-            await writer.wait_closed()
-        except Exception:
-            pass
+            wait_ms = 0
+        await finish(writer, wait_ms)
+
+    def _event(self):
+        return ("data: " + self._json() + "\n\n").encode()
 
     async def _events(self, writer):
-        writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
-                     b"Cache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\n\r\n")
-        try:
-            ip = writer.get_extra_info("peername")[0]
-        except Exception:
-            ip = None
+        ip = _peer(writer)
         make_room(self.listeners, ip)
         entry = (ip, writer)
         self.listeners.append(entry)
-        write(writer, ("data: " + self._json() + "\n\n").encode())   # the current state straight away
-        sent = self.version
+        head = (b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n"
+                b"Access-Control-Allow-Origin: *\r\n\r\n")       # goes out with the first state, straight away
+        sent = None
         quiet = 0
         stuck = 0
         since = BURST_GAPS              # gaps since the last state went out
         try:
             while entry in self.listeners:      # off the list = another connection took its place, or was dropped
-                await asyncio.sleep(EVENT_GAP_S)
-                if entry not in self.listeners:
-                    break
-                # Nothing more is written to a listener that has not taken the last: a drain() that waited for it
-                # would wait for ever on a phone that slept, and each new state would pile up in the Pico's memory.
-                if not push(writer):
+                # Nothing is written to a listener that has not confirmed the last packet: lwIP would keep it all.
+                if not push(writer) or backlog.held(writer):
                     stuck += 1
                     if stuck * EVENT_GAP_S >= STUCK_S:
                         break
-                    continue
-                stuck = 0
-                since += 1
-                if self.version != sent and since >= BURST_GAPS:
-                    sent = self.version
-                    quiet = 0
-                    since = 0
-                    write(writer, ("data: " + self._json() + "\n\n").encode())
-                elif self.version == sent:
-                    quiet += 1
-                    if quiet * EVENT_GAP_S >= PING_S:
+                else:
+                    stuck = 0
+                    since += 1
+                    data = None
+                    if self.version != sent:
+                        if since >= BURST_GAPS:
+                            data = head + self._event()
+                    else:
+                        quiet += 1
+                        if quiet * EVENT_GAP_S >= PING_S:
+                            data = b": ping\n\n"      # SSE comment: keeps the connection alive
+                    if data:
+                        if self.version != sent:
+                            sent = self.version
+                            since = 0
+                            head = b""
                         quiet = 0
-                        write(writer, b": ping\n\n")  # SSE comment: keeps the connection alive
+                        write(writer, data)
+                await asyncio.sleep(EVENT_GAP_S)
         except Exception:
             pass
         finally:
             if entry in self.listeners:
                 self.listeners.remove(entry)
-            try:
-                writer.close()
-                await writer.wait_closed()
-            except Exception:
-                pass
+            await finish(writer, 0)

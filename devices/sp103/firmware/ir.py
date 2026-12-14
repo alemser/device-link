@@ -1,20 +1,14 @@
-"""Sends commands to the amp down the IR line and watches the volume knob.
-
-Wiring (docs/installation.md):
+"""Sends commands to the amp down the IR line and watches the volume knob (docs/installation.md).
 
     GP15 = IR receiver output (controller leg 12)
     GP14 = volume encoder E1 (controller leg 22), read only
 
-SAFETY RULE (the same as busy.py's): GP15 is NEVER driven to 1. Its output value stays 0 and only the
-direction changes, at the lowest drive strength (2 mA). The line rises through a resistor of about 40 kΩ inside
-the receiver (measured 2026-11-06): pulling it to 0 costs about 0.1 mA. GP14 is never an output.
+SAFETY RULE: GP15 is NEVER driven to 1. Its output value stays 0 and only the direction changes, at the lowest drive
+strength (2 mA). GP14 is never an output.
 
-The PIO holds the line at 0 only for a counted time. While waiting for the next time, the line is
-released: if the DMA stopped midway, the line would not stay stuck at 0 and the remote keeps working.
-The DMA feeds the times by itself, so a pause in Python does not spoil the code being sent.
-
-Create AFTER the Sniffer and the Responder, and as early as possible: until then, GP15 has the
-RP2350's pull-down on, and it would load the IR line.
+The PIO holds the line at 0 only for a counted time, fed by DMA: a pause in Python neither spoils the code nor
+leaves the line stuck. Create AFTER the Sniffer and the Responder, and early: until then GP15's pull-down loads the
+IR line.
 """
 
 import asyncio
@@ -50,9 +44,8 @@ def _pulses():
     jmp(x_dec, "space")
 
 
-# MicroPython's ticks_ms wraps at 2**30 ms (12.4 days) and ticks_diff is only right within half of that (6.2 days).
-# A deadline compared after that flips sign: on 2026-12-03 the KX-393, 10 days up and 9 since its last key, answered
-# "busy" to every key. So the code keeps when a send started, never a deadline, and clears it once it is over.
+# ticks_diff is only right within 2**29 ms (6.2 days): a deadline compared after that flips sign. So the code keeps
+# when a send started, never a deadline, and clears it once it is over.
 TICKS_HALF = 1 << 29
 
 
@@ -132,7 +125,6 @@ class Remote:
             await asyncio.sleep_ms(KNOB_POLL_MS)
 
     async def handle(self, req, writer):
-        """/ir routes (see web.Publisher and docs/api-state.md)."""
         from web import reply_json, not_found
         if req.path == "/ir" and req.method == "GET":
             return await reply_json(writer, self.status())

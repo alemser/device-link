@@ -1,18 +1,11 @@
 """Presses the KX-393's STANDBY/ON key, which has no remote code, on the KEY1 line.
 
-The service manual's schematic: STANDBY/ON (SW1, on its own small board) shorts KEY1 straight to ground. KEY1 is an
-analogue input of the microcontroller (IC12 pin 1), pulled to +5 V through 10 kΩ (R142), and shared with STOP, PLAY,
-FF, REW and the intro keys, each through a resistor ladder. KEY1 runs on the 27-way flat between the main board (CB7)
-and the front board (CB8). Pressing = KEY1 at 0 V for a moment.
+STANDBY/ON shorts KEY1 to ground. KEY1 is an analogue input of the microcontroller, pulled to +5 V through 10 kΩ and
+shared with STOP, PLAY, FF and REW through a resistor ladder. Pressing = KEY1 at 0 V for a moment.
 
-Wiring (planned): GP7 on the KEY1 joint of CB8. Same rule as the IR line: GP7 is never driven to 1; its output stays
-0 and only the direction changes. Released, the line sits at about 4.8 V through R142: the RP2350's pins tolerate it
-while the Pico is powered, and the Pico takes its power from the same deck.
+SAFETY RULE: GP7 (the KEY1 joint of CB8) is never driven to 1; its output stays 0 and only the direction changes.
 
-Read too (lines.py): KEY1 going low while the bridge isn't pulling it is a key pressed on the deck's panel. A plain
-input reads STANDBY/ON (0 V), STOP (0.5 V) and likely PLAY (1.1 V) alike as 0; deck.py judges which by what follows.
-
-press() runs on the Pico only; PRESS_MS is checked by tools/test_control.py.
+KEY1 going low while the bridge isn't pulling it is a key on the deck's panel (lines.py); deck.py judges which.
 """
 
 import time

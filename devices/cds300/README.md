@@ -116,7 +116,7 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
     (the display parser and the player state), `ir_codes.py` (the remote codes), `ir.py` (the IR line) and
     `control.py` (the `/control` and `/ir` routes).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
-    `udp.py`, `listeners.py` and `main.py`. Change them there and copy with
+    `udp.py`, `listeners.py`, `backlog.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
 - `tools/`: the tests on the computer, `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
@@ -127,7 +127,7 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device ir control vfd fl_decode web hold; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog device ir control vfd fl_decode web hold; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

@@ -1,23 +1,17 @@
-"""The SP103's own web page: http://<the Pico's IP>/ in a browser, to change what the amp's display shows.
-
-The display texts (input names, boot and about screens), the VU meter and the info screens are the SP103's own
-extras, outside the DeviceLink contract (device-link docs/contract-v2.md): the app shows the device's state and remote,
-never these. This page edits them over the bridge's own routes (settings.py):
+"""The SP103's own web page: http://<the Pico's IP>/ in a browser, to change what the amp's display shows (input
+names, boot and about screens, the VU meter, the info screens). Outside the DeviceLink contract.
 
     GET   /                  this page (the Wi-Fi setup page instead, while the setup network is open: wifi.py)
     GET   /config            this page, always
     GET   /settings/fields   what the page draws: [{"id", "type", "label", "group", "hint", "when", ...}]
     GET   /settings          the values, {"<id>": value}
     PATCH /settings          only what changed; 1 s after the last edit, since each write goes to flash
-
-The page is one string, sent in chunks (web.reply), about 4 KB.
 """
 
 net = None                      # proxy.py sets it: the setup page goes first while the setup network is open
 
 
 async def handle(req, writer):
-    """Routes / and /config (see web.Publisher)."""
     from web import reply, not_found
     if req.path == "/" and net is not None and net.setup_open():
         return await net.page(req, writer)

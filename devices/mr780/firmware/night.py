@@ -1,12 +1,11 @@
-"""The sleep timer: the amp goes to standby by itself after a while, the music fading over the last minute rather
-than stopping dead. On the bridge, so it keeps time with the phone asleep (the MR 780 app's panel).
+"""The sleep timer: the amp goes to standby by itself after a while, the music fading over the last minute. On the
+bridge, so it keeps time with the phone asleep.
 
     GET  /sleep                 {"left_s": seconds or null, "fade": bool}
     POST /sleep?min=45&fade=1   set (1 to 240 minutes; fade=0 for none); min=0 cancels
 
-The fade is volume_down presses, FADE_DB of them spread over FADE_S: the amp keeps that lower volume for next time,
-which is the gentle way to start the next session too. The timer lets go if the amp goes to standby some other way.
-Night.due() runs the same in MicroPython and in the computer's Python (tools/test_night.py).
+The fade is volume_down presses, FADE_DB of them spread over FADE_S; the amp keeps that lower volume. The timer lets
+go if the amp goes to standby some other way.
 """
 
 FADE_S = 60
@@ -41,8 +40,7 @@ class Night:
         if left == 0:
             return "power_toggle"
         if self.fade and left < FADE_S:
-            # Spread the steps evenly over the last minute, the last one a step's time before the end: how many
-            # should be done by now.
+            # The steps spread evenly over the last minute: how many should be done by now.
             span = FADE_S - FADE_S // FADE_DB
             if self.faded < min(FADE_DB, (FADE_S - left) * FADE_DB // span):
                 return "volume_down"

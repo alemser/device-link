@@ -10,8 +10,6 @@ The path in the amp (docs/api-state.md):
 - inside a menu, volume + and − adjust that menu. Outside it, they adjust the volume;
 - the first volume press only opens the screen, so each adjustment checks the value and repeats once;
 - a Function click sometimes also selects PHONO: _goto() notices and goes back to the previous input.
-
-Runs the same in MicroPython (Pico) and in the computer's Python (tools/test_control.py).
 """
 
 import asyncio
@@ -104,7 +102,6 @@ class Control:
             if query.get("name") not in ir_codes.COMMANDS:
                 raise ValueError("Unknown key")
             await self._ir(query["name"])
-            # The contract's /control answers once done: here, once the key is out.
             await until(lambda: not self.remote.sending(), SCREEN_MS)
             return
         # What was asked is checked first: a wrong request says so, whatever the amp's state.
@@ -124,7 +121,6 @@ class Control:
             self.busy = False
 
     async def handle(self, req, writer):
-        """/control route (see web.Publisher)."""
         from web import reply_json, not_found
         if req.path != "/control" or req.method != "POST":
             return await not_found(writer)

@@ -1,27 +1,15 @@
 """What appears on the display, and the text of the info screens.
 
-proxy.py calls pick() when the amp screen does not have the turn (3 s after each
-controller redraw). There are two screens, each on its own input:
+proxy.py calls pick() when the amp screen does not have the turn. Two screens: "stylus" (hours and wear, on the
+turntable inputs) and "quality" (the Bluetooth codec, rate, bits and bitrate, on the streaming input).
 
-- "stylus": stylus hours and wear, only on the turntable inputs ("turntable":
-  PHONO, TUNER...).
-- "quality": the Bluetooth quality (codec, sample rate, bits, bitrate), only on the
-  streaming input (amp_state.STREAMING_INPUT) with Bluetooth playing.
-
-In order:
-
-1. Standby: the amp's own screen (blank). (The standby clock was removed on 2026-11-16: not useful.)
+1. Standby: the amp's own screen (blank).
 2. Fixed mode: the selected screen for the current input, all the time. The VU stays out.
-3. Temporary mode: the selected screen comes in for "secs". The stylus, when the amp
-   switches to a turntable input and when the record starts playing; the quality, when
-   Bluetooth starts or the quality changes. Then the VU, if on; otherwise, the amp screen.
+3. Temporary mode: the selected screen comes in for "secs" (the stylus on switching to a turntable input and when
+   the record starts; the quality when Bluetooth starts or changes). Then the VU, if on; otherwise the amp screen.
 4. No data: the VU (which only shows with music) or the amp screen.
 
-The streaming name on the amp screen ("AirPlay", "Bluetooth") is stream_label(), which
-proxy.py passes to names.rewrite().
-
-The texts are in English, like the amp's. The bars use the VU characters (vu.GLYPHS);
-character 7 (the VU clip, which the screens do not use) becomes the Bluetooth symbol.
+The bars use the VU characters (vu.GLYPHS); character 7 becomes the Bluetooth symbol.
 """
 
 import time
@@ -38,7 +26,6 @@ STREAM_NAMES = {"airplay": "AirPlay", "bluetooth": chr(BT) + " Bluetooth"}
 
 
 def lr(left, right):
-    """Text on the left and on the right of a 16-character line."""
     gap = 16 - len(left) - len(right)
     return (left + " " * max(1, gap) + right)[:16]
 
@@ -103,8 +90,7 @@ class Screens:
         return False
 
     def stream_label(self, now):
-        """The name of the stream playing ("AirPlay", "ᛒ Bluetooth"), for the input line on
-        the amp screen, or None. Applies with or without the screens on."""
+        """The name of the stream playing ("AirPlay", "ᛒ Bluetooth") for the amp screen's input line, or None."""
         if not self.info.fresh(now):
             return None
         return STREAM_NAMES.get(self.info.data["stream"])
@@ -145,7 +131,6 @@ class Screens:
         return "vu" if vu_active else None
 
     def lines(self, key, now):
-        """The two lines (16 characters each) of an info screen."""
         d = self.info.data
         if key == "stylus":
             wear = d["stylus_wear"]
