@@ -18,7 +18,7 @@ d = json.loads(raw)
 assert d["api"] == 2 and d["kind"] == "cd_player" and d["model"] == "Yamaha CD-S300"
 assert d["name"] == "CDS300-D85E" and d["bridge_version"] == "abcd1234"
 assert d["firmware"] == "alemser/device-link/cds300"
-assert d["features"] == ["control", "update", "wifi_setup"]
+assert d["features"] == ["control", "update", "wifi_setup", "hold"]
 assert [s["id"] for s in d["state"]] == ["transport", "media.track", "media.elapsed_s", "disc.tracks", "disc.total_s",
                                          "lcd"]
 assert [c["group"] for c in d["controls"]] == ["transport", "modes", "numbers", "source"]

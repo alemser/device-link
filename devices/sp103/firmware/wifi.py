@@ -31,6 +31,10 @@ Discovery: the app broadcasts "DEVICELINK?" on UDP port DISCOVERY_PORT and the P
 "api"}, plus "label" (the full name, to show) and "kind" (the type of device) when the bridge provides them
 (docs/contract-v2.md, Discovery). So the app finds the Pico without a fixed IP and knows what it found.
 
+Announcements, on the same port: a bridge tells the others that something happened to it, "DEVICELINK!" followed by
+{"name", "ip", "event", "seq"} (docs/contract-v2.md, Announcements). await net.announce("playing") broadcasts one,
+three times (a packet is sometimes lost); a bridge that set net.on_announce(msg, ip) hears the others', each once.
+
 Use (with asyncio):
     net = Wifi(model="mr780", hostname="mr780", prefix="MR780",     # each bridge with its own (device.py)
                label="Magnat MR 780", kind="amplifier", api=2)
@@ -48,7 +52,10 @@ import udp
 
 SETUP_KEY = "amplink-setup"
 SETUP_PREFIX = "DeviceLink-"
-PROBE = b"DEVICELINK?"          # discovery: what the DeviceLink app broadcasts
+PROBE = b"DEVICELINK?"          # discovery: what an app broadcasts
+ANNOUNCE = b"DEVICELINK!"       # an announcement: what a bridge broadcasts when something happened to it
+ANNOUNCE_TIMES = 3              # as discovery's probes: the first packet is sometimes lost
+ANNOUNCE_GAP_S = 0.15
 NET_FILE = "wifi.json"
 DISCOVERY_PORT = 47800
 OPEN_SETUP_AFTER_S = 120    # not connected for this long (with a saved network): open the setup network
@@ -118,6 +125,34 @@ def collapse(scan, limit=MAX_NETWORKS):
     return sorted(best.values(), key=lambda n: -n["rssi"])[:limit]
 
 
+def announcement(name, ip, event, seq):
+    """An announcement's packet."""
+    return ANNOUNCE + json.dumps({"name": name, "ip": ip, "event": event, "seq": seq}).encode()
+
+
+def heard(data):
+    """The announcement in a packet, {"name", "ip", "event", "seq"}, or None when the packet is not one."""
+    if not data.startswith(ANNOUNCE):
+        return None
+    try:
+        msg = json.loads(data[len(ANNOUNCE):].decode())
+    except (ValueError, UnicodeError):
+        return None
+    if not isinstance(msg, dict) or not isinstance(msg.get("name"), str) or not isinstance(msg.get("event"), str):
+        return None
+    return msg
+
+
+def broadcast_of(ip, mask):
+    """The network's broadcast address: 192.168.178.255 for 192.168.178.116 / 255.255.255.0."""
+    try:
+        a = [int(x) for x in ip.split(".")]
+        m = [int(x) for x in mask.split(".")]
+        return ".".join(str(a[i] | (~m[i] & 255)) for i in range(4))
+    except (ValueError, IndexError):
+        return "255.255.255.255"
+
+
 class Wifi:
     def __init__(self, model, hostname, prefix, net_file=NET_FILE, retry_s=30, quick_tries=3, label="", kind="",
                  api=2):
@@ -146,6 +181,10 @@ class Wifi:
         self._online = False
         self.drops = 0
         self.last_drop = None           # {"at_uptime_s", "offline_s"}
+        self.on_announce = None         # on_announce(msg, ip): another bridge's announcement, each once
+        self._sock = None               # the discovery socket, once open: announcements go out from it
+        self._seq = 0
+        self._last_seq = {}             # name -> the last seq heard from it: the repeats are dropped
 
     # --- the saved network ---
 
@@ -376,20 +415,56 @@ class Wifi:
             answer["kind"] = self.kind
         return json.dumps(answer)
 
+    async def announce(self, event):
+        """Tells the other bridges on the Wi-Fi that `event` happened here ("playing"). Nothing when offline."""
+        if self._sock is None or self.sta is None or not self.sta.isconnected():
+            return
+        ip, mask = self.sta.ifconfig()[:2]
+        self._seq = time.ticks_ms()     # not a count: a bridge that restarted must not repeat its last numbers
+        packet = announcement(self.name, ip, event, self._seq)
+        to = (broadcast_of(ip, mask), DISCOVERY_PORT)
+        for _ in range(ANNOUNCE_TIMES):
+            try:
+                self._sock.sendto(packet, to)
+            except OSError:
+                pass
+            await asyncio.sleep(ANNOUNCE_GAP_S)
+
+    def _heard(self, data, ip):
+        """One packet that is not a probe: another bridge's announcement goes to on_announce, once."""
+        msg = heard(data)
+        if msg is None or msg["name"] == self.name or self.on_announce is None:
+            return
+        if self._last_seq.get(msg["name"]) == msg.get("seq"):
+            return
+        if len(self._last_seq) >= 16:   # a bound: a home has a handful of bridges
+            self._last_seq.clear()
+        self._last_seq[msg["name"]] = msg.get("seq")
+        self.on_announce(msg, ip)
+
     async def _discovery(self):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        except Exception:
+            pass                        # a port without the option sends broadcasts anyway
         sock.bind(("0.0.0.0", DISCOVERY_PORT))
         sock.setblocking(False)
+        self._sock = sock
         poll = udp.poller(sock)
         while True:
             try:
                 while udp.ready(poll):
-                    data, addr = sock.recvfrom(64)
+                    data, addr = sock.recvfrom(256)
                     if data.strip() == PROBE:
                         sock.sendto(self.answer().encode(), addr)
+                    else:
+                        self._heard(data, addr[0])
             except OSError:
                 pass                    # empty queue (without poll) or Wi-Fi dropped midway
+            except Exception as e:      # a listener's own error must not stop discovery
+                print("announce:", repr(e))
             await asyncio.sleep(0.1)
 
 

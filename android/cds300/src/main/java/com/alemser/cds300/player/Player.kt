@@ -3,8 +3,12 @@ package com.alemser.cds300.player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.alemser.amplink.core.AmpGate
+import com.alemser.amplink.core.Ask
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.Heard
+import com.alemser.amplink.core.Play
 import com.alemser.amplink.core.Wire
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -34,7 +38,7 @@ data class PlayerState(
     val lcd: List<String> = emptyList(),
     /** The 10 bytes behind the display's two icon grids, in hex. */
     val icons: String? = null,
-    /** While the bridge holds a play for the MR 780's warm-up (Amp.kt); null otherwise. */
+    /** While the player is held for an amplifier's warm-up (docs/contract-v2.md, Hold); null otherwise. */
     val hold: Hold? = null,
 ) {
     val on get() = power == "on"
@@ -51,6 +55,10 @@ data class PlayerState(
         if (hasDisc) add(Icon.DISC)
     }
 }
+
+/** Who holds the player: the amp's bridge, by its discovery name. */
+@Serializable
+data class Hold(val by: String? = null)
 
 @Serializable
 data class Media(val track: Int? = null, val elapsedS: Int? = null)
@@ -98,19 +106,21 @@ class Player(description: Description) {
  */
 fun digitsFor(track: Int): List<String> = track.toString().map { "digit_$it" }
 
+
 /**
  * The keys to the player, one request at a time: the bridge answers "busy" to a second one. A key touched while
  * another is going out is dropped; a track's digits go out together, in order.
  *
- * A play goes through the bridge's wait for the amp ([routes], Amp.kt) when there is one. When the amp is on another
- * input the bridge asks first: [listen] tells what the Oceano that listens to the amp hears. Nothing playing, and the
- * amp is switched to the CD; something playing, and [notice] says so and nothing changes; no such Oceano, and
- * [question] asks the person.
+ * A play is the same key as from anywhere else. Before it, the app looks at the amp the player is linked to ([gate],
+ * core's AmpGate): on, and on another input, it is not switched without knowing. [listen] tells what the Oceano that
+ * listens to the amp hears: nothing playing, and the amp is switched to the CD; something playing, and [notice] says
+ * so and nothing changes; no such Oceano, and [question] asks the person. An amp in standby is not this app's
+ * business: the bridges settle the waiting between themselves.
  */
 class Remote(
     private val client: BridgeClient,
     private val scope: CoroutineScope,
-    private val routes: PlayerRoutes? = null,
+    private val gate: AmpGate? = null,
     private val listen: suspend (Ask) -> Heard = { Heard.NoOceano },
 ) {
     private val line = Mutex()
@@ -130,22 +140,23 @@ class Remote(
     var notice by mutableStateOf<String?>(null)
         private set
 
-    fun press(key: String) = if (key == PLAY && routes != null) play(switch = false) else send(listOf(key))
+    fun press(key: String) = if (key == PLAY && gate != null) play(gate, switch = null) else send(listOf(key))
 
     fun play(track: Int) = send(digitsFor(track))
 
     /** The person's answer to [question]. */
     fun answer(switch: Boolean) {
+        val ask = question
         question = null
-        if (switch) play(switch = true)
+        if (switch && ask != null && gate != null) play(gate, ask)
     }
 
     fun dismiss() {
         notice = null
     }
 
-    private fun play(switch: Boolean) {
-        val bridge = routes ?: return
+    /** [switch]: the person said to switch the amp; otherwise the amp is looked at first. */
+    private fun play(gate: AmpGate, switch: Ask?) {
         if (pressing != null) return
         pressing = PLAY
         error = null
@@ -153,12 +164,17 @@ class Remote(
         question = null
         scope.launch {
             try {
-                val ask = line.withLock { bridge.play(switch) }
-                if (ask != null) {
-                    when (val heard = listen(ask)) {
-                        Heard.Quiet -> line.withLock { bridge.play(switch = true) }
-                        is Heard.Playing -> notice = noticeFor(ask, heard)
-                        Heard.NoOceano -> question = ask
+                line.withLock {
+                    val way = if (switch != null) {
+                        gate.switch(switch.amp)
+                        Play.Go
+                    } else {
+                        gate.ready(listen)
+                    }
+                    when (way) {
+                        Play.Go -> client.press(PLAY)
+                        is Play.Told -> notice = way.notice
+                        is Play.Asked -> question = way.ask
                     }
                 }
             } catch (e: IOException) {
@@ -188,14 +204,3 @@ class Remote(
         const val PLAY = "play"
     }
 }
-
-/** Why a play was left undone: the Oceano hears music on the amp's other input. */
-fun noticeFor(ask: Ask, heard: Heard.Playing): String {
-    val on = ask.input?.let { " on $it" }.orEmpty()
-    val what = heard.what?.let { ": $it" }.orEmpty()
-    return "Something is playing$on$what. Stop it first, then play the CD."
-}
-
-/** The question when no Oceano can tell: the amp is on another input. */
-fun questionFor(ask: Ask): String =
-    "The MR 780 is on ${ask.input ?: "another input"}. Switch it to ${ask.cdInputName ?: "the CD"} and play?"

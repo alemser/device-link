@@ -26,7 +26,15 @@ def refused(changes, cfg=None):
 
 
 base = settings.default()
-assert base == {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": 55.0, "hot_c": 65.0}}
+assert base == {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": 55.0, "hot_c": 65.0},
+                "on_play": {"power": False, "input": False}}    # the amp never turns itself on until the owner says so
+
+# What the amp does when a linked device starts playing (wake.py): each switch on its own.
+cfg = patch(base, {"on_play": {"power": True}})
+assert cfg["on_play"] == {"power": True, "input": False} and base["on_play"]["power"] is False
+assert "true or false" in refused({"on_play": {"power": 1}})
+assert "no on_play setting" in refused({"on_play": {"volume": True}})
+assert "must be an object" in refused({"on_play": True})
 
 # Names and links, by input; "" clears; the ends are stripped; the old object is left alone.
 cfg = patch(base, {"inputs": {"cd": "  Yamaha CD-S300 "}, "links": {"cd": "CDS300-1A2B"}, "welcome": "Hello"})

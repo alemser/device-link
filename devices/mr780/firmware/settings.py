@@ -5,7 +5,10 @@ page" allows). In the Pico's settings.json:
     {"inputs":  {"cd": "Yamaha CD-S300"},       # the input's name: in /device's select, and on line 1 with the board
      "links":   {"cd": "CDS300-1A2B"},          # the DeviceLink bridge that plays into the input (its discovery name)
      "welcome": "Hello Alessandro",             # line 1 during the warm-up, instead of "MAGNAT  MR780" (with the board)
-     "temperature": {"warn_c": 55, "hot_c": 65}}   # the board's sensor: when the app warns, and when it alarms
+     "temperature": {"warn_c": 55, "hot_c": 65},   # the board's sensor: when the app warns, and when it alarms
+     "on_play": {"power": true, "input": true}}    # a linked device starts playing with the amp in standby: turn the
+                                                   # amp on, and put it on that device's input (wake.py). Both off
+                                                   # until the owner turns them on
 
     GET   /settings     the whole object, every key present
     PATCH /settings     only what changes, same shape; "" clears a name, a link or the welcome. Answers the whole
@@ -38,7 +41,8 @@ class Invalid(ValueError):
 
 
 def default():
-    return {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": WARN_C, "hot_c": HOT_C}}
+    return {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": WARN_C, "hot_c": HOT_C},
+            "on_play": {"power": False, "input": False}}
 
 
 def _text(value, what):
@@ -106,6 +110,15 @@ def patch(cfg, changes):
                 if k not in ("warn_c", "hot_c"):
                     raise Invalid("no temperature setting %s" % k)
                 new["temperature"][k] = _number(v, k)
+        elif key == "on_play":
+            if not isinstance(value, dict):
+                raise Invalid("on_play must be an object")
+            for k, v in value.items():
+                if k not in ("power", "input"):
+                    raise Invalid("no on_play setting %s" % k)
+                if v is not True and v is not False:
+                    raise Invalid("on_play.%s is true or false" % k)
+                new["on_play"][k] = v
         else:
             raise Invalid("no setting %s" % key)
     t = new["temperature"]
@@ -124,7 +137,7 @@ def load():
         return cfg
     if not isinstance(saved, dict):
         return cfg
-    for key in ("inputs", "links", "welcome", "temperature"):
+    for key in ("inputs", "links", "welcome", "temperature", "on_play"):
         if key in saved:
             try:
                 cfg = patch(cfg, {key: saved[key]})

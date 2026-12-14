@@ -5,7 +5,7 @@ plugins {
 }
 
 /**
- * What every DeviceLink app shares (docs/contract-v2.md): discovery, a bridge's routes, the Wi-Fi setup and the
+ * What the devices' apps share (docs/contract-v2.md): discovery, a bridge's routes, the Wi-Fi setup and the
  * firmware updates. No screens: each app (`app`, `mr780`) brings its own.
  */
 android {

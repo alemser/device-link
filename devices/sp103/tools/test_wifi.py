@@ -273,4 +273,43 @@ assert request(net, "DELETE", "/wifi")[1]["ssid"] == ""
 assert net.saved() is None
 assert request(net, "GET", "/wifi/nada")[0] == 404
 
+# --- announcements: a bridge tells the others something happened to it ---
+
+packet = wifi.announcement("CDS300-D85E", "192.168.178.116", "playing", 7)
+assert packet.startswith(b"DEVICELINK!")
+assert wifi.heard(packet) == {"name": "CDS300-D85E", "ip": "192.168.178.116", "event": "playing", "seq": 7}
+for junk in (b"DEVICELINK?", b"DEVICELINK!nope", b'DEVICELINK!{"name": 1, "event": "x"}', b'DEVICELINK![1]'):
+    assert wifi.heard(junk) is None, junk
+assert wifi.broadcast_of("192.168.178.116", "255.255.255.0") == "192.168.178.255"
+assert wifi.broadcast_of("10.1.2.3", "255.255.0.0") == "10.1.255.255"
+assert wifi.broadcast_of("", "") == "255.255.255.255"
+
+
+class FakeSocket:
+    def __init__(self):
+        self.sent = []
+
+    def sendto(self, data, to):
+        self.sent.append((data, to))
+
+
+net = fresh("announce", saved={"ssid": "Home", "psk": "12345678"}, routers={"Home": "12345678"})
+got = []
+net.on_announce = lambda msg, ip: got.append((msg["name"], msg["event"], ip))
+net._heard(packet, "192.168.178.116")
+net._heard(packet, "192.168.178.116")                  # the repeat of the same announcement
+net._heard(wifi.announcement("CDS300-D85E", "192.168.178.116", "playing", 8), "192.168.178.116")
+net._heard(wifi.announcement("DEMO-D85E", "192.168.178.9", "playing", 1), "192.168.178.9")     # its own
+net._heard(b"something else", "192.168.178.50")
+assert got == [("CDS300-D85E", "playing", "192.168.178.116")] * 2, got
+
+run(net.announce("playing"))                            # offline, or the socket not open yet: nothing
+net._sock = FakeSocket()
+net.sta.connected = True
+net.sta.ifconfig = lambda: ("192.168.178.116", "255.255.255.0", "192.168.178.1", "192.168.178.1")
+run(net.announce("playing"))
+assert len(net._sock.sent) == wifi.ANNOUNCE_TIMES
+assert all(to == ("192.168.178.255", wifi.DISCOVERY_PORT) for _, to in net._sock.sent)
+assert wifi.heard(net._sock.sent[0][0])["name"] == "DEMO-D85E" and len({d for d, _ in net._sock.sent}) == 1
+
 print("all good")

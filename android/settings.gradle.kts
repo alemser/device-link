@@ -14,7 +14,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "device-link"
 include(":core")
-include(":app")
 include(":mr780")
 include(":cds300")
 include(":kx393")

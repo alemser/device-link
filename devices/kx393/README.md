@@ -5,7 +5,7 @@ the **Yamaha KX-393** cassette deck. A Raspberry Pi Pico 2 W inside it will publ
 and control it over Wi-Fi by sending the remote's codes down a wire.
 
 It joins the **DeviceLink contract** (`api` 2, `device-link/docs/contract-v2.md`) as a `tape_deck`: found on the
-network, it describes itself, and the DeviceLink app builds its screen from that description.
+network, it describes itself, and its own app (`android/kx393`) is drawn from what it says it has.
 
 ## Status (2026-11-17)
 
@@ -78,6 +78,6 @@ python3 ../../firmware-base/copy_base.py --check    # are the base copies up to 
 mpremote fs cp firmware/*.py : + reset
 ```
 
-With no saved network, the Pico opens the `DeviceLink-KX393-XXXX` network (key `amplink-setup`): in the DeviceLink app,
-"Set up a new device's Wi-Fi". From then on, updates go over Wi-Fi: `python3 tools/send.py`, or from the app once a
+With no saved network, the Pico opens the `DeviceLink-KX393-XXXX` network (key `amplink-setup`): join it and open
+`http://192.168.4.1/`, the Pico's own setup page (each device's app finds the bridge on the Wi-Fi from then on). From then on, updates go over Wi-Fi: `python3 tools/send.py`, or from the app once a
 release is published (`python3 tools/send.py --publish`).

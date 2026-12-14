@@ -8,7 +8,7 @@ This file belongs to the shared base (firmware-base/): change it there and copy 
     python3 tools/send.py ponte.py web.py    # only these files (if they changed)
     python3 tools/send.py --status           # only shows the Pico's version and state
     python3 tools/send.py --rollback         # goes back to the previous version (kept on the Pico)
-    python3 tools/send.py --publish          # publishes firmware/ as a GitHub release, for the DeviceLink app
+    python3 tools/send.py --publish          # publishes firmware/ as a GitHub release, for the device's app
 
 Options: --host and --force (send even unchanged files). The bridge's name comes from NAME in firmware/device.py (e.g.
 "mr780"): the default host is <name>.local, or the <NAME>_HOST variable. If the host doesn't answer, the Pico is found
@@ -83,7 +83,7 @@ def release_place(firmware):
 
 
 def publish(firmware):
-    """Publishes firmware/ as a GitHub release, for the DeviceLink app (docs/contract-v2.md, Updates): in the
+    """Publishes firmware/ as a GitHub release, for the device's app (docs/contract-v2.md, Updates): in the
     repository and with the tag prefix device.FIRMWARE names, tag = prefix + version, assets = the program files and
     firmware.json {"version", "files": {name: sha256}}. Never marked "latest": that one is the app's own release."""
     import subprocess
@@ -250,7 +250,7 @@ def main():
                     help="go back to the previous version")
     ap.add_argument("--force", dest="force", action="store_true", help="send even unchanged files")
     ap.add_argument("--publish", action="store_true",
-                    help="publish firmware/ as a GitHub release (where device.FIRMWARE says), for the DeviceLink app")
+                    help="publish firmware/ as a GitHub release (where device.FIRMWARE says), for the device's app")
     args = ap.parse_args()
     if args.publish:
         import device       # not "from device import FIRMWARE": that would make FIRMWARE local to all of main()

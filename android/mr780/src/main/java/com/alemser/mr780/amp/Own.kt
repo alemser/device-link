@@ -2,6 +2,7 @@ package com.alemser.mr780.amp
 
 import com.alemser.amplink.core.BridgeError
 import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.Wire
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerialName
@@ -41,6 +42,8 @@ data class AmpSettings(
     /** Line 1 during the warm-up; empty is the amp's own "MAGNAT  MR780". */
     val welcome: String = "",
     val temperature: Limits = Limits(),
+    /** What a linked device starting to play does to an amp in standby (devices/mr780/firmware/wake.py). */
+    @SerialName("on_play") val onPlay: OnPlay = OnPlay(),
 )
 
 @Serializable
@@ -125,7 +128,7 @@ class OwnRoutes(private val host: String) {
 }
 
 /** A route this app needs that the bridge doesn't have: its firmware is older than the app. */
-const val OLD_FIRMWARE = "The amp's bridge has older firmware: update it from the DeviceLink app"
+const val OLD_FIRMWARE = "The amp's bridge has older firmware: update it at the foot of the panel"
 
 private inline fun <reified T> decode(body: String): T = try {
     Wire.decodeFromString<T>(body)

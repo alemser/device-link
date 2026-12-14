@@ -17,18 +17,19 @@ from that description.
 | Know the exact state | The display reader (`firmware/display.py`, `vfd.py`) publishes `transport` (playing, paused, stopped, loading, open), the track and elapsed time, and the disc's track count and total time |
 | Remote control over Wi-Fi | `POST /control?target=key&name=play` (30 keys), sent as NEC IR down a wire to the receiver's output |
 | Easy to undo | Six wires soldered on top of existing joints; nothing removed |
-| DeviceLink | Discovered by the app, screen built from `/device`, firmware updates from the GitHub release |
+| DeviceLink | Discovered by its app, described by `/device`, firmware updates from the GitHub release |
 
-**Play waits for the amp** (2026-12-13, `firmware/autoplay.py`): with the app's "With the MR 780" switches on, a
-play while the MR 780 is in standby turns it on and holds the music through the valves' ~30 s warm-up, and can put it
-on the CD's input. From the app the key is held; on the player's own panel the bridge pauses the player at once (the
-amp is off, nobody hears it), and starts the track again from 0:00 once the amp is warm. An amp already on another
-input is never switched by itself: the app asks the Oceano whose groove-rig reads the MR 780 whether anything plays
-there (it switches when nothing does, and says so when something does), and asks the person when there is no such
-Oceano. An amp bridge that doesn't answer: the player plays. Tested on the rig on 2026-12-13 (firmware dc2d777a, volume at
-the minimum): the play held through the warm-up and started at its end; the panel's play (sent as raw IR) paused at
-0:00 within 2 s and track 1 started again from 0:00 (the number keys work while paused); the amp on Rega Planar 2
-answered 409 and switch=1 put it on the CD; a stop during the wait gave it up.
+**The player can be held** (2026-12-13, the base's `hold.py`; `docs/contract-v2.md`, Announcements and Hold): when it
+starts playing, from its panel, its remote or the app, the bridge announces it on the Wi-Fi; an amplifier that has to
+warm up first (the MR 780, `devices/mr780/firmware/wake.py`) asks it to wait, and lets it go when ready. Held, the
+player is paused (the amp is off, nobody hears the second or two that played); let go, the track starts again from
+0:00 with the remote's number keys (paused, they only cue the track) and a play. The bridge knows nothing of the amplifier: no settings,
+no addresses, and a play is never refused. A hold ends by itself after 90 s, or when the person stops the player.
+
+A first version the same day had this bridge drive the MR 780 itself (`autoplay.py`, `amp.py`, `/settings`, a `409` on
+play). It was tested on the rig (firmware dc2d777a: the play held through the warm-up, the panel's play paused within
+2 s and track 1 started again from 0:00) and then turned around, so the deck and the turntable get the same from the
+amp with a few lines each.
 
 What is still open is in `docs/plan.md` ("Open questions") and `docs/protocol.md` (icons still to map: repeat, random,
 A-B, program, USB mode, Pure Direct, dimmer).
@@ -56,9 +57,11 @@ every bridge has (`/device`, `/state`, `/events`, `/control`, `/update`); the br
   app. Started on its own, the app offers "MR 780 ›" across to the amp's.
 - **No standby:** the power key switches the mains, so the bridge is off with the player. The app says so and opens
   the panel by itself when the bridge answers again.
-- **With the MR 780:** two switches at the foot of the panel, kept on the bridge (`GET`/`PATCH /settings`,
-  `firmware/settings.py`): turn the amp on before playing, and switch it to the CD. While the bridge waits, the line
-  under the display says what the amp is doing and counts the warm-up down (`hold` in `/state`).
+- **With the MR 780** (`android/core`, `AmpGate.kt`): while the player is held, the line under the display says what
+  the amp is doing and counts its warm-up down, read from the amp. Before a play with the amp on another input, the
+  app asks the Oceano whose groove-rig reads the amp whether anything plays there: nothing, and it switches the amp to
+  the CD and plays; something, and it says so and leaves it; no such Oceano, and it asks the person. Only with the
+  amp's "Switch to its input" on (the MR 780 app, Source).
 - **Updates:** of itself (releases `app-cds300-<n>`, `python3 tools/publish_app.py --app cds300`) and of the bridge
   (releases `cds300-<version>`, `tools/send.py --publish`), offered at the top of the panel.
 - **To check on the device:** the number keys picking a track of two digits (sent one after the other, as the remote
@@ -111,8 +114,7 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 - `firmware/`: the Pico's program (MicroPython).
   - This project's: `ponte.py` (the program), `device.py` (`/device`), `display.py` (the PIO sniffer), `vfd.py`
     (the display parser and the player state), `ir_codes.py` (the remote codes), `ir.py` (the IR line) and
-    `control.py` (the `/control` and `/ir` routes), `settings.py` (`/settings`), `autoplay.py` (the play that
-    waits for the amp) and `amp.py` (the MR 780's bridge: found by discovery, asked over HTTP).
+    `control.py` (the `/control` and `/ir` routes).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
     `udp.py`, `listeners.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
@@ -125,7 +127,7 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 ## Test on the computer
 
 ```sh
-for t in wifi listeners device ir control vfd fl_decode web settings autoplay; do python3 tools/test_$t.py; done
+for t in wifi listeners device ir control vfd fl_decode web hold; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 
@@ -137,6 +139,6 @@ python3 ../../firmware-base/copy_base.py --check    # are the base copies up to 
 mpremote fs cp firmware/*.py : + reset
 ```
 
-With no saved network, the Pico opens the `DeviceLink-CDS300-XXXX` network (key `amplink-setup`): in the DeviceLink app,
-"Set up a new device's Wi-Fi". From then on, updates go over Wi-Fi: `python3 tools/send.py`, or from the app once a
+With no saved network, the Pico opens the `DeviceLink-CDS300-XXXX` network (key `amplink-setup`): join it and open
+`http://192.168.4.1/`, the Pico's own setup page (each device's app finds the bridge on the Wi-Fi from then on). From then on, updates go over Wi-Fi: `python3 tools/send.py`, or from the app once a
 release is published (`python3 tools/send.py --publish`).

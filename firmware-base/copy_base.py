@@ -23,7 +23,10 @@ FOLDERS = ("firmware", "tools")
 # Base files a device keeps on its own. The SP103's main.py imports escuta.py and shows errors on the LCD.
 KEEP = {"sp103": ("firmware/main.py",)}
 # Base files only some devices use, and which: the others don't get them.
-ONLY = {"firmware/clocked_bus.py": ("cds300", "mr780")}
+ONLY = {"firmware/clocked_bus.py": ("cds300", "mr780"),
+        "firmware/hold.py": ("cds300",),        # the sources that can be held (docs/contract-v2.md, Hold)
+        "tools/test_hold.py": ("cds300",),
+        "firmware/client.py": ("mr780",)}       # the bridges that ask other bridges (the amp's wake.py)
 
 
 def base_files():

@@ -40,16 +40,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.alemser.amplink.core.AmpGate
+import com.alemser.amplink.core.AmpNow
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.OceanoFinder
+import com.alemser.amplink.core.OceanoListener
 import com.alemser.amplink.core.discover
-import com.alemser.cds300.player.Listener
+import com.alemser.amplink.core.holdLine
 import com.alemser.cds300.player.MODEL
 import com.alemser.cds300.player.Player
-import com.alemser.cds300.player.PlayerRoutes
 import com.alemser.cds300.player.Remote
 import com.alemser.cds300.player.playerState
 import kotlinx.coroutines.delay
@@ -90,15 +92,43 @@ private fun Live(client: BridgeClient, player: Player, description: Description,
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::playerState)
     val scope = rememberCoroutineScope()
-    val routes = remember(client) { PlayerRoutes(client.host) }
+    val context = LocalContext.current
+    val local = remember { LocalNetwork(context.applicationContext) }
+    val gate = remember(client) { AmpGate(description.name, { discover(open = local::wifiSocket) }) }
     val oceanos = rememberOceanos()
-    val listener = remember { Listener() }
-    val remote = remember(client) { Remote(client, scope, routes) { listener.heard(oceanos.toList(), it.ampIp) } }
+    val listener = remember { OceanoListener() }
+    val remote = remember(client) { Remote(client, scope, gate) { listener.heard(oceanos.toList(), it.amp.host) } }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
-    val amp = remember(client) { AmpSettings(routes, scope) }
     LaunchedEffect(updates) { updates.look() }
-    LaunchedEffect(amp) { amp.load() }
-    PlayerScreen(player, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates, amp)
+    // The amp is looked for as the panel opens, so the first play doesn't wait for the Wi-Fi's answers.
+    LaunchedEffect(gate) { gate.amp() }
+    PlayerScreen(player, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates,
+        heldLine(gate, held = state?.hold != null))
+}
+
+/**
+ * The line under the display while the player is held: the amp's own state, read each second, says whether it is
+ * turning on or how many seconds of warm-up are left. Null when the player is not held.
+ */
+@Composable
+private fun heldLine(gate: AmpGate, held: Boolean): String? {
+    var label by remember(gate) { mutableStateOf("amplifier") }
+    var now by remember(gate) { mutableStateOf<AmpNow?>(null) }
+    LaunchedEffect(gate, held) {
+        now = null
+        if (!held) return@LaunchedEffect
+        val amp = gate.amp() ?: return@LaunchedEffect
+        label = amp.label
+        while (true) {
+            now = try {
+                gate.now(amp.host)
+            } catch (_: IOException) {
+                null
+            }
+            delay(HOLD_POLL_MS)
+        }
+    }
+    return if (held) holdLine(now, label) else null
 }
 
 /**
@@ -111,7 +141,7 @@ private fun rememberOceanos(): SnapshotStateList<String> {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(OCEANOS_PREFS, Context.MODE_PRIVATE) }
     val found = remember { mutableStateListOf<String>().apply { addAll(prefs.getString(OCEANOS, null).orEmpty().split(' ').filter { it.isNotEmpty() }) } }
-    val finder = remember { OceanoFinder(context.applicationContext) { Listener().isOceano(it) } }
+    val finder = remember { OceanoFinder(context.applicationContext) { OceanoListener().isOceano(it) } }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(finder, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -219,6 +249,9 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
 
 /** Chosen: each search already listens for about 2 s; the bridge needs some seconds to join the Wi-Fi after power-on. */
 private const val RETRY_MS = 3_000L
+
+/** Chosen: the warm-up counts in seconds, and the amp's bridge answers a state in a few ms. */
+private const val HOLD_POLL_MS = 1_000L
 
 private const val OCEANOS_PREFS = "cds300"
 private const val OCEANOS = "oceanos"
