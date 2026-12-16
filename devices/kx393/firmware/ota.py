@@ -3,7 +3,7 @@
 Shared base (firmware-base/): change it there and copy it with copy_base.py --all, never here.
 
     GET    /update            state: version, files (sha256), staged files, tried (the last update's version)
-    PUT    /update/<name>.py  receives a file into new/ (checks its syntax)
+    PUT    /update/<name>.py  receives a file into new/ (checks its syntax, memory allowing)
     DELETE /update/<name>.py  marks a file for deletion at the next apply
     POST   /update/cancel     drops what was received and not applied
     POST   /update/apply      keeps the running version in old/, applies new/, restarts
@@ -13,6 +13,7 @@ After apply the new version is on trial (update.json). The bridge calls confirm(
 doesn't, main.py restores old/.
 """
 
+import gc
 import os
 import json
 import hashlib
@@ -172,9 +173,15 @@ async def _stage(req, name):
     if left:
         os.remove(path)
         raise ValueError("%s arrived incomplete" % name)
+    gc.collect()
     try:
         with open(path) as f:
             compile(f.read(), name, "exec")
+    except MemoryError:
+        # compile() wants the whole text in one piece, and after hours of running a file over ~13 KB may find no hole
+        # that big. Not a fault in the file: it goes unchecked. The sender compares the sha256, and a version that
+        # can't start is undone by main.py.
+        print("update: %s received, no memory to check its syntax" % name)
     except SyntaxError as e:
         os.remove(path)
         raise ValueError("%s: syntax error: %s" % (name, e))

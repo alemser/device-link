@@ -128,15 +128,22 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
     }
 
     fun updateFirmware() {
-        val found = check ?: return
+        val place = firmware ?: return
         if (busy) return
         busy = true
         note = null
         scope.launch {
             try {
+                // Asked again now: the offer may be hours old, and what was newest then can be older than what runs.
+                val version = client.updateStatus().version
+                running = version
+                val found = updater.check(place, version)
+                check = found
+                if (found.offer != Offer.UPDATE) return@launch
                 val outcome = updater.install(client, found.release, found.assets) { step = it }
                 if (outcome is UpdateStep.Done) running = outcome.version
             } catch (e: IOException) {
+                step = null     // the Update button comes back
                 note = e.message ?: "The update failed; nothing was applied"
             } finally {
                 busy = false

@@ -35,6 +35,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
@@ -93,7 +96,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
-    LaunchedEffect(updates) { updates.look() }
+    val shown = LocalLifecycleOwner.current
+    LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }
     // The other DeviceLink devices: asked once when the amp opens and once each time the Source page does (the
     // contract's discovery runs only while a list is on show).
