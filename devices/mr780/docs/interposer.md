@@ -453,7 +453,32 @@ board sending screens as usual. So line 4 was not dead for good, and why it read
 The display is still dark with it, and dark with the original flat straight to CN8 too (the owner, the same
 day), so U1 is not the only cause, if it is one at all. Not measured yet: the voltage on TP8 (a weak 5 V would explain it), whether U1
 still passes lines 1–3 (the Pico reads them on the main board's side of U1, so it sees the screens either way), and
-the display board itself. The owner left the display for another day; the bridge works without it. A suspect outside
+the display board itself. The owner left the display for another day; the bridge works without it. 
+
+**Two more symptoms, found that night with the amp back in the living room (the owner):** the speakers play far
+quieter than the volume number says (−44 dB barely audible, where −50 dB used to be a night-time level and −20 dB
+deafening; 0 dB "hardly louder"), and plugging the headphones in neither cuts the speakers nor shows `PHONES`
+(it did on 2026-11-23). The main board's logic is fine all the while: the bridge read every volume step, mute, the
+input selector and USB's `PCM 44.1kHz`. Audio does not run through the flat or the interposer, and the volume number
+the main board shows is the one it was asked for, so the board is not in that path; the way to rule it out for good
+is the original flat alone. With the dark display, these point at a supply voltage missing or low on the main
+board, around what smoked (U200) — a hypothesis: nothing there has been measured (EC200, the ±12 V at CN5, TP8).
+Until it is, the amp should not be played loud: a preamp short of a rail can pass DC.
+
+The next morning (2026-12-15), three minutes with the amp on, every cable out but USB and the headphones in: no
+sound at all in the headphones at any volume, still no `PHONES`. The owner, the same morning: the USB cable
+comes from the Oceano box, playing by AirPlay; the day before it was the CD and the cassette deck. None of the
+three gave any sound in the headphones, and the speakers gave only a very faint sound with the volume at 0 dB,
+headphones in or out. So
+the sound is gone on every input, analogue and digital: the fault is in what they share (the supplies, the preamp,
+the muting), not in an input. At power-on the main board sent the display its start-up frames (`GET /display`: `6c`, `70`, two 18-byte
+frames starting `a0` and `20`, and brightness high), so its logic starts as always. The volume goes past +02 dB: the
+owner reached `+06dB`. U200 is an XL2596S-ADJ sitting between the MS8416T receiver and the WM8740 DAC, so its
+output most likely feeds the digital audio side. No service manual or schematic of the MR 780 turned up on the web.
+The owner's page for the next steps is `diagnosis-guide.html`: the symptoms, a listening test with the original flat
+alone (no tool), the supplies at CN5 and at U200's inductor (optional, amp on), and a text for a technician.
+
+A suspect outside
 the board (the owner, 2026-12-14): the seven wires of the first bridge were pulled off the display board, not
 desoldered, before the first power-up with the interposer, and the display has not been seen lit since. A strand or a
 spike of solder left against a neighbouring joint, or a joint cracked by the pull, would do it: the LIGA wire sat on
@@ -466,6 +491,21 @@ leans on it.
 The lesson for any later install: the beeps on the bare board and on the flat type do not catch a flat seated one
 pin off; TP9–TP11 (and TP8–TP11) must be silent with both flats in, before the mains.
 
+### Line 4 is a logic line: a design error in rev 2.2 (found 2026-12-15)
+
+Measured on the main board (`measurements.md`, 2026-12-15): line 4 is not a switched 5 V supply. It is a logic
+line, low in standby and high when the amp is on, pulled up to line 18 by 10 kΩ (R150) behind a level shifter (Q11,
+gate on 3.3 V). It can deliver a fraction of a milliamp. **Rev 2.2 powers U1 from it** ("Blocks", "Choices", the
+netlist's L4 row): U1 can never be powered that way, it cannot pass lines 1–3 to the display, and its supply pin
+drags line 4 down. The display is dark with this board in for that reason alone, whatever else is wrong. The same
+finding explains the jumper's harm: TP8–TP9 tied the standby 5 V to a line the microcontroller pulls low in
+standby.
+
+The error came from reading line 4's two voltages (0.02 V, 4.78 V) as a supply and never measuring what it can
+deliver. **This board must not go back as built.** A next revision takes U1's supply from line 18 and uses line 4
+only as a high-impedance input (its state can gate U1 or be read by the Pico, as GP5 does through R12). Whether
+the installs of 2026-12-14 damaged the amp is not settled: see `measurements.md`, "2026-12-16, where it stands".
+
 ## What the firmware uses of the board (2026-12-14)
 
 | On the board | Firmware | State |
@@ -473,7 +513,7 @@ pin off; TP9–TP11 (and TP8–TP11) must be silent with both flats in, before t
 | Lines 1–3 read (GP2–GP4), LIGA (GP5), IR by wire (GP6) | `display.py`, `power.py`, `ir.py` | In use, as on the seven wires, with the reader's line order corrected |
 | U2, the temperature (GP20, GP21) | `board.py` | Read every 2 s: `temperature_c` in `/state`, `GET /temperature` |
 | Line 18, the standby 5 V (GP26) | `board.py` | Read every 2 s: `GET /board` (now, lowest, highest) |
-| VOLUME's two lines (GP27, GP28) | `board.py` | Read on `GET /board` only: no feature uses them |
+| VOLUME's two lines (GP27, GP28) | `board.py` | Read on `GET /board` only: no feature uses them. Seen on 2026-12-14 while the owner turned the knob: each line swings between ~0.3 V and ~3.2 V, all four combinations show, and the main board followed every step, so it is a two-contact encoder and both contacts reach CN8 through the board |
 | Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing until seen right in both states |
 | The six pressers (GP11–GP16) | none | Not written. Each first press is a bring-up step with the owner at the panel: what sits behind the button lines is unmeasured (they rest between 3 and 10.5 V, `measurements.md`) |
 | U1, the writer (GP7–GP10) | none | Not written; waits for the display to be repaired, and for U1 to be proven after 2026-12-14 |

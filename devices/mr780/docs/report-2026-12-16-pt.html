@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Magnat MR 780: relatório de diagnóstico, 16/12/2026</title>
+<style>
+@page { size: A4; margin: 15mm 14mm 16mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.4pt; line-height: 1.45; color: #18212b; margin: 0 auto; max-width: 182mm; }
+h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4pt; letter-spacing: -0.01em; }
+h2 { font-size: 14pt; margin: 20pt 0 6pt; padding-top: 7pt; border-top: 1.5pt solid #18212b; break-after: avoid; }
+h3 { font-size: 11.2pt; margin: 13pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 6.5pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+li { margin-bottom: 3pt; }
+.sub { color: #55626f; font-size: 10pt; margin-bottom: 10pt; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; width: 100%; margin: 5pt 0 9pt; font-size: 9.4pt; break-inside: avoid; }
+th, td { border: 0.6pt solid #b9c2cb; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+th { background: #e6ebef; font-weight: 600; }
+tr { break-inside: avoid; }
+td.n, th.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 7.4pt; font-weight: 700; letter-spacing: 0.05em; padding: 0.6pt 4.5pt; border-radius: 3pt; white-space: nowrap; vertical-align: 1pt; }
+.m { background: #d6efdd; color: #14532d; }
+.d { background: #fdeccb; color: #6b4300; }
+.u { background: #e3e6ea; color: #3c4854; }
+.box { border: 0.8pt solid #b9c2cb; border-left: 3.5pt solid #18212b; background: #f4f6f8; padding: 7pt 9pt 3pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.box.warn { border-left-color: #b45309; background: #fff7e8; }
+.box.ok { border-left-color: #15803d; background: #f0f9f2; }
+.box h3 { margin-top: 0; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 118mm; border: 0.6pt solid #b9c2cb; }
+figure.tall img { max-height: 150mm; }
+figure.pair { display: flex; gap: 6pt; justify-content: center; }
+figure.pair > div { flex: 1; }
+figure.pair img { max-height: 88mm; }
+figcaption { font-size: 8.8pt; color: #3c4854; text-align: left; margin-top: 3pt; }
+figcaption b { color: #18212b; }
+.pb { break-before: page; }
+.fig2 { break-inside: avoid; margin: 8pt 0 10pt; }
+.fig2 figure { margin: 0 0 9pt; }
+figure.mid img { max-height: 96mm; }
+.small { font-size: 9pt; color: #3c4854; }
+.en { font-size: 9.6pt; }
+a { color: #0b5cab; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h1>Magnat MR 780: relatório de diagnóstico</h1>
+<p class="sub">Revisão 3.1, 16/12/2026 (acrescenta o registro do REC OUT). Incorpora as suas duas objeções da manhã e a revisão externa (ChatGPT) do mesmo dia. Nada foi medido desde a noite de 15/12: este documento reorganiza o que já foi medido, corrige o que escrevi com certeza demais e diz o que falta medir.</p>
+
+<div class="box">
+<h3>Como ler</h3>
+<p><span class="tag m">MEDIDO</span> lido por você no aparelho, com uma leitura de controle ou repetido. &nbsp;
+<span class="tag d">DEDUZIDO</span> tirado de datasheet, de foto ou de conta; pode estar errado. &nbsp;
+<span class="tag u">NÃO SE SABE</span> ninguém mediu.</p>
+<p>As porcentagens são julgamento meu, em faixas. Não são cálculo. Cada uma tem ao lado a medição que a derruba ou confirma.</p>
+</div>
+
+<div class="box ok">
+<h3>O que mudou nesta revisão (resposta à revisão externa)</h3>
+<p><b>Aceito, e está incorporado:</b></p>
+<ol>
+<li><b>O pino da tensão de display não está identificado.</b> Na revisão 2 escrevi "provável F". Reolhando as fotos achei um argumento contrário que a revisão externa não viu: o capacitor de 50 V (C26), R20 e C27 ficam colados à ponta <b>M / L</b> da fileira, não a F. Agora são dois candidatos, F e L, e um bipe com o aparelho desligado decide (seção 4). <b>Nenhuma tensão deve ser aplicada em pino algum antes disso.</b></li>
+<li><b>A corrente na linha 4 é anormal com certeza.</b> O datasheet do ML9204 dá no máximo 1 µA para a entrada de RESET; aqui são cerca de 300 µA. Ou a entrada do chip está danificada, ou outra peça da placa puxa a linha. Investiga-se a placa antes de condenar o tubo.</li>
+<li><b>A fonte do display tem de ser levantada como circuito.</b> Diodo que passa no teste estático não prova fonte funcionando. Tentei ler as trilhas nas fotos do verso e não consegui com segurança; o caminho é um levantamento por bipe, com o aparelho fora da tomada (seção 10, parte B).</li>
+<li><b>O diagnóstico do som estava raso.</b> Entraram três testes que você faz sem abrir o aparelho e uma lista direta para o técnico na placa AMP (seções 8 e 10).</li>
+<li><b>Medições com o aparelho ligado passam a ser opcionais.</b> O plano agora separa o que se faz em casa sem risco do que fica com o técnico.</li>
+</ol>
+<p><b>Discordo num ponto:</b> a revisão diz que falta verificar com osciloscópio se o microcontrolador tenta inicializar o display. Isso já foi capturado pelo Pico, depois do incidente: em 14/12 à noite a placa principal mandava uma tela a cada 26 ms (decodificada: "TAPE"), e em 15/12 de manhã mandou a sequência de partida completa (comandos 6C, 70, dois quadros de 18 bytes e brilho alto). A comunicação sai da placa principal. O que as capturas não mostram são os níveis de tensão no pino do tubo; isso sim é trabalho de osciloscópio, e está na lista do técnico.</p>
+</div>
+
+<h2>1. Resumo</h2>
+<ul>
+<li><span class="tag m">MEDIDO</span> O único ponto do display com leitura de antes e de depois é a junta I do tubo (linha 4 do flat): <b>4,78 V em 18/11, com tudo funcionando; 2,19 V em 15/12</b>, com o flat original e sem a ponte. Algo do lado do display puxa cerca de 0,3 mA dessa linha, e só com o aparelho ligado.</li>
+<li><span class="tag d">DEDUZIDO</span> A linha 4 é o RESET do tubo. Em 2,2 V ela fica abaixo do mínimo que o controlador aceita como nível alto (3,3 V). <b>Isso, sozinho, pode manter o vidro apagado.</b></li>
+<li><span class="tag d">DEDUZIDO</span> Todo tubo fluorescente (VFD) precisa de uma tensão de display bem acima dos 5 V da lógica. <span class="tag m">MEDIDO</span> Nenhum pino do tubo passa de 4,8 V com o aparelho ligado. <span class="tag u">NÃO SE SABE</span> Essa tensão nunca foi medida neste aparelho, nem quando funcionava: não sei o valor, nem onde ela nasce, nem por qual pino entra (F ou L).</li>
+<li>São portanto duas pistas: a linha 4 puxada para baixo e a tensão de display ausente. Podem ser um defeito só ou dois. <b>Não sei qual é causa e qual é consequência.</b></li>
+<li><span class="tag m">MEDIDO</span> O som fraco e o fone mudo só foram observados com a ponte instalada (14/12 às 23h30 e 15/12 às 07h48). <span class="tag u">NÃO SE SABE</span> Se o defeito de som existe com o flat original: nunca foi testado.</li>
+</ul>
+
+<div class="box warn">
+<h3>O que estava impreciso no resumo da manhã</h3>
+<ol>
+<li>Escrevi que o tubo "precisa de +20 a +60 V" como se fosse fato deste aparelho. É um dado do datasheet de um chip (OKI ML9204) cuja tabela de comandos coincide com a do MR 780. O chip dentro do tubo não está identificado e essa tensão nunca foi medida aqui.</li>
+<li>Pus a falta dessa tensão como causa principal e a linha 4 como consequência. A linha 4 é a única com leitura anterior; o inverso também cabe. Você tem razão em desconfiar dessa ordem.</li>
+<li>Escrevi "capacitores vazios" como fato fechado. Depois do que você contou hoje (aparelho ligado várias vezes, rapidamente), a leitura precisa ser repetida com uma regra simples (seção 2.2).</li>
+<li>Dei porcentagens de 5 em 5 como se tivesse essa precisão. Não tenho. Agora são faixas.</li>
+</ol>
+</div>
+
+<h2>2. As duas dúvidas de hoje</h2>
+
+<h3>2.1 "Nunca medi 20 V em momento algum, e onde hoje há 2,2 V havia um fio até o Pico"</h3>
+<p>As duas afirmações estão certas, e conferem com as notas. O que elas provam é mais estreito do que parece.</p>
+<p><b>O que foi medido com o aparelho ligado antes de 14/12</b> (tudo o que existe nas notas):</p>
+<table>
+<tr><th>Ponto</th><th>Data</th><th class="n">Standby</th><th class="n">Ligado</th><th>O que é</th></tr>
+<tr><td>Linhas 1, 2, 3 (nos três resistores em pé)</td><td class="n">18/11</td><td class="n">0,1 V</td><td class="n">oscila até 4,6 V</td><td>dados do display, lógica de 5 V</td></tr>
+<tr><td>Linha 4 (junta I do tubo, fio LIGA)</td><td class="n">18/11</td><td class="n">0,02 V</td><td class="n"><b>4,78 V</b></td><td>sinal lógico: alto com o aparelho ligado</td></tr>
+<tr><td>Linha 18 (fio 5V)</td><td class="n">18/11 e 02/12</td><td class="n">4,8 V</td><td class="n">4,8 a 5,03 V</td><td>5 V permanente</td></tr>
+<tr><td>Linha 21 (fio IR)</td><td class="n">18/11</td><td class="n">3,46 V</td><td class="n">3,46 V</td><td>receptor do controle remoto</td></tr>
+<tr><td>Linha 6</td><td class="n">02/12</td><td class="n">3,17 V</td><td class="n">0,12 V</td><td>nível de standby</td></tr>
+</table>
+<p>São sete pontos, todos de lógica de 5 V. Os sete fios do Pico foram soldados nesses mesmos pontos (IR, 5V, GND, A, B, C e LIGA). <b>Nenhum deles é um ponto onde a tensão de display passaria.</b> Os outros pinos do tubo (A a F, L, M), a seção de fonte da placa do display e o par amarelo nunca foram medidos antes do defeito. Então "nunca medi 20 V" quer dizer "nunca medi onde ele estaria": não prova que existe, e não prova que não existe.</p>
+<p><b>Por que continuo achando que existe uma tensão acima de 5 V</b> (confiança alta, uns 90%, mas é dedução):</p>
+<ul>
+<li>Um VFD acende quando os elétrons do filamento batem no fósforo com energia suficiente; isso pede dezenas de volts entre o filamento e o ânodo. Aqui o filamento fica em 1,4 V e a lógica em 4,7 V: sobram 3,3 V, que não acendem fósforo nenhum.</li>
+<li>O tubo é um VFD de 16 × 2 caracteres com chip dentro do vidro (marca CIG20-1611NX, da ZBOE). Os tubos comparáveis com datasheet pedem 28 a 34 V (Futaba 16-BT-131INK) ou 20 a 60 V (chip OKI ML9204).</li>
+<li>A placa do display tem um capacitor de 47 µF para <b>50 V</b> (C26), três diodos, um zener e vários eletrolíticos numa seção que não serve a mais nada conhecido (figura 2). Ninguém põe capacitor de 50 V numa placa onde tudo é 5 V.</li>
+</ul>
+<p>O valor (20 V? 30 V?) eu não sei, e de onde ela vem também não: a placa não tem bobina, então a única entrada possível é o par amarelo (3,8 V alternados), multiplicado por diodos e capacitores. Quantos estágios, não sei.</p>
+<p><b>Sobre o fio na junta I.</b> Ali nunca houve nem deveria haver 20 V: é um sinal lógico. O fio LIGA ia até uma entrada do Pico, que não puxa corrente, e o Pico leu "ligado" durante semanas com o multímetro mostrando 4,78 V. Isso faz desse ponto a melhor referência do caso: é o único lugar onde sei quanto era e quanto é. O que mudou ali (4,78 → 2,19 V) é o fato mais sólido que temos, e no resumo da manhã eu o tratei como secundário.</p>
+
+<figure>
+<img src="img/2026-12-15-guide-vfd-row-joints.png" alt="">
+<figcaption><b>Figura 1.</b> Verso da placa do display, fileira de juntas do tubo, letras A a M. Só G (linha 18) e I (linha 4) têm leitura de antes do defeito. O fio LIGA do Pico estava soldado em I. A seção de fonte fica à direita de M nesta vista; o filamento (B–C) é a ponta oposta.</figcaption>
+</figure>
+
+<h3>2.2 "O aparelho estava desligado havia horas e eu liguei várias vezes rapidamente. Os capacitores deveriam ter carga?"</h3>
+<p><b>Sim, se a ponta estava no capacitor com o aparelho ligado naquele instante.</b> Um capacitor de fonte se carrega em menos de um segundo depois que o transformador recebe energia; as horas desligado antes não fazem diferença. Na outra direção: depois de desligar, ele pode esvaziar em poucos segundos, então uma leitura feita logo após desligar não vale.</p>
+<p>O que as notas registram:</p>
+<ul>
+<li>15/12, nas juntas do verso, "amp on": 0,01 / 0,01 / 0,01 / 0,03 / 0 / 0,03 V. Controle na mesma rodada: G = 4,8 V e de novo 0,01 V num capacitor.</li>
+<li>16/12 de madrugada, nas pernas dos próprios capacitores pela frente, "amp on, plugue amarelo e flat encaixados": C22 0,35 / 0; C23 0,26 / −0,06; C21 −0,05 / −0,05 V. Sem leitura de controle.</li>
+</ul>
+<p>Como você ligou por períodos curtos, não posso garantir que cada leitura caiu com o aparelho ligado. <b>Rebaixo esse resultado de "estabelecido" para "a repetir"</b>, com esta regra: ligar, esperar 10 segundos, ler G (deve dar 4,7 V), ler o capacitor, e só então desligar.</p>
+<p>Segunda ressalva: sem esquema, não sei se C21, C22 e C23 são da fonte da tensão de display. Mas um eletrolítico num circuito ligado quase sempre tem tensão contínua sobre ele; zero nos três indica uma seção sem energia.</p>
+<p>O que <b>não</b> depende dos capacitores: a fileira do tubo foi lida com o aparelho ligado e com controle (G e I repetiram os valores anteriores), e nenhum pino passou de 4,8 V.</p>
+
+<figure>
+<img src="img/2026-12-15-display-board-front-supply.webp" alt="">
+<figcaption><b>Figura 2.</b> Frente da placa do display, seção de fonte. À esquerda o conector branco do par amarelo, DW1 e C25; abaixo do tubo C24, a peça de três pernas, C26 (47 µF 50 V), R18 e R19; D3, D4 e D2; os três capacitores deitados C22, C23 e C21; CN12 (par branco para a placa do fone) e Q6.</figcaption>
+</figure>
+
+<h2>3. O que está medido</h2>
+<table>
+<tr><th style="width:27%">Onde</th><th>Resultado</th></tr>
+<tr><td>Placa principal, U200 (regulador XL2596)</td><td>Bom: 0 V em standby, 5,03 V ligado. L200 e D200 bons. Sem curto nas pernas.</td></tr>
+<tr><td>Placa principal, linha 4</td><td>É um sinal lógico, não uma alimentação. Q11 é um conversor de nível; R150 (10 kΩ) puxa a linha 4 para os 5 V permanentes. O resistor e os 4,8 V estão lá.</td></tr>
+<tr><td>Linha 4, aparelho ligado</td><td><b>2,19 V</b> na junta I (era 4,78 V). Em Q11: 3,27 / 2,73 / 2,19 V. O lado do microcontrolador fica 0,54 V acima da linha 4. Leitura minha dessas três tensões: a corrente vai em direção ao display, então quem puxa está do lado do display.</td></tr>
+<tr><td>Linha 18</td><td>4,8 V em standby e ligado, na placa principal e na junta G do tubo.</td></tr>
+<tr><td>Placa do display + flat, desligados</td><td>Da junta I ao terra: acima de 20 kΩ, e "1" na posição de diodo (um sentido confirmado, o outro não respondido). Nada que explique os 2,19 V aparece com o aparelho desligado.</td></tr>
+<tr><td>Fileira do tubo, ligado (V contínuos)</td><td>A 4,7 · B–C 1,4 · D 0 · E 0 · F 0 · G 4,7 · H 3,1 · I 2,2 · J 3,6 · K 0,40 · L 0,04 · M 0. Nenhum pino acima de 4,8 V, nenhum negativo.</td></tr>
+<tr><td>Filamento</td><td>Inteiro: 6,3 Ω do conector amarelo (Y2) pelo tubo até B–C (Y1). O transformador entrega <b>3,8 V alternados</b> no plugue amarelo, medido com o plugue fora da placa.</td></tr>
+<tr><td>Diodos D2, D3, D4</td><td>Bons no teste de diodo, em circuito (0,78 V num sentido, "1" no outro).</td></tr>
+<tr><td>CN12</td><td>Vai à placa do fone, não a uma fonte.</td></tr>
+<tr><td>C21, C22, C23</td><td>0 a 0,35 V. <b>A repetir</b> (seção 2.2).</td></tr>
+<tr><td>Comunicação com o display, depois do incidente (capturas do Pico, com a ponte)</td><td>14/12 à noite: linha 4 lida como alta durante toda a captura; uma tela a cada 26 ms, decodificada "TAPE". 15/12 de manhã: sequência de partida completa (6C, 70, dois quadros de 18 bytes, brilho alto). A placa principal inicializa e escreve no display normalmente. O Pico lê com limiar de uns 1,5 V: não mede o nível real.</td></tr>
+<tr><td><b>REC OUT durante o defeito</b> (registro da caixa Oceano, que escuta o REC OUT)</td><td>14/12, 23h14 a 23h25, na sessão em que você notou o som fraco (seu relato é das 23h30): a fita do Steve Winwood foi reconhecida faixa a faixa. Nível médio do sinal 0,028 (pico 0,051), contra 0,026 (pico 0,051) na mesma fita às 12h50, antes da instalação. <b>O REC OUT saía com o nível normal.</b></td></tr>
+<tr><td>Lógica da placa principal, depois do incidente</td><td>A ponte leu cada passo de volume, o mudo, o seletor de entradas e "PCM 44.1kHz" na USB. O volume passou de +02 dB e chegou a +06dB.</td></tr>
+</table>
+<p class="small">Leituras anuladas na própria noite, que não entram em nenhuma conclusão: os 0 V da linha 18 (ponta preta solta), os "1" da escala de 200 Ω travada, o "0.8" no conector amarelo (era 07.2), o bipe contínuo entre A e terra, a bobina L200 "aberta" (ponta fora do terminal).</p>
+
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-15-guide-q11-resistors.png" alt=""></div>
+<div><img src="img/2026-12-16-vfd-marking-cig20-1611nx-a.jpg" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 3.</b> Placa principal: Q11 com R142 (A1, A2), R147 (B1, B2) e R150 (C1 = linha 4, C2 = 4,8 V). &nbsp; <b>Figura 4.</b> Marca dentro do vidro, vista pela frente: CIG20-1611NX.</p>
+</div>
+
+<h2>4. O tubo: o que se sabe</h2>
+<ul>
+<li><span class="tag m">MEDIDO</span> Marca CIG20-1611NX; 16 caracteres × 2 linhas, 5 × 7 pontos. <span class="tag d">DEDUZIDO</span> Fabricante: Zhejiang BOE Display Technology (ZBOE). Não há datasheet nem pinagem públicos desse tubo.</li>
+<li><span class="tag d">DEDUZIDO</span> Os comandos que a placa principal envia coincidem, bit a bit, com a tabela do OKI ML9204. Desse datasheet: lógica de 5 V; tensão de display de 20 a 60 V; nível alto mínimo de 0,7 × VDD (3,3 V); RESET ativo em nível baixo, e em reset todas as saídas ficam desligadas e o brilho em zero.</li>
+<li><span class="tag d">DEDUZIDO</span> Ordem de ligação pedida pelos datasheets: primeiro os 5 V, depois a tensão de display. O estado atual do aparelho (5 V presentes, tensão de display ausente) não danifica o tubo.</li>
+</ul>
+<p><b>Comparação da fileira com um tubo de outro fabricante.</b> O Futaba 16-BT-131INK (16 dígitos, chip no vidro, mesma interface) tem, lida de trás para a frente, a ordem: filamento, terra lógico, terra de potência, <b>VH (tensão de display)</b>, VDD, oscilador, RESET, CS, relógio, dado, pino de teste A (aberto), pino de teste B (ligado ao terra).</p>
+<table>
+<tr><th class="n">Junta</th><th class="n">Ligado</th><th>O que é</th><th>Base</th></tr>
+<tr><td class="n">A</td><td class="n">4,7 V</td><td>não identificada. Se for o pino do oscilador (no Futaba ele tem um resistor para o VDD), 4,7 V fixos indicariam oscilador parado, isto é, chip em reset. Especulação.</td><td><span class="tag u">NÃO SE SABE</span></td></tr>
+<tr><td class="n">B–C</td><td class="n">1,4 V</td><td>filamento, uma ponta (Y1)</td><td><span class="tag m">MEDIDO</span> bipe e ohms</td></tr>
+<tr><td class="n">D, E</td><td class="n">0 V</td><td>terra</td><td><span class="tag m">MEDIDO</span> bipe</td></tr>
+<tr><td class="n"><b>F</b></td><td class="n"><b>0 V</b></td><td><b>candidato 1 a pino da tensão de display</b>. Não bipa com o terra.</td><td><span class="tag d">DEDUZIDO</span> mesma posição do VH no Futaba: entre os terras e o VDD</td></tr>
+<tr><td class="n">G</td><td class="n">4,7 V</td><td>5 V da lógica (linha 18)</td><td><span class="tag m">MEDIDO</span> bipe</td></tr>
+<tr><td class="n">H, J, K</td><td class="n">3,1 · 3,6 · 0,40 V</td><td>as três linhas de dados</td><td><span class="tag d">DEDUZIDO</span> pelas tensões</td></tr>
+<tr><td class="n"><b>I</b></td><td class="n"><b>2,2 V</b></td><td>linha 4; provável RESET</td><td><span class="tag m">MEDIDO</span> é a linha 4 · <span class="tag d">DEDUZIDO</span> é o RESET</td></tr>
+<tr><td class="n"><b>L</b></td><td class="n"><b>0,04 V</b></td><td><b>candidato 2 a pino da tensão de display</b> (ou pino de teste aberto, pela analogia)</td><td><span class="tag d">DEDUZIDO</span> é o pino vizinho de C26 (50 V), R20 e C27, e de M (terra); no Futaba a tensão de display entra por um resistor pequeno com um capacitor ao terra de potência</td></tr>
+<tr><td class="n">M</td><td class="n">0 V</td><td>terra (no Futaba, o pino de teste aterrado)</td><td><span class="tag m">MEDIDO</span> bipe</td></tr>
+</table>
+<p>A analogia com o Futaba aponta F; a posição das peças na placa aponta L. <b>Não sei qual é.</b> Também não sei se este tubo tem uma entrada só: o ML9204 tem duas alimentações de acionamento (VSEG e VCOM), que num tubo com chip no vidro costumam sair juntas num pino, mas aqui ninguém confirmou.</p>
+<p><b>O que decide, com o aparelho fora da tomada:</b> bipe das duas soldas de C26 (pontos 1 e 2 da figura 6) contra F e contra L. Um capacitor de 50 V só pode estar na linha da tensão de display; o pino que bipar com o positivo dele (direto ou por R20, de poucos ohms) é a entrada. Se nenhum bipar, repetir em ohms na escala de 200.</p>
+
+<h2>5. a) Onde o problema provavelmente está</h2>
+<p>As três perguntas que separam os candidatos (a formulação é da revisão externa, e é boa):</p>
+<ol>
+<li>A fonte do display está danificada, ou só não está sendo habilitada?</li>
+<li>A linha 4 é puxada pelo próprio chip do tubo, ou por outra peça da placa?</li>
+<li>O som continua ruim depois da retirada da ponte?</li>
+</ol>
+<h3>Display apagado</h3>
+<table>
+<tr><th style="width:25%">Candidato</th><th class="n">Faixa</th><th>A favor</th><th>Contra</th><th>O que decide</th></tr>
+<tr><td><b>1. Seção de fonte da placa do display</b> não entrega a tensão de display (peça, solda ou trilha)</td><td class="n">35–45%</td><td>F e L em 0 V; nenhum pino acima de 4,8 V; capacitores perto de zero</td><td>Nunca foi vista funcionando; os três diodos testam bons; a leitura dos capacitores está a repetir</td><td>B1 a B3 (desenho da fonte); C1 e C2 ou o técnico</td></tr>
+<tr><td><b>2. O tubo</b>: a entrada de RESET do chip passou a drenar corrente, ou dano maior</td><td class="n">25–35%</td><td>A linha 4 é puxada do lado do display e só ligada, com 300 vezes a corrente que o datasheet dá para a entrada; o fio LIGA foi soldado e depois arrancado do próprio pino do tubo</td><td>Entrada danificada costuma aparecer no ohmímetro, e não aparece; o getter parece escuro (saudável) nas fotos</td><td>B4 (se nada além do tubo está na trilha da junta I, é o chip); teste do técnico (seção 7)</td></tr>
+<tr><td><b>3. A alternada do par amarelo não chega</b> à placa com o plugue encaixado</td><td class="n">10–15%</td><td>O plugue foi tirado e posto várias vezes; nunca foi medido encaixado</td><td>Sozinho não explica a linha 4</td><td>C1: uma leitura</td></tr>
+<tr><td><b>4. Uma peça ligada à linha 4</b> na placa do display fora da fonte, ou o caminho do fone (Q6, CN12)</td><td class="n">10–15%</td><td>Você testou com o fone plugado em 15/12 e não em 18/11</td><td>Nada medido aponta para lá</td><td>B4 e C3</td></tr>
+<tr><td><b>5. Placa principal ou flat</b></td><td class="n">até 5%</td><td>—</td><td>R150 e os 4,8 V estão presentes; as tensões em Q11 mostram a corrente indo para o display; flat e placa desligados não mostram fuga</td><td>—</td></tr>
+</table>
+<p><b>Minha hipótese que junta 1 e a linha 4</b> <span class="tag d">DEDUZIDO</span>: se a linha 4, além do RESET do tubo, comanda um transistor da seção de fonte, e esse transistor ficou sem alimentação no coletor, a base dele passa a puxar corrente da linha 4. A conta fecha com um resistor de 4,7 kΩ (0,32 mA × 4,7 kΩ + 0,65 V = 2,2 V) e explica por que o ohmímetro não vê nada. Mas eu não sei se existe tal transistor ligado à junta I. Dou a ela uns 35%; é uma das formas do candidato 1, não um fato. A forma inversa também cabe: a linha 4 em 2,2 V não chega a habilitar a fonte, e a fonte está boa. Nos dois casos o que resolve é saber o que mais está ligado à trilha da junta I.</p>
+
+<h3>Som fraco, fone não detectado</h3>
+<table>
+<tr><th style="width:36%">Candidato</th><th class="n">Faixa</th><th>Base</th></tr>
+<tr><td>Comando de mudo ou de relé preso (linhas SYS_M, POP_M, HP_RELAY, SP_RELAY; canto do CN4 na placa principal)</td><td class="n">30–40%</td><td>Região de onde parece ter vindo a segunda fumaça. Um resto de som bem fraco em volume máximo é o que um mudo fechado deixa passar. As fotos de antes e depois não fecham (figura 12).</td></tr>
+<tr><td>Não sobra defeito sem a ponte</td><td class="n">20–30%</td><td>As duas observações foram com a ponte instalada; nenhum teste depois. Mecanismo não conhecido.</td></tr>
+<tr><td>Alimentação dos estágios depois do seletor (volume, pré, potência) ou alta tensão das válvulas</td><td class="n">15–25%</td><td>Caso parecido em fórum ("som a 10%", defeito na fonte). Válvulas acesas e relé clicando em 14/12 pesam contra.</td></tr>
+<tr><td>Estágio de volume ou pré na placa de áudio</td><td class="n">≈10%</td><td>Sem medição.</td></tr>
+<tr><td>Caminho do fone (placa do fone, CN12)</td><td class="n">≈5%</td><td>Sem medição.</td></tr>
+<tr><td>Entradas analógicas e seletor</td><td class="n">descartado</td><td>O REC OUT saía com nível normal durante o defeito (seção 3).</td></tr>
+</table>
+<p>Fora o REC OUT, nada foi medido no caminho do som. Essas faixas valem pouco até o teste A2.</p>
+
+<h2>6. b) O que é preciso para arrumar</h2>
+<table>
+<tr><th style="width:30%">Se for…</th><th>Conserto</th><th style="width:28%">Quem</th></tr>
+<tr><td>Contato do plugue amarelo ou solda do conector (candidato 3)</td><td>Limpar e reencaixar; refazer duas soldas. Minutos.</td><td>Técnico (há solda)</td></tr>
+<tr><td>Peça, solda ou trilha da seção de fonte ou da linha 4 (candidatos 1 e 4)</td><td>Peças comuns de poucos euros (diodo, zener, transistor, capacitor). Sem esquema, o técnico levanta o circuito à mão: uma a duas horas.</td><td>Técnico de áudio com bancada</td></tr>
+<tr><td>Tubo (candidato 2)</td><td>Tubo novo só do fabricante (ZBOE, zboe@zboe.cn); não achei revenda na Europa nem substituto direto. Alternativa: placa do display completa pela assistência da Magnat. Preço e disponibilidade: não sei, ninguém foi consultado.</td><td>Siegmann + Schröder (assistência Magnat, Alemanha)</td></tr>
+<tr><td>Som</td><td>Primeiro o teste sem a ponte. Se persistir: técnico (parte D), começando pelas linhas de mudo e de relé.</td><td>—</td></tr>
+</table>
+<p><b>Contatos.</b> Irlanda: Lawless Bros Service Centre, Malahide, 01 845 6986 (inspeção de €50, abatida do conserto); Audio Repair, Dublin, 087 971 9925 (com hora marcada, orçamento grátis); The Hi-Fi Hospital, Kells, 01 882 9375. Nenhum declara experiência com Magnat. Alemanha: Siegmann + Schröder, sisc.de/magnat, +49 40 780 746 0. Magnat: support.magnat.de. Não existe manual de serviço público do MR 780.</p>
+
+<h2>7. c) Existe ligação alternativa que mande energia ao display?</h2>
+<p>O tubo precisa de três coisas: os 5 V da lógica (<span class="tag m">MEDIDO</span> presentes em G), a alternada do filamento (<span class="tag m">MEDIDO</span> 3,8 V no plugue solto; encaixado, não medido) e a tensão de display (<span class="tag d">DEDUZIDO</span> ausente; pino F ou L).</p>
+<ul>
+<li>Nenhum cabo que chega à placa do display traz mais de 5 V contínuos: o flat (linhas medidas até 4,8 V; as outras são botões, botões giratórios e terra), o cabo do receptor de infravermelho e o par do fone.</li>
+<li>A placa principal recebe uma linha marcada "ACC 16.5V" (CN5), nunca medida. Levá-la ao display exigiria um fio soldado, sem saber o valor que o tubo quer. Não recomendo e fere a sua regra de não soldar.</li>
+<li><b>O que existe é um teste de bancada, só para o técnico e só depois de confirmado o pino</b> (F ou L, pelo bipe da seção 4, e de preferência seguindo a trilha): fonte ajustável com limite de corrente (20 mA) nesse pino, com o aparelho ligado antes, subindo devagar a partir de 12 V. Tensão no pino errado pode destruir o chip. Se o vidro acender, o tubo está vivo e o defeito é a fonte. Se a linha 4 em 2,2 V estiver segurando o chip em reset, o vidro fica apagado mesmo com essa tensão: o técnico precisa olhar as duas coisas juntas.</li>
+<li>Pela ponte, nada: ela nunca alimenta linha do aparelho.</li>
+</ul>
+
+<h2>8. d) Por que o alto-falante foi prejudicado?</h2>
+<p><span class="tag u">NÃO SE SABE</span> Não há medição do caminho do som. O que há:</p>
+<ul>
+<li><span class="tag m">MEDIDO</span> (pelas suas mensagens) Em 14/12 à noite: −44 dB quase inaudível, 0 dB "pouco mais alto"; plugar o fone não cortava as caixas nem mostrava PHONES. Em 15/12 de manhã: nada no fone em volume algum, e só um som muito fraco nas caixas a 0 dB, com CD, cassete e USB. Nas duas vezes a ponte estava instalada. Ela saiu às 18h57 de 15/12 e não há teste de som depois.</li>
+<li><span class="tag m">MEDIDO</span> <b>O REC OUT funcionava durante o defeito, com o nível de sempre</b> (registro da caixa Oceano, 14/12 às 23h14; você confirmou). O sinal entra, passa pelo seletor e sai inteiro: o defeito está depois desse ponto, no volume, no pré, no mudo, na potência ou nos relés.</li>
+<li><span class="tag m">MEDIDO</span> O defeito pega todas as entradas, analógicas e digital. Está no que elas têm em comum (alimentações, volume, mudo, estágio de saída), não numa entrada.</li>
+<li><span class="tag m">MEDIDO</span> A lógica da placa principal acompanha tudo (volume, mudo, entrada), mas <b>não registrou o fone plugado</b>.</li>
+<li><span class="tag m">MEDIDO</span> Válvulas acesas e relé clicando em 14/12; o transformador funciona; fusíveis da placa AMP inteiros na foto (não bipados).</li>
+<li><span class="tag d">DEDUZIDO</span> A segunda fumaça parece ter vindo do canto do CN4, por onde passam os comandos dos relés de caixa e de fone. Se o defeito continuar sem a ponte, é o primeiro suspeito.</li>
+<li><span class="tag u">NÃO SE SABE</span> Por onde a detecção do fone chega à placa principal. Se ela passa pelo flat, a ponte pode ter interferido; nunca foi traçado.</li>
+</ul>
+<p><b>O que falta e nunca foi medido</b> (tudo para o técnico, na placa AMP, onde há a alta tensão das válvulas): as alimentações positiva e negativa do estágio de saída; os fusíveis FH2 e FH3 por bipe; a tensão contínua nas saídas de caixa; os contatos dos relés; se o sinal chega à entrada do estágio de potência; o circuito de detecção do fone.</p>
+
+<h2>9. e) A ponte ainda serve para alguma coisa?</h2>
+<ul>
+<li><b>Como está (rev. 2.2): não deve voltar ao aparelho.</b> O chip U1 é alimentado pela linha 4, que eu tomei por uma alimentação e é um sinal lógico atrás de 10 kΩ. Com ela instalada o display fica apagado por projeto. O erro é meu.</li>
+<li><b>O que funcionou:</b> a leitura (tela, volume, temperatura, 5 V de standby) pelo Pico. Essa parte do projeto está certa e foi medida.</li>
+<li><b>Esta placa, retrabalhada</b> (U1 alimentado pela linha 18, linha 4 só lida): possível, mas é retrabalho em peça de montagem em superfície e falta um flat curto novo (um queimou). Estimo 50 a 60% de chance de valer a pena.</li>
+<li><b>Uma revisão nova:</b> estimo uns 80% de chance de servir, e só depois do aparelho consertado e com teste de bancada antes de instalar.</li>
+<li><b>Se a ponte causou o dano:</b> <span class="tag u">NÃO SE SABE</span>. O erro de projeto sozinho não queima nada (microampères). Os dois eventos que estressaram o aparelho foram o flat encaixado errado na primeira vez e o jumper TP8–TP9, que foi sugestão minha e estava errada. Nenhum dos dois está ligado, por medição, a uma peça queimada. A retirada dos sete fios da placa do display aconteceu antes de tudo isso e também é suspeita.</li>
+</ul>
+
+<h2>10. Próximos passos</h2>
+<p>Em quatro partes, da mais segura para a que fica com o técnico. As fotos estão abaixo e na página <a href="https://claude.ai/artifact/3ipxGbChaj1fojk1xbfNEm">Medições decisivas do MR 780</a>, que tem os campos e o botão de copiar.</p>
+
+<h3>Parte A. Em casa, aparelho fechado</h3>
+<table>
+<tr><th class="n">#</th><th>O que fazer</th><th>O que decide</th></tr>
+<tr><td class="n">A1</td><td>Conferir que a chave NORMAL/SERVICE do painel traseiro está em NORMAL.</td><td>Custa nada; o aparelho foi muito manuseado.</td></tr>
+<tr><td class="n">A2</td><td><b>Som com o flat original</b>, sem a ponte. Antes de ligar as caixas, multímetro em V contínua (escala 2 V) nos bornes de cada canal, volume no mínimo, depois do aquecimento.</td><td>Mais de 0,1 V contínuo nos bornes: não ligar as caixas, é caso de técnico. Perto de zero: ligar as caixas e ouvir num volume normal, depois plugar o fone.</td></tr>
+<tr><td class="n">A3</td><td><b>Já respondido.</b> O REC OUT funcionava durante o defeito (14/12, 23h14, nível normal).</td><td>Entradas e seletor estão bons; o defeito de som, se ainda existir, está depois: volume, pré, mudo, potência ou relés.</td></tr>
+<tr><td class="n">A4</td><td>Foto nítida da mancha do getter, dentro do vidro do tubo (círculo espelhado numa das pontas).</td><td>Escura ou espelhada: o tubo tem vácuo. Branca leitosa: perdeu o vácuo, tubo morto.</td></tr>
+</table>
+
+<h3>Parte B. Em casa, fora da tomada, placa do display na mão</h3>
+<p>Plugue amarelo e flat soltos. Só bipe e ohms; nada ligado.</p>
+<table>
+<tr><th class="n">#</th><th>O que fazer</th><th>O que decide</th></tr>
+<tr><td class="n">B1</td><td>Bipe dos pontos <b>1 e 2</b> (C26) contra <b>F</b> e contra <b>L</b> (figuras 1 e 6).</td><td>Qual é o pino da tensão de display.</td></tr>
+<tr><td class="n">B2</td><td>Bipe de <b>Y1</b> e de <b>Y2</b> contra os pontos 1 a 23.</td><td>Se a seção de fonte é alimentada pelo par amarelo, e por onde a alternada entra.</td></tr>
+<tr><td class="n">B3</td><td>Bipe de <b>M</b> (terra) contra os pontos 1 a 23.</td><td>Quais pontos são terra; junto com B1 e B2, dá o desenho da fonte.</td></tr>
+<tr><td class="n">B4</td><td>Ohms (escala 20k) da junta <b>I</b> contra os pontos 3 a 7 e contra as três pernas do transistor Q6, ao lado do CN12.</td><td>Se há outra peça na linha 4. Um valor de alguns kΩ em algum ponto: é ela que puxa. "1" em todos: sobra o chip do tubo.</td></tr>
+<tr><td class="n">B5</td><td>Lupa e luz rasante nas soldas da fileira do tubo (principalmente I), nos três resistores em pé e na trilha ao lado do cabo 5 (figura 14).</td><td>Fio de solda, respingo ou solda rachada deixados pela retirada dos sete fios.</td></tr>
+</table>
+
+<h3>Parte C. Opcional: aparelho ligado, só na placa do display</h3>
+<p>A revisão externa recomenda deixar toda medição com o aparelho ligado para o técnico. É a opção mais segura e eu a respeito. Se você preferir adiantar, estes pontos são de baixa tensão (até 5 V contínuos e 4 V alternados hoje; dezenas de volts se a fonte voltar a funcionar), mas o aparelho aberto tem rede e a alta tensão das válvulas a poucos centímetros.</p>
+<table>
+<tr><th class="n">#</th><th>O que fazer</th><th>O que decide</th></tr>
+<tr><td class="n">C1</td><td>Alternada entre <b>Y1 e Y2</b> (figura 7), plugue amarelo encaixado, ligado há 10 s, escala 200 V~.</td><td>Perto de 3,8 V: a alternada chega. Perto de 0: contato do plugue ou solda do conector.</td></tr>
+<tr><td class="n">C2</td><td>Contínua com a regra dos 10 s: G (4,7 V), depois <b>F, L</b> e os pontos 1 a 11, sem desligar no meio.</td><td>Qualquer ponto acima de 5 V mostra que a fonte faz alguma coisa e onde ela para.</td></tr>
+<tr><td class="n">C3</td><td>Junta <b>I</b> em standby e ligada; depois ligada com o plugue do CN12 solto (figura 8).</td><td>Se sobe para 4,7 V com o CN12 solto, o caminho do fone é quem puxa a linha 4.</td></tr>
+</table>
+
+<h3>Parte D. Técnico</h3>
+<ol>
+<li>Inspeção do canto do CN4 na placa principal (Q7, Q8, R117 e vizinhos), contra as fotos de antes (figura 12).</li>
+<li>Som: primeiro as linhas de mudo e de relé (SYS_M no CN3; POP_M, HP_RELAY, SP_RELAY e PROTECT no CN4), já que o REC OUT está bom. Depois a placa AMP: fusíveis por bipe, alimentações do estágio de saída, tensão contínua nas saídas, relés, sinal na entrada da potência, detecção do fone.</li>
+<li>Placa do display: levantar o circuito da fonte, achar onde a tensão de display para, e o que puxa a linha 4.</li>
+<li>Osciloscópio nos pinos do tubo: RESET, CS, relógio e dado, com o flat original, para ver os níveis reais.</li>
+<li>Só então, e com o pino confirmado: teste do tubo com fonte de bancada (seção 7).</li>
+<li>Placa principal, se o som continuar ruim e a parte A não bastar: CN5 pinos 1, 2, 6, 9, 10; CN3 pinos 18 e 20; CN4 pinos 12, 15, 16, 17 (figuras 9 e 10).</li>
+</ol>
+<p class="small">Os pontos numerados da figura 6 foram lidos da serigrafia do verso numa foto. Os bipes da parte B servem também para conferi-los: se um resultado não fizer sentido, o número pode estar na solda errada.</p>
+
+<figure>
+<img src="img/2026-12-16-guide-display-back-regions.jpg" alt="">
+<figcaption><b>Figura 5.</b> Verso da placa do display: as regiões. Fileira do tubo (A a M), fonte do display (pontos 1 a 23), Y1/Y2 no canto e o cabo 5.</figcaption>
+</figure>
+<figure>
+<img src="img/2026-12-16-guide-display-supply-points.jpg" alt="">
+<figcaption><b>Figura 6.</b> Fonte do display, verso, pontos 1 a 23. 1–2: C26 (47 µF 50 V). 3–5: peça de três pernas. 6–7: diodo de vidro. 8–9: C24. 10–11: DW1. 12–13: D2. 14–15: D3. 16–17: D4. 18–19: C21 (+, −). 20–21: C23. 22–23: C22.</figcaption>
+</figure>
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-15-guide-display-yellow-joints.png" alt=""></div>
+<div><img src="img/2026-12-16-guide-display-cn12.jpg" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 7.</b> Y1 e Y2: as juntas do conector amarelo, no verso. &nbsp; <b>Figura 8.</b> CN12, o plugue do par branco que vai à placa do fone.</p>
+</div>
+<figure class="mid">
+<img src="img/2026-12-16-guide-main-connectors-where.jpg" alt="">
+<figcaption><b>Figura 9.</b> Placa principal no aparelho: onde ficam CN4, CN3 e CN5 (caixa amarela).</figcaption>
+</figure>
+<figure>
+<img src="img/2026-12-16-guide-main-connector-pins.jpg" alt="">
+<figcaption><b>Figura 10.</b> Os pinos. CN5 (1 a 10): D5V, VCC, VCC, DGND, DGND, −12V, AGND, AGND, +12V, ACC. CN4 (11 a 17): DGND, HP_RELAY, OH2, OH1, PROTECT, POP_M, SP_RELAY. CN3 (18 a 23): D+5V, APD, SYS_M, BYPASS, CLK, DA.</figcaption>
+</figure>
+
+<h2>11. O que valeu das medições de 15/12</h2>
+<p><b>Valeu e fica:</b> U200, L200 e D200 bons (a placa principal faz os 5 V); a linha 4 é sinal lógico com R150 de 10 kΩ (foi isso que revelou o erro de projeto da ponte); as tensões em Q11 (mostram que quem puxa está do lado do display); a linha 18 chega à junta G; a fileira do tubo inteira com controle; filamento e par amarelo inteiros; 3,8 V alternados no plugue; os três diodos bons; junta I sem caminho para o terra com tudo desligado; CN12 vai à placa do fone.</p>
+<p><b>Tempo perdido:</b> a caça a um curto na entrada amarela que não existia ("0.8" era 07.2); os zeros da linha 18 com a ponta preta solta; a escala de 200 Ω travada em "1"; a tentativa de usar a ponta solta do flat como ponto de medida. Boa parte veio de eu pedir várias coisas por mensagem e aceitar número sem leitura de controle.</p>
+<p><b>A repetir:</b> os capacitores C21 a C23 (regra dos 10 s, parte C ou técnico).</p>
+
+<p class="small" style="margin-top:14pt">Fontes: notas de bancada em <span class="mono">devices/mr780/docs/measurements.md</span>; datasheets OKI ML9204 (PEDL9204-01) e Futaba 16-BT-131INK; site da ZBOE. Relatório preparado por Claude a partir das medições do dono do aparelho.</p>
+
+<h2 class="pb">Apêndice A. Texto para o técnico (em inglês)</h2>
+<div class="en">
+<p><b>Magnat MR 780 (hybrid integrated amplifier; display board MR780-DISPLAY-D.DDB, P/N 0021-0101-0002, 2020). No service manual available.</b></p>
+<p><b>Faults.</b> (1) VFD completely dark since 14 Dec 2026; the amplifier powers up, valves light, relays click. (2) Very low output on speakers on every input (barely audible at −44 dB, hardly louder at 0 dB), nothing in the headphones, headphones not detected (no PHONES on the bus, speakers not muted). Fault 2 was observed only while a third-party interposer board sat in the display flat cable; <b>not re-tested since it was removed.</b></p>
+<p><b>History.</b> Seven sense wires had been soldered to the display board (one on the tube's own pin, line 4) and were later pulled off. An interposer PCB was then inserted in the 21-way flat between main board (CN8) and display board. At first power-up the flat was mis-seated; one conductor of a short flat (5 V standby, line 18) later burnt. A jumper briefly tied line 18 to line 4. Two smoke events, source not identified; the second apparently near CN4 on the main board (Q7/Q8/R117 area). The interposer is removed; the original flat is back.</p>
+<p><b>Measured, original flat, amp on.</b></p>
+<ul>
+<li>Main board: U200 (XL2596S-ADJ) 5.03 V. Line 4 is a logic line: Q11 level shifter, R150 10 kΩ pull-up to the 4.8 V standby rail. Q11 reads 3.27 / 2.73 / 2.19 V.</li>
+<li>Line 4 at the tube's pin: <b>2.19 V (was 4.78 V before the incident)</b>, i.e. about 0.3 mA sunk on the display side (a CMOS RESET input should take about 1 µA). Unpowered, display board + flat show &gt;20 kΩ from that node to ground.</li>
+<li>Bus activity after the incident, captured by a logic probe on lines 1–3: normal start-up frames (6C, 70, CGRAM writes, brightness) and a screen every 26 ms. The main board talks to the display. Levels at the tube's pins not checked with a scope.</li>
+<li>VFD: ZBOE CIG20-1611NX, 16×2 chip-in-glass; no datasheet; command set matches OKI ML9204 (VDD 5 V, VSEG/VCOM 20–60 V, RESET active low). Soldered pins, left to right seen from the solder side, V DC: A 4.7, B–C 1.4 (filament end), D 0, E 0, F 0, G 4.7 (VDD, line 18), H 3.1, I 2.2 (line 4, presumed RESET), J 3.6, K 0.40, L 0.04, M 0. D, E, M are ground. <b>No pin above 4.8 V.</b> The display-voltage pin is <b>not identified</b>: F (by analogy with Futaba CIG pin order) or L (next to C26 47 µF 50 V, R20, C27). Do not apply a voltage before tracing it.</li>
+<li>Filament: 6.3 Ω, continuous from the yellow 2-pin connector through the tube. Toroid delivers 3.8 V AC on the yellow plug (measured unplugged only).</li>
+<li>Display board supply section (D2, D3, D4, DW1, a glass diode, a 3-pin part, C21–C23, C24, C26 47 µF 50 V): D2–D4 pass a static diode test in circuit; C21–C23 read about 0 V DC (to be repeated). No inductor on the board. Topology and input not traced.</li>
+</ul>
+<p><b>Open questions.</b> (1) Is the display supply faulty, or only not enabled? (2) What sinks 0.3 mA from line 4 when powered: the tube's RESET input, or a stage on the display board? (3) Does the audio fault persist without the interposer?</p>
+<p><b>Audio, known.</b> REC OUT carried normal level while the fault was present (logged by a recorder on REC OUT, 14 Dec 23:14, same tape and same level as before the incident). Inputs and selector are good; the fault is downstream: volume, preamp, muting, power stage or relays. A faint residue at full volume suggests a mute held on.</p>
+<p><b>Not yet measured (audio).</b> AMP board: output-stage rails, fuses FH2/FH3 (T6.3AL) by continuity, DC offset at the speaker outputs, relay contacts, signal at the power-stage input, headphone detection path. Main board: CN5 rails (D5V, VCC, ±12 V, ACC 16.5 V), CN3 (D+5V, SYS_M), CN4 (HP_RELAY, PROTECT, POP_M, SP_RELAY).</p>
+<p><b>Owner's constraints.</b> Repair only, no modification; no parts swapped on a guess; the interposer must not be refitted.</p>
+</div>
+
+<h2 class="pb">Apêndice B. Fotos de referência</h2>
+<figure>
+<img src="img/2026-12-15-display-board-front.jpg" alt="">
+<figcaption><b>Figura 11.</b> Placa do display, frente, inteira. O conector do par amarelo fica na ponta esquerda do tubo; a seção de fonte logo abaixo dele.</figcaption>
+</figure>
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-16-main-board-cn4-corner-before.jpg" alt=""></div>
+<div><img src="img/2026-12-16-main-board-cn4-corner-after.jpg" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 12.</b> Placa principal, canto ao lado do CN4, antes (esquerda) e depois (direita) da segunda fumaça. A serigrafia em volta de Q8 e R117 parece mais escura depois, mas a foto de antes tem essa área na sombra. Não fecha.</p>
+</div>
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-15-display-board-front-yellow-connector.webp" alt=""></div>
+<div><img src="img/2026-12-15-guide-display-line18-joint.png" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 13.</b> Conector do par amarelo, frente. &nbsp; <b>Figura 14.</b> Verso, junto ao cabo 5: trilha com cobre aparente nas bordas (caixa tracejada). Nunca conferida a olho; pode ser só a luz.</p>
+</div>
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-15-headphone-board-connectors.jpg" alt=""></div>
+<div><img src="img/2026-12-15-headphone-board-wiring-and-yellow-pair.jpg" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 15.</b> Placa do fone (MR780-HEADPHONE) e seus conectores. &nbsp; <b>Figura 16.</b> O par amarelo saindo do transformador toroidal e a fiação da placa do fone.</p>
+</div>
+<div class="fig2">
+<figure class="pair">
+<div><img src="img/2026-12-15-amp-board-fuses.jpg" alt=""></div>
+<div><img src="img/2026-12-15-main-board-top.jpg" alt=""></div>
+</figure>
+<p class="small" style="margin-top:-6pt"><b>Figura 17.</b> Placa AMP: fusíveis FH2 e FH3 (T6.3AL), fio inteiro na foto. &nbsp; <b>Figura 18.</b> Placa principal, vista de cima.</p>
+</div>
+<figure class="tall">
+<img src="img/2026-12-16-vfd-front-pins-and-parts.jpg" alt="">
+<figcaption><b>Figura 19.</b> O tubo e seus pinos pela frente, com C26 (47 µF 50 V) e a marca CIG20-1611NX na ponta de baixo.</figcaption>
+</figure>
+
+</body>
+</html>

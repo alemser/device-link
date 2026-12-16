@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medições decisivas do MR 780</title>
+<meta name="claude:search" content="Roteiro de bancada em português para diagnosticar um amplificador híbrido com o display fluorescente apagado e som muito baixo. Quatro blocos curtos de medições com multímetro, cada ponto marcado em fotos das placas, campos para anotar a leitura do visor, avisos ao vivo sobre o que cada valor significa e um botão que copia tudo para colar no chat. Inclui o resumo das hipóteses com probabilidades e um texto em inglês para entregar a um técnico.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a bench sheet, same family as the earlier MR 780 pages: one column, a short summary of what is known,
+   then four numbered blocks of readings, each with its photos first; a fixed bar copies everything for the chat. */
+:root {
+  --bg: #eef1f3;
+  --panel: #ffffff;
+  --ink: #18212b;
+  --muted: #5b6774;
+  --line: #d3d9df;
+  --probe: #c3302a;
+  --act: #0f6e7a;
+  --act-ink: #ffffff;
+  --mark: #e0a100;
+  --field: #f7f9fa;
+  --ok: #2c7a3f;
+  --warn: #b86a00;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+    --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171c; --panel: #1a2128; --ink: #e3e8ec; --muted: #9aa6b1; --line: #2c3640;
+  --probe: #ef6a62; --act: #3fb3c1; --act-ink: #0b1418; --mark: #f2bd3a; --field: #141a20; --ok: #5cc27a; --warn: #f0a640;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; margin: 0; padding: 24px 16px 130px; }
+main { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; }
+h2 { font-size: 1.35rem; font-weight: 600; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+ul, ol { margin: 0; padding-left: 1.3em; max-width: 68ch; }
+li + li { margin-top: 4px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.tag.off { color: var(--act); }
+.tag.on { color: var(--probe); }
+.warn { border-left: 3px solid var(--probe); padding: 10px 14px; background: color-mix(in srgb, var(--probe) 8%, transparent); border-radius: 0 8px 8px 0; display: grid; gap: 6px; }
+.warn strong { color: var(--probe); }
+.why { border-left: 3px solid var(--act); padding: 8px 14px; background: color-mix(in srgb, var(--act) 7%, transparent); border-radius: 0 8px 8px 0; }
+.sub { color: var(--muted); font-size: 0.9rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+td.pct { font-family: var(--mono); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+.bar-pct { display: block; height: 6px; border-radius: 3px; background: var(--act); margin-top: 5px; min-width: 2px; }
+figure { margin: 0; display: grid; gap: 6px; }
+figure img { max-width: 100%; width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: 0.88rem; }
+.wide { overflow-x: auto; border-radius: 8px; }
+.wide img { min-width: 1100px; }
+.item { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.item .ask { font-weight: 500; }
+.probes { font-family: var(--mono); font-weight: 500; font-size: 0.9rem; }
+.probes b { color: var(--probe); font-weight: 600; }
+.expect { color: var(--muted); font-size: 0.9rem; }
+.expect b { color: var(--ink); font-weight: 600; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 170px); gap: 10px; align-items: center; padding-top: 8px; border-top: 1px dashed var(--line); }
+.row:first-of-type { border-top: 0; padding-top: 0; }
+.row label { font-size: 0.93rem; }
+.row label .k { font-family: var(--mono); font-weight: 600; color: var(--probe); margin-right: 6px; }
+.row .verdict { grid-column: 1 / -1; }
+@media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+input[type=text], select, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0; }
+input[type=text] { font-family: var(--mono); }
+textarea { min-height: 70px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, .chip input:focus-visible + span { outline: 2px solid var(--act); outline-offset: 2px; }
+.verdict { font-size: 0.88rem; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+.verdict:empty { display: none; }
+.verdict.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.verdict.diff { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }
+.verdict.stop { color: var(--probe); border-color: color-mix(in srgb, var(--probe) 50%, var(--line)); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span { display: inline-block; min-width: 40px; text-align: center; font-family: var(--mono); font-weight: 500; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.chip input:checked + span { background: var(--mark); border-color: var(--ink); color: #18212b; font-weight: 600; }
+.done { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.done input { width: 17px; height: 17px; accent-color: var(--act); margin: 0; }
+.legend { columns: 2 260px; column-gap: 24px; padding: 0; list-style: none; max-width: none; font-size: 0.9rem; }
+.legend li { break-inside: avoid; margin: 0 0 3px; }
+.legend .k { font-family: var(--mono); font-weight: 600; display: inline-block; min-width: 4.8em; color: var(--probe); }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
+.bar-inner { max-width: 860px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.status { color: var(--muted); font-size: 0.88rem; }
+.status.ok { color: var(--ok); }
+button { font: 600 0.95rem var(--body); border-radius: 8px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--act); background: var(--act); color: var(--act-ink); }
+button.ghost { background: transparent; color: var(--act); }
+.bar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#fallback { width: 100%; min-height: 160px; font-family: var(--mono); font-size: 0.85rem; }
+.brief { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--field); font-size: 0.9rem; max-width: none; }
+@media (prefers-reduced-motion: no-preference) { button { transition: filter .15s; } button:hover { filter: brightness(1.08); } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">Magnat MR 780 · bancada · 16/12/2026</div>
+  <h1>Medições decisivas do MR 780</h1>
+  <p class="lede">Quatro blocos curtos, uns 35 minutos no total. Cada um responde a uma pergunta que ontem ficou aberta. Anote o visor do multímetro como ele aparece (por exemplo <span class="probes">07.2</span> ou <span class="probes">1</span>) e, no fim, use o botão de copiar para colar tudo no chat.</p>
+</header>
+
+<section id="resumo">
+  <h2>O que se sabe até aqui</h2>
+  <div class="warn">
+    <p><strong>Estado em 16/12, com o flat original e o aparelho montado (seus testes de hoje):</strong></p>
+    <ul>
+      <li><strong>Bom:</strong> REC OUT alto e claro (ouvido num amplificador de fone externo); a detecção do fone e o relé, que estala ao pôr e ao tirar o fone.</li>
+      <li><strong>Ruim:</strong> display apagado; nenhum som no fone do Magnat, com VOLUME ▲ e MUTE tentados pelo controle.</li>
+      <li><strong>Era da ponte:</strong> fone não detectado e relé sem estalar.</li>
+      <li><strong>Falta, com o aparelho fechado:</strong> a tensão contínua nos bornes de caixa e o som nas caixas (bloco 4).</li>
+    </ul>
+    <p>Depois disso a recomendação é levar ao técnico. Os blocos 1, 2 e 3 continuam corretos, mas são opcionais.</p>
+  </div>
+  <p><strong>Revisto em 16/12 de manhã.</strong> O único ponto do display com leitura de antes e de depois é a junta I (linha 4): 4,78 V em 18/11, 2,19 V agora. É provavelmente o RESET do tubo, e em 2,2 V ele pode manter o vidro apagado sozinho. A outra pista é dedução: todo tubo deste tipo precisa de uma tensão de display bem acima de 5 V (os comparáveis pedem 20 a 34 V), nenhum pino do tubo passa de 4,8 V, e essa tensão nunca foi medida neste aparelho, nem quando funcionava. Não sei qual das duas pistas é causa e qual é consequência.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Display apagado: onde está a falha (hipóteses)</th><th>Chance</th></tr></thead>
+    <tbody>
+      <tr><td>Placa do display, seção de fonte: não entrega a tensão de display (peça, solda ou trilha)<span class="bar-pct" style="width:40%"></span></td><td class="pct">35–45%</td></tr>
+      <tr><td>O próprio tubo: a entrada de RESET do chip passou a drenar corrente, ou dano maior<span class="bar-pct" style="width:30%"></span></td><td class="pct">25–35%</td></tr>
+      <tr><td>A alternada do par amarelo não chega à placa com o plugue encaixado (contato ou solda Y1/Y2)<span class="bar-pct" style="width:12%"></span></td><td class="pct">10–15%</td></tr>
+      <tr><td>Uma peça ligada à linha 4 fora da fonte, ou o caminho do fone (Q6, CN12)<span class="bar-pct" style="width:12%"></span></td><td class="pct">10–15%</td></tr>
+      <tr><td>Placa principal ou flat (R150 e os 4,8 V estão presentes; as tensões em Q11 apontam para o display)<span class="bar-pct" style="width:2%"></span></td><td class="pct">0–5%</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Fone sem som (caixas por testar): onde está a falha (hipóteses)</th><th>Chance</th></tr></thead>
+    <tbody>
+      <tr><td>Linha de mudo presa (SYS_M, POP_M; canto do CN4 na placa principal, de onde parece ter vindo a segunda fumaça)<span class="bar-pct" style="width:40%"></span></td><td class="pct">35–45%</td></tr>
+      <tr><td>Alimentação dos estágios depois do seletor (volume, pré, potência) ou a alta tensão das válvulas<span class="bar-pct" style="width:30%"></span></td><td class="pct">25–35%</td></tr>
+      <tr><td>Estágio de volume ou pré na placa de áudio<span class="bar-pct" style="width:12%"></span></td><td class="pct">10–15%</td></tr>
+      <tr><td>Contatos do relé ou a saída do fone<span class="bar-pct" style="width:5%"></span></td><td class="pct">≈5%</td></tr>
+      <tr><td>Outra coisa ainda não vista<span class="bar-pct" style="width:7%"></span></td><td class="pct">5–10%</td></tr>
+      <tr><td>Entradas e seletor: o REC OUT toca alto e claro<span class="bar-pct" style="width:0%"></span></td><td class="pct">descartado</td></tr>
+      <tr><td>Detecção do fone e comando do relé: o relé estala ao pôr e ao tirar o fone<span class="bar-pct" style="width:0%"></span></td><td class="pct">descartado</td></tr>
+      <tr><td>"Não sobra defeito sem a ponte": o fone continua mudo com o flat original<span class="bar-pct" style="width:0%"></span></td><td class="pct">descartado</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="sub">As faixas são julgamento meu a partir do que foi medido, não um cálculo. Os blocos abaixo existem para trocar essas estimativas por fatos.</p>
+</section>
+
+<section id="seguranca">
+  <h2>Antes de começar</h2>
+  <div class="warn">
+    <p><strong>Com o amplificador na tomada há tensão de rede e a alta tensão das válvulas dentro dele.</strong> Meça só os pontos marcados nas fotos. Fique longe da placa das válvulas, do transformador e dos capacitores grandes.</p>
+    <ul>
+      <li>Uma mão só na ponta vermelha. A ponta preta fica presa ou apoiada firme no terra antes de ligar.</li>
+      <li>A placa do display solta fica sobre madeira ou papelão, sem encostar no chassi.</li>
+      <li>Para mudar a placa de posição ou soltar um plugue: desligue e tire da tomada primeiro.</li>
+      <li>Antes de confiar num zero ou num "1", faça a leitura de controle do bloco. Se a escala de 200 Ω travar em "1", desligue e ligue o multímetro.</li>
+      <li>Nada de soldar, nada de fios de ponte, nada de alimentar ponto nenhum por fora.</li>
+    </ul>
+  </div>
+  <p><strong>Ordem em 16/12:</strong> no <strong>bloco 4</strong> sobram só os bornes de caixa e o som nas caixas. O <strong>bloco 1</strong> (tudo fora da tomada) é opcional e serve ao display: o bipe que mais importa é o dos pontos 1 e 2 (capacitor de 50 V) contra F e contra L. Os <strong>blocos 2 e 3 são com o aparelho ligado</strong> e podem ficar com o técnico. Nenhuma tensão deve ser aplicada em pino algum.</p>
+</section>
+
+<!-- BLOCO 1 -->
+<section id="bloco1">
+  <div class="head"><h2>Bloco 1. Placa do display, fora da tomada</h2><span class="tag off">desligado · 10 min</span></div>
+  <p class="why">Pergunta: de onde a seção da fonte do display recebe energia, em qual pino do tubo ela entrega, e para onde vai a linha 4 além do pino do tubo. São só bipes e três leituras em ohms.</p>
+  <p>Amplificador fora da tomada. O plugue amarelo pode ficar encaixado: com o aparelho fora da tomada ele não atrapalha os bipes (só faz Y1 e Y2 lerem como o mesmo ponto). O flat pode ficar, menos no complemento 2, em que ele fica solto numa das pontas.</p>
+  <div class="warn">
+    <p><strong>O que já saiu deste bloco (16/12):</strong></p>
+    <ul>
+      <li><strong>F bipa com o ponto 1</strong>, uma solda do capacitor de 50 V: F é o pino por onde o tubo recebe a tensão de display. Com o amplificador ligado, F deu 0 V em 15/12.</li>
+      <li><strong>Terra:</strong> pontos 6, 8, 11, 12 e 23.</li>
+      <li><strong>Y1 não bipa com nenhum dos 23 pontos:</strong> a fonte não está ligada direto ao par amarelo.</li>
+      <li><strong>I contra 3, 4, 5 e 7: "1".</strong> A linha 4 não entra na peça de 3 pernas; essa hipótese minha caiu. O 4.35 no ponto 6 é só a linha 4 contra o terra, porque o ponto 6 é terra.</li>
+      <li><strong>L não bipa com nenhum ponto:</strong> L não é o pino da tensão de display.</li>
+      <li><strong>F contra o terra sobe até "1":</strong> não há curto no pino da tensão de display. O ponto 2 (a outra solda do capacitor de 50 V) não é terra: na escala 200 a leitura oscila num sentido e dá "1" no outro.</li>
+      <li><strong>I, H, J e K na posição do diodo:</strong> .663, .611, .685, .674 num sentido e "1" no outro. A entrada da linha 4 no tubo está igual às das linhas de dados.</li>
+      <li><strong>Vizinhas da fileira do tubo:</strong> só D–E bipa, e E contra F dá "1" na escala 200. Não há curto de solda.</li>
+      <li><strong>Y1 contra os pontos 13 a 22, escala 20k: tudo "1".</strong> Os pontos numerados não recebem energia do par amarelo, nem por resistor.</li>
+    </ul>
+    <p><strong>Complementos 5 a 9 feitos. Resultado do dia para o display:</strong></p>
+    <ul>
+      <li>A entrada da fonte do display (ponto 19) chega pela <strong>linha 17 do flat</strong>: 19 contra P2 dá 1,1 Ω e P2 bipa com o contato 17.</li>
+      <li>P2 bipa com o pino 10 do CN5: a linha 17 é o <strong>ACC16.5V</strong>, que vem da placa do amplificador. Na placa do display ela não é terra.</li>
+      <li>Fora da tomada, com o flat e o cabo do CN5 encaixados, o ponto 19 contra o terra dá "1". Em novembro a linha 17 bipava com o chassi.</li>
+      <li><strong>Com o amplificador ligado, o ponto 19 marca 0,4 V em alternada e 0,4 V em contínua: o ACC16.5V não chega.</strong></li>
+      <li>G contra M dá "1" depois de oscilar: não há curto nos 5 V.</li>
+    </ul>
+    <p>O defeito do display está antes do CN5 (cabo, placa do amplificador ou transformador). A ponte ligava a linha 17 ao terra. Para o display não há mais nada a medir em casa: é reparo para o técnico, e está no relatório, revisão 4. <strong>Falta só o som:</strong> a contínua nos bornes das caixas, no bloco 4.</p>
+  </div>
+  <figure><img src="img/2026-12-16-guide-display-back-regions.jpg" alt="Verso da placa do display com quatro regiões marcadas: fonte do display, fileira do tubo, juntas Y1 e Y2, cabo 5"><figcaption>Verso da placa do display inteiro. As três regiões que interessam: a fonte do display (amarelo), a fileira de soldas do tubo (azul) e as duas soldas do conector amarelo (verde).</figcaption></figure>
+  <figure><div class="wide"><img src="img/2026-12-16-guide-display-supply-points.jpg" alt="Zoom do verso na região da fonte do display com 23 soldas numeradas"></div><figcaption>Zoom na fonte do display, pontos 1 a 23 (arraste a foto para os lados se ela não couber na tela). Os símbolos brancos impressos na própria placa (diodo, capacitor, resistor) ajudam a conferir que você está na solda certa.</figcaption></figure>
+  <ul class="legend">
+    <li><span class="k">1, 2</span>capacitor de 47 µF 50 V (C26)</li>
+    <li><span class="k">3, 4, 5</span>peça de 3 pernas (regulador ou transistor)</li>
+    <li><span class="k">6, 7</span>diodo de vidro sem nome (zener)</li>
+    <li><span class="k">8, 9</span>capacitor de 22 µF (C24)</li>
+    <li><span class="k">10, 11</span>zener DW1</li>
+    <li><span class="k">12, 13</span>diodo D2</li>
+    <li><span class="k">14, 15</span>diodo D3</li>
+    <li><span class="k">16, 17</span>diodo D4</li>
+    <li><span class="k">18, 19</span>C21 (+ e −)</li>
+    <li><span class="k">20, 21</span>C23 (+ e −)</li>
+    <li><span class="k">22, 23</span>C22 (+ e −)</li>
+  </ul>
+  <figure><img src="img/2026-12-15-guide-vfd-row-joints.png" alt="Fileira de soldas do tubo com as letras A a M"><figcaption>Fileira do tubo, letras A a M (a mesma figura de ontem). M é terra, G são os 5 V, I é a linha 4.</figcaption></figure>
+  <figure><img src="img/2026-12-16-guide-display-yellow-joints-locate.jpg" alt="Três fotos em sequência: a placa do display inteira por trás com o canto de Y1 e Y2 marcado, uma aproximação desse canto e as duas soldas de perto"><figcaption>Como achar Y1 e Y2, em três passos. Por trás, com o conector do flat para baixo, elas ficam no canto de cima à direita: entre o texto KINGBOARD e a borda da placa, logo abaixo do furo do canto, ao lado de uma chapinha retangular de metal. São duas soldas grossas e irregulares, coladas uma em cima da outra: a de cima é Y1, a de baixo é Y2 (confirmadas ontem: 7,2 Ω entre elas). As soldas redondas e limpas logo acima e logo abaixo são de resistores, não servem.</figcaption></figure>
+  <figure><div class="wide"><img src="img/2026-12-16-guide-display-supply-feed-trace.jpg" alt="Verso da placa do display com a trilha que alimenta a fonte do display traçada em amarelo, do ponto 19 até o fio de ponte P1, e a trilha larga de P2 até o conector do flat"></div><figcaption>Para o complemento 5. Traçado por mim nas suas fotos originais: a perna de C21 (ponto 19) é a entrada da fonte do display. Ela recebe uma trilha (amarelo) que atravessa a placa, passa entre as soldas dos três resistores de onde os fios foram tirados e termina na solda <strong>P1</strong> de um fio de ponte. O fio (rosa) desce até <strong>P2</strong>, que fica numa trilha larga (azul). De onde essa trilha larga vem, a foto não deixou decidir.</figcaption></figure>
+  <figure><img src="img/2026-12-16-guide-display-three-resistors-joints.jpg" alt="Verso da placa do display com as seis soldas dos três resistores marcadas: 1a, 2a, 3a em cima e 1b, 2b, 3b embaixo, entre o fim da fileira do tubo e o ponto 19"><figcaption>Para o complemento 6: as seis soldas dos três resistores. Ficam logo abaixo do fim da fileira do tubo (solda M), à esquerda do furo de parafuso. As de baixo (1b, 2b, 3b) são as de solda mais áspera, onde estavam os fios do Pico. O ponto 19 está no canto de baixo, à direita.</figcaption></figure>
+  <figure><img src="img/2026-12-16-guide-display-left-edge-joints.jpg" alt="Verso da placa do display, lado esquerdo: pontes J1, J2, J3, J4 e P1, as pontas de baixo J3b e J4b, e as soldas dos cabos da lateral R1 a R4, S1 a S3 e T1 a T3"><figcaption>Para o complemento 7: as pontes e as soldas dos cabos do lado esquerdo do verso. J3 e J4 são as duas pontes compridas, com as pontas de baixo J3b e J4b perto do recorte da placa. R1 a R4, S1 a S3 e T1 a T3 são as soldas dos três cabos pequenos da lateral.</figcaption></figure>
+  <div id="b1"></div>
+</section>
+
+<!-- BLOCO 2 -->
+<section id="bloco2">
+  <div class="head"><h2>Bloco 2. Placa do display, amplificador ligado</h2><span class="tag on">ligado · 10 min</span></div>
+  <p class="why">Pergunta: a alternada chega com o plugue encaixado? Existe alguma tensão acima de 5 V em algum ponto da fonte? Onde ela para?</p>
+  <p>Plugue amarelo e flat <strong>encaixados</strong>, placa sobre madeira ou papelão. Ponta preta no mesmo terra de ontem (a solda M da fileira ou o terra do cabo 5). Ligue pelo botão e espere o fim do aquecimento das válvulas. Use as mesmas duas fotos do bloco 1.</p>
+  <p><strong>Já medido em 15/12, não precisa repetir:</strong> a fileira do tubo com o amplificador ligado (G 4,7 · F 0 · L 0,04 · I 2,2), os capacitores C21, C22 e C23 (0 a 0,35 V, duas vezes) e os diodos D2, D3 e D4 (bons). <strong>Ainda não medido:</strong> a alternada com o plugue encaixado, os pontos 1 a 11 e a linha 4 com o CN12 solto.</p>
+  <p><strong>Regra dos 10 segundos:</strong> toda leitura deste bloco vale só com o amplificador ligado há pelo menos 10 s no instante em que a ponta encosta. Não ligue e desligue entre uma leitura e outra; depois de desligar, um capacitor pode esvaziar em segundos. Leia G (4.7) no começo e no fim de cada grupo.</p>
+  <div id="b2"></div>
+</section>
+
+<!-- BLOCO 3 -->
+<section id="bloco3">
+  <div class="head"><h2>Bloco 3. Placa principal, amplificador ligado</h2><span class="tag on">ligado · 10 min</span></div>
+  <p class="why">Pergunta: as alimentações da parte de áudio estão chegando, e o microcontrolador está mandando abrir o som e os relés? Isto nunca foi medido.</p>
+  <figure><img src="img/2026-12-16-guide-main-connectors-where.jpg" alt="Placa principal montada no amplificador com a região dos conectores CN4, CN3 e CN5 marcada"><figcaption>A placa principal montada. Os três conectores ficam no canto marcado, com os cabos cinza e preto.</figcaption></figure>
+  <figure><div class="wide"><img src="img/2026-12-16-guide-main-connector-pins.jpg" alt="Conectores CN5, CN4 e CN3 com os pinos numerados de 1 a 23"></div><figcaption>Os mesmos conectores vistos de perto (foto tirada com a placa fora, por isso está girada em relação à foto de cima). Vale o nome impresso na placa ao lado de cada pino; os números são só para anotar. Encoste a ponta no metal do contato, pela abertura do plugue ou junto de onde o fio entra.</figcaption></figure>
+  <p>Ponta preta no chassi ou num pino DGND (4 ou 5 do CN5). Escala 200 V contínua, salvo onde diz alternada. Depois do aquecimento, com uma entrada selecionada e o volume num valor médio.</p>
+  <div id="b3"></div>
+</section>
+
+<!-- BLOCO 4 -->
+<section id="bloco4">
+  <div class="head"><h2>Bloco 4. Sem multímetro, e o fone</h2><span class="tag off">5 min</span></div>
+  <p class="why">Pergunta: o som continua ruim sem a ponte? O tubo ainda tem vácuo? A chave do fone funciona? Já respondido em 16/12: o REC OUT funcionava com nível normal na noite do defeito, então entradas e seletor estão bons.</p>
+  <figure><img src="img/2026-12-16-guide-display-cn12.jpg" alt="Frente da placa do display com o conector CN12 marcado"><figcaption>Frente da placa do display: o CN12, par de fios brancos que vai para a placa do fone.</figcaption></figure>
+  <div id="b4"></div>
+</section>
+
+<section id="tecnico">
+  <h2>Texto para o técnico</h2>
+  <p>Não existe esquema público do MR 780. Este resumo em inglês poupa a ele as horas que você já gastou. Complete com os resultados dos blocos antes de entregar.</p>
+  <p class="brief" id="brief">Magnat MR 780 (hybrid valve receiver), boards: MR780_Main (0021-0100-2000), MR780-DISPLAY-D (0021-0101-0002), MR780_AMP, MR780_AUDIO, MR780-HEADPHONE. No service manual is public.
+
+History: on 2026-12-14 a home-made adapter board was fitted in the 21-way flat between the main board (CN8) and the display board. Two smoke events on the main board (near CN8, then near U200/EC22). The adapter is removed; the original flat is back.
+
+Fault 1, VFD dark (tube ZBOE CIG20-1611NX, chip-in-glass, OKI ML9203/9204-like serial command set):
+- Logic 5 V present at the tube (4.7 V). Serial lines toggle. Filament continuous (6.3 ohm), 3.8 V AC from the toroid on the yellow pair.
+- No tube pin above 4.8 V. C21, C22, C23 on the display board read 0 to 0.35 V DC powered. D2, D3, D4 test good in circuit.
+- Flat line 4 (low in standby, high when on; 10 k pull-up R150 to 5 V behind level shifter Q11 on the main board) now sits at 2.2 V when on; it read 4.78 V before the incident.
+- U200 (XL2596S-ADJ), L200, D200 on the main board are good: 5.03 V when on.
+
+Fault 2, audio (seen with the adapter board fitted; to be confirmed with the original flat): very faint on speakers on all inputs, nothing on headphones, headphone insertion not detected. Valves light and the relay clicks after warm-up. Rails at CN5 (D5V, VCC, -12V, +12V, ACC16.5V) and the control lines at CN4 (HP_RELAY, PROTECT, POP_M, SP_RELAY) and CN3 (D+5V, SYS_M): see readings below.
+
+Owner's request: diagnosis and repair at component level; no parts fitted by the owner.</p>
+  <div><button type="button" class="ghost" id="copy-brief">Copiar o texto do técnico</button></div>
+</section>
+
+</main>
+
+<div class="bar">
+  <div class="bar-inner">
+    <span class="status" id="status">Nada anotado ainda.</span>
+    <div class="bar-buttons">
+      <button type="button" id="copy">Copiar para o chat</button>
+    </div>
+    <textarea id="fallback" hidden aria-label="Texto para copiar à mão"></textarea>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'mr780-decisive-2026-12-16';
+  var P23 = []; for (var i = 1; i <= 23; i++) P23.push(i);
+  var P11 = P23.slice(0, 11);
+
+  function num(s) {
+    if (s == null) return NaN;
+    var t = String(s).trim().replace(',', '.').replace(/[^0-9.\-]/g, '');
+    return t === '' ? NaN : parseFloat(t);
+  }
+  function between(lo, hi, okText, lowText, highText) {
+    return function (s) {
+      var v = num(s); if (isNaN(v)) return null;
+      if (v >= lo && v <= hi) return ['ok', okText];
+      return ['diff', v < lo ? lowText : (highText || lowText)];
+    };
+  }
+  function above5(s) {
+    var v = num(s); if (isNaN(v)) return null;
+    if (v > 5.5) return ['ok', 'Acima de 5 V: aqui existe tensão de display. Este ponto é importante, siga anotando os vizinhos.'];
+    if (v < -1) return ['ok', 'Tensão negativa: também é uma pista, anote como está.'];
+    return ['', ''];
+  }
+
+  // Each block: list of items. row = one reading; chips = which points beep with a fixed probe.
+  var BLOCKS = {
+    b1: [
+      { t: 'rows', title: 'Controle', probes: 'Bipe · pontas uma na outra', rows: [
+        { id: 'b1-ctl', k: '', label: 'Pontas juntas, escala 200 Ω: o visor mostra', ph: '00.6' } ] },
+      { t: 'chips', id: 'b1-y', title: 'Ponta fixa em Y1 (bipe)', probes: 'Preta em <b>Y1</b> · vermelha passa pelos pontos <b>1 a 23</b>', n: P23,
+        expect: 'Marque os que bipam. O filamento tem só 6 Ω, então Y1 e Y2 bipam igual: uma varredura basta. <b>Se nenhum bipar, a fonte do display não é alimentada direto pelo par amarelo</b> (pode passar por um capacitor, que não bipa).' },
+      { t: 'rows', title: 'Só se algum ponto bipou com Y1', probes: 'Escala 200 Ω', rows: [
+        { id: 'b1-y-ohm', k: '', label: 'Para cada ponto que bipou: ohms contra Y1 e contra Y2', ph: 'p12: Y1 00.8 / Y2 07.0', wide: true } ] },
+      { t: 'chips', id: 'b1-m', title: 'Ponta fixa no terra, solda M (bipe)', probes: 'Preta em <b>M</b> · vermelha passa pelos pontos <b>1 a 23</b>', n: P23,
+        expect: 'Marque os que bipam: são os pontos ligados ao terra.' },
+      { t: 'chips', id: 'b1-f', title: 'Ponta fixa na solda F do tubo (bipe)', probes: 'Preta em <b>F</b> · vermelha nos pontos <b>1 a 11</b>', n: P11,
+        expect: 'F estava em 0 V com o amplificador ligado. <b>O que mais importa: os pontos 1 e 2, as soldas do capacitor de 50 V.</b> Se F bipar com um deles, F é o pino onde o tubo recebe a tensão de display.' },
+      { t: 'chips', id: 'b1-l', title: 'Ponta fixa na solda L do tubo (bipe)', probes: 'Preta em <b>L</b> · vermelha nos pontos <b>1 a 11</b>', n: P11, expect: 'O mesmo teste para L (0,04 V com o amplificador ligado), que é a solda vizinha do capacitor de 50 V. <b>Entre F e L, a que bipar com o ponto 1 ou 2 é o pino da tensão de display.</b> Se nenhuma bipar, anote os ohms (escala 200) de F e de L contra os pontos 1 e 2 nas observações.' },
+      { t: 'chips', id: 'b1-a', title: 'Ponta fixa na solda A do tubo (bipe)', probes: 'Preta em <b>A</b> · vermelha nos pontos <b>1 a 11</b>', n: P11, expect: 'O mesmo teste para A (estava em 4,7 V).' },
+      { t: 'rows', title: 'Linha 4 (solda I) contra a peça de 3 pernas', probes: 'Escala <b>20k</b> · preta em <b>I</b> · vermelha em 3, 4, 5, depois 6 e 7',
+        expect: 'Hipótese minha: a linha 4 liga, por um resistor de uns 4,7 kΩ, um transistor desta fonte. <b>Perto de 4.70 em algum ponto confirma.</b> "1" em todos derruba a hipótese.', rows: [
+        { id: 'b1-i3', k: '3', label: 'I contra o ponto 3', ph: '1', rule: 'r47' },
+        { id: 'b1-i4', k: '4', label: 'I contra o ponto 4', ph: '1', rule: 'r47' },
+        { id: 'b1-i5', k: '5', label: 'I contra o ponto 5', ph: '1', rule: 'r47' },
+        { id: 'b1-i6', k: '6', label: 'I contra o ponto 6', ph: '1', rule: 'i6' },
+        { id: 'b1-i7', k: '7', label: 'I contra o ponto 7', ph: '1', rule: 'r47' },
+        { id: 'b1-iq6', k: 'Q6', label: 'I contra cada uma das três pernas de Q6, pela frente da placa (Q6 aparece na foto do CN12, no bloco 4)', ph: '1 / 1 / 1', wide: true } ] },
+      { t: 'sel', id: 'b1-lupa', title: 'Com lupa e luz de lado', label: 'Soldas da fileira do tubo (principalmente I) e dos três resistores em pé, de onde os sete fios foram arrancados: há fio de solda, respingo encostando no vizinho ou solda rachada?',
+        opts: ['', 'Nada de anormal', 'Respingo ou fio encostando em outra solda', 'Solda rachada ou ilha levantada', 'Não deu para ver'] },
+      { t: 'rows', title: 'Complemento 1: a outra solda do capacitor de 50 V, e a carga em F', probes: 'Escala <b>20k</b> · preta em <b>M</b> (terra)',
+        expect: 'O ponto 2 não bipou com o terra: falta saber aonde ele vai. Um número que sobe sozinho até "1" é capacitor carregando: escreva "sobe".', rows: [
+        { id: 'b1-2m', k: '2', label: 'Vermelha no ponto 2', ph: '1' },
+        { id: 'b1-2m200', k: '2', label: 'O mesmo ponto 2 contra M, agora na escala 200', ph: '00.8' },
+        { id: 'b1-fm', k: 'F', label: 'Vermelha na solda F', ph: 'sobe' } ] },
+      { t: 'rows', title: 'Complemento 2: a linha 4 comparada com as linhas de dados, no tubo', probes: '<b>Flat solto numa das pontas</b> (pode ser a da placa principal, com a ponta solta sem encostar em nada) · posição do <b>diodo</b> (a do bipe) · anote o número do visor',
+        expect: 'Não sei os valores certos; o que importa é a comparação. <b>Se I der parecido com H, J e K, a entrada da linha 4 no tubo está igual às irmãs.</b> Se I der bem mais baixo, ou der número onde as outras dão "1", essa entrada foi atingida.', rows: [
+        { id: 'b1-dia', k: 'I', label: 'Vermelha em M, preta em I', ph: '.560' },
+        { id: 'b1-dha', k: 'H', label: 'Vermelha em M, preta em H', ph: '.560' },
+        { id: 'b1-dja', k: 'J', label: 'Vermelha em M, preta em J', ph: '.560' },
+        { id: 'b1-dka', k: 'K', label: 'Vermelha em M, preta em K', ph: '.560' },
+        { id: 'b1-dib', k: 'I', label: 'Trocadas: preta em M, vermelha em I', ph: '1' },
+        { id: 'b1-dhb', k: 'H', label: 'Preta em M, vermelha em H', ph: '1' },
+        { id: 'b1-djb', k: 'J', label: 'Preta em M, vermelha em J', ph: '1' },
+        { id: 'b1-dkb', k: 'K', label: 'Preta em M, vermelha em K', ph: '1' } ] },
+      { t: 'rows', title: 'Complemento 3: curto entre soldas vizinhas da fileira do tubo', probes: 'Bipe · uma ponta em cada solda do par: A–B, B–C, C–D, até L–M',
+        expect: 'Pelo que já medimos, deve bipar só <b>D–E</b> (as duas são terra); B e C são uma solda dupla só. Qualquer outro par que bipe é um curto. O bipe acha curto; solda rachada ele não acha.', rows: [
+        { id: 'b1-viz', k: '', label: 'Pares que biparam', ph: 'B–C, D–E', wide: true } ] },
+      { t: 'rows', title: 'Complemento 4: de onde a fonte recebe a alternada', probes: 'Escala <b>20k</b> · preta em <b>Y1</b> · vermelha nos pontos <b>13 a 22</b>',
+        expect: 'Sem bipe não há ligação direta, mas pode haver um resistor no caminho. <b>Um valor baixo e parado em algum ponto mostra que a fonte é alimentada pelo par amarelo.</b> "1" em todos: a energia dela vem de outro lugar.', rows: [
+        { id: 'b1-y20k', k: '', label: 'Pontos que não deram "1", com o valor de cada um', ph: '19: 0.10 · 21: 0.10', wide: true } ] },
+      { t: 'rows', title: 'Complemento 5: a trilha que alimenta a fonte do display', probes: '<b>Flat solto numa das pontas</b> · bipe · escreva <b>bipa</b> ou <b>não</b> · use a foto da trilha amarela',
+        expect: 'Os três primeiros testam o caminho: <b>se um deles não bipar, a trilha está interrompida ali, e isso sozinho apaga o display.</b> Os três últimos dizem de onde a energia vem.', rows: [
+        { id: 'b1-t1', k: '19–P1', label: 'Ponto 19 contra P1 (a trilha amarela inteira)', ph: 'bipa' },
+        { id: 'b1-t2', k: 'P1–P2', label: 'P1 contra P2 (o fio de ponte)', ph: 'bipa' },
+        { id: 'b1-t3', k: '19–P2', label: 'Ponto 19 contra P2 (o caminho todo)', ph: 'bipa' },
+        { id: 'b1-t4', k: 'P2–Y1', label: 'P2 contra Y1 (par amarelo)', ph: 'não' },
+        { id: 'b1-t5', k: 'P2–G', label: 'P2 contra a solda G do tubo (os 5 V)', ph: 'não' },
+        { id: 'b1-t6', k: 'P2–M', label: 'P2 contra M (terra)', ph: 'não' },
+        { id: 'b1-t7', k: 'P2–M', label: 'Depois, com o flat encaixado nas duas pontas: P2 contra M', ph: 'não' } ] },
+      { t: 'rows', title: 'Complemento 6: aonde vai a entrada da fonte (ponto 19)', probes: 'Bipe · uma ponta fixa no <b>ponto 19</b> · a outra passa pelas soldas · o flat pode ficar como está',
+        expect: 'O ponto 19 não bipou com P1, onde a foto dizia que a trilha terminava. Esta varredura procura a outra ponta dela sem depender da minha leitura. <b>Se nada bipar em lugar nenhum, a trilha está interrompida perto do próprio ponto 19.</b>', rows: [
+        { id: 'b1-s1', k: '', label: 'Fileira do tubo, de A a M: quais bipam com o ponto 19?', ph: 'nenhuma', wide: true },
+        { id: 'b1-s2', k: '', label: 'As seis soldas dos três resistores (1a, 2a, 3a, 1b, 2b, 3b na foto dos três resistores): quais bipam?', ph: 'nenhuma', wide: true },
+        { id: 'b1-s3', k: '', label: 'As outras duas pontes à esquerda de P1 (solda de cima e de baixo de cada uma): quais bipam?', ph: 'nenhuma', wide: true } ] },
+      { t: 'rows', title: 'Complemento 7: de onde a alimentação chega às pontes', probes: 'Bipe · uma ponta fixa no <b>ponto 19</b> · a outra nas soldas com nome na foto das pontes · o flat pode ficar como está',
+        expect: 'Confirmar pelo nome qual ponte bipa com o ponto 19 e procurar o cabo por onde a alternada entra. <b>Se nenhum cabo bipar, ela vem pelo flat ou passa antes por uma peça</b>; a medida ligada do bloco 2 resolve do mesmo jeito.', rows: [
+        { id: 'b1-u1', k: '', label: 'Das soldas J1, J2, J3, J4, J3b, J4b e P1: quais bipam com o ponto 19?', ph: 'J3, J3b, J4, J4b', wide: true },
+        { id: 'b1-u2', k: '', label: 'Das soldas dos cabos (R1 a R4, S1 a S3, T1 a T3): quais bipam com o ponto 19?', ph: 'nenhuma', wide: true },
+        { id: 'b1-u3', k: '', label: 'J3b contra M (terra), na escala 200 Ω: o visor mostra', ph: '1', wide: true } ] },
+      { t: 'rows', title: 'Complemento 8: por qual linha do flat a alimentação chega', probes: 'Fora da tomada · flat <b>encaixado no display e solto na placa principal</b> · a ponta livre do flat tem os 21 contatos à mostra',
+        expect: 'P2 é a outra solda da ponte curta de P1. A trilha dela vai para o conector do flat, perto das linhas 16 a 18. Para contar sem errar: <b>o contato da ponta livre que bipa com a solda G do tubo é a linha 18</b>; a 17 e a 19 são as vizinhas dele.', rows: [
+        { id: 'b1-v1', k: '19–P2', label: 'Ponto 19 contra P2, escala 200 Ω: o visor mostra', ph: '00.8', wide: true },
+        { id: 'b1-v2', k: 'G', label: 'Uma ponta em G, a outra nos contatos da ponta livre do flat: achou o que bipa (linha 18)?', ph: 'sim', wide: true },
+        { id: 'b1-v3', k: 'P2', label: 'Uma ponta em P2, a outra nos contatos da ponta livre: qual bipa, contado a partir da linha 18?', ph: 'o vizinho da 18, do lado da 17', wide: true },
+        { id: 'b1-v4', k: 'M', label: 'Uma ponta em M (terra), a outra nos contatos 15 a 20 da ponta livre: quais bipam?', ph: '19 e 20', wide: true } ] },
+      { t: 'rows', title: 'Complemento 9: a linha 17 pelo lado da placa principal', probes: 'Fora da tomada · escala <b>200 Ω</b> · anote o número do visor, não só o bipe',
+        expect: 'Em novembro a linha 17 bipava com o chassi. Hoje, com o flat encaixado, o ponto 19 não chega ao terra: o caminho abriu. As duas últimas linhas dizem em que trecho. Coloque a ponta por cima do conector, no furinho do pino, com o cabo encaixado. <b>O pino 10 é o da ponta, do lado oposto ao D5V</b>; veja a foto dos conectores numerados, mais abaixo na página.', rows: [
+        { id: 'b1-w1', k: '19–M', label: 'Flat encaixado nas duas pontas: ponto 19 contra M (terra)', ph: '1', wide: true },
+        { id: 'b1-w2', k: 'G–M', label: 'Solda G do tubo contra M (o contato 18 bipou com M no complemento 8; quero o número)', ph: '1', wide: true },
+{ id: 'b1-w4', k: 'ACC', label: 'Placa principal, conector grande de 10 pinos (CN5): pino 10 da foto dos conectores numerados, o da ponta do lado ACC, contra uma parte metálica do chassi', ph: '00.8', wide: true },
+        { id: 'b1-w5', k: 'ACC–P2', label: 'Flat encaixado nas duas pontas: o mesmo pino 10 do CN5 contra P2 (placa do display)', ph: '00.8', wide: true } ] },
+      { t: 'note', id: 'b1-note', label: 'Observações do bloco 1' }
+    ],
+    b2: [
+      { t: 'rows', title: 'Controle e linha 4', probes: 'V contínua, escala 20 · preta no terra',
+        expect: 'G tem de dar perto de <b>4.7</b>; se não der, a ponta preta saiu do terra.', rows: [
+        { id: 'b2-g-sb', k: 'G', label: 'em standby (só na tomada)', ph: '4.80', rule: 'g' },
+        { id: 'b2-i-sb', k: 'I', label: 'linha 4, em standby', ph: '0.02', rule: 'isb' },
+        { id: 'b2-g-on', k: 'G', label: 'com o amplificador ligado', ph: '4.70', rule: 'g' },
+        { id: 'b2-i-on', k: 'I', label: 'linha 4, com o amplificador ligado, sem fone no conector', ph: '2.19', rule: 'ion' },
+        { id: 'b2-i-hp', k: 'I', label: 'linha 4, ligado, com o fone plugado', ph: '2.19', rule: 'ion' } ] },
+      { t: 'rows', title: 'Linha 4 com o CN12 solto', probes: 'Desligue e tire da tomada · solte o plugue do <b>CN12</b> (foto no bloco 4) · ligue de novo · preta no terra, vermelha em <b>I</b>',
+        expect: 'Se a linha 4 subir para perto de <b>4.7</b> com o CN12 solto, quem a puxa para baixo é a placa do fone, não o tubo. Recoloque o plugue depois, com o amplificador fora da tomada.', rows: [
+        { id: 'b2-i-cn12', k: 'I', label: 'linha 4, ligado, CN12 solto', ph: '4.78', rule: 'ion' } ] },
+      { t: 'rows', title: 'Alternada no conector amarelo, plugue encaixado', probes: 'V <b>alternada</b> (V~), escala 200 · uma ponta em <b>Y1</b>, outra em <b>Y2</b>',
+        expect: 'Ontem, com o plugue fora, deu 03.8. Com ele encaixado nunca foi medido. Esperado: <b>3.3 a 3.9</b>.', rows: [
+        { id: 'b2-ac', k: 'Y1–Y2', label: 'Alternada entre Y1 e Y2', ph: '03.7', rule: 'ac' },
+        { id: 'b2-ac19', k: '19', label: 'A MAIS IMPORTANTE AGORA: alternada entre o ponto 19 e M (terra). Comece na escala 200 V~', ph: '' },
+        { id: 'b2-ac19b', k: 'J3b', label: 'Alternada entre J3b e M (terra), escala 200 V~', ph: '' } ] },
+      { t: 'rows', title: 'Tensão contínua na fonte do display', probes: 'V contínua, escala <b>200</b> · preta no terra · vermelha em <b>F</b> e <b>L</b> (fileira do tubo) e nos pontos <b>1 a 11</b>',
+        expect: 'Num aparelho bom, algum destes pontos deve passar de <b>12 V</b> (provavelmente 20 a 35 V). Qualquer valor acima de 5 V é novidade.', rows: [
+        { id: 'b2-pf', k: 'F', label: 'Junta F da fileira do tubo (candidato 1 a pino da tensão de display)', rule: 'hv' },
+        { id: 'b2-pl', k: 'L', label: 'Junta L da fileira do tubo (candidato 2: é vizinha do capacitor de 50 V)', rule: 'hv' },
+        { id: 'b2-p1', k: '1', label: 'C26 (47 µF), solda de cima', rule: 'hv' },
+        { id: 'b2-p2', k: '2', label: 'C26 (47 µF), solda de baixo', rule: 'hv' },
+        { id: 'b2-p3', k: '3', label: 'Peça de 3 pernas, esquerda', rule: 'hv' },
+        { id: 'b2-p4', k: '4', label: 'Peça de 3 pernas, meio', rule: 'hv' },
+        { id: 'b2-p5', k: '5', label: 'Peça de 3 pernas, direita', rule: 'hv' },
+        { id: 'b2-p6', k: '6', label: 'Zener de vidro, de cima', rule: 'hv' },
+        { id: 'b2-p7', k: '7', label: 'Zener de vidro, de baixo', rule: 'hv' },
+        { id: 'b2-p8', k: '8', label: 'C24 (22 µF), de cima', rule: 'hv' },
+        { id: 'b2-p9', k: '9', label: 'C24 (22 µF), de baixo', rule: 'hv' },
+        { id: 'b2-p10', k: '10', label: 'DW1, de cima', rule: 'hv' },
+        { id: 'b2-p11', k: '11', label: 'DW1, de baixo', rule: 'hv' } ] },
+      { t: 'rows', title: 'Alternada nos três diodos', probes: 'V <b>alternada</b> (V~), escala 200 · preta no terra · vermelha nos pontos <b>12 a 17</b>',
+        expect: 'Mostra até onde a alternada entra na fonte. Zero em todos: ela não entra. Uns 3 a 6 V em alguns: ela entra e o defeito está depois.', rows: [
+        { id: 'b2-a12', k: '12', label: 'D2, esquerda' },
+        { id: 'b2-a13', k: '13', label: 'D2, direita' },
+        { id: 'b2-a14', k: '14', label: 'D3, esquerda' },
+        { id: 'b2-a15', k: '15', label: 'D3, direita' },
+        { id: 'b2-a16', k: '16', label: 'D4, esquerda' },
+        { id: 'b2-a17', k: '17', label: 'D4, direita' } ] },
+      { t: 'note', id: 'b2-note', label: 'Observações do bloco 2 (cheiro, peça quente, algo que mudou)' }
+    ],
+    b3: [
+      { t: 'sel', id: 'b3-valv', title: 'Antes de medir', label: 'Depois do aquecimento, as válvulas acendem e o relé estala?',
+        opts: ['', 'Acendem e o relé estala', 'Acendem, sem estalo do relé', 'Não acendem', 'Não deu para ver'] },
+      { t: 'rows', title: 'CN5, alimentações que vêm da placa AMP', probes: 'V contínua, escala 200 · preta no terra',
+        expect: 'Esperado: D5V perto de <b>5</b>, −12V perto de <b>−12</b>, +12V perto de <b>+12</b>. VCC e ACC nunca foram medidos; ACC deve ser uns 16 V, em alternada ou em contínua.', rows: [
+        { id: 'b3-1', k: '1', label: 'D5V', ph: '5.0', rule: 'v5' },
+        { id: 'b3-2', k: '2', label: 'VCC', ph: '' },
+        { id: 'b3-6', k: '6', label: '−12V', ph: '-12.0', rule: 'vm12' },
+        { id: 'b3-9', k: '9', label: '+12V', ph: '12.0', rule: 'vp12' },
+        { id: 'b3-10dc', k: '10', label: 'ACC, em contínua', ph: '' },
+        { id: 'b3-10ac', k: '10', label: 'ACC, em alternada (V~)', ph: '' } ] },
+      { t: 'rows', title: 'CN3, para a placa de áudio', probes: 'V contínua, escala 20 · preta no terra',
+        expect: 'D+5V deve dar perto de <b>5</b>. SYS_M é a linha de mute: anote o valor.', rows: [
+        { id: 'b3-18', k: '18', label: 'D+5V', ph: '5.0', rule: 'v5' },
+        { id: 'b3-20', k: '20', label: 'SYS_M', ph: '' } ] },
+      { t: 'rows', title: 'CN4, comandos para a placa AMP', probes: 'V contínua, escala 20 · preta no terra',
+        expect: 'Estas são as linhas que mais interessam para o som, já que o REC OUT está bom. Não sei os valores certos; o que importa é comparar sem fone e com fone. Se nada muda ao plugar o fone, o microcontrolador não está vendo o fone.', rows: [
+        { id: 'b3-12', k: '12', label: 'HP_RELAY, sem fone' },
+        { id: 'b3-15', k: '15', label: 'PROTECT, sem fone' },
+        { id: 'b3-16', k: '16', label: 'POP_M, sem fone' },
+        { id: 'b3-17', k: '17', label: 'SP_RELAY, sem fone' },
+        { id: 'b3-12h', k: '12', label: 'HP_RELAY, com o fone plugado' },
+        { id: 'b3-17h', k: '17', label: 'SP_RELAY, com o fone plugado' } ] },
+      { t: 'note', id: 'b3-note', label: 'Observações do bloco 3 (pino que não deu para alcançar, valor que oscila)' }
+    ],
+    b4: [
+      { t: 'sel', id: 'b4-sw', title: 'A chave NORMAL / SERVICE', label: 'No painel traseiro, a chave NORMAL/SERVICE está em qual posição?',
+        opts: ['', 'NORMAL', 'SERVICE', 'Não achei a chave'] },
+      { t: 'rows', title: 'Tensão contínua nos bornes de caixa, antes de ligar as caixas', probes: 'Aparelho fechado, <b>sem caixas ligadas</b>, volume no mínimo, depois do aquecimento · V contínua, escala <b>2</b> · uma ponta no borne vermelho, outra no preto',
+        expect: 'Um amplificador sadio dá poucos milivolts. <b>Mais de 0.100 V: não ligue as caixas</b>, é caso de técnico.', rows: [
+        { id: 'b4-dcl', k: 'L', label: 'Canal esquerdo', ph: '0.003', rule: 'dcoff' },
+        { id: 'b4-dcr', k: 'R', label: 'Canal direito', ph: '0.003', rule: 'dcoff' } ] },
+      { t: 'sel', id: 'b4-cx', title: 'O som nas caixas com o flat original', label: 'Sem a ponte, uma fonte tocando, volume num valor normal (por exemplo −40 dB, subindo devagar): o que se ouve nas caixas?',
+        expect: 'Só depois da leitura de cima. Diga também se o som muda ao plugar o fone.',
+        opts: ['', 'Som normal', 'Som muito fraco', 'Nenhum som', 'Não testei'] },
+      { t: 'sel', id: 'b4-som', title: 'O som com o flat original', label: 'Com tudo montado como agora (sem a ponte), uma fonte tocando e o fone plugado: o que se ouve no fone?',
+        expect: '<b>Respondido em 16/12: nenhum som</b>, na entrada Bluetooth, com VOLUME ▲ e MUTE tentados pelo controle. A falha continua sem a ponte.',
+        opts: ['', 'Som normal', 'Som muito fraco', 'Nenhum som', 'Não testei'] },
+      { t: 'sel', id: 'b4-getter', title: 'A mancha do getter', label: 'Dentro do vidro do tubo, numa das pontas, há uma mancha redonda espelhada. Como ela está?',
+        expect: 'Escura ou prateada é o normal. Branca leitosa quer dizer que o tubo perdeu o vácuo e não tem conserto. Uma foto nítida dela ajuda.',
+        opts: ['', 'Escura ou prateada, espelhada', 'Branca, leitosa', 'Não achei a mancha'] },
+      { t: 'rows', title: 'A chave do fone', probes: 'Fora da tomada · tire o plugue do <b>CN12</b> da placa do display · bipe entre os <b>dois contatos do plugue</b>',
+        expect: '<b>Não precisa mais:</b> em 16/12 o relé estalou ao pôr e ao tirar o fone, então a chave e o cabo dela funcionam. (Uma das duas situações bipa e a outra não.)', rows: [
+        { id: 'b4-hp0', k: '', label: 'Sem fone no conector: bipa? (sim, não, ou o valor em ohms)', ph: 'não' },
+        { id: 'b4-hp1', k: '', label: 'Com o fone plugado: bipa?', ph: 'sim' } ] },
+      { t: 'note', id: 'b4-note', label: 'Observações do bloco 4' }
+    ]
+  };
+
+  var RULES = {
+    i6: function (s) { return String(s).trim() === '' ? null : ['', 'O ponto 6 bipou como terra: esta leitura é a linha 4 contra o terra. Não confirma nem derruba nada sozinha.']; },
+    r47: function (s) { var v = num(s); if (isNaN(v)) return null;
+      if (String(s).trim() === '1') return ['', 'Fora de escala (mais de 20 kΩ).'];
+      if (v >= 3.5 && v <= 6) return ['ok', 'Perto de 4,7 kΩ: a linha 4 entra nesta peça por um resistor. Confirma a hipótese.'];
+      if (v < 0.5) return ['diff', 'Quase zero: a linha 4 está ligada direto a este ponto.'];
+      return ['', 'Anotado.']; },
+    g: between(4.4, 5.1, 'Controle bom.', 'Baixo demais para os 5 V: confira a ponta preta no terra antes de continuar.', 'Alto demais para os 5 V: confira a escala.'),
+    isb: function (s) { var v = num(s); if (isNaN(v)) return null;
+      return v < 0.3 ? ['ok', 'Como antes do incidente: o microcontrolador ainda puxa a linha 4 para zero em standby.'] : ['stop', 'A linha 4 não vai a zero em standby: o pino do microcontrolador pode ter sido atingido. Anote e me avise.']; },
+    ion: function (s) { var v = num(s); if (isNaN(v)) return null;
+      if (v > 4.3) return ['ok', 'Linha 4 voltou ao valor sadio (4,78 V).'];
+      if (v > 1.5 && v < 3) return ['diff', 'Igual a ontem (2,2 V): algo na placa do display puxa a linha 4.'];
+      return ['diff', 'Diferente de ontem e do valor sadio: anote como está.']; },
+    ac: function (s) { var v = num(s); if (isNaN(v)) return null;
+      if (v >= 3.2 && v <= 4.2) return ['ok', 'A alternada chega à placa com o plugue encaixado. O filamento está sendo aquecido.'];
+      if (v < 1) return ['stop', 'Quase nada: com o plugue encaixado a alternada não chega. Suspeito: contato do plugue amarelo ou as soldas Y1/Y2.'];
+      return ['diff', 'Fora do esperado (3,3 a 3,9): anote como está.']; },
+    hv: above5,
+    dcoff: function (s) { var v = num(s); if (isNaN(v)) return null;
+      return Math.abs(v) > 0.1 ? ['stop', 'Tensão contínua na saída: não ligue as caixas. Anote e leve ao técnico.'] : ['ok', 'Saída sem tensão contínua: pode ligar as caixas.']; },
+    v5: between(4.6, 5.4, 'Dentro do esperado.', 'Baixo: esta alimentação de 5 V está faltando ou caída.', 'Alto demais para 5 V: confira a escala e o pino.'),
+    vp12: between(11, 13.5, 'Dentro do esperado.', 'Baixo: o +12 V do áudio está faltando ou caído.', 'Alto para +12 V: anote como está.'),
+    vm12: between(-13.5, -11, 'Dentro do esperado.', 'Mais negativo que o esperado: anote como está.', 'O −12 V do áudio está faltando ou caído.')
+  };
+
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  // Readings the owner already reported in the chat on 16/12: shown when this browser has nothing saved for a field.
+  var DONE = {
+    'b1-ctl': '00.6', 'b1-y': [], 'b1-y-done': true, 'b1-m': [6, 8, 11, 12, 23], 'b1-m-done': true,
+    'b1-f': [1], 'b1-f-done': true, 'b1-l': [], 'b1-l-done': true, 'b1-a': [], 'b1-a-done': true,
+    'b1-i3': '1', 'b1-i4': '1', 'b1-i5': '1', 'b1-i6': '4.35', 'b1-i7': '1', 'b1-lupa': 'Nada de anormal',
+    'b1-2m': '0', 'b1-2m200': 'oscila com a preta em M; 1 com a vermelha em M', 'b1-fm': 'sobe e volta a 1',
+    'b1-dia': '.663', 'b1-dha': '.611', 'b1-dja': '.685', 'b1-dka': '.674',
+    'b1-dib': '1', 'b1-dhb': '1', 'b1-djb': '1', 'b1-dkb': '1',
+    'b1-viz': 'D–E (E contra F na escala 200: 1)', 'b1-y20k': 'tudo 1',
+    'b1-note': 'Solda vista pelo celular, parecia ok. Q6: sem acesso à frente da placa agora.',
+    'b4-som': 'Nenhum som',
+    'b1-t1': 'não', 'b1-t2': 'bipa', 'b1-t3': 'não', 'b1-t4': 'não', 'b1-t5': 'não', 'b1-t6': 'não', 'b1-t7': 'não',
+    'b1-s1': 'nenhuma', 'b1-s2': 'nenhuma', 'b1-s3': 'as duas soldas da ponte da direita na foto (a curta: P1 e P2)',
+    'b1-u1': 'P1', 'b1-u2': 'nenhuma', 'b1-u3': '1',
+    'b1-v1': '01.1', 'b1-v2': 'sim', 'b1-v3': '17, vizinho de onde bipou com o G', 'b1-v4': '18, 19 e 20',
+    'b1-w1': '1 (aberto), com o cabo do CN5 encaixado', 'b1-w2': '1, depois de oscilar',
+    'b1-w4': '1, mas medido com o cabo do CN5 solto: não vale', 'b1-w5': 'bipa',
+    'b2-ac19': '00.4 em alternada e 00.4 em contínua'
+  };
+  Object.keys(DONE).forEach(function (k) { if (!(k in state)) state[k] = DONE[k]; });
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} updateStatus(); }
+
+  function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
+
+  function head(item, box) {
+    if (item.title) box.appendChild(el('div', 'ask', item.title));
+    if (item.probes) box.appendChild(el('div', 'probes', item.probes));
+    if (item.expect) box.appendChild(el('div', 'expect', item.expect));
+  }
+
+  function renderRow(r, box) {
+    var row = el('div', 'row');
+    var lab = el('label', null, (r.k ? '<span class="k">' + r.k + '</span>' : '') + r.label);
+    lab.setAttribute('for', r.id);
+    var inp = el('input'); inp.type = 'text'; inp.id = r.id; inp.autocomplete = 'off';
+    inp.placeholder = r.ph != null && r.ph !== '' ? 'ex.: ' + r.ph : 'visor';
+    inp.value = state[r.id] || '';
+    var ver = el('div', 'verdict'); ver.setAttribute('aria-live', 'polite');
+    function check() {
+      var out = r.rule && RULES[r.rule] ? RULES[r.rule](inp.value) : null;
+      ver.className = 'verdict' + (out && out[0] ? ' ' + out[0] : '');
+      ver.textContent = out ? out[1] : '';
+    }
+    inp.addEventListener('input', function () { state[r.id] = inp.value; check(); save(); });
+    check();
+    row.appendChild(lab); row.appendChild(inp); row.appendChild(ver);
+    if (r.wide) row.style.gridTemplateColumns = '1fr';
+    box.appendChild(row);
+  }
+
+  function render(blockId) {
+    var host = document.getElementById(blockId);
+    host.style.display = 'grid'; host.style.gap = '12px';
+    BLOCKS[blockId].forEach(function (item) {
+      var box = el('div', 'item');
+      if (item.t === 'rows') {
+        head(item, box);
+        item.rows.forEach(function (r) { renderRow(r, box); });
+      } else if (item.t === 'chips') {
+        head(item, box);
+        var wrap = el('div', 'chips');
+        var cur = state[item.id] || [];
+        item.n.forEach(function (n) {
+          var lab = el('label', 'chip');
+          var cb = el('input'); cb.type = 'checkbox'; cb.id = item.id + '-' + n; cb.checked = cur.indexOf(n) >= 0;
+          cb.setAttribute('aria-label', 'ponto ' + n + ' bipa');
+          cb.addEventListener('change', function () {
+            var list = (state[item.id] || []).filter(function (x) { return x !== n; });
+            if (cb.checked) list.push(n);
+            list.sort(function (a, b) { return a - b; });
+            state[item.id] = list; save();
+          });
+          lab.appendChild(cb); lab.appendChild(el('span', null, String(n)));
+          wrap.appendChild(lab);
+        });
+        box.appendChild(wrap);
+        var done = el('label', 'done');
+        var dc = el('input'); dc.type = 'checkbox'; dc.id = item.id + '-done'; dc.checked = !!state[item.id + '-done'];
+        dc.addEventListener('change', function () { state[item.id + '-done'] = dc.checked; save(); });
+        done.appendChild(dc); done.appendChild(el('span', null, 'Fiz esta varredura (marque mesmo se nenhum bipou)'));
+        box.appendChild(done);
+      } else if (item.t === 'sel') {
+        head(item, box);
+        var lab2 = el('label', null, item.label); lab2.setAttribute('for', item.id);
+        var sel = el('select'); sel.id = item.id;
+        item.opts.forEach(function (o) { var op = el('option', null, o || 'escolha'); op.value = o; sel.appendChild(op); });
+        sel.value = state[item.id] || '';
+        sel.addEventListener('change', function () { state[item.id] = sel.value; save(); });
+        box.appendChild(lab2); box.appendChild(sel);
+      } else if (item.t === 'note') {
+        var lab3 = el('label', 'ask', item.label); lab3.setAttribute('for', item.id);
+        var ta = el('textarea'); ta.id = item.id; ta.value = state[item.id] || '';
+        ta.addEventListener('input', function () { state[item.id] = ta.value; save(); });
+        box.appendChild(lab3); box.appendChild(ta);
+      }
+      host.appendChild(box);
+    });
+  }
+
+  var NAMES = { b1: 'BLOCO 1, placa do display, fora da tomada', b2: 'BLOCO 2, placa do display, ligado', b3: 'BLOCO 3, placa principal, ligado', b4: 'BLOCO 4, getter e fone' };
+
+  function report() {
+    var out = ['MR 780, medições decisivas (página de 16/12/2026)'];
+    var filled = 0;
+    Object.keys(BLOCKS).forEach(function (b) {
+      var lines = [];
+      BLOCKS[b].forEach(function (item) {
+        if (item.t === 'rows') {
+          item.rows.forEach(function (r) {
+            var v = (state[r.id] || '').trim();
+            if (v) { lines.push('- ' + (item.title ? item.title + ' · ' : '') + (r.k ? '[' + r.k + '] ' : '') + r.label + ': ' + v); filled++; }
+          });
+        } else if (item.t === 'chips') {
+          var list = state[item.id] || [];
+          if (list.length || state[item.id + '-done']) { lines.push('- ' + item.title + ': ' + (list.length ? 'bipam ' + list.join(', ') : 'nenhum bipou')); filled++; }
+        } else if (item.t === 'sel' || item.t === 'note') {
+          var v2 = (state[item.id] || '').trim();
+          if (v2) { lines.push('- ' + (item.label) + ' ' + v2); filled++; }
+        }
+      });
+      if (lines.length) { out.push('', NAMES[b]); out = out.concat(lines); }
+    });
+    return { text: out.join('\n'), filled: filled };
+  }
+
+  var statusEl = document.getElementById('status');
+  function updateStatus(msg, ok) {
+    if (msg) { statusEl.textContent = msg; statusEl.className = 'status' + (ok ? ' ok' : ''); return; }
+    var n = report().filled;
+    statusEl.textContent = n ? n + ' anotaç' + (n === 1 ? 'ão guardada' : 'ões guardadas') + ' neste navegador.' : 'Nada anotado ainda.';
+    statusEl.className = 'status';
+  }
+
+  function copyText(text, okMsg) {
+    var fb = document.getElementById('fallback');
+    function manual() { fb.hidden = false; fb.value = text; fb.focus(); fb.select(); updateStatus('Não consegui copiar sozinho: selecione o texto abaixo e copie.', false); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { fb.hidden = true; updateStatus(okMsg, true); }, manual);
+    } catch (e) { manual(); }
+  }
+
+  Object.keys(BLOCKS).forEach(render);
+  updateStatus();
+  document.getElementById('copy').addEventListener('click', function () {
+    var r = report();
+    if (!r.filled) { updateStatus('Ainda não há nada anotado para copiar.', false); return; }
+    copyText(r.text, 'Copiado. Cole no chat.');
+  });
+  document.getElementById('copy-brief').addEventListener('click', function () {
+    var r = report();
+    copyText(document.getElementById('brief').textContent + (r.filled ? '\n\nReadings (owner, in Portuguese):\n' + r.text : ''), 'Texto do técnico copiado.');
+  });
+})();
+</script>
+</body>
+</html>
