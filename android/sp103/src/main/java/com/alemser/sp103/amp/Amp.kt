@@ -211,8 +211,8 @@ fun centred(text: String): String {
  * The two lines as the amp's display shows them. `lcd` in the state is what the controller wrote; the bridge then
  * swaps in the owner's texts (devices/sp103/firmware/names.py, `rewrite`), and this does the same swap: the input's
  * name on the volume screen, and the boot and about screens from [settings] (the bridge's flat `/settings`, or null
- * while they aren't read). The VU meter and the info screens are drawn by the bridge alone and are not in the state:
- * while one of them is on the amp, this still shows the controller's screen.
+ * while they aren't read). The VU meter is drawn by the bridge alone and is not in the state: while it is on the amp,
+ * this still shows the controller's screen.
  */
 fun shownLines(state: AmpState?, settings: JsonObject?): List<String> {
     val lines = state?.lcd.orEmpty()

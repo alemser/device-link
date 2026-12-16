@@ -1,6 +1,6 @@
 """VU meter on the amp's display: the L and R channels, with the peak mark, in four layouts.
 
-Frames come from the VU source over UDP. The Pico subscribes every 2 s ("SUB1"); each frame is 12 bytes:
+Frames come over UDP from the board running sp103-vu-relay, found by itself (source.py). The Pico subscribes every 2 s ("SUB1"); each frame is 12 bytes:
 
     "VU" 0x01 flags  float32 L  float32 R      (RMS 0..1; flags: bit 0 = music playing)
 
@@ -23,6 +23,7 @@ import struct
 import time
 
 import udp
+from source import Source
 
 PORT = 7091
 SUBSCRIBE = b"SUB1"
@@ -130,12 +131,12 @@ class Meter:
 
 
 class Vu:
-    def __init__(self):
+    def __init__(self, source=None):
+        self.source = source or Source()     # where the frames come from, found by itself (source.py)
         self.on = False
         self.auto = True
         self.floor = -40
         self.top = 0
-        self.addr = None
         self.sock = None
         self._poll = None
         self.last_sub = None
@@ -151,7 +152,7 @@ class Vu:
         self._ruler = " " * 16
 
     def configure(self, cfg):
-        """cfg = names.json "vu": {"on", "auto", "layout", "relay"} (+ "floor" and "top" without "auto")."""
+        """cfg = names.json "vu": {"on", "auto", "layout"} (+ "floor" and "top" without "auto")."""
         self.on = cfg["on"]
         self.layout = cfg["layout"]
         self.glyphs = {"bars": GLYPHS, "deck": DECK_GLYPHS, "scale": SCALE_GLYPHS,
@@ -179,10 +180,8 @@ class Vu:
             if all(c == " " for c in ruler[col - 1:col + len(text) + 1]):
                 ruler[col:col + len(text)] = list(text)   # MicroPython only accepts a list here
         self._ruler = "".join(ruler[1:17])
-        addr = (cfg["relay"], PORT)
-        if addr != self.addr or not self.on:
+        if not self.on:
             self.close()
-        self.addr = addr
         self.last_sub = None            # subscribe right away
 
     def close(self):
@@ -204,20 +203,24 @@ class Vu:
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             self.sock.setblocking(False)
             self._poll = udp.poller(self.sock)
+            try:                        # the request goes to the whole network until a source answers
+                self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            except Exception:
+                pass                    # a port without the option sends broadcasts anyway
         if self.last_sub is None or time.ticks_diff(now, self.last_sub) >= SUBSCRIBE_MS:
             self.last_sub = now
             try:
-                self.sock.sendto(SUBSCRIBE, self.addr)
+                self.sock.sendto(SUBSCRIBE, self.source.target(now))
             except OSError:
                 pass                    # no Wi-Fi yet: try again in 2 s
         new = False
         while udp.ready(self._poll):
             try:
-                data = self.sock.recv(32)
+                data, sender = self.sock.recvfrom(32)
             except OSError:
                 break                   # nothing in the queue
-            if len(data) != 12 or data[:3] != b"VU\x01":
-                continue
+            if len(data) != 12 or data[:3] != b"VU\x01" or not self.source.heard(sender[0], now):
+                continue                # not a frame, or another board's
             _, _, flags, left, right = struct.unpack("<2sBBff", data)
             dt = 46 if self.last_frame is None else \
                 min(200, max(10, time.ticks_diff(now, self.last_frame)))

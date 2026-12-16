@@ -10,7 +10,7 @@ as `devices/sp103`, as its latest version only: the old history was left behind.
   "Rega Planar 2", and so on.
 - The Pico publishes the amp's state (volume, input, menus) on the network (`docs/api-state.md`), in the DeviceLink
   contract: the device, its state and its remote, the same lean interface as the other devices.
-- The display texts, the VU meter and the info screens are the SP103's own extras: they are changed in the amp's own
+- The display texts and the VU meter are the SP103's own extras: they are changed in the amp's own
   app (`android/sp103`, its Display page) or on the Pico's own web page, `http://<the Pico's IP>/` in a browser. Both
   use the same routes (`/settings`, `/settings/fields`).
 - Optional: the two lines become a VU meter (L and R channels, with peak hold) while music plays, using data from the
@@ -47,7 +47,7 @@ Function button ◄──(GP0 reads, GP1 pulls to 0 only)── Pico 2 W
 | What for | How |
 |---|---|
 | See the amp's state | the SP103 app (`android/sp103`, since 2026-12-16), or `curl http://<the Pico's IP>/state` (contract `api` 2, since 2026-11-17) |
-| Change the input names, the start screens, the VU and the info screens | the app's Display page, or the Pico's own page: open `http://<the Pico's IP>/` (or `/config`) in a browser (up to 16 characters, no accents; saved a second after you stop typing), or `PATCH /settings` (`docs/api-state.md`) |
+| Change the input names, the start screens and the VU | the app's Display page, or the Pico's own page: open `http://<the Pico's IP>/` (or `/config`) in a browser (up to 16 characters, no accents; saved a second after you stop typing), or `PATCH /settings` (`docs/api-state.md`) |
 | Control the amp | the app (power, volume, input, tone, loudness, speakers), or `curl -X POST "http://sp103.local/control?target=bass&dir=up"` (`docs/api-state.md`) |
 | See the bus | `curl http://sp103.local/status` (the counters) and `curl http://sp103.local/bus` |
 | Download the log | `curl http://sp103.local/bus.csv` |

@@ -1,307 +1,177 @@
 [
     {
         "id": "inputs.PHONO",
-        "max": 16,
-        "group": "Input names",
-        "label": "PHONO",
-        "hint": "Empty = the amp's own name. Up to 16 characters, no accents",
         "type": "text",
+        "label": "PHONO",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
         "placeholder": "PHONO",
-        "charset": "lcd"
+        "hint": "Empty = the amp's own name. Up to 16 characters, no accents"
     },
     {
         "id": "inputs.TUNER",
-        "max": 16,
-        "group": "Input names",
-        "label": "TUNER",
         "type": "text",
-        "placeholder": "TUNER",
-        "charset": "lcd"
+        "label": "TUNER",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "TUNER"
     },
     {
         "id": "inputs.TAPE/AUX",
-        "max": 16,
-        "group": "Input names",
-        "label": "TAPE/AUX",
         "type": "text",
-        "placeholder": "TAPE/AUX",
-        "charset": "lcd"
+        "label": "TAPE/AUX",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "TAPE/AUX"
     },
     {
         "id": "inputs.CD",
-        "max": 16,
-        "group": "Input names",
-        "label": "CD",
         "type": "text",
-        "placeholder": "CD",
-        "charset": "lcd"
+        "label": "CD",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "CD"
     },
     {
         "id": "inputs.DVD",
-        "max": 16,
-        "group": "Input names",
-        "label": "DVD",
         "type": "text",
-        "placeholder": "DVD",
-        "charset": "lcd"
+        "label": "DVD",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "DVD"
     },
     {
         "id": "inputs.DAB",
-        "max": 16,
-        "group": "Input names",
-        "label": "DAB",
         "type": "text",
-        "placeholder": "DAB",
-        "charset": "lcd"
+        "label": "DAB",
+        "group": "Input names",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "DAB"
     },
     {
         "id": "boot.0",
-        "max": 16,
-        "group": "Boot screen",
-        "label": "Line 1",
         "type": "text",
-        "placeholder": "ACOUSTIC",
-        "charset": "lcd"
+        "label": "Line 1",
+        "group": "Boot screen",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "ACOUSTIC"
     },
     {
         "id": "boot.1",
-        "max": 16,
-        "group": "Boot screen",
-        "label": "Line 2",
         "type": "text",
-        "placeholder": "SOLUTIONS",
-        "charset": "lcd"
+        "label": "Line 2",
+        "group": "Boot screen",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "SOLUTIONS"
     },
     {
         "id": "about.0",
-        "max": 16,
-        "group": "About screen",
-        "label": "Line 1",
         "type": "text",
-        "placeholder": "Amplifier SP103",
-        "charset": "lcd"
+        "label": "Line 1",
+        "group": "About screen",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "Amplifier SP103"
     },
     {
         "id": "about.1",
-        "max": 16,
-        "group": "About screen",
-        "label": "Line 2",
         "type": "text",
-        "placeholder": "SW version 1.0",
-        "charset": "lcd"
+        "label": "Line 2",
+        "group": "About screen",
+        "max": 16,
+        "charset": "lcd",
+        "placeholder": "SW version 1.0"
     },
     {
         "id": "vu.on",
         "type": "bool",
-        "group": "VU meter",
-        "label": "VU meter while music plays"
+        "label": "VU meter while music plays",
+        "group": "VU meter"
     },
     {
+        "id": "vu.layout",
+        "type": "enum",
+        "label": "Layout",
+        "group": "VU meter",
+        "values": [
+            "bars",
+            "deck",
+            "scale",
+            "kx393"
+        ],
         "labels": [
             "Thin bars",
             "Cassette deck",
             "Printed scale",
             "Yamaha KX-393"
         ],
-        "id": "vu.layout",
-        "group": "VU meter",
-        "label": "Layout",
         "when": {
             "vu.on": true
-        },
-        "type": "enum",
-        "values": [
-            "bars",
-            "deck",
-            "scale",
-            "kx393"
-        ]
-    },
-    {
-        "group": "VU meter",
-        "type": "ip",
-        "label": "Source (the VU relay's IP)",
-        "id": "vu.relay",
-        "hint": "The board running sp103-vu-relay; the Pico does not resolve .local names"
-    },
-    {
-        "id": "info.on",
-        "type": "bool",
-        "group": "Info screens",
-        "label": "Stylus and Bluetooth quality"
-    },
-    {
-        "id": "info.mode",
-        "labels": [
-            "For a few seconds",
-            "All the time"
-        ],
-        "group": "Info screens",
-        "label": "Show them",
-        "when": {
-            "info.on": true
-        },
-        "type": "enum",
-        "values": [
-            "temp",
-            "fixed"
-        ],
-        "hint": "All the time: the VU meter is not shown"
-    },
-    {
-        "id": "info.secs",
-        "type": "int",
-        "when": {
-            "info.on": true,
-            "info.mode": "temp"
-        },
-        "hint": "Stylus: when you switch to a turntable input and when a record starts. Bluetooth: when it starts or the quality changes",
-        "min": 3,
-        "group": "Info screens",
-        "max": 60,
-        "label": "Seconds on the display",
-        "step": 1
-    },
-    {
-        "group": "Info screens",
-        "type": "bool",
-        "label": "Stylus hours",
-        "when": {
-            "info.on": true
-        },
-        "id": "info.show.stylus",
-        "hint": "On the turntable inputs"
-    },
-    {
-        "group": "Info screens",
-        "type": "bool",
-        "label": "Bluetooth quality",
-        "when": {
-            "info.on": true
-        },
-        "id": "info.show.quality",
-        "hint": "On DAB, with Bluetooth"
-    },
-    {
-        "group": "Info screens",
-        "type": "ip",
-        "label": "Info source (IP)",
-        "when": {
-            "info.on": true
-        },
-        "id": "info.source",
-        "hint": "Empty = the VU source"
-    },
-    {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "PHONO",
-        "hint": "The stylus screen only appears on these",
-        "id": "info.turntable.PHONO",
-        "when": {
-            "info.on": true
         }
     },
     {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "Rega Planar 2",
-        "id": "info.turntable.TUNER",
-        "when": {
-            "info.on": true
-        }
-    },
-    {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "Yamaha KX-393",
-        "id": "info.turntable.TAPE/AUX",
-        "when": {
-            "info.on": true
-        }
-    },
-    {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "Yamaha CD-S300",
-        "id": "info.turntable.CD",
-        "when": {
-            "info.on": true
-        }
-    },
-    {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "DVD",
-        "id": "info.turntable.DVD",
-        "when": {
-            "info.on": true
-        }
-    },
-    {
-        "group": "Turntable inputs",
-        "type": "bool",
-        "label": "AirPlay/BT",
-        "id": "info.turntable.DAB",
-        "when": {
-            "info.on": true
-        }
-    },
-    {
-        "group": "Linked devices",
+        "id": "links.phono",
         "type": "text",
         "label": "PHONO",
+        "group": "Linked devices",
         "max": 32,
-        "id": "links.phono",
         "hint": "The DeviceLink device that plays into each input, by its network name, like CDS300-D85E. The SP103 app picks it from the devices it finds"
     },
     {
-        "group": "Linked devices",
+        "id": "links.tuner",
         "type": "text",
         "label": "Rega Planar 2",
-        "max": 32,
-        "id": "links.tuner"
+        "group": "Linked devices",
+        "max": 32
     },
     {
-        "group": "Linked devices",
+        "id": "links.tape_aux",
         "type": "text",
         "label": "Yamaha KX-393",
-        "max": 32,
-        "id": "links.tape_aux"
+        "group": "Linked devices",
+        "max": 32
     },
     {
-        "group": "Linked devices",
+        "id": "links.cd",
         "type": "text",
         "label": "Yamaha CD-S300",
-        "max": 32,
-        "id": "links.cd"
+        "group": "Linked devices",
+        "max": 32
     },
     {
-        "group": "Linked devices",
+        "id": "links.dvd",
         "type": "text",
         "label": "DVD",
-        "max": 32,
-        "id": "links.dvd"
+        "group": "Linked devices",
+        "max": 32
     },
     {
-        "group": "Linked devices",
+        "id": "links.dab",
         "type": "text",
         "label": "AirPlay/BT",
-        "max": 32,
-        "id": "links.dab"
+        "group": "Linked devices",
+        "max": 32
     },
     {
-        "group": "Linked devices",
+        "id": "on_play.power",
         "type": "bool",
         "label": "Turn the amp on when a linked device plays",
-        "id": "on_play.power",
+        "group": "Linked devices",
         "hint": "From standby"
     },
     {
-        "group": "Linked devices",
+        "id": "on_play.input",
         "type": "bool",
         "label": "Switch to its input",
-        "id": "on_play.input",
+        "group": "Linked devices",
         "hint": "When the amp turns on for it. An amp already on is never switched by itself"
     }
 ]

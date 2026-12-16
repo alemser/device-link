@@ -182,7 +182,7 @@ class AmpGateTest {
 
         /** As devices/sp103/firmware/settings.py serves it (`served`), cut to what matters here. */
         const val SP103_SETTINGS = """{"inputs.TAPE/AUX": "Yamaha KX-393", "links.tape_aux": "KX393-D7A2", "on_play.power": true,
-            "on_play.input": false, "vu.on": false, "info.secs": 12,
+            "on_play.input": false, "vu.on": false, "vu.layout": "bars",
             "inputs": {"tape_aux": "Yamaha KX-393"}, "links": {"tape_aux": "KX393-D7A2"},
             "on_play": {"power": true, "input": false}}"""
     }

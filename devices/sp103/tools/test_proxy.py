@@ -101,6 +101,9 @@ class FakeSniffer:
             yield self.words.pop(0)[1]
 
 
+SOCK = dict(AF_INET=2, SOCK_DGRAM=2, SOL_SOCKET=1, SO_BROADCAST=6)     # what info.py and vu.py use of `socket`
+
+
 class QuietSource:
     """info.py's UDP socket when the test doesn't use the screens: no packet ever arrives."""
     def __init__(self, *a):
@@ -109,10 +112,13 @@ class QuietSource:
     def setblocking(self, flag):
         pass
 
+    def setsockopt(self, *a):
+        pass
+
     def sendto(self, data, addr):
         pass
 
-    def recv(self, n):
+    def recvfrom(self, n):
         raise OSError(11)
 
     def close(self):
@@ -127,7 +133,8 @@ def load_proxy():
              "lcd1602": types.SimpleNamespace(Lcd1602=FakeLcd),
              "ota": types.SimpleNamespace(in_trial=lambda: False, handle=None),
              "web": types.SimpleNamespace(Publisher=None),
-             "wifi": types.SimpleNamespace(Wifi=lambda **kw: types.SimpleNamespace(name="SP103-TEST", on_announce=None))}
+             "wifi": types.SimpleNamespace(Wifi=lambda **kw: types.SimpleNamespace(name="SP103-TEST", on_announce=None),
+                                           broadcast_of=lambda ip, mask: "192.168.178.255")}
     saved = {k: sys.modules.get(k) for k in stubs}
     sys.modules.update(stubs)
     run, asyncio.run = asyncio.run, lambda coro: coro.close()   # doesn't run main()
@@ -138,7 +145,7 @@ def load_proxy():
         sys.modules.pop("proxy", None)
         import proxy
         # The Pico always asks for the screen packets: here the source stays silent (nothing goes to the network).
-        proxy.info_feed.socket = types.SimpleNamespace(socket=QuietSource, AF_INET=2, SOCK_DGRAM=2)
+        proxy.info_feed.socket = types.SimpleNamespace(socket=QuietSource, **SOCK)
     finally:
         asyncio.run = run
         for k, v in saved.items():
@@ -174,9 +181,13 @@ def run_capture(proxy, words):
     return shown[1:] if shown and shown[0] == (" " * 16,) * 2 else shown
 
 
+BOARD = ("192.168.178.121", 7091)     # the board with sp103-vu-relay
+
+
 class FakeRelay:
     """vu.py's UDP socket: the relay delivers a frame every 46 ms, from start to stop (ms)."""
     start, stop, music = 0, 0, True
+    asked = []                          # where each request went
 
     def __init__(self, *a):
         self.next = FakeRelay.start
@@ -184,15 +195,18 @@ class FakeRelay:
     def setblocking(self, flag):
         pass
 
-    def sendto(self, data, addr):
+    def setsockopt(self, *a):
         pass
 
-    def recv(self, n):
+    def sendto(self, data, addr):
+        FakeRelay.asked.append(addr)
+
+    def recvfrom(self, n):
         now = Clock.us // 1000
         if self.next > now or self.next >= FakeRelay.stop:
             raise OSError(11)
         self.next += 46
-        return struct.pack("<2sBBff", b"VU", 1, 3 if FakeRelay.music else 2, 0.1, 0.05)
+        return struct.pack("<2sBBff", b"VU", 1, 3 if FakeRelay.music else 2, 0.1, 0.05), BOARD
 
     def close(self):
         pass
@@ -202,9 +216,8 @@ def run_vu(proxy, words, end_ms):
     """Runs listen() with the VU on; returns [(ms, "vu" or the amp's screen)] at each change."""
     proxy.asyncio = types.SimpleNamespace(sleep_ms=_tick)
     proxy.pub = types.SimpleNamespace(changed=lambda: None)
-    proxy.vu_meter.socket = types.SimpleNamespace(socket=FakeRelay, AF_INET=2, SOCK_DGRAM=2)
-    proxy.vu.configure({"on": True, "auto": False, "floor": -40, "top": 0, "layout": "bars",
-                        "relay": "192.168.178.105"})
+    proxy.vu_meter.socket = types.SimpleNamespace(socket=FakeRelay, **SOCK)
+    proxy.vu.configure({"on": True, "auto": False, "floor": -40, "top": 0, "layout": "bars"})
     t0 = words[0][0]
     FakeSniffer.words = [(int(t - t0) + 1_000_000, w) for t, w in words]   # the amp's screen at 1 s
     Clock.us = 0
@@ -263,31 +276,35 @@ class FakeSource:
     def setblocking(self, flag):
         pass
 
+    def setsockopt(self, *a):
+        pass
+
     def sendto(self, data, addr):
         self.sent.append(data)
 
-    def recv(self, n):
+    def recvfrom(self, n):
         now = Clock.us // 1000
         if self.next > now:
             raise OSError(11)
         self.next += 5000
         s = now // 1000
         fields = ["Pink Floyd", "Time", "A4", str(161 + s), "421", "A", "4", "5", str(544 - s), "312", "62"]
-        return b"NP\x01\x01" + "\x1f".join(fields).encode()
+        return b"NP\x01\x01" + "\x1f".join(fields).encode(), BOARD
 
     def close(self):
         pass
 
 
-def run_info(proxy, words, end_ms, info_cfg):
-    """Runs listen() with the screens on (and the VU saved as on); returns the screens at each change."""
+def run_info(proxy, words, end_ms):
+    """Runs listen() with the VU on and the source saying a record plays; returns the screens at each change."""
     import names
     proxy.asyncio = types.SimpleNamespace(sleep_ms=_tick)
     proxy.pub = types.SimpleNamespace(changed=lambda: None)
-    proxy.vu_meter.socket = types.SimpleNamespace(socket=FakeRelay, AF_INET=2, SOCK_DGRAM=2)
-    proxy.info_feed.socket = types.SimpleNamespace(socket=FakeSource, AF_INET=2, SOCK_DGRAM=2)
+    proxy.vu_meter.socket = types.SimpleNamespace(socket=FakeRelay, **SOCK)
+    proxy.info_feed.socket = types.SimpleNamespace(socket=FakeSource, **SOCK)
     FakeRelay.start, FakeRelay.stop, FakeRelay.music = 0, end_ms, True
-    cfg = names.validate(dict(NAMES, vu={"on": True, "relay": "192.168.178.99"}, info=info_cfg))
+    FakeRelay.asked = []
+    cfg = names.validate(dict(NAMES, vu={"on": True}))
     proxy.configure_feeds(cfg)
     proxy.amp_until = 0
     t0 = words[0][0]
@@ -304,7 +321,8 @@ def run_info(proxy, words, end_ms, info_cfg):
 
 
 def check_info(path):
-    """Info screens: the stylus in fixed and temporary mode, with the amp's screen in between."""
+    """A record playing on the turntable input, its stylus hours in the packets: only the VU and the amp's screen
+    take the display, and the board is found with no address saved."""
     fails = 0
 
     def ok(cond, what):
@@ -313,35 +331,19 @@ def check_info(path):
         print("%-5s %s" % ("ok" if cond else "FAIL", what))
 
     proxy = load_proxy()
-    changes = run_info(proxy, words_from_lac(path), 6000, {"on": True, "mode": "fixed"})
-    kinds = [k if isinstance(k, str) else "amp" for _, k, _ in changes if k != (" " * 16,) * 2]
-    ok(kinds == ["amp", "stylus"], "fixed, on the turntable (TUNER): the amp's screen, then the stylus: %s" % kinds)
-    ok(not proxy.vu.on, "fixed: the VU doesn't even ask for frames")
-    first = next(l for _, k, l in changes if k == "stylus")
-    ok(first[0] == "Stylus     312 h" and first[1].endswith(" 62%"), "the stylus screen: %r" % (first,))
-    ok(bytes(proxy.lcd.cgram[:64]) == proxy.screens_mod.GLYPHS, "the screens use the VU's bar glyphs")
-
-    proxy = load_proxy()
-    changes = run_info(proxy, words_from_lac(path), 30000, {"on": True, "mode": "temp", "secs": 5})
+    changes = run_info(proxy, words_from_lac(path), 30000)
     kinds = []
     for _, k, _ in changes:
         k = k if isinstance(k, str) else "amp"
-        if k != "amp" or not kinds or kinds[-1] != "amp":
+        if not kinds or kinds[-1] != k:
             kinds.append(k)
-    ok(kinds == ["vu", "amp", "stylus", "vu"], "temporary: the amp's screen shows the input (TUNER), the stylus, "
-       "then the VU: %s" % kinds)
-    # The last occurrence of each screen is the relevant one: there is a VU before the amp's
-    # screen and another after the stylus. Plain iteration lets the last one win.
-    at = {k: t for t, k, _ in changes if isinstance(k, str)}
-    ok(4990 <= at["vu"] - at["stylus"] <= 5110, "the stylus stays 5 s: %d ms" % (at["vu"] - at["stylus"]))
-
-    proxy = load_proxy()
-    run_info(proxy, words_from_lac(path), 1500, {"on": True, "mode": "fixed"})
-    proxy.state.power = "standby"
-    loop = proxy.listen()
-    for _ in range(3000):
-        Clock.us += loop.send(None) * 1000
-    ok(proxy.own != "clock", "standby: no clock any more (removed 2026-11-16): %r" % (proxy.own,))
+    ok(kinds == ["vu", "amp", "vu"], "the VU, the amp's screen when it shows the input (TUNER), the VU again; "
+       "no stylus screen: %s" % kinds)
+    ok(proxy.info.data["stylus_hours"] == 312 and proxy.info.packets >= 5, "what is playing still arrives")
+    ok(FakeRelay.asked[0] == ("255.255.255.255", 7091), "no address saved: the first request goes to the whole network")
+    ok(FakeRelay.asked[-1] == BOARD and proxy.source.ip == BOARD[0], "then to the board that answered")
+    ok(proxy.status()["source"]["ip"] == BOARD[0] and "screens" not in proxy.status(),
+       "/status says which board it is")
     return fails
 
 
@@ -353,13 +355,13 @@ class StreamSource(QuietSource):
     def __init__(self, *a):
         self.next = 0
 
-    def recv(self, n):
+    def recvfrom(self, n):
         now = Clock.us // 1000
         if self.next > now:
             raise OSError(11)
         self.next += 5000
         fields = [""] * 11 + [StreamSource.stream, "SBC", "44100", "16", "328"]
-        return b"NP\x01\x00" + "\x1f".join(fields).encode()
+        return b"NP\x01\x00" + "\x1f".join(fields).encode(), BOARD
 
 
 def check_stream(path):
@@ -376,9 +378,9 @@ def check_stream(path):
     for stream, want in (("bluetooth", "\x07 Bluetooth     "), ("airplay", "AirPlay         "),
                          ("", "Streaming       ")):
         proxy = load_proxy()
-        proxy.texts = names.validate({"inputs": {"DAB": "Streaming"}, "vu": {"relay": "192.168.178.99"}})
+        proxy.texts = names.validate({"inputs": {"DAB": "Streaming"}})
         proxy.configure_feeds(proxy.texts)
-        proxy.info_feed.socket = types.SimpleNamespace(socket=StreamSource, AF_INET=2, SOCK_DGRAM=2)
+        proxy.info_feed.socket = types.SimpleNamespace(socket=StreamSource, **SOCK)
         StreamSource.stream = stream
         got = run_capture(proxy, words)
         line2 = got[-1][1] if got else None
@@ -440,7 +442,7 @@ def main():
 
     print("\n3. VU: alternates with the amp's screen (05-tuner.lac)")
     fails += check_vu(os.path.join(HERE, "..", "captures", "05-tuner.lac"))
-    print("\n4. Info screens (05-tuner.lac)")
+    print("\n4. A record playing, the board found by itself (05-tuner.lac)")
     fails += check_info(os.path.join(HERE, "..", "captures", "05-tuner.lac"))
     print("\n5. Streaming on the DAB input (09-dab.lac)")
     fails += check_stream(os.path.join(HERE, "..", "captures", "09-dab.lac"))

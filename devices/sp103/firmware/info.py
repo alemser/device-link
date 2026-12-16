@@ -1,20 +1,20 @@
-"""Info screens: receives what is playing from the source (docs/api-screens.md).
+"""Receives what is playing from the source (docs/api-screens.md), found by itself (source.py).
 
 The Pico subscribes every 2 s ("SUB2" with the screens bit) and receives an "NP" packet when something changes and
 every 5 s:
 
     "NP" 0x01 flags  field 0x1F field ...     (flags: bit 0 = playing, bit 1 = the side has ended)
 
-The screens only use the stylus, the streaming and "playing" (screens.py); the other fields are read and ignored.
-Empty field = None.
+Only the stream's name is used (screens.py puts it on the amp screen's input line); the other fields are read and
+ignored. Empty field = None.
 """
 
 import socket
 import time
 
 import udp
+from source import Source
 
-PORT = 7091
 SUBSCRIBE = b"SUB2\x02"         # only the screens; the VU subscribes separately (vu.py)
 SUBSCRIBE_MS = 2000             # the source forgets the subscription after 6 s
 STALE_MS = 15000                # no packet for 15 s: the data is no longer valid
@@ -27,9 +27,9 @@ STREAM_FIELDS = ("stream", "codec", "sample_rate", "bit_depth", "bitrate")
 
 
 class Info:
-    def __init__(self):
+    def __init__(self, source=None):
+        self.source = source or Source()
         self.on = False
-        self.addr = None
         self.sock = None
         self._poll = None
         self.last_sub = None
@@ -39,12 +39,10 @@ class Info:
         self.data = {name: None for name in FIELDS}
         self.stream_seq = 0             # changes when the streaming (AirPlay, Bluetooth) or the quality changes
 
-    def configure(self, on, source):
-        addr = (source, PORT)
-        if addr != self.addr or not on:
+    def configure(self, on):
+        if not on:
             self.close()
         self.on = on
-        self.addr = addr
         self.last_sub = None            # subscribe right away
 
     def close(self):
@@ -62,19 +60,23 @@ class Info:
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             self.sock.setblocking(False)
             self._poll = udp.poller(self.sock)
+            try:                        # the request goes to the whole network until a source answers
+                self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            except Exception:
+                pass                    # a port without the option sends broadcasts anyway
         if self.last_sub is None or time.ticks_diff(now, self.last_sub) >= SUBSCRIBE_MS:
             self.last_sub = now
             try:
-                self.sock.sendto(SUBSCRIBE, self.addr)
+                self.sock.sendto(SUBSCRIBE, self.source.target(now))
             except OSError:
                 pass                    # no Wi-Fi yet: tries again in 2 s
         new = False
         while udp.ready(self._poll):
             try:
-                packet = self.sock.recv(512)
+                packet, sender = self.sock.recvfrom(512)
             except OSError:
                 break                   # nothing in the queue
-            if len(packet) >= 4 and packet[:3] == b"NP\x01":
+            if len(packet) >= 4 and packet[:3] == b"NP\x01" and self.source.heard(sender[0], now):
                 try:
                     self.feed(packet, now)
                 except UnicodeError:

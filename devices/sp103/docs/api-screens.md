@@ -1,13 +1,15 @@
-# Info screens contract (source → Pico)
+# "Now playing" contract (source → Pico)
 
-The SP103 Pico can show on the display the stylus hours and wear (on the turntable inputs) and the Bluetooth
-quality (on the DAB input). It does not know where this data comes from: it only knows this contract.
+The board beside the amp tells the SP103's Pico what is playing. The Pico uses one thing from it: the name of the
+stream ("AirPlay", "ᛒ Bluetooth"), which takes the place of the streaming input's name on the amp's screen.
 
-Since 2026-11-07 the Pico no longer shows artist and song, track and position, side time or the end-of-side notice
-(`firmware/screens.py`). The fields stay in the contract and the source keeps sending them: the Pico reads and ignores them. Anyone
-who wants to show them again does not need to change the packet. Whatever speaks this contract is a
-**source**. Today's source is `sp103-vu-relay`, which reads groove-identity and groove-catalog
-(`relay/nowplaying.go`); another source (Volumio, Home Assistant) only needs to send the same packets.
+The two screens it also drew from these packets, the stylus hours and wear and the Bluetooth quality, were removed on
+2026-12-16: the Oceano's own app shows both. Artist and song, track and position, side time and the end-of-side notice
+went on 2026-11-07. The fields stay in the contract and the source keeps sending them: the Pico reads and ignores them
+(`firmware/info.py`), so showing one again does not change the packet. Whatever speaks this contract is a **source**.
+Today's source is `sp103-vu-relay`, which reads groove-identity and groove-catalog (`relay/nowplaying.go`); another
+source (Volumio, Home Assistant) only needs to send the same packets. The Pico finds the source by itself, as it does
+for the VU (`docs/vu.md`, "Finding the board").
 
 Everything goes over UDP, on the source's port **7091**, the same as the VU (`docs/vu.md`).
 
@@ -16,27 +18,25 @@ Everything goes over UDP, on the source's port **7091**, the same as the VU (`do
 | Packet | Bytes | What |
 |---|---|---|
 | `"SUB1"` | 4 | VU only (the old format; still valid) |
-| `"SUB2"` + mask | 5 | Mask: bit 0 = VU, bit 1 = screens |
+| `"SUB2"` + mask | 5 | Mask: bit 0 = VU, bit 1 = what is playing |
 
-A request is valid for 6 s; the Pico repeats it every 2 s. Without a valid request, the source sends nothing. A source that only has the screens
+A request is valid for 6 s; the Pico repeats it every 2 s. Without a valid request, the source sends nothing. A source that only has what is playing
 ignores bit 0, and one that only has the VU ignores bit 1.
 
-## Screens (source → Pico)
+## What is playing (source → Pico)
 
 ```
 "NP" version(1) flags  field 0x1F field 0x1F ... field
 ```
 
 - `version` = 1. The Pico ignores packets of any other version.
-- `flags`: bit 0 = playing now (the Pico shows the stylus when the record starts playing); bit 1 = the side ended
-  (the Pico ignores it). It is a fact: the source repeats it while it holds.
-- The fields always come in this order, separated by the byte 0x1F. **Empty field = unknown**: the screen that depends on it
-  does not appear, and the others carry on.
+- `flags`: bit 0 = playing now; bit 1 = the side ended (the Pico ignores both). It is a fact: the source repeats it while it holds.
+- The fields always come in this order, separated by the byte 0x1F. **Empty field = unknown**.
 - Text in ASCII only, from `" "` to `"}"`, without `"\"` (the display ROM has no accented letters; in it `"\"` shows as `"¥"` and `"~"` as an
   arrow). The source strips accents (`ã` → `a`) and truncates each text to 40 characters.
 - Numbers are decimal integers.
 
-| # | Field | Example | Screen |
+| # | Field | Example | Used for |
 |---|---|---|---|
 | 0 | artist | `Pink Floyd` | (ignored) |
 | 1 | song | `Time` | (ignored) |
@@ -47,13 +47,13 @@ ignores bit 0, and one that only has the VU ignores bit 1.
 | 6 | track on the side | `4` | (ignored) |
 | 7 | tracks on the side | `5` | (ignored) |
 | 8 | time to the end of the side (s) | `608` | (ignored) |
-| 9 | stylus hours | `312` | Stylus |
-| 10 | stylus wear (%) | `62` | Stylus |
-| 11 | streaming playing: `airplay` or `bluetooth` (empty = none) | `bluetooth` | DAB input name, Bluetooth quality |
-| 12 | streaming codec | `SBC` | Bluetooth quality |
-| 13 | sample rate (Hz) | `44100` | Bluetooth quality |
-| 14 | bits per sample | `16` | Bluetooth quality |
-| 15 | bitrate (kbit/s) | `328` | Bluetooth quality |
+| 9 | stylus hours | `312` | (ignored) |
+| 10 | stylus wear (%) | `62` | (ignored) |
+| 11 | streaming playing: `airplay` or `bluetooth` (empty = none) | `bluetooth` | the DAB input's name on the amp's screen |
+| 12 | streaming codec | `SBC` | (ignored) |
+| 13 | sample rate (Hz) | `44100` | (ignored) |
+| 14 | bits per sample | `16` | (ignored) |
+| 15 | bitrate (kbit/s) | `328` | (ignored) |
 
 A packet is about 60 to 150 bytes. Extra fields at the end are ignored (for future versions with new fields).
 
@@ -64,7 +64,7 @@ A packet is about 60 to 150 bytes. Extra fields at the end are ignored (for futu
 
 The positions and the side time are valid **at the moment of sending**.
 
-With no packet for 15 s, the Pico discards the data and goes back to the amp's screen.
+With no packet for 15 s, the Pico discards the data: the input's own name comes back.
 
 ## Today's source: sp103-vu-relay
 
