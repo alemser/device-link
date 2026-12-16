@@ -24,6 +24,7 @@ assert d["api"] == 2 and d["kind"] == "amplifier" and d["name"] == "SP103-D4FE"
 assert d["model"] == "Acoustic Solutions SP103" and d["firmware"] == "alemser/device-link/sp103"
 assert d["bridge_version"] == "abcd1234"
 assert set(d["features"]) == {"control", "update", "wifi_setup"}, "the contract: device, state and remote only"
+assert d["auto_standby"] is False, "groove-rig offers its auto standby rule only to an amp that says it has none"
 assert "settings" not in d, "the display settings are the SP103's own page, not the contract"
 assert [g["group"] for g in d["controls"]] == ["power", "volume", "input", "tone", "modes"]
 options = d["controls"][2]["select"]["options"]

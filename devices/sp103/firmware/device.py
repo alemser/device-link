@@ -15,6 +15,7 @@ NAME = "sp103"                  # the discovery and network name (sp103.local, D
 KIND = "amplifier"
 MODEL = "Acoustic Solutions SP103"
 FIRMWARE = "alemser/device-link/sp103"   # its releases: alemser/device-link, tagged sp103-<version> (send.py --publish)
+AUTO_STANDBY = False            # the amp never switches itself off: groove-rig then offers to do it
 FEATURES = ("control", "update", "wifi_setup")
 
 STATE = (
@@ -60,7 +61,8 @@ def describe(version, name, custom=None):
             g = {"group": g["group"], "select": {"state": g["select"]["state"], "options": options}}
         controls.append(g)
     return {"api": API, "kind": KIND, "model": MODEL, "name": name, "bridge_version": version,
-            "firmware": FIRMWARE, "features": list(FEATURES), "state": list(STATE), "controls": controls}
+            "firmware": FIRMWARE, "features": list(FEATURES), "auto_standby": AUTO_STANDBY,
+            "state": list(STATE), "controls": controls}
 
 
 def keys():

@@ -143,6 +143,7 @@ name, for an app to show whom the device waits for.
 | `bridge_version` | Firmware version (the `version` of `GET /update`) |
 | `firmware` | Where this bridge's firmware is released: `owner/repo/device`, the releases of `owner/repo` tagged `<device>-<version>` (see [Updates](#updates-from-the-app-update)) |
 | `features` | Optional route groups present on this bridge |
+| `auto_standby` | Optional, amplifiers only: whether the amplifier puts itself in standby after silence. `false` (the SP103) lets a controller such as groove-rig switch it off instead; absent means the bridge doesn't say. The app ignores it |
 | `state` | The state fields worth showing, in display order (below) |
 | `controls` | The remote, in groups, in display order (below) |
 
