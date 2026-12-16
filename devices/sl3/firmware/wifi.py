@@ -146,6 +146,8 @@ STALL_S = 4                     # the loop not turning for this long is written 
 GRACE_S = 25                    # and for this long it is waited for: a write can sit 10 s in lwIP (web.py)
 STALL_FILE = "stall.txt"
 CRASH_FILE = "crash.txt"        # main.py's: the traceback of a program that ended
+SCRATCH = 0x400D800C            # the RP2350 watchdog's scratch registers 0-3: 16 bytes that outlive its reset
+SCRATCH_MARK = 0x5354           # "a stall is noted here"
 beat = 0                        # counted by the loop, each second
 _stall = [0, 0, None, None]     # the beat last seen, for how many seconds, the timer and the watchdog
 
@@ -187,10 +189,49 @@ def note(file):
         return ""
 
 
+def pack_stall(what, uptime_s):
+    """A stall as the four words of SCRATCH: the mark, the uptime and the first 10 letters of the task's name."""
+    parts = what.split("'")             # "<generator object '_client' at 20047250>"
+    name = (parts[1] if len(parts) > 2 else what).encode()[:10]
+    raw = name + bytes(10 - len(name))
+    words = [SCRATCH_MARK << 16 | raw[0] << 8 | raw[1], uptime_s & 0xFFFFFFFF]
+    for i in (2, 6):
+        words.append(raw[i] << 24 | raw[i + 1] << 16 | raw[i + 2] << 8 | raw[i + 3])
+    return words
+
+
+def unpack_stall(words):
+    """The note for STALL_FILE, or None when the words hold no stall."""
+    if words[0] >> 16 != SCRATCH_MARK:
+        return None
+    raw = bytes([words[0] >> 8 & 255, words[0] & 255]
+                + [w >> shift & 255 for w in words[2:4] for shift in (24, 16, 8, 0)])
+    name = "".join(chr(b) for b in raw if 32 <= b < 127)
+    return "%s at uptime %d s" % (name, words[1])
+
+
+def _keep_stall():
+    """Writes to STALL_FILE the stall that _look left in SCRATCH. Only from the loop, never from a timer."""
+    try:
+        from machine import mem32
+        text = unpack_stall([mem32[SCRATCH + 4 * i] & 0xFFFFFFFF for i in range(4)])
+        if text is None:
+            return
+        mem32[SCRATCH] = 0              # first: a flash that hangs here must not hang every start
+        with open(STALL_FILE, "w") as f:
+            f.write(text)
+    except Exception as e:
+        print("watchdog: stall note", repr(e))
+
+
 def _look(_timer):
     """Each second, from a timer: feeds the watchdog while the loop turns and for GRACE_S after it stops (a write
-    stuck in lwIP), and at STALL_S writes down which task holds it. It never runs when the firmware itself is dead:
-    the watchdog then restarts the Pico in WATCHDOG_MS."""
+    stuck in lwIP), and at STALL_S notes which task holds it. It never runs when the firmware itself is dead:
+    the watchdog then restarts the Pico in WATCHDOG_MS.
+
+    It must not touch the flash: MicroPython runs timer callbacks in the middle of a file operation too, and littlefs
+    can't be entered twice. Simulated on the computer, a note written from here during an update damages the files,
+    so the note goes to SCRATCH and the loop writes it out, once it turns again or after the restart."""
     if beat != _stall[0]:
         _stall[0], _stall[1] = beat, 0
     else:
@@ -205,8 +246,9 @@ def _look(_timer):
     except Exception as e:
         what = repr(e)
     try:
-        with open(STALL_FILE, "w") as f:
-            f.write("%s at uptime %d s" % (what, time.ticks_ms() // 1000))
+        from machine import mem32
+        for i, word in enumerate(pack_stall(what, time.ticks_ms() // 1000)):
+            mem32[SCRATCH + 4 * i] = word
     except Exception:
         pass
 
@@ -214,6 +256,7 @@ def _look(_timer):
 async def watchdog():
     """Restarts the Pico when the program stops running: a hardware watchdog, fed every second from the loop that
     serves everything else. It can't be stopped once started, so on USB power (mpremote) it is left off."""
+    _keep_stall()                       # the one the last run ended with
     try:
         import machine
         if on_usb():
@@ -233,6 +276,7 @@ async def watchdog():
         if _stall[3] is None:
             dog.feed()
         beat += 1
+        _keep_stall()                   # one the loop came back from
         await asyncio.sleep(1)
 
 

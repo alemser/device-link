@@ -312,4 +312,36 @@ assert len(net._sock.sent) == wifi.ANNOUNCE_TIMES
 assert all(to == ("192.168.178.255", wifi.DISCOVERY_PORT) for _, to in net._sock.sent)
 assert wifi.heard(net._sock.sent[0][0])["name"] == "DEMO-D85E" and len({d for d, _ in net._sock.sent}) == 1
 
+# --- the stall note: the timer leaves it in registers, only the loop writes it to the flash ---
+
+mem32 = {wifi.SCRATCH + 4 * i: 0 for i in range(4)}
+sys.modules["machine"] = types.SimpleNamespace(mem32=mem32)
+stall_file = os.path.join(tempfile.mkdtemp(), "stall.txt")
+wifi.STALL_FILE = stall_file
+
+
+class NoFlash:
+    def __call__(self, *a):
+        raise AssertionError("the timer callback opened a file")
+
+
+wifi._keep_stall()
+assert not os.path.exists(stall_file)                   # nothing noted, nothing written
+clock.now = 967.0
+wifi.open = NoFlash()
+wifi._stall[:] = [wifi.beat, 0, None, None]
+for _ in range(wifi.STALL_S):
+    wifi._look(None)
+del wifi.open
+assert mem32[wifi.SCRATCH] >> 16 == wifi.SCRATCH_MARK and not os.path.exists(stall_file)
+wifi._keep_stall()
+assert wifi.note(stall_file).endswith(" at uptime 967 s"), wifi.note(stall_file)
+assert wifi.unpack_stall([mem32[wifi.SCRATCH + 4 * i] for i in range(4)]) is None      # written once
+words = wifi.pack_stall("<generator object '_client' at 200472d0>", 745)
+assert all(0 <= w < 1 << 32 for w in words) and wifi.unpack_stall(words) == "_client at uptime 745 s"
+assert wifi.unpack_stall(wifi.pack_stall("None", 3)) == "None at uptime 3 s"
+assert wifi.unpack_stall(wifi.pack_stall("<generator object 'a_very_long_name' at 2>", 3)) == "a_very_lon at uptime 3 s"
+assert wifi.unpack_stall([0x12345678, 1, 2, 3]) is None                                 # power-on garbage
+del sys.modules["machine"]
+
 print("all good")
