@@ -5,8 +5,7 @@ the DeviceLink contract. Edited on the SP103's own page (config_page.py).
     PATCH /settings          only the ids that change; answers the whole object, or 400 {"error", "id"}
     GET   /settings/fields   what the page draws: fields(), below
 
-The ids flatten names.json: "inputs.TUNER", "boot.0", "vu.on", "info.show.stylus", "info.turntable.PHONO",
-"links.cd", "on_play.power". fields() gives each one's type, label, group, hint, "when" (shown only while other
+The ids flatten names.json: "inputs.TUNER", "boot.0", "vu.on", "links.cd", "on_play.power". fields() gives each one's type, label, group, hint, "when" (shown only while other
 settings have those values) and placeholder (the amp's own text).
 
 GET /settings also carries three objects beside the flat ids, in the shape the MR 780's bridge serves them, which is
@@ -20,7 +19,6 @@ import names
 from amp_state import INPUTS, INPUT_IDS
 
 DEFAULTS = {"boot": ["ACOUSTIC", "SOLUTIONS"], "about": ["Amplifier SP103", "SW version 1.0"]}   # the amp's own
-INFO_MODES = ("temp", "fixed")
 
 
 def _field(fid, ftype, label, group, **extra):
@@ -34,11 +32,10 @@ def _lcd(fid, label, group, **extra):
 
 
 VU_LAYOUT_NAMES = {"bars": "Thin bars", "deck": "Cassette deck", "scale": "Printed scale", "kx393": "Yamaha KX-393"}
-INFO_ON = {"info.on": True}
 
 
 def fields(custom=None):
-    """The page's field list. custom = names.json "inputs": the turntable choices carry the chosen names."""
+    """The page's field list. custom = names.json "inputs": the links carry the chosen names."""
     custom = custom or {}
     out = [_lcd("inputs." + i, i, "Input names", placeholder=i) for i in INPUTS]
     out[0]["hint"] = "Empty = the amp's own name. Up to 16 characters, no accents"
@@ -48,24 +45,7 @@ def fields(custom=None):
         _field("vu.on", "bool", "VU meter while music plays", "VU meter"),
         _field("vu.layout", "enum", "Layout", "VU meter", values=list(names.VU_LAYOUTS),
                labels=[VU_LAYOUT_NAMES[k] for k in names.VU_LAYOUTS], when={"vu.on": True}),
-        _field("vu.relay", "ip", "Source (the VU relay's IP)", "VU meter",
-               hint="The board running sp103-vu-relay; the Pico does not resolve .local names"),
-        _field("info.on", "bool", "Stylus and Bluetooth quality", "Info screens"),
-        _field("info.mode", "enum", "Show them", "Info screens", values=list(INFO_MODES),
-               labels=["For a few seconds", "All the time"], when=INFO_ON,
-               hint="All the time: the VU meter is not shown"),
-        _field("info.secs", "int", "Seconds on the display", "Info screens", min=names.INFO_SECS[0],
-               max=names.INFO_SECS[1], step=1, when={"info.on": True, "info.mode": "temp"},
-               hint="Stylus: when you switch to a turntable input and when a record starts. Bluetooth: when it starts "
-                    "or the quality changes"),
-        _field("info.show.stylus", "bool", "Stylus hours", "Info screens", hint="On the turntable inputs", when=INFO_ON),
-        _field("info.show.quality", "bool", "Bluetooth quality", "Info screens", hint="On DAB, with Bluetooth",
-               when=INFO_ON),
-        _field("info.source", "ip", "Info source (IP)", "Info screens", hint="Empty = the VU source", when=INFO_ON),
     ]
-    turntable = [_field("info.turntable." + i, "bool", custom.get(i) or i, "Turntable inputs", when=INFO_ON)
-                 for i in INPUTS]
-    turntable[0]["hint"] = "The stylus screen only appears on these"
     links = [_field("links." + INPUT_IDS[i], "text", custom.get(i) or i, LINKED, max=names.MAX_LINK)
              for i in INPUTS]
     links[0]["hint"] = ("The DeviceLink device that plays into each input, by its network name, like CDS300-D85E. "
@@ -75,7 +55,7 @@ def fields(custom=None):
         _field("on_play.input", "bool", "Switch to its input", LINKED,
                hint="When the amp turns on for it. An amp already on is never switched by itself"),
     ]
-    return out + turntable + links + on_play
+    return out + links + on_play
 
 
 LINKED = "Linked devices"       # the SP103 app draws this group on its Source page, not with the rest
@@ -94,20 +74,14 @@ class SettingError(ValueError):
 
 def to_flat(cfg):
     """names.json (validated) -> {"<id>": value} for every field."""
-    vu, info = cfg["vu"], cfg["info"]
+    vu = cfg["vu"]
     out = {}
     for i in INPUTS:
         out["inputs." + i] = cfg["inputs"].get(i, "")
     for screen in ("boot", "about"):
         for n in (0, 1):
             out["%s.%d" % (screen, n)] = cfg[screen][n]
-    out["vu.on"], out["vu.layout"], out["vu.relay"] = vu["on"], vu["layout"], vu["relay"]
-    out["info.on"], out["info.mode"], out["info.secs"] = info["on"], info["mode"], info["secs"]
-    out["info.source"] = info["source"]
-    for kind in names.INFO_KINDS:
-        out["info.show." + kind] = kind in info["show"]
-    for i in INPUTS:
-        out["info.turntable." + i] = i in info["turntable"]
+    out["vu.on"], out["vu.layout"] = vu["on"], vu["layout"]
     for i in INPUTS:
         out["links." + INPUT_IDS[i]] = cfg["links"].get(INPUT_IDS[i], "")
     for key in names.ON_PLAY:
@@ -139,13 +113,6 @@ def _check(fid, value):
                                             .get(t, "text")))
 
 
-def _toggle(items, item, on):
-    if on and item not in items:
-        items.append(item)
-    elif not on and item in items:
-        items.remove(item)
-
-
 def patch(cfg, changes):
     """A new, validated names.json: cfg with only `changes` ({"<id>": value}) applied. Raises SettingError or
     ValueError, and leaves cfg untouched."""
@@ -159,10 +126,6 @@ def patch(cfg, changes):
             new["inputs"][rest] = value
         elif head in ("boot", "about"):
             new[head][int(rest)] = value
-        elif rest.startswith("show."):
-            _toggle(new["info"]["show"], rest[5:], value)
-        elif rest.startswith("turntable."):
-            _toggle(new["info"]["turntable"], rest[10:], value)
         else:
             new[head][rest] = value
     try:

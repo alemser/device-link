@@ -13,7 +13,7 @@ every device and built any screen from the description alone was removed on 2026
 allows one. Since the same day the bridges also talk to each other: [announcements](#announcements) and
 [hold](#hold-hold).
 
-What is particular to one device (the SP103's display texts, VU meter and info screens) stays out of the contract. Such
+What is particular to one device (the SP103's display texts and VU meter) stays out of the contract. Such
 a bridge serves [its own page](#a-devices-own-page) for it; the app neither shows nor links it.
 
 ## Goals
@@ -194,7 +194,7 @@ Group names the app knows and lays out on purpose: `power`, `transport`, `volume
 ## A device's own page
 
 What only one device has, and what changes how the device itself behaves rather than what it plays, stays out of the
-contract: the SP103's input names, boot and about screens, VU meter and info screens, for instance. A bridge with such
+contract: the SP103's input names, boot and about screens and VU meter, for instance. A bridge with such
 extras serves its own web page, opened in a browser at the bridge's IP:
 
 - At `/` (while the setup network is open, `/` is the Wi-Fi setup page instead) and at a fixed path of its own that

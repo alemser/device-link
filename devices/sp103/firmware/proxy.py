@@ -6,7 +6,7 @@
 
 Each complete controller screen is rebuilt (hd44780.py), read (amp_state) and drawn on the display with the custom
 texts (names.rewrite). With the VU on (vu.py) the two lines become the L and R bars while music plays; each
-controller redraw brings the amp screen back for 3 s. The info screens (info.py, screens.py) take turns too.
+controller redraw brings the amp screen back for 3 s. The board the VU comes from is found by itself (source.py).
 
 Also here: the state on the network (web.py), /bus, the IR line and the volume knob (ir.py), the Function button
 (panel.py) and the direct adjustments (control.py). Without Wi-Fi the display keeps working.
@@ -43,15 +43,15 @@ from buslog import BusLog
 from control import Control
 from hd44780 import Bus, RW
 from lcd1602 import Lcd1602
+from source import Source
 from web import Publisher
-from wifi import Wifi
+from wifi import Wifi, broadcast_of
 
 # A screen is complete when the controller goes this long without writing (it redraws both lines in about 8.5 ms).
 QUIET_US = 2000
 REFRESH_MS = 30_000                     # redraw everything now and then (noise on the wires)
 AMP_HOLD_MS = 3000                      # with the VU on, the amp screen stays 3 s after each redraw
 PICK_MS = 100                           # choose the screen at most every 100 ms (or on each frame/packet)
-OWN_REDRAW_MS = 250                     # an info screen is recomputed every 250 ms (scrolling)
 CLOCK_EVERY_S = 6 * 3600                # set the clock from the internet every 6 h
 D7 = 1 << 10                            # D7 in the sniffer word (hd44780.py)
 
@@ -102,23 +102,30 @@ shown = [None, None]                    # what is on the amp's display now
 shown_cgram = None
 shown_on = None
 last_full = time.ticks_ms()
-vu = vu_meter.Vu()
-info = info_feed.Info()
+
+
+def _broadcast():
+    """The home network's broadcast address, for asking which board has the VU (source.py)."""
+    try:
+        ip, mask = net.sta.ifconfig()[:2]
+    except (AttributeError, OSError):   # no Wi-Fi yet
+        return "255.255.255.255"
+    return broadcast_of(ip, mask)
+
+
+source = Source(_broadcast)             # the board with sp103-vu-relay: one for the VU and for what is playing
+vu = vu_meter.Vu(source)
+info = info_feed.Info(source)
 screens = screens_mod.Screens(info)
-own = None                              # our own screen on the display ("vu", "stylus"...); None = the amp's
-own_at = time.ticks_ms()                # when it was drawn
+own = None                              # our own screen on the display ("vu"); None = the amp's
 amp_until = time.ticks_ms()             # until then, the amp screen has the turn
 
 
 def configure_feeds(cfg):
-    """Apply the VU and screen settings. Source packets come whenever there is a source, even with the screens off:
-    they provide the streaming name on the amp screen."""
-    screens.configure(cfg["info"])
-    vu_cfg = dict(cfg["vu"])
-    vu_cfg["on"] = vu_cfg["on"] and screens.vu_allowed()
-    vu.configure(vu_cfg)
-    source = cfg["info"]["source"] or cfg["vu"]["relay"]
-    info.configure(bool(source), source)
+    """Apply the VU setting. What is playing is always asked for, VU or not: it gives the streaming name on the amp
+    screen."""
+    vu.configure(cfg["vu"])
+    info.configure(True)
 
 
 configure_feeds(texts)
@@ -154,20 +161,20 @@ def draw(full=False):
 
 
 def show_own(key, ms, full=False):
-    """Put one of our own screens on the display (the VU or an info screen). Its characters replace the
-    controller's; the next draw() writes the controller's back. Sends only the lines that changed."""
-    global shown_cgram, last_full, own, own_at
-    own, own_at = key, ms
+    """Put our own screen on the display (the VU). Its characters replace the controller's; the next draw() writes
+    the controller's back. Sends only the lines that changed."""
+    global shown_cgram, last_full, own
+    own = key
     if full:
         lcd.resync()
         shown[0] = shown[1] = shown_cgram = None
         last_full = time.ticks_ms()
-    glyphs = vu.glyphs if key == "vu" else screens_mod.GLYPHS
+    glyphs = vu.glyphs
     if shown_cgram != glyphs:
         for code in range(8):
             lcd.define_char(code, glyphs[8 * code:8 * code + 8])
         shown_cgram = glyphs
-    lines = vu.lines() if key == "vu" else screens.lines(key, ms)
+    lines = vu.lines()
     for row, text in enumerate(lines):
         if text != shown[row]:
             lcd.write_line(row, text, shown[row])
@@ -187,7 +194,7 @@ def set_texts(cfg):
 
 
 async def status_route(req, writer):
-    """GET /status: the bridge's counters (bus, VU, info screens), for diagnosis with curl."""
+    """GET /status: the bridge's counters (bus, VU, what is playing, the board they come from), for diagnosis with curl."""
     from web import reply_json
     await reply_json(writer, status())
 
@@ -195,7 +202,7 @@ async def status_route(req, writer):
 def status():
     ms = time.ticks_ms()
     return {"proxy": {"reads": bus.reads, "writes": bus.writes, "busy_high": busy_high},
-            "vu": vu.status(ms), "info": info.status(ms), "screens": screens.status(ms)}
+            "vu": vu.status(ms), "info": info.status(ms), "source": source.status(ms)}
 
 
 async def listen():
@@ -241,9 +248,9 @@ async def listen():
                 show_own(own, ms, full=True)
             else:
                 draw(full=True)
-        # Our own screens (VU and info): only with the display on and the amp screen not having the turn. An error
-        # here turns them off and keeps the amp display: left on, an error that crashed the program would make the
-        # Pico reboot endlessly.
+        # Our own screen (the VU): only with the display on and the amp screen not having the turn. An error here
+        # turns it off and keeps the amp display: left on, an error that crashed the program would make the Pico
+        # reboot endlessly.
         try:
             new_frame = vu.poll(ms)
             new_info = info.poll(ms)
@@ -252,12 +259,9 @@ async def listen():
                 picked_at = time.ticks_add(ms, -PICK_MS)   # choose as soon as it ends
             elif new_frame or new_info or time.ticks_diff(ms, picked_at) >= PICK_MS:
                 picked_at = ms
-                key = screens.pick(ms, state.power == "standby", vu.active(ms), state.input)
+                key = screens.pick(ms, state.power == "standby", vu.active(ms))
             if key and not bus.pending:
-                if key == "vu":
-                    if new_frame or own != "vu":
-                        show_own("vu", ms)
-                elif key != own or new_info or time.ticks_diff(ms, own_at) >= OWN_REDRAW_MS:
+                if new_frame or own != key:
                     show_own(key, ms)
             elif own and not key:
                 draw()
@@ -265,13 +269,10 @@ async def listen():
                 draw()                  # streaming started or stopped: the input name changes
         except Exception as e:
             print("screens: turned off after an error:", repr(e))
-            vu.error = screens.error = repr(e)
+            vu.error = repr(e)
             vu.on = False
             vu.close()
-            info.configure(False, "0.0.0.0")
-            off = dict(screens.cfg)
-            off["on"] = False
-            screens.cfg = off
+            info.configure(False)
             key = None
             draw(full=True)
         await asyncio.sleep_ms(1)

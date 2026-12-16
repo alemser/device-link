@@ -38,27 +38,35 @@ def check(ok, what):
     print("%-5s %s" % ("ok" if ok else "FAIL", what))
 
 
+BOARD, OTHER = "192.168.178.121", "192.168.178.50"
+
+
 class FakeSocket:
-    """The relay: keeps the requests and delivers the queued frames."""
+    """The network: keeps the requests and delivers the queued frames (bytes = from BOARD; or (bytes, ip))."""
     def __init__(self, *a):
         self.sent, self.queue, self.closed = [], [], False
 
     def setblocking(self, flag):
         pass
 
+    def setsockopt(self, *a):
+        pass
+
     def sendto(self, data, addr):
         self.sent.append((data, addr))
 
-    def recv(self, n):
+    def recvfrom(self, n):
         if not self.queue:
             raise OSError(11)           # EAGAIN, like MicroPython with no data
-        return self.queue.pop(0)
+        item = self.queue.pop(0)
+        data, ip = item if isinstance(item, tuple) else (item, BOARD)
+        return data, (ip, 7091)
 
     def close(self):
         self.closed = True
 
 
-vu.socket = types.SimpleNamespace(socket=FakeSocket, AF_INET=2, SOCK_DGRAM=2)
+vu.socket = types.SimpleNamespace(socket=FakeSocket, AF_INET=2, SOCK_DGRAM=2, SOL_SOCKET=1, SO_BROADCAST=6)
 
 
 def frame(l_db, r_db, music=True):
@@ -67,22 +75,22 @@ def frame(l_db, r_db, music=True):
 
 
 def cfg(**kw):
-    c = {"on": True, "auto": False, "floor": -40, "top": 0, "layout": "bars", "relay": "192.168.178.105"}
+    c = {"on": True, "auto": False, "floor": -40, "top": 0, "layout": "bars"}
     c.update(kw)
     return c
 
 
 # --- names.py: the VU settings ---------------------------------------
 default = names.validate({})["vu"]
-check(default == {"on": False, "auto": True, "layout": "bars", "relay": ""},
-      "default: VU off, automatic scale, thin bars, no board chosen")
+check(default == {"on": False, "auto": True, "layout": "bars"},
+      "default: VU off, automatic scale, thin bars; no board to choose")
 old = names.validate({"vu": {"on": True, "auto": False, "floor": -45, "top": -20,
                              "relay": "192.168.178.105"}})["vu"]
-check(old == {"on": True, "auto": True, "layout": "bars", "relay": "192.168.178.105"},
-      "old names.json with the manual scale: accepted, and the scale becomes automatic")
+check(old == {"on": True, "auto": True, "layout": "bars"},
+      "old names.json with the manual scale and the board's IP: accepted, the scale automatic, the IP dropped")
+check(names.validate({"vu": {"on": True}})["vu"]["on"] is True, "the VU turns on with nothing else typed")
 check(names.validate({"vu": {"on": False}})["inputs"] == {}, "just 'vu' doesn't turn into the old format")
-for bad, what in (({"on": "yes"}, "non-boolean on"), ({"relay": "board.local"}, "name instead of IP"),
-                  ({"relay": "192.168.1.300"}, "invalid IP"), ({"on": True}, "VU on without a source")):
+for bad, what in (({"on": "yes"}, "non-boolean on"), ({"layout": "needles"}, "a layout that doesn't exist")):
     try:
         names.validate({"vu": bad})
         check(False, "refuses: " + what)
@@ -220,7 +228,7 @@ check(v.status(t + 46)["top"] == 0 and v.status(t + 46)["auto"], "the status sho
 # --- Vu: request, frames, music -----------------------------------------------
 v = vu.Vu()
 v.configure(cfg())
-check(not v.poll(0) and v.sock.sent == [(b"SUB1", ("192.168.178.105", 7091))], "asks right when turned on")
+check(not v.poll(0) and v.sock.sent == [(b"SUB1", ("255.255.255.255", 7091))], "asks right when turned on")
 v.poll(1000)
 check(len(v.sock.sent) == 1, "doesn't repeat the request before 2 s")
 v.poll(2000)
@@ -235,9 +243,21 @@ check(not v.active(3200), "no music: the amp's screen")
 sock = v.sock
 v.configure(cfg(on=False))
 check(sock.closed and not v.poll(4000) and not v.active(4000), "off: closes and asks no more")
-v.configure(cfg(relay="192.168.178.99"))
-v.poll(5000)
-check(v.sock.sent[0][1] == ("192.168.178.99", 7091), "board change: asks the new one")
+
+# --- the board the frames come from: found, kept, looked for again -------------------------------
+from source import Source, LOST_MS   # noqa: E402
+v = vu.Vu(Source(lambda: "192.168.178.255"))
+v.configure(cfg())
+v.poll(0)
+check(v.sock.sent == [(b"SUB1", ("192.168.178.255", 7091))], "no board yet: asks the whole network")
+v.sock.queue += [frame(-12, -14), (frame(-3, -3), OTHER)]
+check(v.poll(50) and v.frames == 1 and v.source.ip == BOARD, "the first board to answer is the source; another's frame is dropped")
+v.poll(2000)
+check(v.sock.sent[-1] == (b"SUB1", (BOARD, 7091)), "then asks that board alone")
+v.poll(50 + LOST_MS)
+check(v.sock.sent[-1] == (b"SUB1", ("192.168.178.255", 7091)), "the board quiet for 15 s: asks the whole network again")
+v.sock.queue.append((frame(-12, -14), OTHER))
+check(v.poll(50 + LOST_MS + 10) and v.source.ip == OTHER, "the board that answers now is the source")
 
 print("\nall good" if not fails else "\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

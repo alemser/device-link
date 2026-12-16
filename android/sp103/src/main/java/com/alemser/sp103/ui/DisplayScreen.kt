@@ -39,7 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The display's own page: the display large, as it is now, and everything the bridge lets the owner put on it: the
- * inputs' names, the boot and about screens, the VU meter and the info screens. The settings are the bridge's own
+ * inputs' names, the boot and about screens and the VU meter. The settings are the bridge's own
  * list (`GET /settings/fields`, devices/sp103/firmware/settings.py), drawn in its groups and its order; a change is
  * kept on the bridge and applied to the amp's display at once. They were only on the bridge's web page before.
  */
@@ -54,7 +54,7 @@ fun DisplayScreen(state: AmpState?, owner: Owner, modifier: Modifier = Modifier,
     ) {
         Title("Display")
         Lcd(shownLines(state, settings), lit = state?.on == true)
-        Text("The VU meter and the info screens are drawn by the amp's bridge and show on the amp only.", style = body(Panel.PrintDim, 12))
+        Text("The VU meter is drawn by the amp's bridge and shows on the amp only.", style = body(Panel.PrintDim, 12))
 
         if (settings == null) {
             Text(owner.error ?: "Reading the display's settings…", style = body(if (owner.error != null) Panel.Alert else Panel.PrintDim, 13))

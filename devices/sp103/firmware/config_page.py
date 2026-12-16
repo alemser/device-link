@@ -1,5 +1,5 @@
 """The SP103's own web page: http://<the Pico's IP>/ in a browser, to change what the amp's display shows (input
-names, boot and about screens, the VU meter, the info screens). Outside the DeviceLink contract.
+names, boot and about screens, the VU meter, the linked devices). Outside the DeviceLink contract.
 
     GET   /                  this page (the Wi-Fi setup page instead, while the setup network is open: wifi.py)
     GET   /config            this page, always

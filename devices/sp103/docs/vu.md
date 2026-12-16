@@ -6,7 +6,7 @@ With the VU meter turned on in the Pico's own page (`http://<the Pico's IP>/`, "
 ## Data path
 
 ```
-groove-detector ──Unix socket──► sp103-vu-relay ──UDP, Wi-Fi──► Pico (vu.py, proxy.py)
+groove-detector ──Unix socket──► sp103-vu-relay ──UDP, Wi-Fi──► Pico (vu.py, source.py, proxy.py)
  /tmp/groove-vu.sock              (on the board)                  requests every 2 s
  /tmp/groove-gate.json
 ```
@@ -18,14 +18,28 @@ groove-detector ──Unix socket──► sp103-vu-relay ──UDP, Wi-Fi──
 - **Pico** (`firmware/vu.py`): with the VU on, requests the frames every 2 s. It computes the bars, the decay, the peak and the clip,
   and `proxy.py` chooses between the VU and the amp's screen.
 
-The detector does not know the SP103 exists, and the Pico only knows the bridge's IP. If the bridge, the detector or the Wi-Fi go down, the
-Pico goes back to the amp's screen on its own within 1 s.
+The detector does not know the SP103 exists, and the Pico is told nothing about the board: it finds it (below). If the
+bridge, the detector or the Wi-Fi go down, the Pico goes back to the amp's screen on its own within 1 s.
+
+### Finding the board (`firmware/source.py`, since 2026-12-16)
+
+Nobody types the board's address. While it has no source, the Pico sends its request to the network's broadcast
+address; the first board that answers becomes the source, the requests then go to it alone, and frames from any other
+address are dropped. With nothing from the source for 15 s (off, moved, a new address from the router) the Pico asks
+the whole network again. The VU and the "now playing" packets (`docs/api-screens.md`) share the one source.
+`GET /status`, field `source`: `ip`, `last_packet_ms` and `found` (how many times a source was taken).
+
+Checked on the network on 2026-12-16: a `SUB1` sent to 255.255.255.255 and to 192.168.178.255 was answered by the
+board at about 21 frames/s, as when sent straight to it.
+
+Until then the address was a setting (`vu.relay`, and `info.source` for the screens); an old `names.json` that
+carries them is read and the addresses dropped.
 
 ### Protocol (UDP, port 7091)
 
 | Message | From → to | Bytes |
 |---|---|---|
-| Request | Pico → bridge | `SUB1` (4 bytes); valid for 6 s |
+| Request | Pico → bridge, or → the whole network while no board is known | `SUB1` (4 bytes); valid for 6 s |
 | Frame | bridge → Pico | `VU`, `0x01`, flags, float32 L, float32 R (12 bytes, little-endian, RMS 0 to 1) |
 
 Flags: bit 0 = music playing; bit 1 = the gate file was read. Without the gate file, the bridge says "no music".
@@ -55,20 +69,19 @@ place of the amp's bar glyphs; when going back to the amp's screen, the Pico wri
 | Yamaha KX-393 (`kx393`) | the deck's meter: L and R on line 1, no letters (L on top, R below), one segment per cell on the deck's scale, from −30 to +8, in 2 dB steps near 0. The deck's 0 sits 10 dB below the top; the segments above it are taller. Line 2 is the ruler `30 17 10 4 0 4 8`. The peak is a lone segment; the clip lights the last one | 16 | 6 (`vu.KX_GLYPHS`) |
 
 
-## Settings (the Pico's own page, "VU meter" section; ids `vu.on`, `vu.layout`, `vu.relay` in `/settings`)
+## Settings (the app's Display page or the Pico's own page, "VU meter" section; ids `vu.on`, `vu.layout` in `/settings`)
 
-Not in any app: the VU is the SP103's own extra, outside the contract (`docs/api-state.md`).
+The VU is the SP103's own extra, outside the contract (`docs/api-state.md`).
 
 | Field | Default | Range |
 |---|---|---|
 | VU meter | Disabled | Disabled (off), thin bars, cassette deck, printed scale or Yamaha KX-393 |
-| VU source (IP) | empty | the IP of the board running the bridge, required with the VU on; MicroPython does not resolve `.local` names |
 
 The scale is always automatic (below). With "Disabled", the layout chosen before is kept for when the VU comes back.
 
-It lives in the Pico's `names.json`, together with the names (`"vu": {"on", "auto", "layout", "relay"}`; `"auto"` is always true, and the
-`"floor"`/`"top"` of an old file is ignored). What the VU is doing ("VU on the display now", "waiting for music", "no
-data from the VU source"...) is in `GET /status`, field `vu`.
+It lives in the Pico's `names.json`, together with the names (`"vu": {"on", "auto", "layout"}`; `"auto"` is always true, and the
+`"floor"`/`"top"`/`"relay"` of an old file are ignored). What the VU is doing ("VU on the display now", "waiting for music", "no
+data from the board"...) is in `GET /status`, field `vu`.
 
 **Automatic scale (default since 2026-10-29):** the REC OUT level varies a lot with the source. Measured with
 music: DAB averaging around −30 dBFS; vinyl (the Rega on the TUNER input) averaging −11 with peaks of −3, on both of the
@@ -91,7 +104,7 @@ Diagnostics at `http://sp103.local/status`, field `vu` (frames received, age of 
 
 ## Installing the bridge
 
-See [`relay-setup.md`](relay-setup.md). Each board with the groove-detector can have its own; the Pico chooses by IP.
+See [`relay-setup.md`](relay-setup.md). One board on the network runs it; the Pico finds it.
 
 The `sp103-vu-relay` service runs as `nobody`, in the `groove` group (the VU socket is `root:groove 0660`).
 
@@ -107,7 +120,8 @@ high.
 
 ## Tests
 
-- `python3 tools/test_vu.py`: decay, peak, clip, line drawing, request to the bridge, "only with music" and the settings.
+- `python3 tools/test_vu.py`: decay, peak, clip, line drawing, request to the bridge, finding the board, "only with music" and the settings.
+- `python3 tools/test_info.py`: `source.py` (found, kept, lost, found again) and the "now playing" packets.
 - `python3 tools/test_proxy.py`, part 3: the VU alternates with the amp's screen (3 s after a redraw) and disappears without frames.
 - `cd relay && make test`: packet, requests (6 s validity, limit of 4), gate reading and the full path.
 - On the network (2026-10-29): the bridge sent ~22 frames/s to the Mac and ~33/s to the Pico.

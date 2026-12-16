@@ -45,32 +45,28 @@ assert {f["id"]: f for f in d["state"]}["lcd"]["columns"] == 16
 fields = settings.fields()
 by_id = {f["id"]: f for f in fields}
 assert by_id["vu.layout"]["when"] == {"vu.on": True} and by_id["vu.layout"]["labels"][1] == "Cassette deck"
-assert by_id["info.secs"]["when"] == {"info.on": True, "info.mode": "temp"}
+assert not [i for i in by_id if i.startswith("info.") or i == "vu.relay"], \
+    "no address to type, and no stylus or Bluetooth quality screens (the Oceano's app shows both)"
 assert by_id["boot.0"]["placeholder"] == "ACOUSTIC" and by_id["inputs.CD"]["placeholder"] == "CD"
 for f in fields:
     assert set(f.get("when", {})) <= set(by_id), "a condition names a real setting: %s" % f["id"]
     assert f["group"], "the page draws every field under a heading: %s" % f["id"]
 custom = settings.fields({"TUNER": "Rega Planar 2"})
-assert {f["id"]: f for f in custom}["info.turntable.TUNER"]["label"] == "Rega Planar 2"
 ids = [f["id"] for f in fields]
 assert len(ids) == len(set(ids)), "unique ids"
-cfg = names.validate({"inputs": {"TUNER": "Rega Planar 2"}, "info": {"turntable": ["PHONO"]}})
+cfg = names.validate({"inputs": {"TUNER": "Rega Planar 2"}})
 flat = settings.to_flat(cfg)
 assert sorted(flat) == sorted(ids), "every field has a value and every value a field"
 assert flat["links.cd"] == "" and flat["on_play.power"] is False and flat["on_play.input"] is False
 assert by_id["links.tape_aux"]["label"] == "TAPE/AUX" and by_id["links.cd"]["group"] == settings.LINKED
 assert {f["id"]: f for f in custom}["links.tuner"]["label"] == "Rega Planar 2"
 assert flat["inputs.TUNER"] == "Rega Planar 2" and flat["inputs.CD"] == ""
-assert flat["boot.0"] == "" and flat["vu.on"] is False and flat["info.secs"] == 8
-assert flat["info.turntable.PHONO"] is True and flat["info.turntable.TUNER"] is False
-assert flat["info.show.stylus"] is True
+assert flat["boot.0"] == "" and flat["vu.on"] is False and flat["vu.layout"] == "bars"
 
-new = settings.patch(cfg, {"inputs.CD": "Yamaha", "info.show.stylus": False, "info.turntable.TUNER": True,
-                           "info.secs": 12, "boot.1": "Alessandro"})
+new = settings.patch(cfg, {"inputs.CD": "Yamaha", "vu.layout": "kx393", "boot.1": "Alessandro"})
 f2 = settings.to_flat(new)
 assert f2["inputs.CD"] == "Yamaha" and f2["inputs.TUNER"] == "Rega Planar 2", "only what changes changes"
-assert f2["info.show.stylus"] is False and f2["info.show.quality"] is True
-assert f2["info.turntable.TUNER"] is True and f2["info.turntable.PHONO"] is True and f2["info.secs"] == 12
+assert f2["vu.layout"] == "kx393" and f2["vu.on"] is False
 assert f2["boot.1"] == "Alessandro" and f2["boot.0"] == ""
 assert settings.to_flat(cfg)["inputs.CD"] == "", "the old configuration is left untouched"
 assert settings.to_flat(settings.patch(cfg, {"inputs.TUNER": ""}))["inputs.TUNER"] == "", "empty = the amp's name"
@@ -106,13 +102,12 @@ refused({"links.cd": 3}, "links.cd")
 refused({"links.usb": "CDS300-D85E"}, "links.usb")
 refused({"on_play.power": "yes"}, "on_play.power")
 refused({"vu.on": "yes"}, "vu.on")
-refused({"info.secs": 2}, "info.secs")
-refused({"info.secs": True}, "info.secs")
+refused({"info.secs": 8}, "info.secs")                  # the info screens are gone
+refused({"vu.relay": "192.168.178.99"}, "vu.relay")     # and so is the VU source's address: it is found
 refused({"vu.layout": "round"}, "vu.layout")
 refused({"inputs.CD": "Café"}, "inputs.CD")
 refused({"inputs.CD": "x" * 17}, "inputs.CD")
-refused({"vu.on": True}, "vu.on")                       # the VU needs its source first
-assert settings.patch(cfg, {"vu.on": True, "vu.relay": "192.168.178.99"})["vu"]["on"] is True
+assert settings.patch(cfg, {"vu.on": True})["vu"]["on"] is True, "the VU turns on with nothing else to fill in"
 
 # --- the routes ----------------------------------------------------------------------------------------
 web = types.ModuleType("web")
@@ -162,8 +157,8 @@ run(routes.handle(request("GET", "/settings"), None))
 assert answers[-1] == ("200 OK", settings.served(cfg))
 run(routes.handle(request("PATCH", "/settings", b'{"inputs.DVD": "Apple TV"}'), None))
 assert answers[-1][0] == "200 OK" and answers[-1][1]["inputs.DVD"] == "Apple TV" and len(saved) == 1
-run(routes.handle(request("PATCH", "/settings", b'{"info.secs": 99}'), None))
-assert answers[-1][0] == "400 Bad Request" and answers[-1][1]["id"] == "info.secs" and len(saved) == 1
+run(routes.handle(request("PATCH", "/settings", b'{"vu.layout": "round"}'), None))
+assert answers[-1][0] == "400 Bad Request" and answers[-1][1]["id"] == "vu.layout" and len(saved) == 1
 run(routes.handle(request("PATCH", "/settings", b'not json'), None))
 assert answers[-1][0] == "400 Bad Request"
 run(routes.handle(request("GET", "/names"), None))
@@ -171,7 +166,7 @@ assert answers[-1][0] == "404 Not Found", "the contract v1 route is gone"
 run(routes.handle(request("GET", "/settings/fields"), None))
 page_fields = {f["id"]: f for f in answers[-1][1]}
 assert answers[-1][0] == "200 OK" and sorted(page_fields) == sorted(ids)
-assert page_fields["info.turntable.DVD"]["label"] == "Apple TV", "the page's fields carry the saved names"
+assert page_fields["links.dvd"]["label"] == "Apple TV", "the page's fields carry the saved names"
 
 # --- the page ------------------------------------------------------------------------------------------
 import config_page   # noqa: E402

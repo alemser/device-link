@@ -3,46 +3,33 @@
     "about.1": "AS SP103",
     "boot.0": "ACOUSTIC",
     "boot.1": "SOLUTIONS",
-    "info.mode": "temp",
-    "info.on": true,
-    "info.secs": 12,
-    "info.show.quality": true,
-    "info.show.stylus": false,
-    "info.source": "",
-    "info.turntable.CD": false,
-    "info.turntable.DAB": false,
-    "info.turntable.DVD": false,
-    "info.turntable.PHONO": true,
-    "info.turntable.TAPE/AUX": false,
-    "info.turntable.TUNER": true,
-    "inputs": {
-        "cd": "Yamaha CD-S300",
-        "dab": "AirPlay/BT",
-        "tape_aux": "Yamaha KX-393",
-        "tuner": "Rega Planar 2"
-    },
     "inputs.CD": "Yamaha CD-S300",
     "inputs.DAB": "AirPlay/BT",
     "inputs.DVD": "",
     "inputs.PHONO": "",
     "inputs.TAPE/AUX": "Yamaha KX-393",
     "inputs.TUNER": "Rega Planar 2",
-    "links": {
-        "cd": "CDS300-D85E"
-    },
     "links.cd": "CDS300-D85E",
     "links.dab": "",
     "links.dvd": "",
     "links.phono": "",
     "links.tape_aux": "",
     "links.tuner": "",
-    "on_play": {
-        "input": false,
-        "power": true
-    },
     "on_play.input": false,
     "on_play.power": true,
     "vu.layout": "bars",
     "vu.on": false,
-    "vu.relay": "192.168.178.121"
+    "inputs": {
+        "cd": "Yamaha CD-S300",
+        "dab": "AirPlay/BT",
+        "tape_aux": "Yamaha KX-393",
+        "tuner": "Rega Planar 2"
+    },
+    "links": {
+        "cd": "CDS300-D85E"
+    },
+    "on_play": {
+        "power": true,
+        "input": false
+    }
 }

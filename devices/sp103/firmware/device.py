@@ -1,6 +1,6 @@
 """GET /device: who this bridge is and what it can do, in the DeviceLink contract api 2 (docs/contract-v2.md).
 
-The app builds the SP103's screen from this. The display texts, the VU and the info screens are the SP103's own
+The app builds the SP103's screen from this. The display texts and the VU are the SP103's own
 extras (config_page.py, settings.py), outside the contract. Built once and served as stored bytes; only a change to
 the input names rebuilds it.
 

@@ -5,18 +5,16 @@ In the Pico's names.json, edited on the SP103's own page (config_page.py, PATCH 
     {"inputs": {"TUNER": "Rega Planar 2", ...},
      "boot":   ["Welcome", "Alessandro"],     # instead of "ACOUSTIC" / "SOLUTIONS"
      "about":  ["", ""],                      # instead of "Amplifier SP103" / "SW version 1.0"
-     "vu":     {"on": False, "layout": "bars",              # VU meter (vu.py); layout: bars, deck, scale, kx393
-                "relay": "192.168.1.50"},                    # the VU source's IP (no .local names); required with on
-     "info":   {"on": False, "mode": "temp",                # info screens (screens.py, info.py)
-                "show": ["stylus", "quality"],              # quality: Bluetooth on DAB
-                "secs": 8, "source": "",                    # source "" = the VU's
-                "turntable": ["PHONO", "TUNER"]},           # the stylus only on these inputs
+     "vu":     {"on": False, "layout": "bars"},             # VU meter (vu.py); layout: bars, deck, scale, kx393
      "links":  {"cd": "CDS300-D85E"},         # the DeviceLink bridge that plays into an input, by input id (its
                                               # discovery name)
      "on_play": {"power": False, "input": False}}   # a linked device starts playing with the amp in standby: turn
                                                     # the amp on, and put it on that device's input (wake.py)
 
 Empty (or missing) text = the amp's original text. The boot screen lines are centered.
+
+The VU's source is found by itself (source.py): the "relay" an old names.json carries is ignored. So is its "info"
+(the stylus and Bluetooth quality screens, removed on 2026-12-16).
 """
 
 import json
@@ -26,15 +24,8 @@ from amp_state import INPUTS, INPUT_IDS, STREAMING_INPUT
 FILE = "names.json"
 MAX_LEN = 16                    # one LCD line
 SCREENS = ("boot", "about")
-VU_DEFAULT = {"on": False, "layout": "bars", "relay": ""}
+VU_DEFAULT = {"on": False, "layout": "bars"}
 VU_LAYOUTS = ("bars", "deck", "scale", "kx393")   # the same as vu.LAYOUTS
-INFO_DEFAULT = {"on": False, "mode": "temp", "show": ["stylus", "quality"], "secs": 8, "source": "",
-                "turntable": ["PHONO", "TUNER"]}
-INFO_KINDS = ("stylus", "quality")      # the same as screens.KINDS
-INFO_GONE = ("track", "pos", "side")    # screens that were removed (2026-11-07): ignored in an old names.json
-INFO_SECS = (3, 60)
-# The standby clock was removed: an old names.json or client may still send these; ignored.
-INFO_CLOCK_GONE = ("clock", "utc_offset", "eu_dst")
 MAX_LINK = 32                   # a discovery name is "CDS300-D85E"; room to spare
 ON_PLAY = ("power", "input")
 
@@ -88,7 +79,6 @@ def validate(cfg):
             raise ValueError("'%s' must be a list with 2 lines" % screen)
         clean[screen] = [_text(v, screen + " line") for v in lines]
     clean["vu"] = _vu(cfg.get("vu") or {})
-    clean["info"] = _info(cfg.get("info") or {})
     clean["links"] = _links(cfg.get("links") or {})
     clean["on_play"] = _on_play(cfg.get("on_play") or {})
     return clean
@@ -132,45 +122,13 @@ def _vu(vu):
     if not isinstance(vu, dict):
         raise ValueError("'vu' must be a JSON object")
     out = dict(VU_DEFAULT)
-    out.update(vu)              # "auto", "floor" and "top" from an old names.json: ignored
+    out.update(vu)              # "auto", "floor", "top" and "relay" from an old names.json: ignored
     if not isinstance(out["on"], bool):
         raise ValueError("vu 'on' must be true or false")
     if out["layout"] not in VU_LAYOUTS:
         raise ValueError("the VU layout must be one of: " + ", ".join(VU_LAYOUTS))
-    if not _is_ip(out["relay"]) and (out["on"] or out["relay"] != ""):
-        raise ValueError("the VU source must be an IP address, like 192.168.1.50")
     # The scale is always the automatic one (vu.py); the manual one is kept only for the tests.
-    return {"on": out["on"], "auto": True, "layout": out["layout"], "relay": out["relay"]}
-
-
-def _is_ip(text):
-    parts = text.split(".") if isinstance(text, str) else []
-    return len(parts) == 4 and all(p.isdigit() and int(p) < 256 for p in parts)
-
-
-def _info(info):
-    if not isinstance(info, dict):
-        raise ValueError("'info' must be a JSON object")
-    out = dict(INFO_DEFAULT)
-    out.update(info)            # "fixed", "alert", "scroll" and the clock's keys from an old names.json: ignored
-    if not isinstance(out["on"], bool):
-        raise ValueError("info 'on' must be true or false")
-    if out["mode"] not in ("temp", "fixed"):
-        raise ValueError("the info mode must be temp or fixed")
-    show = out["show"]
-    if not isinstance(show, list) or any(k not in INFO_KINDS + INFO_GONE for k in show):
-        raise ValueError("info 'show' must be a list with some of: " + ", ".join(INFO_KINDS))
-    secs = out["secs"]
-    if isinstance(secs, bool) or not isinstance(secs, int) or not INFO_SECS[0] <= secs <= INFO_SECS[1]:
-        raise ValueError("the seconds per screen must be a whole number from %d to %d" % INFO_SECS)
-    turntable = out["turntable"]
-    if not isinstance(turntable, list) or any(k not in INPUTS for k in turntable):
-        raise ValueError("info 'turntable' must be a list with some of: " + ", ".join(INPUTS))
-    source = out["source"].strip() if isinstance(out["source"], str) else None
-    if source is None or (source and not _is_ip(source)):
-        raise ValueError("the info source must be an IP address, or empty to use the VU source")
-    return {"on": out["on"], "mode": out["mode"], "show": [k for k in INFO_KINDS if k in show], "secs": secs,
-            "source": source, "turntable": [k for k in INPUTS if k in turntable]}
+    return {"on": out["on"], "auto": True, "layout": out["layout"]}
 
 
 def _center(text):

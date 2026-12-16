@@ -134,13 +134,10 @@ class AmpTest {
     @Test
     fun `the settings come in the bridge's groups, and only those that apply`() {
         val shown = groups(fields, settings)
-        assertEquals(listOf("Input names", "Boot screen", "About screen", "VU meter", "Info screens", "Turntable inputs", "Linked devices"),
-            shown.map { it.first })
-        val vu = shown.first { it.first == "VU meter" }.second.map { it.id }
-        assertFalse("vu.layout" in vu)                  // the VU is off in these settings
-        assertTrue("vu.relay" in vu)
-        val info = shown.first { it.first == "Info screens" }.second
-        assertEquals(listOf("For a few seconds", "All the time"), info.first { it.id == "info.mode" }.labels)
-        assertEquals(3, info.first { it.id == "info.secs" }.min)
+        assertEquals(listOf("Input names", "Boot screen", "About screen", "VU meter", "Linked devices"), shown.map { it.first })
+        // The VU is off in these settings, so its layout waits. Nothing asks for the board's address: the bridge finds it.
+        assertEquals(listOf("vu.on"), shown.first { it.first == "VU meter" }.second.map { it.id })
+        val layout = fields.first { it.id == "vu.layout" }
+        assertEquals("Yamaha KX-393", layout.labels[layout.values.indexOf("kx393")])
     }
 }
