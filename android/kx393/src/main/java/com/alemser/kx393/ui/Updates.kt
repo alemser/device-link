@@ -2,6 +2,7 @@ package com.alemser.kx393.ui
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -64,8 +65,28 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
     /** A firmware release the deck should take: newer than what it runs. */
     val firmwareOffer get() = check?.takeIf { it.offer == Offer.UPDATE && step !is UpdateStep.Done }?.release
 
+    /** Why the app's own releases couldn't be read, or null. */
+    var appLookup by mutableStateOf<String?>(null)
+        private set
+    private var lookedMs: Long? = null
+
+    /** Looks for newer versions, at most once every [LOOK_EVERY_MS]: called each time the app comes on show. */
     fun look() = scope.launch {
-        app = runCatching { apps.latest() }.getOrNull()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+        val now = SystemClock.elapsedRealtime()
+        if (busy || lookedMs?.let { now - it < LOOK_EVERY_MS } == true) return@launch
+        lookedMs = now
+        try {
+            app = apps.latest()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+            appLookup = null
+        } catch (e: IOException) {
+            lookedMs = null     // asked again the next time the app comes on show
+            appLookup = "Couldn't look for a new version of this app: ${e.message ?: "no answer"}"
+        }
+        // The bridge may have been updated since the app opened.
+        try {
+            running = client.updateStatus().version
+        } catch (_: IOException) {
+        }
         val place = firmware ?: return@launch run { lookup = "The deck's bridge names no firmware place" }
         lookup = try {
             check = updater.check(place, running)
@@ -73,20 +94,28 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
         } catch (e: NoRelease) {
             "No firmware release published yet"
         } catch (e: IOException) {
+            lookedMs = null
             "Couldn't look for updates: ${e.message ?: "no answer"}"
         }
     }
 
     fun updateFirmware() {
-        val found = check ?: return
+        val place = firmware ?: return
         if (busy) return
         busy = true
         note = null
         scope.launch {
             try {
+                // Asked again now: the offer may be hours old, and what was newest then can be older than what runs.
+                val version = client.updateStatus().version
+                running = version
+                val found = updater.check(place, version)
+                check = found
+                if (found.offer != Offer.UPDATE) return@launch
                 val outcome = updater.install(client, found.release, found.assets) { step = it }
                 if (outcome is UpdateStep.Done) running = outcome.version
             } catch (e: IOException) {
+                step = null     // the Update button comes back
                 note = e.message ?: "The update failed; nothing was applied"
             } finally {
                 busy = false
@@ -112,6 +141,7 @@ class Updates(private val client: BridgeClient, private val firmware: String?, r
 
     private companion object {
         const val TAG_PREFIX = "app-kx393-"
+        const val LOOK_EVERY_MS = 10 * 60 * 1000L
         const val UPDATES_DIR = "updates"
     }
 }
@@ -193,6 +223,7 @@ fun FirmwareSection(updates: Updates) {
             style = body(Panel.PrintDim, 12),
         )
         Text("This app: version ${BuildConfig.VERSION_CODE}", style = body(Panel.PrintDim, 12))
+        updates.appLookup?.let { Text(it, style = body(Panel.PrintDim, 12)) }
     }
 }
 
