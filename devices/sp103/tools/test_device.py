@@ -57,6 +57,9 @@ assert len(ids) == len(set(ids)), "unique ids"
 cfg = names.validate({"inputs": {"TUNER": "Rega Planar 2"}, "info": {"turntable": ["PHONO"]}})
 flat = settings.to_flat(cfg)
 assert sorted(flat) == sorted(ids), "every field has a value and every value a field"
+assert flat["links.cd"] == "" and flat["on_play.power"] is False and flat["on_play.input"] is False
+assert by_id["links.tape_aux"]["label"] == "TAPE/AUX" and by_id["links.cd"]["group"] == settings.LINKED
+assert {f["id"]: f for f in custom}["links.tuner"]["label"] == "Rega Planar 2"
 assert flat["inputs.TUNER"] == "Rega Planar 2" and flat["inputs.CD"] == ""
 assert flat["boot.0"] == "" and flat["vu.on"] is False and flat["info.secs"] == 8
 assert flat["info.turntable.PHONO"] is True and flat["info.turntable.TUNER"] is False
@@ -82,7 +85,26 @@ def refused(changes, fid):
     raise AssertionError("accepted %r" % (changes,))
 
 
+# --- linked devices: the flat ids to change them, and the objects a source's app reads (AmpGate.kt) -----
+linked = settings.patch(cfg, {"links.cd": "CDS300-D85E", "on_play.power": True})
+assert linked["links"] == {"cd": "CDS300-D85E"} and linked["on_play"] == {"power": True, "input": False}
+assert settings.patch(linked, {"links.cd": ""})["links"] == {}, "empty = no link"
+assert names.validate(json.loads(json.dumps(linked))) == linked, "what is saved reads back the same"
+assert names.validate({})["links"] == {} and names.validate({})["on_play"] == {"power": False, "input": False}
+served = settings.served(linked)
+assert served["links"] == {"cd": "CDS300-D85E"} and served["on_play"]["power"] is True
+assert served["inputs"] == {"tuner": "Rega Planar 2"}, "the owner's names by input id, as the MR 780 serves them"
+assert served["links.cd"] == "CDS300-D85E" and served["inputs.TUNER"] == "Rega Planar 2", "the flat ids stay"
+for key in settings.NESTED:
+    assert key not in ids, "PATCH takes the flat ids only"
+
 refused({"nothing.here": 1}, "nothing.here")
+refused({"links": {"cd": "CDS300-D85E"}}, "links")
+refused({"links.cd": "CD S300"}, "links.cd")
+refused({"links.cd": "x" * 33}, "links.cd")
+refused({"links.cd": 3}, "links.cd")
+refused({"links.usb": "CDS300-D85E"}, "links.usb")
+refused({"on_play.power": "yes"}, "on_play.power")
 refused({"vu.on": "yes"}, "vu.on")
 refused({"info.secs": 2}, "info.secs")
 refused({"info.secs": True}, "info.secs")
@@ -137,7 +159,7 @@ def apply(c):
 routes = settings.Routes(lambda: current["cfg"], apply)
 run = asyncio.run
 run(routes.handle(request("GET", "/settings"), None))
-assert answers[-1] == ("200 OK", flat)
+assert answers[-1] == ("200 OK", settings.served(cfg))
 run(routes.handle(request("PATCH", "/settings", b'{"inputs.DVD": "Apple TV"}'), None))
 assert answers[-1][0] == "200 OK" and answers[-1][1]["inputs.DVD"] == "Apple TV" and len(saved) == 1
 run(routes.handle(request("PATCH", "/settings", b'{"info.secs": 99}'), None))

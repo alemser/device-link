@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,9 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.discover
 import com.alemser.amplink.core.Opened
 import com.alemser.amplink.core.Siblings
+import com.alemser.sp103.amp.AMPLIFIER
 import com.alemser.sp103.amp.Amp
+import com.alemser.sp103.amp.MODEL
 import com.alemser.sp103.amp.OwnRoutes
 import com.alemser.sp103.amp.Owner
 import com.alemser.sp103.amp.Remote
@@ -53,7 +59,7 @@ import java.io.IOException
  * bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun AmpScreen(host: String, onLookAgain: () -> Unit, activity: Activity? = null, opened: Opened? = null) {
+fun AmpScreen(host: String, local: LocalNetwork?, onLookAgain: () -> Unit, activity: Activity? = null, opened: Opened? = null) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -70,12 +76,13 @@ fun AmpScreen(host: String, onLookAgain: () -> Unit, activity: Activity? = null,
     if (found == null) {
         Unreachable(host, error, onRetry = { attempt++ }, onLookAgain = onLookAgain)
     } else {
-        Screens(client, remember(found) { Amp(found) }, found, activity, opened)
+        Screens(client, remember(found) { Amp(found) }, local, found, activity, opened)
     }
 }
 
 @Composable
-private fun Screens(client: BridgeClient, amp: Amp, description: Description, activity: Activity?, opened: Opened?) {
+private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, description: Description, activity: Activity?, opened: Opened?) {
+    val context = LocalContext.current
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::ampState)
@@ -88,6 +95,41 @@ private fun Screens(client: BridgeClient, amp: Amp, description: Description, ac
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }
+    // The other DeviceLink devices: asked once when the amp opens and once each time the Source page does (the
+    // contract's discovery runs only while a list is on show).
+    var neighbours by remember { mutableStateOf<List<FoundBridge>>(emptyList()) }
+    LaunchedEffect(tab == Tab.SOURCE) {
+        if (local == null) return@LaunchedEffect
+        neighbours = try {
+            discover(open = local::wifiSocket).filter { it.kind != AMPLIFIER }
+        } catch (_: IOException) {
+            neighbours
+        }
+    }
+    // What the device playing into the current input says: one read when the input changes.
+    val linkName = state?.inputId?.let { owner.linked()[it] }
+    val linkedDevice = neighbours.firstOrNull { it.name == linkName }
+    var linked by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(linkName, linkedDevice) {
+        linked = linkedDevice?.let { d ->
+            val line = try {
+                OwnRoutes(d.ip).state().lcd.firstOrNull()?.trim()
+            } catch (_: IOException) {
+                null
+            }
+            listOfNotNull(d.title, line?.takeIf { it.isNotEmpty() }).joinToString(LINK_SEPARATOR)
+        } ?: linkName
+    }
+    // The linked device's own app, one touch away from its input; back instead, when that app is the one that opened
+    // this (no ever-growing stack of the two apps).
+    val linkModel = linkName?.let(Siblings::modelOf)
+    val canOpen = remember(linkModel) { activity != null && linkModel != null && Siblings.installed(context, linkModel) }
+    val openLinked: (() -> Unit)? = if (canOpen && activity != null && linkModel != null) {
+        {
+            if (opened?.model == linkModel) Siblings.back(activity)
+            else Siblings.open(activity, linkModel, linkedDevice?.ip, NAME, MODEL)
+        }
+    } else null
     // The way back to the app that opened this one (core Siblings.kt), when one did.
     val back: Pair<String, () -> Unit>? = if (opened != null && activity != null) opened.from to { Siblings.back(activity) } else null
 
@@ -95,7 +137,9 @@ private fun Screens(client: BridgeClient, amp: Amp, description: Description, ac
         val page = Modifier.weight(1f).fillMaxWidth()
         when (tab) {
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, onSound = { tab = Tab.SOUND }, onDisplay = { tab = Tab.DISPLAY },
-                modifier = page, updates = updates, back = back)
+                onSource = { tab = Tab.SOURCE }, modifier = page, updates = updates, back = back, linked = linked,
+                onOpenLinked = openLinked)
+            Tab.SOURCE -> SourceScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
             Tab.SOUND -> SoundScreen(amp, state, feed, remote, modifier = page)
             Tab.DISPLAY -> DisplayScreen(state, owner, modifier = page, updates = updates)
         }
@@ -103,7 +147,9 @@ private fun Screens(client: BridgeClient, amp: Amp, description: Description, ac
     }
 }
 
-private enum class Tab(val label: String) { PANEL("Panel"), SOUND("Sound"), DISPLAY("Display") }
+private enum class Tab(val label: String) { PANEL("Panel"), SOURCE("Source"), SOUND("Sound"), DISPLAY("Display") }
+
+private const val NAME = "SP103"
 
 /** The bar at the bottom: one word per screen, the current one under a small light. */
 @Composable

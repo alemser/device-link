@@ -71,6 +71,28 @@ is turned on: a client that needs to know must treat `null` as "don't know", nev
   which is fixed by the router (`http://192.168.178.108/events`).
 - In groove-rig, this is the SP103 profile's "state provider": the generic contract is in its `docs/state-provider.md`.
 
+## Linked devices
+
+An input can name the DeviceLink bridge that plays into it (`links.<input id>` in `/settings`: its discovery name,
+like `CDS300-D85E`; empty for none), set in the SP103 app's Source page. Two switches say what a linked device
+starting to play does, both off by default:
+
+| Setting | What it does |
+|---|---|
+| `on_play.power` | A linked device announces `playing` (the contract's Announcements) with the amp in standby: the Pico asks the device to hold, sends `power_toggle`, waits for the amp's screen and lets the device go (`firmware/wake.py`). A few seconds: this amp has no warm-up |
+| `on_play.input` | On that way up, the amp is also put on the device's input (`select_<id>`, checked on the display and sent again up to 3 times). A source's app reads it too, to ask before switching an amp that is already on (android core, `AmpGate.kt`) |
+
+An amp that is on is never switched off, on or over by itself. Neither is one whose `power` is `null` (the Pico
+restarted while the amp was in standby): the power key is a toggle, so the Pico acts only on a standby it saw. After
+a firmware update or a power cut the amp has to be turned on once by hand before this works again.
+
+`GET /settings` carries `inputs` (the owner's names by input id), `links` (by input id) and `on_play` as objects
+beside the flat ids, in the shape the MR 780's bridge serves them: that is what a source's app reads to find its amp.
+`PATCH` takes the flat ids only.
+
+Tested on the computer (`tools/test_wake.py`); on the amp, only the settings routes were tried (2026-12-16). The
+1.5 s wait between the amp's screen and the first `select` is a guess, not a measurement.
+
 ## Direct settings
 
 The client asks for the result, and the Pico does the clicks (`firmware/control.py`). The response is the state after the change, or

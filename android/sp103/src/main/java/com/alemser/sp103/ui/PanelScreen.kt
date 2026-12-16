@@ -58,9 +58,12 @@ fun PanelScreen(
     owner: Owner,
     onSound: () -> Unit,
     onDisplay: () -> Unit,
+    onSource: () -> Unit,
     modifier: Modifier = Modifier,
     updates: Updates? = null,
     back: Pair<String, () -> Unit>? = null,
+    linked: String? = null,
+    onOpenLinked: (() -> Unit)? = null,
 ) {
     // In standby the amp takes the power key only; with the state unknown everything stays in reach.
     val awake = state?.standby != true
@@ -108,7 +111,7 @@ fun PanelScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Source(amp, state)
+        Source(amp, state, onSource, linked, onOpenLinked)
         Spacer(Modifier.height(24.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
@@ -184,9 +187,9 @@ private fun Wave(modifier: Modifier) {
  * volume. It stays readable with the amp in standby, when the display itself is blank.
  */
 @Composable
-private fun Source(amp: Amp, state: AmpState?) {
+private fun Source(amp: Amp, state: AmpState?, onSource: () -> Unit, linked: String?, onOpenLinked: (() -> Unit)?) {
     val name = state?.inputName ?: amp.inputs.firstOrNull { it.id == state?.inputId }?.name
-    Glass(Modifier.fillMaxWidth().height(42.dp)) {
+    Glass(Modifier.fillMaxWidth().height(42.dp).clickable(onClickLabel = "Source", onClick = onSource)) {
         Text(
             name ?: "– –",
             Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
@@ -195,7 +198,27 @@ private fun Source(amp: Amp, state: AmpState?) {
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
+    // What the linked device says, under the input; its name too, unless the input is already named after it.
+    val says = linked?.removePrefix("$name$LINK_SEPARATOR")?.takeIf { it.isNotEmpty() && it != name }
+    if (onOpenLinked != null && state?.on == true) {
+        // The linked device's own app: what it says, and a way into it.
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.06f))
+                .clickable(onClickLabel = "Open ${linked ?: name}", onClick = onOpenLinked)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(says ?: name.orEmpty(), Modifier.weight(1f, fill = false), style = body(Panel.Print, 12), maxLines = 1)
+            Print("   Open  ›", size = 10.sp, color = Panel.PrintDim)
+        }
+    } else if (says != null && state?.on == true) {
+        Spacer(Modifier.height(8.dp))
+        Text(says, style = body(Panel.PrintDim, 12), maxLines = 1)
+    }
 }
+
+const val LINK_SEPARATOR = "  ·  "
 
 /** Loudness and the speakers at a glance, beside Function, which changes them. */
 @Composable

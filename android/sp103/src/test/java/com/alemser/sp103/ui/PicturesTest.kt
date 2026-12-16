@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.Wire
 import com.alemser.sp103.R
 import com.alemser.sp103.amp.Amp
@@ -44,7 +45,7 @@ class PicturesTest {
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
 
-    private enum class Page { PANEL, SOUND, DISPLAY }
+    private enum class Page { PANEL, SOURCE, SOUND, DISPLAY }
 
     private fun picture(name: String, state: String?, page: Page = Page.PANEL) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
@@ -60,7 +61,10 @@ class PicturesTest {
                     val owner = Owner(OwnRoutes("127.0.0.1:9"), scope).also { it.preset(settings, fields) }
                     val shown = (feed as? Feed.Live)?.state?.let(::ampState)
                     when (page) {
-                        Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, onSound = {}, onDisplay = {})
+                        Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, onSound = {}, onDisplay = {}, onSource = {},
+                            linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null,
+                            onOpenLinked = if (shown?.inputId == "cd") ({}) else null)
+                        Page.SOURCE -> SourceScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
                         Page.SOUND -> SoundScreen(amp, shown, feed, remote)
                         Page.DISPLAY -> DisplayScreen(shown, owner)
                     }
@@ -78,6 +82,12 @@ class PicturesTest {
 
     @Test
     fun notConnected() = picture("panel-not-connected", null)
+
+    @Test
+    fun linkedPlaying() = picture("panel-linked", CD_PLAYING)
+
+    @Test
+    fun source() = picture("source", CD_PLAYING, Page.SOURCE)
 
     @Test
     fun sound() = picture("sound", PLAYING, Page.SOUND)
@@ -100,6 +110,13 @@ class PicturesTest {
     }
 
     private companion object {
+        val NEIGHBOURS = listOf(
+            FoundBridge("CDS300-D85E", "cds300", "192.168.178.116", "Yamaha CD-S300", "cd_player"),
+            FoundBridge("KX393-D7A2", "kx393", "192.168.178.118", "Yamaha KX-393", "tape_deck"),
+        )
+        const val CD_PLAYING = """{"power": "on", "volume_db": -31.25, "input": "CD", "input_id": "cd", "input_name": "Yamaha CD-S300",
+            "bass_db": 2, "treble_db": 0, "balance": {"side": null, "db": 0.0}, "loudness": false, "speakers": true,
+            "screen": "normal", "lcd": ["Volume -31.25 dB", "CD              "]}"""
         const val PLAYING = """{"power": "on", "volume_db": -31.25, "input": "TUNER", "input_id": "tuner", "input_name": "Rega Planar 2",
             "bass_db": 2, "treble_db": -2, "balance": {"side": "L", "db": -5.0}, "loudness": false, "speakers": true,
             "screen": "normal", "lcd": ["Volume -31.25 dB", "TUNER           "]}"""

@@ -1,6 +1,7 @@
 package com.alemser.sp103.amp
 
 import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.SelectOption
 import com.alemser.amplink.core.Wire
 import kotlinx.serialization.Serializable
@@ -78,6 +79,46 @@ class Amp(description: Description) {
 val PANEL_PRINT: Map<String, String> = mapOf(
     "phono" to "Phono", "tuner" to "Tuner", "tape_aux" to "Tape/Aux", "cd" to "CD", "dvd" to "DVD", "dab" to "DAB",
 )
+
+/** Each input as the amp itself names it, by input id: the bridge's settings key the owner's names by these. */
+val AMP_NAME: Map<String, String> = mapOf(
+    "phono" to "PHONO", "tuner" to "TUNER", "tape_aux" to "TAPE/AUX", "cd" to "CD", "dvd" to "DVD", "dab" to "DAB",
+)
+
+// ------------------------------------------------------------------------------------------ devices on the network
+
+/**
+ * The inputs a device of [kind] (docs/contract-v2.md, `kind`) most likely plays into, best first: how the app
+ * suggests where a device found on the network belongs.
+ */
+fun inputsFor(kind: String): List<String> = when (kind) {
+    "cd_player" -> listOf("cd", "dvd")
+    "tape_deck" -> listOf("tape_aux")
+    "turntable" -> listOf("phono", "tuner")
+    "tuner" -> listOf("tuner", "dab")
+    "streamer", "dac" -> listOf("dab", "dvd", "tape_aux")
+    else -> listOf("dvd", "tape_aux", "dab")
+}
+
+/**
+ * For each device found and not linked yet, the first free input it most likely plays into: the suggestions the
+ * Source page offers in one touch. Other amplifiers, and inputs already linked, are left out. [links] is the device
+ * linked to each input, by input id.
+ */
+fun suggestions(found: List<FoundBridge>, links: Map<String, String>, inputIds: List<String>): List<Pair<FoundBridge, String>> {
+    val taken = links.keys.toMutableSet()
+    return found.filter { it.kind != AMPLIFIER && it.name !in links.values }.mapNotNull { device ->
+        inputsFor(device.kind).firstOrNull { it in inputIds && it !in taken }?.let { input ->
+            taken += input
+            device to input
+        }
+    }
+}
+
+const val AMPLIFIER = "amplifier"
+
+/** The name a linked device gives its input: its full name, made to fit the display. */
+fun nameFor(device: FoundBridge): String = lcdText(device.title)
 
 // ------------------------------------------------------------------------------------------------------ the volume
 

@@ -27,6 +27,20 @@ object Siblings {
 
     private fun intent(model: String) = Intent(ACTION, Uri.parse("$SCHEME://open/$model"))
 
+    /** The amplifiers' own apps: each one's discovery model and the name it goes by. */
+    val AMPS: List<Pair<String, String>> = listOf("mr780" to "MR 780", "sp103" to "SP103")
+
+    /**
+     * The amp's app a source's app offers when it was started on its own: the one that last opened it ([last], its
+     * model, as the source's app kept it), else the first one on the phone. Null when none is.
+     */
+    fun ampApp(context: Context, last: String?): Pair<String, String>? = ampApp(last) { installed(context, it) }
+
+    internal fun ampApp(last: String?, installed: (String) -> Boolean): Pair<String, String>? {
+        val there = AMPS.filter { installed(it.first) }
+        return there.firstOrNull { it.first == last } ?: there.firstOrNull()
+    }
+
     /** Whether the app for [model] is on this phone. */
     fun installed(context: Context, model: String): Boolean =
         context.packageManager.queryIntentActivities(intent(model), 0).isNotEmpty()

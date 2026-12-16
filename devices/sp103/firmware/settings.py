@@ -5,15 +5,19 @@ the DeviceLink contract. Edited on the SP103's own page (config_page.py).
     PATCH /settings          only the ids that change; answers the whole object, or 400 {"error", "id"}
     GET   /settings/fields   what the page draws: fields(), below
 
-The ids flatten names.json: "inputs.TUNER", "boot.0", "vu.on", "info.show.stylus", "info.turntable.PHONO". fields()
-gives each one's type, label, group, hint, "when" (shown only while other settings have those values) and
-placeholder (the amp's own text).
+The ids flatten names.json: "inputs.TUNER", "boot.0", "vu.on", "info.show.stylus", "info.turntable.PHONO",
+"links.cd", "on_play.power". fields() gives each one's type, label, group, hint, "when" (shown only while other
+settings have those values) and placeholder (the amp's own text).
+
+GET /settings also carries three objects beside the flat ids, in the shape the MR 780's bridge serves them, which is
+what a source's app reads to find the amp it plays into (android core, AmpGate.kt): "inputs" (the owner's names, by
+input id), "links" (by input id) and "on_play". They are read-only: PATCH takes the flat ids.
 """
 
 import json
 
 import names
-from amp_state import INPUTS
+from amp_state import INPUTS, INPUT_IDS
 
 DEFAULTS = {"boot": ["ACOUSTIC", "SOLUTIONS"], "about": ["Amplifier SP103", "SW version 1.0"]}   # the amp's own
 INFO_MODES = ("temp", "fixed")
@@ -62,7 +66,20 @@ def fields(custom=None):
     turntable = [_field("info.turntable." + i, "bool", custom.get(i) or i, "Turntable inputs", when=INFO_ON)
                  for i in INPUTS]
     turntable[0]["hint"] = "The stylus screen only appears on these"
-    return out + turntable
+    links = [_field("links." + INPUT_IDS[i], "text", custom.get(i) or i, LINKED, max=names.MAX_LINK)
+             for i in INPUTS]
+    links[0]["hint"] = ("The DeviceLink device that plays into each input, by its network name, like CDS300-D85E. "
+                        "The SP103 app picks it from the devices it finds")
+    on_play = [
+        _field("on_play.power", "bool", "Turn the amp on when a linked device plays", LINKED, hint="From standby"),
+        _field("on_play.input", "bool", "Switch to its input", LINKED,
+               hint="When the amp turns on for it. An amp already on is never switched by itself"),
+    ]
+    return out + turntable + links + on_play
+
+
+LINKED = "Linked devices"       # the SP103 app draws this group on its Source page, not with the rest
+NESTED = ("inputs", "links", "on_play")     # beside the flat ids in GET /settings (see the top of this file)
 
 
 FIELDS = fields()
@@ -91,6 +108,19 @@ def to_flat(cfg):
         out["info.show." + kind] = kind in info["show"]
     for i in INPUTS:
         out["info.turntable." + i] = i in info["turntable"]
+    for i in INPUTS:
+        out["links." + INPUT_IDS[i]] = cfg["links"].get(INPUT_IDS[i], "")
+    for key in names.ON_PLAY:
+        out["on_play." + key] = cfg["on_play"][key]
+    return out
+
+
+def served(cfg):
+    """GET /settings: the flat ids, and the three objects a source's app reads (see the top of this file)."""
+    out = to_flat(cfg)
+    out["inputs"] = {INPUT_IDS[i]: name for i, name in cfg["inputs"].items()}
+    out["links"] = dict(cfg["links"])
+    out["on_play"] = dict(cfg["on_play"])
     return out
 
 
@@ -167,4 +197,4 @@ class Routes:
             error = {"error": str(e)}
         if error:
             return await reply_json(writer, error, "400 Bad Request")
-        await reply_json(writer, to_flat(self.get_cfg()))
+        await reply_json(writer, served(self.get_cfg()))

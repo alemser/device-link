@@ -69,6 +69,9 @@ class OwnRoutes(private val host: String) {
 
     suspend fun fields(): List<Field> = decode(send(request("/settings/fields").build()))
 
+    /** One `GET /state` of the bridge at this host: any DeviceLink device's, for the line a linked one shows. */
+    suspend fun state(): AmpState = ampState(decode<JsonObject>(send(request("/state").build())))
+
     /** Only what changes; answers the whole of it as saved. The bridge applies it to the display at once. */
     suspend fun change(changes: JsonObject): JsonObject =
         decode(send(request("/settings").patch(changes.toString().toRequestBody(JSON)).build()))

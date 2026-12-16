@@ -57,7 +57,7 @@ private fun Root(activity: Activity, opened: Opened?) {
 
     when (val at = host) {
         null -> FindScreen(local, onFound = ::keep)
-        else -> AmpScreen(at, onLookAgain = { keep(null) }, activity = activity, opened = opened)
+        else -> AmpScreen(at, local, onLookAgain = { keep(null) }, activity = activity, opened = opened)
     }
 }
 

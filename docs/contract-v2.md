@@ -86,7 +86,8 @@ DEVICELINK!{"name": "CDS300-D85E", "ip": "192.168.178.116", "event": "playing", 
   whoever started it (its panel, its remote, an app), and not when the bridge itself resumed it after a hold.
 - Nobody answers an announcement, and nothing depends on it arriving: it is a hint. Whoever acts on it reads the
   state it needs over HTTP.
-- A bridge only listens when it has a use for it (`wifi.py`, `on_announce`). The MR 780's turns the amp on
+- A bridge only listens when it has a use for it (`wifi.py`, `on_announce`). The SP103's turns the amp on and
+  selects the device's input (`devices/sp103/firmware/wake.py`). The MR 780's turns the amp on
   (`devices/mr780/firmware/wake.py`).
 
 Announcements, and not `/events`, because a bridge keeps very few `/events` connections (3) and a bridge that held one

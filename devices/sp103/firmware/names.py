@@ -10,14 +10,18 @@ In the Pico's names.json, edited on the SP103's own page (config_page.py, PATCH 
      "info":   {"on": False, "mode": "temp",                # info screens (screens.py, info.py)
                 "show": ["stylus", "quality"],              # quality: Bluetooth on DAB
                 "secs": 8, "source": "",                    # source "" = the VU's
-                "turntable": ["PHONO", "TUNER"]}}           # the stylus only on these inputs
+                "turntable": ["PHONO", "TUNER"]},           # the stylus only on these inputs
+     "links":  {"cd": "CDS300-D85E"},         # the DeviceLink bridge that plays into an input, by input id (its
+                                              # discovery name)
+     "on_play": {"power": False, "input": False}}   # a linked device starts playing with the amp in standby: turn
+                                                    # the amp on, and put it on that device's input (wake.py)
 
 Empty (or missing) text = the amp's original text. The boot screen lines are centered.
 """
 
 import json
 
-from amp_state import INPUTS, STREAMING_INPUT
+from amp_state import INPUTS, INPUT_IDS, STREAMING_INPUT
 
 FILE = "names.json"
 MAX_LEN = 16                    # one LCD line
@@ -31,6 +35,8 @@ INFO_GONE = ("track", "pos", "side")    # screens that were removed (2026-11-07)
 INFO_SECS = (3, 60)
 # The standby clock was removed: an old names.json or client may still send these; ignored.
 INFO_CLOCK_GONE = ("clock", "utc_offset", "eu_dst")
+MAX_LINK = 32                   # a discovery name is "CDS300-D85E"; room to spare
+ON_PLAY = ("power", "input")
 
 
 def load():
@@ -64,7 +70,7 @@ def validate(cfg):
     """Checks the configuration. Returns a complete, clean copy, or raises ValueError."""
     if not isinstance(cfg, dict):
         raise ValueError("the configuration must be a JSON object")
-    if cfg and not any(k in cfg for k in ("inputs", "vu", "info") + SCREENS):
+    if cfg and not any(k in cfg for k in ("inputs", "vu", "info", "links", "on_play") + SCREENS):
         cfg = {"inputs": cfg}   # old format: just the inputs table
     inputs = cfg.get("inputs") or {}
     if not isinstance(inputs, dict):
@@ -83,7 +89,43 @@ def validate(cfg):
         clean[screen] = [_text(v, screen + " line") for v in lines]
     clean["vu"] = _vu(cfg.get("vu") or {})
     clean["info"] = _info(cfg.get("info") or {})
+    clean["links"] = _links(cfg.get("links") or {})
+    clean["on_play"] = _on_play(cfg.get("on_play") or {})
     return clean
+
+
+def _links(links):
+    """{"cd": "CDS300-D85E"}: by input id, the discovery name of the bridge that plays into it. Empty = no link."""
+    if not isinstance(links, dict):
+        raise ValueError("'links' must be a JSON object")
+    ids = [INPUT_IDS[i] for i in INPUTS]
+    out = {}
+    for iid, device in links.items():
+        if iid not in ids:
+            raise ValueError("unknown input: %s (use %s)" % (iid, ", ".join(ids)))
+        if not isinstance(device, str):
+            raise ValueError("a link must be text")
+        device = device.strip()
+        if len(device) > MAX_LINK:
+            raise ValueError("a link is a device's name, at most %d characters" % MAX_LINK)
+        for c in device:
+            if not (c.isalpha() or c.isdigit() or c in "-_.") or ord(c) > 126:
+                raise ValueError("a link is a device's name: letters, digits, - _ .")
+        if device:
+            out[iid] = device
+    return out
+
+
+def _on_play(on_play):
+    if not isinstance(on_play, dict):
+        raise ValueError("'on_play' must be a JSON object")
+    out = {}
+    for key in ON_PLAY:
+        value = on_play.get(key, False)
+        if not isinstance(value, bool):
+            raise ValueError("on_play '%s' must be true or false" % key)
+        out[key] = value
+    return out
 
 
 def _vu(vu):
