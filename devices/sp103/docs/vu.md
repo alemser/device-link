@@ -58,7 +58,7 @@ the whole scale in 1 s. Above −1 dBFS, the last cell lights
 fully for 1 s (clip). Dots at the bottom of the empty bar mark −30, −20, −10, −6 and −3 dB below the top (only those above
 the floor). The clip is always the real one (−1 dBFS), even with the top below 0.
 
-That is the "thin bars" layout. There are four layouts, and each has its own 8 glyphs. In VU mode they take the
+That is the "thin bars" layout. There are five layouts, and each has its own 8 glyphs. In VU mode they take the
 place of the amp's bar glyphs; when going back to the amp's screen, the Pico writes the controller's back.
 
 | Layout | Lines | Steps | Glyphs |
@@ -67,7 +67,7 @@ place of the amp's bar glyphs; when going back to the amp's screen, the Pico wri
 | Cassette deck (`deck`) | like the bars, with 2 separate segments per cell; those in the last 3 cells taller (the hot zone). The peak is a lone segment; the clip lights the last cell | 30 | 7 (`vu.DECK_GLYPHS`) |
 | Printed scale (`scale`) | L and R on line 1 (L in the top half of each cell, R in the bottom); line 2 is the ruler in dB below the top (`20 10 6 3 0` on the automatic scale). The peak is a lone segment; on clip, the ruler's 0 becomes the ROM's full block | 32 | 8 L/R pairs (`vu.SCALE_GLYPHS`) |
 | Yamaha KX-393 (`kx393`) | the deck's meter: L and R on line 1, no letters (L on top, R below), one segment per cell on the deck's scale, from −30 to +8, in 2 dB steps near 0. The deck's 0 sits 10 dB below the top; the segments above it are taller. Line 2 is the ruler `30 17 10 4 0 4 8`. The peak is a lone segment; the clip lights the last one | 16 | 6 (`vu.KX_GLYPHS`) |
-
+| Level history (`history`, since 2026-12-16) | no L and R: 16 upright columns, both lines tall, each the level of 200 ms (the louder channel's loudest frame), the newest on the right and the rest moving left: the last 3.2 s. A column is up to 6 segments of two pixel rows; a clipping frame fills it. It looks like a spectrum analyser and is not one: the board sends levels, not frequencies | 6 | 3 (`vu.HISTORY_GLYPHS`) |
 
 ## Settings (the app's Display page or the Pico's own page, "VU meter" section; ids `vu.on`, `vu.layout` in `/settings`)
 
@@ -75,7 +75,7 @@ The VU is the SP103's own extra, outside the contract (`docs/api-state.md`).
 
 | Field | Default | Range |
 |---|---|---|
-| VU meter | Disabled | Disabled (off), thin bars, cassette deck, printed scale or Yamaha KX-393 |
+| VU meter | Disabled | Disabled (off), thin bars, cassette deck, printed scale, Yamaha KX-393 or level history |
 
 The scale is always automatic (below). With "Disabled", the layout chosen before is kept for when the VU comes back.
 

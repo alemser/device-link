@@ -131,7 +131,8 @@ check(all(c >= 0 for c in v._ticks) and len(v._ticks) == 3, "floor -20: only the
 v.configure(cfg(floor=-45, top=-20))
 check(v._px(-45) == 0 and v._px(-20) == 75 and v._px(-10) == 75, "top -20: the bar fills at -20 dBFS")
 check(v._ticks == tuple((v._px(-20 + d) - 1) // 5 for d in (-20, -10, -6, -3)), "top -20: marks at -20..-3 dB from the top")
-check(all(len(g) == 64 for g in (vu.GLYPHS, vu.DECK_GLYPHS, vu.SCALE_GLYPHS, vu.KX_GLYPHS)), "8 glyphs of 8 rows")
+check(all(len(g) == 64 for g in (vu.GLYPHS, vu.DECK_GLYPHS, vu.SCALE_GLYPHS, vu.KX_GLYPHS, vu.HISTORY_GLYPHS)),
+      "8 glyphs of 8 rows")
 check(names.VU_LAYOUTS == vu.LAYOUTS, "names.py and vu.py know the same layouts")
 check(names.validate({})["vu"]["layout"] == "bars", "default layout: thin bars")
 check(names.validate({"vu": {"layout": "deck"}})["vu"]["layout"] == "deck", "layout configurable")
@@ -224,6 +225,39 @@ v.sock.queue.append(frame(5, 5))
 v.poll(t + 46)
 check(v.top == 0, "nor rise above 0 dB")
 check(v.status(t + 46)["top"] == 0 and v.status(t + 46)["auto"], "the status shows the current scale")
+
+# --- level history: 16 upright columns, the newest on the right -------------------------------
+v = vu.Vu()
+v.configure(cfg(layout="history"))      # manual scale: -40 to 0, so a segment is 6.7 dB
+check(v.glyphs is vu.HISTORY_GLYPHS and v.lines() == (" " * 16, " " * 16), "history: its glyphs, and empty before any frame")
+g = vu.HISTORY_GLYPHS
+check(g[0:8] == bytes([0, 0, 0, 0, 0, 0, 31, 31]) and g[16:24] == bytes([31, 31, 0, 31, 31, 0, 31, 31]) and g[24:] == bytes(40),
+      "  1, 2 and 3 segments of two pixel rows, one dark row between")
+v.sock = FakeSocket()
+v.last_sub = 0
+v.sock.queue += [frame(-30, -40)]
+v.poll(0)
+check(v.lines() == (" " * 16, " " * 15 + chr(0)), "a quiet frame: one segment, in the newest column, on the bottom line")
+v.sock.queue += [frame(-40, -10)]
+v.poll(100)
+check(v.lines() == (" " * 15 + chr(0), " " * 15 + chr(2)), "louder within the column's 200 ms: it grows (the louder channel); 4 segments reach line 1")
+v.sock.queue += [frame(-35, -35)]
+v.poll(150)
+check(v.lines()[0][15] == chr(0), "  quieter within it: the column keeps its loudest")
+v.sock.queue += [frame(-21, -21)]
+v.poll(200)
+check(v.lines() == (" " * 14 + chr(0) + " ", " " * 14 + chr(2) + chr(2)), "after 200 ms the columns move left and a new one starts at the frame's level")
+v.sock.queue += [frame(-0.5, -30)]
+v.poll(400)
+check(v.lines()[0][13:] == chr(0) + " " + chr(2) and v.lines()[1][13:] == chr(2) * 3, "a clipping frame fills its column")
+for n in range(16):
+    v.sock.queue += [frame(-60, -60)]
+    v.poll(600 + 200 * n)
+check(v.lines() == (" " * 16, " " * 16), "16 silent columns later the history is empty")
+v.configure(cfg(layout="history"))
+check(v._history == bytearray(16), "choosing the layout again starts it empty")
+check(names.validate({"vu": {"layout": "history"}})["vu"]["layout"] == "history" and names.VU_LAYOUTS == vu.LAYOUTS,
+      "names.py accepts the layout; it and vu.py know the same ones")
 
 # --- Vu: request, frames, music -----------------------------------------------
 v = vu.Vu()

@@ -31,7 +31,8 @@ def _lcd(fid, label, group, **extra):
     return _field(fid, "text", label, group, max=names.MAX_LEN, charset="lcd", **extra)
 
 
-VU_LAYOUT_NAMES = {"bars": "Thin bars", "deck": "Cassette deck", "scale": "Printed scale", "kx393": "Yamaha KX-393"}
+VU_LAYOUT_NAMES = {"bars": "Thin bars", "deck": "Cassette deck", "scale": "Printed scale", "kx393": "Yamaha KX-393",
+                   "history": "Level history"}
 
 
 def fields(custom=None):

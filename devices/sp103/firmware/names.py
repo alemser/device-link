@@ -5,7 +5,7 @@ In the Pico's names.json, edited on the SP103's own page (config_page.py, PATCH 
     {"inputs": {"TUNER": "Rega Planar 2", ...},
      "boot":   ["Welcome", "Alessandro"],     # instead of "ACOUSTIC" / "SOLUTIONS"
      "about":  ["", ""],                      # instead of "Amplifier SP103" / "SW version 1.0"
-     "vu":     {"on": False, "layout": "bars"},             # VU meter (vu.py); layout: bars, deck, scale, kx393
+     "vu":     {"on": False, "layout": "bars"},             # VU meter (vu.py); layout: bars, deck, scale, kx393, history
      "links":  {"cd": "CDS300-D85E"},         # the DeviceLink bridge that plays into an input, by input id (its
                                               # discovery name)
      "on_play": {"power": False, "input": False}}   # a linked device starts playing with the amp in standby: turn
@@ -25,7 +25,7 @@ FILE = "names.json"
 MAX_LEN = 16                    # one LCD line
 SCREENS = ("boot", "about")
 VU_DEFAULT = {"on": False, "layout": "bars"}
-VU_LAYOUTS = ("bars", "deck", "scale", "kx393")   # the same as vu.LAYOUTS
+VU_LAYOUTS = ("bars", "deck", "scale", "kx393", "history")   # the same as vu.LAYOUTS
 MAX_LINK = 32                   # a discovery name is "CDS300-D85E"; room to spare
 ON_PLAY = ("power", "input")
 

@@ -105,13 +105,15 @@
             "bars",
             "deck",
             "scale",
-            "kx393"
+            "kx393",
+            "history"
         ],
         "labels": [
             "Thin bars",
             "Cassette deck",
             "Printed scale",
-            "Yamaha KX-393"
+            "Yamaha KX-393",
+            "Level history"
         ],
         "when": {
             "vu.on": true

@@ -1,4 +1,4 @@
-"""VU meter on the amp's display: the L and R channels, with the peak mark, in four layouts.
+"""VU meter on the amp's display: the L and R channels, with the peak mark, in five layouts.
 
 Frames come over UDP from the board running sp103-vu-relay, found by itself (source.py). The Pico subscribes every 2 s ("SUB1"); each frame is 12 bytes:
 
@@ -11,6 +11,9 @@ Layouts (names.py "layout"), each with its own 8 custom characters (Vu.glyphs):
 - "scale": L and R share line 1 (top and bottom half of each cell; 32 steps); line 2 is the ruler in dB.
 - "kx393": L and R share line 1, one segment per cell on the deck's scale (-30 to +8 dB, 0 at KX_ZERO below the
   top); line 2 is the ruler.
+- "history": 16 upright columns of up to 6 segments, both lines tall: the level of the last 3 s, the newest on the
+  right (one column per HISTORY_MS, the louder channel's loudest frame in it). Not a spectrum: the board sends
+  levels, not frequencies.
 
 The top of the scale sits AUTO_HEADROOM dB above the loudest frame (it rises at once and falls at AUTO_FALL_DB_S);
 the floor AUTO_SPAN dB below it. The manual scale ("auto": False) is kept for the tests. A full bar empties in
@@ -44,7 +47,7 @@ STEPS = 75                      # 15 cells x 5 pixel columns
 TICKS_DB = (-30, -20, -10, -6, -3)   # below the top
 SILENT_DB = -100.0
 FLAG_PROGRAMME = 1
-LAYOUTS = ("bars", "deck", "scale", "kx393")
+LAYOUTS = ("bars", "deck", "scale", "kx393", "history")
 
 
 def _rows(bits, rows):
@@ -101,6 +104,12 @@ def _kx(left, right, hot):
 KX_GLYPHS = b"".join(_kx(l, r, hot) for hot in (0, 1) for l, r in ((1, 0), (0, 1), (1, 1))) + bytes(16)
 
 
+# Level history: a column is two cells, three segments each (two pixel rows lit, one dark); codes 0..2 = 1..3 segments.
+HISTORY_GLYPHS = b"".join(_rows(0x1F, rows) for rows in ((6, 7), (3, 4, 6, 7), (0, 1, 3, 4, 6, 7))) + bytes(40)
+HISTORY_STEPS = 6               # segments in a full column
+HISTORY_MS = 200                # one column; the liquid crystal takes 100 to 200 ms to change
+
+
 def db(rms):
     return 20 * math.log10(rms) if rms > 1e-5 else SILENT_DB
 
@@ -150,13 +159,17 @@ class Vu:
         self.glyphs = GLYPHS
         self._ticks = ()
         self._ruler = " " * 16
+        self._history = bytearray(16)   # segments lit in each column, the newest last
+        self._column_at = None          # when the newest column began
 
     def configure(self, cfg):
         """cfg = names.json "vu": {"on", "auto", "layout"} (+ "floor" and "top" without "auto")."""
         self.on = cfg["on"]
         self.layout = cfg["layout"]
         self.glyphs = {"bars": GLYPHS, "deck": DECK_GLYPHS, "scale": SCALE_GLYPHS,
-                       "kx393": KX_GLYPHS}[self.layout]
+                       "kx393": KX_GLYPHS, "history": HISTORY_GLYPHS}[self.layout]
+        self._history = bytearray(16)
+        self._column_at = None
         self.error = None
         self.auto = cfg["auto"]
         if self.auto:
@@ -231,10 +244,24 @@ class Vu:
             span = self.top - self.floor
             self.L.feed(l_db, dt, now, span)
             self.R.feed(r_db, dt, now, span)
+            if self.layout == "history":
+                self._record(max(l_db, r_db), now)
             self.last_frame = now
             self.frames += 1
             new = True
         return new
+
+    def _record(self, value_db, now):
+        """Level history: the newest column holds the loudest frame of its HISTORY_MS; then the columns move left."""
+        lit = HISTORY_STEPS if value_db > CLIP_DB else self._px(value_db, HISTORY_STEPS)
+        h = self._history
+        if self._column_at is None or time.ticks_diff(now, self._column_at) >= HISTORY_MS:
+            self._column_at = now
+            for c in range(15):
+                h[c] = h[c + 1]
+            h[15] = lit                 # the new column starts at this frame, not empty: no blink on the right
+        elif lit > h[15]:
+            h[15] = lit
 
     def _follow(self, value_db, dt_ms):
         """Automatic scale: the top rises at once to frame + headroom and falls slowly."""
@@ -321,7 +348,17 @@ class Vu:
                 out.append(" ")
         return "".join(out), KX_RULER
 
+    def _history_lines(self):
+        """Line 1 holds each column's segments 4 to 6, line 2 its segments 1 to 3."""
+        top, bottom = [], []
+        for n in self._history:
+            top.append(chr(n - 4) if n > 3 else " ")
+            bottom.append(chr(min(n, 3) - 1) if n else " ")
+        return "".join(top), "".join(bottom)
+
     def lines(self):
+        if self.layout == "history":
+            return self._history_lines()
         if self.layout == "scale":
             return self._scale()
         if self.layout == "kx393":
