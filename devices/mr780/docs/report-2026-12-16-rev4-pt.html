@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Magnat MR 780: relatório de diagnóstico, revisão 4, 16/12/2026</title>
+<style>
+@page { size: A4; margin: 15mm 14mm 16mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.4pt; line-height: 1.45; color: #18212b; margin: 0 auto; max-width: 182mm; }
+h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4pt; letter-spacing: -0.01em; }
+h2 { font-size: 14pt; margin: 20pt 0 6pt; padding-top: 7pt; border-top: 1.5pt solid #18212b; break-after: avoid; }
+h3 { font-size: 11.2pt; margin: 13pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 6.5pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+li { margin-bottom: 3pt; }
+.sub { color: #55626f; font-size: 10pt; margin-bottom: 10pt; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; width: 100%; margin: 5pt 0 9pt; font-size: 9.4pt; }
+th, td { border: 0.6pt solid #b9c2cb; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+th { background: #e6ebef; font-weight: 600; }
+tr { break-inside: avoid; }
+td.n, th.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 7.4pt; font-weight: 700; letter-spacing: 0.05em; padding: 0.6pt 4.5pt; border-radius: 3pt; white-space: nowrap; vertical-align: 1pt; }
+.m { background: #d6efdd; color: #14532d; }
+.d { background: #fdeccb; color: #6b4300; }
+.u { background: #e3e6ea; color: #3c4854; }
+.box { border: 0.8pt solid #b9c2cb; border-left: 3.5pt solid #18212b; background: #f4f6f8; padding: 7pt 9pt 3pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.box.warn { border-left-color: #b45309; background: #fff7e8; }
+.box.ok { border-left-color: #15803d; background: #f0f9f2; }
+.box h3 { margin-top: 0; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 118mm; border: 0.6pt solid #b9c2cb; }
+figure.tall img { max-height: 150mm; }
+figure.pair { display: flex; gap: 6pt; justify-content: center; }
+figure.pair > div { flex: 1; }
+figure.pair img { max-height: 88mm; }
+figcaption { font-size: 8.8pt; color: #3c4854; text-align: left; margin-top: 3pt; }
+figcaption b { color: #18212b; }
+.pb { break-before: page; }
+.fig2 { break-inside: avoid; margin: 8pt 0 10pt; }
+.fig2 figure { margin: 0 0 9pt; }
+figure.mid img { max-height: 96mm; }
+.small { font-size: 9pt; color: #3c4854; }
+.en { font-size: 9.6pt; }
+a { color: #0b5cab; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Magnat MR 780: relatório de diagnóstico</h1>
+<p class="sub">Revisão 4, 16/12/2026, fim do dia. Substitui o resumo, as hipóteses e o texto para o técnico da revisão 3.1; o histórico e as medições de 15/12 continuam lá. Tudo o que está marcado como medido foi lido pelo dono no aparelho hoje, com o flat original e sem a ponte.</p>
+
+<div class="box">
+<h3>Como ler</h3>
+<p><span class="tag m">MEDIDO</span> lido no aparelho, com leitura de controle ou repetido. &nbsp; <span class="tag d">DEDUZIDO</span> tirado de foto, de serigrafia ou de raciocínio; pode estar errado. &nbsp; <span class="tag u">NÃO SE SABE</span> ninguém mediu.</p>
+</div>
+
+<div class="box ok">
+<h3>Resultado do dia</h3>
+<p><b>O display está apagado porque a alimentação <span class="mono">ACC16.5V</span> não chega à placa principal.</b> Ela é a entrada da fonte de alta tensão do display e entra pela linha 17 do flat. Com o amplificador ligado, o ponto de entrada da fonte marca 0,4 V em alternada e 0,4 V em contínua. Da entrada da fonte até o pino <span class="mono">ACC</span> do CN5 o caminho está inteiro. O que falta está antes do CN5: o cabo, a placa do amplificador (MR780_AMP) ou o enrolamento do transformador.</p>
+<p><b>Causa provável:</b> a ponte (interposer rev. 2.2) ligava a linha 17 ao terra dela. Em novembro essa linha bipava com o chassi e foi anotada como terra; era uma alimentação de baixa resistência. A ponte a manteve em curto com o amplificador ligado.</p>
+<p><b>O som sem saída (fone e, não testado, caixas) não tem ligação medida com isso.</b></p>
+</div>
+
+<h2>1. O que foi medido hoje</h2>
+<table>
+<tr><th>Medição</th><th>Resultado</th><th></th></tr>
+<tr><td>REC OUT num amplificador de fone externo</td><td>alto e claro</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Saída de fone do Magnat</td><td>nenhum som, em qualquer volume; o relé estala ao pôr e tirar o fone</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Display</td><td>apagado</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Solda F do tubo contra o ponto 1 (C26, 47 µF 50 V)</td><td>bipa: F é o pino da tensão de display; ligado, marca 0 V (15/12)</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>F contra o terra (20 kΩ)</td><td>sobe e vai a "1": sem curto em F</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Terra da placa do display</td><td>pontos 6, 8, 11, 12, 23 e soldas D, E, M do tubo</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Par amarelo (filamento) contra os pontos 1 a 23</td><td>nenhuma ligação: o filamento não alimenta a fonte</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Ponto 19 (perna negativa do C21, entrada da fonte) contra P2</td><td>1,1 Ω (pontas juntas: 0,6 Ω)</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>P2 contra os contatos do flat</td><td>contato 17, vizinho do que bipa com os 5 V (linha 18)</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>P2 contra o pino 10 (<span class="mono">ACC</span>) do CN5 da placa principal</td><td>bipa: a linha 17 é o <span class="mono">ACC16.5V</span></td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Linha 17 contra o terra, na placa do display</td><td>não bipa: não é terra</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Linha 17 contra o chassi, em 07/11 (antes de tudo)</td><td>bipe contínuo, 0 Ω</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Ponto 19 contra o terra hoje, flat e cabo do CN5 encaixados</td><td>"1" (aberto)</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td><b>Ponto 19 contra o terra, amplificador ligado</b></td><td><b>0,4 V alternada, 0,4 V contínua</b></td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Solda G (5 V) contra o terra</td><td>"1" depois de oscilar: sem curto nos 5 V</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Linha 4 no tubo (solda I), teste de diodo contra o terra</td><td>0,663; as linhas de dados dão 0,611 a 0,685: igual às outras entradas</td><td><span class="tag m">MEDIDO</span></td></tr>
+<tr><td>Linha 4 contra a peça de 3 pernas Q1 (2SC1627A)</td><td>sem ligação</td><td><span class="tag m">MEDIDO</span></td></tr>
+</table>
+
+<h2>2. O circuito, como ficou entendido</h2>
+<ul>
+<li><span class="tag m">MEDIDO</span> <span class="mono">ACC16.5V</span> sai do conector CN12 da placa do amplificador, entra na placa principal pelo pino 10 do CN5, segue pela linha 17 do flat (CN8) e chega à placa do display em P2. Uma ponte de fio (JP6) leva a P1, e uma trilha fina leva à perna negativa do C21 (ponto 19).</li>
+<li><span class="tag d">DEDUZIDO</span> C21, C22, C23 e D2, D3, D4 formam um multiplicador de tensão; o transistor Q1 (2SC1627A), um zener de vidro e o C26 (47 µF 50 V) entregam a tensão de display ao pino F do tubo. Lido nas fotos; D2 a D4 passaram no teste de diodo em 15/12.</li>
+<li><span class="tag d">DEDUZIDO</span> Um multiplicador pede alternada: o <span class="mono">ACC16.5V</span> deve ser um enrolamento de 16,5 V~ com uma ponta no terra. Isso explica o bipe com o chassi em novembro.</li>
+<li><span class="tag u">NÃO SE SABE</span> Onde o caminho abriu: cabo do CN5, placa do amplificador ou enrolamento. Na foto de 15/12 há uma mancha amarronzada no verniz junto à ponta <span class="mono">+12V</span>/<span class="mono">ACC16.5V</span> do CN12 da placa do amplificador (calor ou luz, não distinguido).</li>
+<li><span class="tag u">NÃO SE SABE</span> O que mais o <span class="mono">ACC16.5V</span> alimenta, e se a falta dele tem relação com o som.</li>
+<li><span class="tag u">NÃO SE SABE</span> O que puxa a linha 4 para 2,19 V com o aparelho ligado (antes: 4,78 V). Sem a tensão de display isso não pode ser avaliado; reveja depois do reparo.</li>
+</ul>
+<figure class="mid"><img src="img/2026-12-16-guide-display-supply-feed-trace.jpg" alt="Verso da placa do display com a trilha do ponto 19 até P1, a ponte até P2 e a trilha larga até o flat"><figcaption><b>Placa do display, verso.</b> Em amarelo, a trilha do ponto 19 (entrada da fonte) até P1; a ponte P1–P2; a trilha larga até a linha 17 do flat. Traçado na foto e confirmado por continuidade.</figcaption></figure>
+<figure class="mid"><img src="img/2026-12-16-guide-main-connector-pins.jpg" alt="Conectores da placa principal numerados; o pino 10 do CN5 é o ACC"><figcaption><b>Placa principal.</b> CN5 (pinos 1 a 10): o pino 10 é o <span class="mono">ACC</span>, contínuo com a linha 17 do flat.</figcaption></figure>
+
+<h2>3. Onde está cada defeito</h2>
+<h3>Display apagado</h3>
+<ul>
+<li>Falta do <span class="mono">ACC16.5V</span> antes do CN5 (cabo, placa do amplificador, enrolamento): <b>85 a 95 %</b>. Derruba: achar cerca de 16 V~ no pino <span class="mono">ACC16.5V</span> do CN12 da placa do amplificador e também no pino 10 do CN5, com o aparelho ligado.</li>
+<li>Dano adicional na fonte do display ou no tubo, que só aparecerá quando a alimentação voltar: <b>15 a 30 %</b> (não exclui o item de cima). O curto durou pouco e os diodos mediram bem; o tubo não foi testado com tensão.</li>
+</ul>
+<h3>Sem som depois do REC OUT</h3>
+<p>Nada novo medido hoje além dos testes de escuta. Entradas, seletor, detecção do fone e comando do relé funcionam. Continuam valendo as faixas da revisão 3.1: mudo preso (SYS_M, POP_M; canto do CN4, onde houve a segunda fumaça) 35 a 45 %; alimentação dos estágios depois do seletor ou das válvulas 25 a 35 %; volume ou pré 10 a 15 %; contatos do relé ou saída de fone cerca de 5 %. <span class="tag d">DEDUZIDO</span> Se o <span class="mono">ACC16.5V</span> também serve à detecção de rede ou ao circuito de mudo, a falta dele sozinha pode manter o mudo: vale medir depois de restaurá-lo, antes de procurar um segundo defeito.</p>
+<p><span class="tag u">NÃO SE SABE</span> Tensão contínua nos bornes das caixas e teste com caixas: não feitos. <b>Não ligar caixas antes de medir a contínua nos bornes.</b></p>
+
+<h2>4. O que fazer</h2>
+<ol>
+<li><b>Técnico:</b> seguir o <span class="mono">ACC16.5V</span> do transformador até o CN12 da placa do amplificador; achar e reparar o ponto aberto (resistor fusível, trilha, diodo, fusível térmico do enrolamento).</li>
+<li>Com o <span class="mono">ACC16.5V</span> de volta: medir a tensão no pino F do tubo e ver se o display acende; medir a linha 4 (esperado perto de 4,8 V); testar o som.</li>
+<li>Se o som continuar ausente: seguir pelos sinais de mudo e de proteção no CN4 e CN3 e pela contínua nos bornes.</li>
+<li><b>A ponte rev. 2.2 não volta ao aparelho.</b> Além do erro já conhecido (U1 alimentado pela linha 4), ela aterra a linha 17. Uma versão futura deixa a linha 17 passar direto, sem ligação a nada.</li>
+</ol>
+
+<h2 class="pb">Apêndice. Texto para o técnico (em inglês)</h2>
+<div class="en">
+<p><b>Magnat MR 780 (hybrid integrated amplifier). Boards: MR780_AMP (power stage and linear supplies), MR780 Main PCB, MR780-DISPLAY-D (P/N 0021-0101-0002), MR780_AUDIO. No service manual.</b></p>
+<p><b>Faults.</b> (1) VFD completely dark since 14 Dec 2026. (2) No audio at the headphone output at any volume; speakers not tested since. REC OUT is normal; headphone detection and the relay command work.</p>
+<p><b>History.</b> A home-made interposer PCB was inserted in the 21-way flat between main board (CN8) and display board on 14 Dec. It tied flat line 17 to its own ground. Two smoke events, source not seen; the second apparently near CN4 on the main board. The interposer is removed and the original flat is back. Seven sense wires had earlier been soldered to the display board and pulled off.</p>
+<p><b>Finding (measured).</b> Flat line 17 is <b>ACC16.5V</b>: CN12 on the AMP PCB, pin 10 of CN5 on the main board, CN8 line 17, then on the display board through jumper JP6 to the negative leg of C21, the input of the display's voltage multiplier (C21–C23, D2–D4, Q1 2SC1627A, zener, C26 47 µF 50 V, output on the tube's pin F). Continuity from C21 to CN5 pin 10 is good (beeps end to end; C21 to the jumper reads 1.1 Ω with 0.6 Ω of leads). Before the incident line 17 read 0 Ω to chassis; now it is open to ground with everything plugged in. <b>With the amplifier on, C21's input reads 0.4 V AC and 0.4 V DC. Tube pin F (display voltage) reads 0 V; no short from F to ground.</b></p>
+<p><b>Conclusion.</b> ACC16.5V is missing upstream of CN5: CN5 cable, AMP PCB (a discoloured patch on the solder mask is visible next to the +12V/ACC16.5V end of CN12) or the transformer winding. Most likely opened by the short through the interposer. Not measured: voltage at CN12's ACC16.5V pin, and what else this feed supplies.</p>
+<p><b>Other readings, amp on, original flat.</b> Main board U200 (XL2596S-ADJ) 5.03 V. Tube pins on the solder side, left to right: A 4.7, B–C 1.4 (filament), D 0, E 0, F 0, G 4.7 (VDD), H 3.1, I 2.2, J 3.6, K 0.40, L 0.04, M 0 V. Filament 3.8 V AC, 6.3–7.2 Ω. Line 4 (tube pin I, logic, 10 kΩ pull-up through Q11) reads 2.19 V, was 4.78 V before; unpowered, its input looks like the data inputs on the diode test (0.66 V). To be reviewed once the display voltage is back.</p>
+<p><b>Audio.</b> Inputs and selector good (REC OUT normal). Fault is downstream: muting (SYS_M, POP_M), supply of the stages after the selector, volume/preamp, output relays. Not measured: DC at the speaker terminals, fuses FH2/FH3, CN5 rails, CN3/CN4 control lines. Please check whether the loss of ACC16.5V alone holds the mute on before looking for a second fault.</p>
+<p><b>Owner's constraints.</b> Repair only, no modification; no parts swapped on a guess; the interposer must not be refitted.</p>
+</div>
+</body>
+</html>

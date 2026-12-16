@@ -59,6 +59,7 @@ line write.
 | Input selector open (after a next/prev press) | `<   USB AUDIO  >` | (blank) | `selector-open-usb-*` |
 | A digital input with nothing connected, after ~5 s | `  DIGITAL OPT1  ` | `    No Signal   ` | `opt1-no-signal-*` |
 | USB, after ~5 s | `    USB AUDIO   ` | scrolls `Sample Rate Not Supported`, then blank | `usb-sample-rate-scroll-*` |
+| USB, about 1 s after selecting it (2026-12-14, read by the bridge) | `    USB AUDIO   ` | `  PCM 44.1kHz   ` for about half a second, then the scroll above | — |
 | Power key to standby, for ~2 s | `    STANDBY     ` | (blank) | `standby-entering-*` |
 | Standby, after ~15 s | no transfers: A, B and C stay at 0 (the display's 5 V is off) | | `standby-15s-*` |
 | Power-on, the valves' warm-up | ` MAGNAT  MR780  ` | `  WARM UP  19   ` (counting down from ~30) | `warm-up-19-*` |
@@ -93,5 +94,5 @@ Nothing on the display (2026-11-23, on AUX 1 and USB): the BASS, MID, TREBLE and
 `docs/plan.md` expected), MONO, the remote's ◄◄ and ►►, and unplugging the headphones. So the headphones are not in
 `/state`: the display tells when they go in, never when they come out (owner, 2026-11-23).
 
-The VOLUME knob shows on line 2 like the volume keys, one step per click: `Volume  -37dB` up to `Volume  +02dB`, through
+The VOLUME knob shows on line 2 like the volume keys, one step per click: `Volume  -37dB` up to `Volume  +02dB` (it goes further: `+06dB` on 2026-12-15, the top not found), through
 `Volume   00dB` (2026-11-23, on PHONO and AUX 1).
