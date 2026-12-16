@@ -15,9 +15,9 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | Where | What |
 |---|---|
 | [docs/contract-v2.md](docs/contract-v2.md) | The DeviceLink contract, `api` 2: multi-device, self-describing devices |
-| `android/` | The apps, one per device: `mr780`, `cds300`, `kx393`, `sl3`; `core` is what they share (the protocol's client) |
+| `android/` | The apps, one per device: `mr780`, `sp103`, `cds300`, `kx393`, `sl3`; `core` is what they share (the protocol's client) |
 | [firmware-base/](firmware-base/README.md) | What every bridge has (Wi-Fi, discovery, server, updates), copied into each device |
-| [devices/sp103/](devices/sp103/README.md) | Acoustic Solutions SP103 amplifier: display, VU meter, IR control (installed) |
+| [devices/sp103/](devices/sp103/README.md) | Acoustic Solutions SP103 amplifier: display, VU meter, IR control (installed), and its own app |
 | [devices/cds300/](devices/cds300/README.md) | Yamaha CD-S300 CD player: state and IR remote (installed) |
 | [devices/mr780/](devices/mr780/README.md) | Magnat MR 780 hybrid receiver: power, warm-up and IR control, input select (installed, read-only phase) |
 | [devices/kx393/](devices/kx393/README.md) | Yamaha KX-393 tape deck: power and IR control, no state yet (on the deck since 2026-11-18) |
@@ -25,7 +25,6 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 
 Each app finds its device on the Wi-Fi by itself and updates it from its GitHub releases. A new device's Wi-Fi is set
 up on the Pico's own page: it opens a `DeviceLink-…` network, and `http://192.168.4.1/` there asks for the home Wi-Fi.
-The SP103 has no app of its own: it has its web page (`http://<its IP>/`).
 
 There was one generic app too, "DeviceLink", which listed every device and built each screen from the device's
 description. The devices' own apps replaced it in use, and it was removed on 2026-12-13 (it is in the git history;
@@ -75,6 +74,14 @@ contract through `android/core`, and offers what the amp's bridge lists: the pan
 temperature come with the interposer board (`devices/mr780/docs/interposer.md`). Without the amp it runs against
 `devices/mr780/tools/simulator.py`. `android/gradlew -p android :mr780:assembleDebug` builds it;
 `:mr780:testDebugUnitTest` also draws its screens to `android/mr780/build/pictures/`, without a phone.
+
+**The SP103's own app** (`android/sp103`, "SP103" on the phone, since 2026-12-16) is drawn like that amp's front as
+its owner painted it, satin black: the green display dot by dot, the aluminium Control knob, the six input buttons,
+Function and Power. Its Sound page holds what the amp keeps behind Function (bass, treble, balance, loudness,
+speakers), and its Display page what was only on the bridge's web page: the input names, the boot and about screens,
+the VU meter and the info screens, drawn from the bridge's own list (`GET /settings/fields`).
+`android/gradlew -p android :sp103:assembleDebug` builds it; `:sp103:testDebugUnitTest` also draws its screens to
+`android/sp103/build/pictures/`.
 
 `core`'s tests run against a fake device (MockWebServer) with the SP103's real description
 (`android/core/src/test/resources/sp103-device.json`, written by `devices/sp103/firmware/device.py`).

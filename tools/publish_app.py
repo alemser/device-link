@@ -5,6 +5,7 @@
     python3 tools/publish_app.py --app cds300  # the CD-S300's own: app-cds300-<versionCode>, cds300-<versionCode>.apk
     python3 tools/publish_app.py --app kx393   # the KX-393's own: app-kx393-<versionCode>, kx393-<versionCode>.apk
     python3 tools/publish_app.py --app sl3     # the SL-3's own: app-sl3-<versionCode>, sl3-<versionCode>.apk
+    python3 tools/publish_app.py --app sp103   # the SP103's own: app-sp103-<versionCode>, sp103-<versionCode>.apk
 
 Builds the APK from the committed code (the versionCode is the number of commits, android/<app>/build.gradle.kts), and
 creates the release. Every installed copy of that app at a lower versionCode offers the update
@@ -28,6 +29,7 @@ APPS = {
     "cds300": ("cds300", "app-cds300-", "cds300", "CD-S300 app"),
     "kx393": ("kx393", "app-kx393-", "kx393", "KX-393 app"),
     "sl3": ("sl3", "app-sl3-", "sl3", "SL-3 app"),
+    "sp103": ("sp103", "app-sp103-", "sp103", "SP103 app"),
 }
 REPO = "alemser/device-link"
 JAVA_HOME = "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"

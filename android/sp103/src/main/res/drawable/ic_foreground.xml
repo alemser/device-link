@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon: the SP103's front in small. The line that waves across it, the green display with its two
+     lines of text, and the aluminium Control knob. Everything inside the adaptive icon's 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The wave: pressed into the paint, the light caught on its lower edge. -->
+    <path android:pathData="M25,39C31,46 36,46 42,40C48,34 54,35 60,41C65,46 69,37 75,36C79,35.5 82,38 84,40"
+        android:strokeWidth="0.9" android:strokeColor="#B0000000" android:strokeLineCap="round" />
+    <path android:pathData="M25,39.8C31,46.8 36,46.8 42,40.8C48,34.8 54,35.8 60,41.8C65,46.8 69,37.8 75,36.8C79,36.3 82,38.8 84,40.8"
+        android:strokeWidth="0.6" android:strokeColor="#40FFFFFF" android:strokeLineCap="round" />
+    <!-- The display: its black frame, the backlit glass, and two lines of dark characters. -->
+    <path android:pathData="M26,48h33a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2h-33a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2z" android:fillColor="#FF000000" />
+    <path android:pathData="M26.6,49.6h31.8a1,1 0,0 1,1 1v14.8a1,1 0,0 1,-1 1h-31.8a1,1 0,0 1,-1 -1v-14.8a1,1 0,0 1,1 -1z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="49.6" android:endX="0" android:endY="66.4" android:type="linear">
+                <item android:offset="0" android:color="#FF93B03C" />
+                <item android:offset="0.25" android:color="#FFB2D34E" />
+                <item android:offset="1" android:color="#FF9DBD42" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M28.5,53h2.4v3.6h-2.4z M31.9,53h2.4v3.6h-2.4z M35.3,53h2.4v3.6h-2.4z M38.7,53h2.4v3.6h-2.4z M42.1,53h2.4v3.6h-2.4z M45.5,53h2.4v3.6h-2.4z M52.3,53h2.4v3.6h-2.4z M55.7,53h1.6v3.6h-1.6z M28.5,59.2h2.4v3.6h-2.4z M31.9,59.2h2.4v3.6h-2.4z M35.3,59.2h2.4v3.6h-2.4z M38.7,59.2h2.4v3.6h-2.4z M42.1,59.2h2.4v3.6h-2.4z"
+        android:fillColor="#E61B2410" />
+    <!-- The knob: its shadow on the panel, the chamfered rim, the turned face and the light across it. -->
+    <path android:pathData="M74,59.5m-12.5,0a12.5,12.5 0,1 1,25 0a12.5,12.5 0,1 1,-25 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="74" android:centerY="59.5" android:gradientRadius="12.5" android:type="radial">
+                <item android:offset="0.6" android:color="#C0000000" />
+                <item android:offset="1" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M74,58m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="74" android:startY="48" android:endX="74" android:endY="68" android:type="linear">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.5" android:color="#FF77787D" />
+                <item android:offset="1" android:color="#FF4B4C50" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M74,58m-9.2,0a9.2,9.2 0,1 1,18.4 0a9.2,9.2 0,1 1,-18.4 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:centerX="74" android:centerY="58" android:type="sweep">
+                <item android:offset="0" android:color="#FFBDBEC2" />
+                <item android:offset="0.12" android:color="#FF8D8E93" />
+                <item android:offset="0.25" android:color="#FFF1F1F3" />
+                <item android:offset="0.4" android:color="#FF8D8E93" />
+                <item android:offset="0.5" android:color="#FFBDBEC2" />
+                <item android:offset="0.62" android:color="#FF8D8E93" />
+                <item android:offset="0.75" android:color="#FFFFFFFF" />
+                <item android:offset="0.9" android:color="#FF8D8E93" />
+                <item android:offset="1" android:color="#FFBDBEC2" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M74,58m-9.2,0a9.2,9.2 0,1 1,18.4 0a9.2,9.2 0,1 1,-18.4 0" android:strokeWidth="0.3" android:strokeColor="#59000000" />
+</vector>
