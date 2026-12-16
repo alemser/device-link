@@ -127,7 +127,7 @@ def load_proxy():
              "lcd1602": types.SimpleNamespace(Lcd1602=FakeLcd),
              "ota": types.SimpleNamespace(in_trial=lambda: False, handle=None),
              "web": types.SimpleNamespace(Publisher=None),
-             "wifi": types.SimpleNamespace(Wifi=lambda **kw: None)}
+             "wifi": types.SimpleNamespace(Wifi=lambda **kw: types.SimpleNamespace(name="SP103-TEST", on_announce=None))}
     saved = {k: sys.modules.get(k) for k in stubs}
     sys.modules.update(stubs)
     run, asyncio.run = asyncio.run, lambda coro: coro.close()   # doesn't run main()

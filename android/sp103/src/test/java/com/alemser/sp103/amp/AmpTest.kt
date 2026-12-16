@@ -1,6 +1,7 @@
 package com.alemser.sp103.amp
 
 import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.Wire
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -12,7 +13,8 @@ import org.junit.Test
 /**
  * The app against the bridge's own description, settings and state: `sp103-device.json` is what
  * devices/sp103/firmware/device.py writes, `sp103-fields.json` and `sp103-settings.json` what the amp's bridge served
- * at `/settings/fields` and `/settings` on 2026-12-16.
+ * at `/settings/fields` and `/settings` on 2026-12-16, with the CD player linked to CD and "turn the amp on" set, as
+ * the Source page saves them.
  */
 class AmpTest {
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
@@ -116,9 +118,24 @@ class AmpTest {
     }
 
     @Test
+    fun `a device found on the network is offered the input it most likely plays into`() {
+        val cd = FoundBridge("CDS300-D85E", "cds300", "192.168.178.116", "Yamaha CD-S300", "cd_player")
+        val deck = FoundBridge("KX393-D7A2", "kx393", "192.168.178.118", "Yamaha KX-393", "tape_deck")
+        val other = FoundBridge("MR780-D8A4", "mr780", "192.168.178.117", "Magnat MR 780", "amplifier")
+        val ids = amp.inputs.map { it.id }
+        assertEquals(listOf(cd to "cd", deck to "tape_aux"), suggestions(listOf(cd, deck, other), emptyMap(), ids))
+        // Linked already: not offered again; its input taken: the next likely one.
+        assertEquals(listOf(deck to "tape_aux"), suggestions(listOf(cd, deck), mapOf("cd" to "CDS300-D85E"), ids))
+        assertEquals(listOf(cd to "dvd"), suggestions(listOf(cd), mapOf("cd" to "SOMETHING-0001"), ids))
+        assertEquals("Yamaha CD-S300", nameFor(cd))
+        assertTrue(ids.all { it in AMP_NAME })
+    }
+
+    @Test
     fun `the settings come in the bridge's groups, and only those that apply`() {
         val shown = groups(fields, settings)
-        assertEquals(listOf("Input names", "Boot screen", "About screen", "VU meter", "Info screens", "Turntable inputs"), shown.map { it.first })
+        assertEquals(listOf("Input names", "Boot screen", "About screen", "VU meter", "Info screens", "Turntable inputs", "Linked devices"),
+            shown.map { it.first })
         val vu = shown.first { it.first == "VU meter" }.second.map { it.id }
         assertFalse("vu.layout" in vu)                  // the VU is off in these settings
         assertTrue("vu.relay" in vu)

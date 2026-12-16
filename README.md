@@ -79,7 +79,9 @@ temperature come with the interposer board (`devices/mr780/docs/interposer.md`).
 its owner painted it, satin black: the green display dot by dot, the aluminium Control knob, the six input buttons,
 Function and Power. Its Sound page holds what the amp keeps behind Function (bass, treble, balance, loudness,
 speakers), and its Display page what was only on the bridge's web page: the input names, the boot and about screens,
-the VU meter and the info screens, drawn from the bridge's own list (`GET /settings/fields`).
+the VU meter and the info screens, drawn from the bridge's own list (`GET /settings/fields`). Its Source page links
+each input to the DeviceLink device that plays into it, as the MR 780's does: a linked device that starts playing
+turns the amp on from standby and puts it on its input (`devices/sp103/firmware/wake.py`).
 `android/gradlew -p android :sp103:assembleDebug` builds it; `:sp103:testDebugUnitTest` also draws its screens to
 `android/sp103/build/pictures/`.
 

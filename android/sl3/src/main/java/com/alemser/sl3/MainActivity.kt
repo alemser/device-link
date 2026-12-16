@@ -71,7 +71,11 @@ private fun Root(activity: Activity, opened: Opened?) {
         if (opened?.host != null) prefs.edit { remove(DEMO) }
         mutableStateOf(prefs.getBoolean(DEMO, false))
     }
-    val way = remember(opened) { wayFor(activity, opened) }
+    val way = remember(opened) {
+        // The amp whose app opened this one is the amp this device plays into: kept, for the way across to it.
+        opened?.model?.takeIf { m -> Siblings.AMPS.any { it.first == m } }?.let { prefs.edit { putString(AMP, it) } }
+        wayFor(activity, opened, prefs.getString(AMP, null))
+    }
 
     fun keep(found: String?) {
         prefs.edit { putString(HOST, found) }
@@ -113,10 +117,10 @@ private fun Root(activity: Activity, opened: Opened?) {
 }
 
 /** Back to the app that opened this one; or, started on its own, across to the amp's app when it is on the phone. */
-private fun wayFor(activity: Activity, opened: Opened?): Way? = when {
-    opened != null -> Way(opened.from, back = true) { Siblings.back(activity) }
-    Siblings.installed(activity, AMP) -> Way(AMP_NAME, back = false) { Siblings.open(activity, AMP, null, NAME, MODEL) }
-    else -> null
+private fun wayFor(activity: Activity, opened: Opened?, lastAmp: String?): Way? {
+    if (opened != null) return Way(opened.from, back = true) { Siblings.back(activity) }
+    val (amp, name) = Siblings.ampApp(activity, lastAmp) ?: return null
+    return Way(name, back = false) { Siblings.open(activity, amp, null, NAME, MODEL) }
 }
 
 private const val PREFS = "sl3"
@@ -124,5 +128,4 @@ private const val HOST = "host"
 private const val DEMO = "demo"
 private const val OCEANOS = "oceanos"
 private const val NAME = "SL-3"
-private const val AMP = "mr780"
-private const val AMP_NAME = "MR 780"
+private const val AMP = "amp"

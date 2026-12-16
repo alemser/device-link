@@ -59,7 +59,7 @@ fun DisplayScreen(state: AmpState?, owner: Owner, modifier: Modifier = Modifier,
         if (settings == null) {
             Text(owner.error ?: "Reading the display's settings…", style = body(if (owner.error != null) Panel.Alert else Panel.PrintDim, 13))
         } else {
-            groups(owner.fields, settings).forEach { (group, fields) ->
+            groups(owner.fields.filterNot { it.id.startsWith(Owner.LINKS) || it.id.startsWith(Owner.ON_PLAY) }, settings).forEach { (group, fields) ->
                 Section(group)
                 // The two-line screens are shown whole, as the amp will centre them.
                 if (fields.size == LCD_LINES && fields.all { it.type == TEXT && it.placeholder != null }) {

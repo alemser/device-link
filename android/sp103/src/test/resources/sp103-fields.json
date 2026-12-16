@@ -246,5 +246,62 @@
         "when": {
             "info.on": true
         }
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "PHONO",
+        "max": 32,
+        "id": "links.phono",
+        "hint": "The DeviceLink device that plays into each input, by its network name, like CDS300-D85E. The SP103 app picks it from the devices it finds"
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "Rega Planar 2",
+        "max": 32,
+        "id": "links.tuner"
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "Yamaha KX-393",
+        "max": 32,
+        "id": "links.tape_aux"
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "Yamaha CD-S300",
+        "max": 32,
+        "id": "links.cd"
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "DVD",
+        "max": 32,
+        "id": "links.dvd"
+    },
+    {
+        "group": "Linked devices",
+        "type": "text",
+        "label": "AirPlay/BT",
+        "max": 32,
+        "id": "links.dab"
+    },
+    {
+        "group": "Linked devices",
+        "type": "bool",
+        "label": "Turn the amp on when a linked device plays",
+        "id": "on_play.power",
+        "hint": "From standby"
+    },
+    {
+        "group": "Linked devices",
+        "type": "bool",
+        "label": "Switch to its input",
+        "id": "on_play.input",
+        "hint": "When the amp turns on for it. An amp already on is never switched by itself"
     }
 ]

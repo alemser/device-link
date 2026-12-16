@@ -15,11 +15,11 @@ import java.util.concurrent.TimeUnit
 
 /*
  * A source's app and the amplifier the source plays into (a CD player's, a deck's, a turntable's app; the amp is the
- * MR 780 today).
+ * MR 780 or the SP103, whichever's links name the source).
  *
  * The bridges settle the waiting between themselves: the source announces that it started playing, and an amp in
  * standby turns itself on and holds the source through its warm-up (docs/contract-v2.md, Announcements and Hold;
- * devices/mr780/firmware/wake.py). What is left for the app is what only a person can decide: the amp is already on,
+ * devices/mr780/firmware/wake.py, and devices/sp103/firmware/wake.py, which has no warm-up to wait for). What is left for the app is what only a person can decide: the amp is already on,
  * on another input. Nobody switches it by itself, since someone may be listening. So before a play the app looks:
  *
  * - the Oceano that listens to this amp hears nothing: the app switches the amp to the source's input, and plays;
@@ -34,7 +34,10 @@ import java.util.concurrent.TimeUnit
 @Serializable
 data class OnPlay(val power: Boolean = false, val input: Boolean = false)
 
-/** What an amp's bridge keeps of its own, as far as a source's app reads it: `GET /settings`. */
+/**
+ * What an amp's bridge keeps of its own, as far as a source's app reads it: `GET /settings`. The SP103's carries these
+ * three beside its own flat ids (devices/sp103/firmware/settings.py, `served`).
+ */
 @Serializable
 internal data class AmpOwn(
     val inputs: Map<String, String> = emptyMap(),

@@ -65,6 +65,23 @@ class AmpGateTest {
     }
 
     @Test
+    fun `the SP103's settings, flat ids beside the three objects, name the device too`() = runTest {
+        settings = SP103_SETTINGS
+        val found = gate("KX393-D7A2").amp()!!
+        assertEquals("tape_aux", found.inputId)
+        assertEquals("Yamaha KX-393", found.inputName)
+        assertEquals(OnPlay(power = true, input = false), found.onPlay)
+    }
+
+    @Test
+    fun `the amp's app offered is the one that last opened this app, else the first on the phone`() {
+        assertEquals("mr780" to "MR 780", Siblings.ampApp(null) { true })
+        assertEquals("sp103" to "SP103", Siblings.ampApp("sp103") { true })
+        assertEquals("sp103" to "SP103", Siblings.ampApp("mr780") { it == "sp103" })
+        assertEquals(null, Siblings.ampApp("sp103") { false })
+    }
+
+    @Test
     fun `a device linked to no amp does not search the Wi-Fi on every play`() = runTest {
         var now = 0L
         val g = gate("SL3-0001") { now }
@@ -162,5 +179,11 @@ class AmpGateTest {
         const val SETTINGS = """{"inputs": {"cd": "Yamaha CD-S300", "aux1": "Rega Planar 2"},
             "links": {"cd": "CDS300-D85E", "tape": "KX393-D7A2"}, "welcome": "",
             "temperature": {"warn_c": 55, "hot_c": 65}, "on_play": {"power": true, "input": true}}"""
+
+        /** As devices/sp103/firmware/settings.py serves it (`served`), cut to what matters here. */
+        const val SP103_SETTINGS = """{"inputs.TAPE/AUX": "Yamaha KX-393", "links.tape_aux": "KX393-D7A2", "on_play.power": true,
+            "on_play.input": false, "vu.on": false, "info.secs": 12,
+            "inputs": {"tape_aux": "Yamaha KX-393"}, "links": {"tape_aux": "KX393-D7A2"},
+            "on_play": {"power": true, "input": false}}"""
     }
 }

@@ -69,6 +69,30 @@ net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(), 
 device.net = net
 config_page.net = net
 device.input_names = lambda: texts["inputs"]
+
+
+class _Amp:
+    """The amp as wake.py needs it: read off the display, driven through control.py."""
+
+    def power(self):
+        return state.power
+
+    def input_id(self):
+        return state.input_id
+
+    async def key(self, name):
+        """One remote key; False when it could not go out (another change in progress)."""
+        try:
+            await control.run({"target": "key", "name": name})
+            return True
+        except ValueError:
+            return False
+
+
+from client import request              # noqa: E402
+from wake import Wake                   # noqa: E402
+wake = Wake(lambda: texts, _Amp(), request, lambda: net.name)
+net.on_announce = wake.heard            # a linked device says it started playing (the base's wifi.py)
 pub = None
 wifi_ok = False
 listen_ticks = 0                        # listener loop count: shows it has not hung

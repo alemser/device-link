@@ -17,6 +17,9 @@ as `devices/sp103`, as its latest version only: the old history was left behind.
   groove-detector (`docs/vu.md`).
 - The Pico controls the amp over Wi-Fi: it sends the remote control codes straight onto the IR line, inside the amp, and presses
   the Function button. With the amp in standby, turning the volume knob turns the amp on (`docs/installation.md`).
+- An input can be linked to the DeviceLink device that plays into it (the CD player, the cassette deck), in the
+  app's Source page. A linked device that starts playing with the amp in standby turns the amp on and, if the owner
+  wants, puts it on that input (`firmware/wake.py`, since 2026-12-16; both switches are off until turned on there).
 - The remote control keeps working, and groove-rig still controls the amp through the Broadlink.
 - The display no longer shows a clock in standby: the standby clock was removed on 2026-11-16.
 
