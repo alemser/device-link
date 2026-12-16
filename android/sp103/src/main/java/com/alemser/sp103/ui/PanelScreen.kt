@@ -43,6 +43,7 @@ import com.alemser.sp103.amp.Owner
 import com.alemser.sp103.amp.PANEL_PRINT
 import com.alemser.sp103.amp.Remote
 import com.alemser.sp103.amp.shownLines
+import com.alemser.sp103.amp.temperatureText
 
 /**
  * The amp's front panel: the display, the Control knob, the six input buttons in their row, Function, the headphone
@@ -121,6 +122,12 @@ fun PanelScreen(
             Headphone()
             PanelButton("Power", { remote.press(Amp.POWER) }, enabled = free && amp.has(Amp.POWER), lit = state?.on == true,
                 light = Panel.PowerLight)
+        }
+
+        temperatureText(state?.temperatureC)?.let {
+            // Small print at the foot of the panel: it is the bridge's chip, not a reading of the amp itself.
+            Spacer(Modifier.height(20.dp))
+            Print("Inside, at the bridge  $it", Modifier.fillMaxWidth(), color = Panel.PrintDim)
         }
 
         val trouble = remote.error ?: (feed as? Feed.Lost)?.let { "Not connected: ${it.why}. Trying again…" }

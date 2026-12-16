@@ -39,6 +39,11 @@ data class AmpState(
     val speakers: Boolean? = null,
     /** The controller's own two lines, 16 characters each: before the bridge swaps the owner's texts in. */
     val lcd: List<String> = emptyList(),
+    /**
+     * The bridge's own chip, in whole degrees: a few above the air inside the amp and not calibrated, so it shows the
+     * amp warming and cooling more than how hot it is. Null from a bridge that doesn't read it.
+     */
+    val temperatureC: Double? = null,
 ) {
     val on get() = power == "on"
     val standby get() = power == "standby"
@@ -140,6 +145,9 @@ const val MAX_QUEUED_DOWN = 16
 /** The volume the knob shows: what the amp last showed plus the steps still going out, kept on the amp's scale. */
 fun volumeShown(volumeDb: Double?, pending: Int): Double? =
     volumeDb?.let { (it + pending * VOLUME_STEP_DB).coerceIn(VOLUME_MIN_DB, VOLUME_MAX_DB) }
+
+/** "41 °C", or null when the bridge says no temperature. */
+fun temperatureText(celsius: Double?): String? = celsius?.let { String.format(Locale.US, "%.0f °C", it) }
 
 /** "−21.25", "0.00": as the amp's display writes the volume, with a real minus sign. */
 fun volumeText(db: Double?): String {

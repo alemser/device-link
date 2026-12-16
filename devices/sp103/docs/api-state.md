@@ -12,7 +12,7 @@ groove-rig (the amplifier's "state provider") can rely on; changes to it must al
 | `GET /`, `GET /config` | **The SP103's own page**, for a browser: the input names, boot and about screens and VU meter (`firmware/config_page.py`). Outside the DeviceLink contract; the SP103's own app (`android/sp103`) edits the same settings through `/settings`. While the setup network is open, `/` is the Wi-Fi setup page and `/config` is still this one |
 | `GET /settings`, `PATCH /settings` | What that page edits, as flat ids, `{"inputs.TUNER": "Rega Planar 2", "vu.on": true, ...}`. `PATCH` takes only what changes; a refusal is `400 {"error", "id"}` (`firmware/settings.py`). Not part of the DeviceLink contract; the page and the SP103's app both use it |
 | `GET /settings/fields` | What the page and the app's Display page draw: each id's type, label, group, hint, `when` (shown only while other ids have those values) and placeholder |
-| `GET /status` | The bridge's counters (bus reads and writes, VU, what is playing, and in `source` the board both come from), for diagnosis |
+| `GET /status` | The bridge's counters (bus reads and writes, VU, what is playing, in `source` the board both come from, in `chip` the Pico's temperature), for diagnosis |
 | `GET /panel`, `POST /panel` | The Function button wires, for diagnosis: `GET` gives the widths of the leg 6 pulses (GP0); `POST` presses once and also gives the pulses seen on leg 13 (GP1) meanwhile, `0` when GP1 never pulled the line (`firmware/panel.py`) |
 | `GET /state` | The current state, as JSON |
 | `GET /events` | Server-Sent Events: one `data: {json}` with the current state right on connect, and another on every change. At most 4 states a second, always the latest. A `: ping` comment every 1 s keeps the connection alive: with nothing for about 5 s, the client should reconnect |
@@ -27,7 +27,7 @@ The JSON from `/state` and `/events` is the same. Example:
 {"power": "on", "volume_db": -20.0, "input": "DAB", "input_id": "dab", "input_name": "AirPlay/BT - DAC",
  "bass_db": 2, "treble_db": 0, "balance": {"side": "L", "db": -5.0}, "loudness": false, "speakers": true,
  "screen": "normal", "firmware": "1.0", "lcd": ["Volume -20.00 dB", "DAB             "],
- "updated_at": 3747990, "version": 5}
+ "updated_at": 3747990, "temperature_c": 41.0, "version": 5}
 ```
 
 ## Fields
@@ -49,6 +49,7 @@ the Pico restarts, bass stays `null` until someone changes it.
 | `firmware` | text | From the "SW version" screen |
 | `lcd` | 2 strings of 16 | The controller's original lines (the bar block becomes `■`) |
 | `updated_at` | ms | The Pico's internal clock at the last change. Only useful for comparing with another `updated_at` |
+| `temperature_c` | whole °C, or `null` until first read | The Pico's own chip (`firmware/chip.py`, since 2026-12-16), read every 5 s; it changes only once the sensor has moved a degree, and does not touch `updated_at`. Not the amp's temperature: the chip sits a few degrees above the air around it and is not calibrated, so it shows the amp warming and cooling more than how hot it is. As read, in `GET /status`, field `chip` |
 | `version` | integer | Increases on every change. Goes back to 0 when the Pico restarts |
 
 ## Standby

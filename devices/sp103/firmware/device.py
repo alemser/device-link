@@ -29,6 +29,7 @@ STATE = (
     {"id": "balance.db", "type": "number", "label": "Balance", "unit": "dB"},
     {"id": "loudness", "type": "bool", "label": "Loudness"},
     {"id": "speakers", "type": "bool", "label": "Speakers"},
+    {"id": "temperature_c", "type": "number", "label": "Bridge chip", "unit": "°C"},     # the Pico's own (chip.py)
 )
 
 CONTROLS = (
