@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780 display repair</title>
+<meta name="claude:search" content="Illustrated bench guide for finding and repairing the missing display supply in a hybrid amplifier. Six steps with marked photos, multimeter settings and fields for each reading. A map of the supply path updates as readings are typed and names the broken section, and a button copies everything for a chat. A fault-finding checklist or repair worksheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
+.in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
+.top p{color:#b9cbc7}
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.seg{border-top:10px solid #667875;padding:10px 6px 0 0;font-size:15px;line-height:1.3}
+.seg b{display:block;font-size:17px}.seg i{font-style:normal;color:#b9cbc7}
+.seg.good{border-color:var(--glow)}.seg.good i{color:var(--glow)}
+.seg.bad{border-color:#ff6b5a}.seg.bad i{color:#ff9488;font-weight:600}
+#verdict{background:#142624;padding:16px 18px;border-radius:6px;display:grid;gap:4px}
+#verdict b{font-size:20px;color:var(--glow)}#verdict.bad b{color:#ff9488}#verdict span{max-width:72ch}
+main{padding:0 max(0px,calc((100vw - 1080px)/99))}
+section{padding:clamp(28px,4vw,48px) 16px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.col{display:grid;gap:16px}
+figure{margin:0;display:grid;gap:8px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph s{position:absolute;transform:translate(-50%,-50%);background:#000;color:#ffd23e;font:600 14px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.ph .r{color:#ff9a8e;border-color:#ff6b5a}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px}.stop b{color:var(--red)}
+.set{font-weight:600}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;background:var(--field);padding:10px 12px;border-radius:6px}
+label.f small{display:block;font-size:15px;color:var(--soft)}
+input,select,textarea{font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:5px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:90px}
+label.w{grid-template-columns:1fr}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.say{font-weight:600;color:var(--ok)}.say.bad{color:var(--red)}.say:empty{display:none}
+.case{border:2px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:8px}
+.case.hit{border-color:var(--ok)}
+.case .tag{display:none;font-weight:600;color:var(--ok)}.case.hit .tag{display:block}
+.bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
+button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
+button.q{background:none;color:#e9f5f2;border:1px solid #667875}
+#fb{display:none;width:100%;max-width:900px}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}.path{grid-template-columns:1fr}.seg{border-top:0;border-left:10px solid #667875;padding:4px 0 4px 12px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<h1>Find and repair the MR 780's display supply</h1>
+<p>A supply called ACC16.5V does not reach the display board: 0.4 V was measured there on 16 December. That accounts for the dark display, though a second fault could still be hiding behind it. The supply travels through the five sections below. These steps find which of the first four is broken.</p>
+<div class="path" id="path">
+<div class="seg" id="s-wind"><b>Transformer winding</b><i></i></div>
+<div class="seg" id="s-plug"><b>Transformer plug</b><i></i></div>
+<div class="seg" id="s-board"><b>Amplifier board</b><i></i></div>
+<div class="seg" id="s-cable"><b>Cable, CN12 to CN5</b><i></i></div>
+<div class="seg good" id="s-disp"><b>CN5 to the display board</b><i>Wiring whole, measured 16 Dec</i></div>
+</div>
+<div id="verdict" aria-live="polite"><b></b><span></span></div>
+</div></div>
+
+<main>
+<section>
+<h2>Before you start</h2>
+<div class="two">
+<div class="col">
+<h3>How to read your meter</h3>
+<ul>
+<li>Use the <b>200 Ω</b> range unless a step says otherwise.</li>
+<li>Type exactly what the screen shows. <b>1</b> alone means no connection. <b>01.0</b> means one ohm, a good connection.</li>
+<li>If it sticks at 1 with the probes touching, switch the meter off and on.</li>
+<li>Take any surprising reading twice.</li>
+</ul>
+</div>
+<div class="col">
+<h3>How the amp should be</h3>
+<ul>
+<li>Interposer out, original flat in. The interposer must not go back.</li>
+<li>No speakers or headphones connected.</li>
+<li>Every measurement in steps 1 to 5 is done with the amp <b>unplugged from the wall</b>.</li>
+<li>Step 1 works with everything in place. Steps 2 to 4 need the <b>main board out</b>, because it covers CN12, BL3 and the transformer plugs.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Step 1. One reading from the top</h2>
+<div class="two">
+<div class="col">
+<p>In November this line read 0 Ω to the chassis, most likely through the transformer winding. This shows whether that path still reaches the end of the cable, before you take anything apart.</p>
+<ol>
+<li>Pull the mains cord out of the amp. Wait 10 minutes.</li>
+<li>Unplug the ten-wire cable from <b>CN5 on the main board</b>. You will measure on the <b>loose plug</b>, not on the board.</li>
+<li>Touch the probes together and note the reading.</li>
+<li>Check that you are counting from the right end: contacts <b>4 and 5</b> of the plug should beep with each other.</li>
+<li>Measure contact <b>10</b> against contact <b>4</b>, then against contact <b>7</b>, then against the chassis. Type the lowest of the three.</li>
+</ol>
+<label class="f" for="lead"><span>Probes touching<small>Usually about 00.6</small></span><input id="lead" autocomplete="off"></label>
+<label class="f" for="pair"><span>Plug contact 4 to contact 5<small>Good: close to the reading above</small></span><input id="pair" autocomplete="off"></label>
+<label class="f" for="plug"><span>Plug contact 10 to ground, lowest of three<small>Whole: a few ohms. Broken: 1</small></span><input id="plug" autocomplete="off"></label>
+<p class="say" id="t-plug"></p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="cn5.jpg" alt="Connector CN5 with its ten pins numbered"></div>
+<figcaption>CN5, on the main board. ACC is pin 10. Pins 4 and 5 are DGND, 7 and 8 are AGND. Use the same numbers on the loose plug.</figcaption></figure>
+<p class="note">Why three grounds: nobody has measured which one this supply returns to, or whether they join with the cable off.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Step 2. Take the main board out and check for charge</h2>
+<div class="two">
+<div class="col">
+<p>Only if step 1 read 1.</p>
+<ol>
+<li>Photograph every cable on the main board, then take the board out as you did on 15 December. Leave the ten-wire cable plugged into CN12 below it. Keep your fingers off the bare joints underneath.</li>
+<li>Set the meter to <b>200 V DC</b>.</li>
+<li>Touch one probe to the leg marked <b>+</b> on BL3, and the other to the last leg at the opposite end.</li>
+<li>If it reads more than 5 V, wait and measure again. Never short the legs to discharge them.</li>
+</ol>
+<label class="f" for="volts"><span>BL3, outer leg to outer leg<small>Go on only below 5 V. A bare 1 is over range, not one volt</small></span><input id="volts" inputmode="text" autocomplete="off"></label>
+<p class="say" id="t-volts"></p>
+<div class="stop"><b>What this reading does not cover.</b> It checks one supply only. The brown plug appears to feed a second rectifier on the same board. The valve board and the power supply board marked "High voltage danger" can hold a dangerous charge. Stay away from those two boards, and touch only the points shown here.</div>
+</div>
+<figure><div class="ph"><img src="bridge.jpg" alt="Row of four legs marked BL3 beside two glass fuses">
+<u style="left:12.2%;top:24%"></u><s style="left:12.2%;top:10%">+ leg</s><u style="left:56.5%;top:26%"></u><s style="left:56.5%;top:10%">last leg</s></div>
+<figcaption>BL3 is the rectifier beside the two glass fuses. That it feeds the four large capacitors is read from the photo, not measured.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Step 3. Cable, or before the cable?</h2>
+<div class="two">
+<div class="col">
+<p>The cable stays in CN12, with its other end loose. Keep all the transformer plugs in.</p>
+<ol>
+<li>Put one probe on the <b>ACC16.5V</b> contact at CN12, through the small window or from above beside the wire. Put the other on contact <b>10</b> of the loose plug.</li>
+<li>Gently bend the wire near both plugs while you watch the screen.</li>
+<li>Now measure CN12 <b>ACC16.5V</b> against <b>DGND</b>, then <b>AGND</b>, then the chassis. Type the lowest of the three.</li>
+</ol>
+<label class="f" for="cable"><span>ACC wire, end to end<small>Good: within about 1 Ω of the probes touching</small></span><input id="cable" autocomplete="off"></label>
+<p class="say" id="t-cable"></p>
+<label class="f" for="source"><span>CN12 ACC16.5V to ground, lowest of three<small>Whole: a few ohms. Broken: 1</small></span><input id="source" autocomplete="off"></label>
+<p class="say" id="t-source"></p>
+</div>
+<figure><div class="ph"><img src="cn12.jpg" alt="Connector CN12 with ten labelled contacts">
+<u style="left:86.2%;top:32%"></u><s style="left:86%;top:12%">ACC16.5V</s><u style="left:43.7%;top:35%"></u><s style="left:43.7%;top:12%">DGND</s></div>
+<figcaption>CN12, on the amplifier board. ACC16.5V is the last contact, beside the CN12 label.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Step 4. Transformer or board?</h2>
+<div class="two">
+<figure><div class="ph"><img src="overview.jpg" alt="Amplifier board seen from above">
+<s class="r" style="left:22%;top:33%">large capacitors</s><s style="left:40%;top:15.5%">BL3</s><s style="left:55%;top:27%">CN7, green</s><s style="left:53%;top:43.5%">brown plug</s><s style="left:75%;top:20%">blue plug, under the wires</s><s style="left:55%;top:77%">CN12</s></div>
+<figcaption>Where the three transformer plugs are. The loom covers the blue one.</figcaption></figure>
+<div class="col">
+<figure><div class="ph"><img src="sockets.jpg" alt="Close view of the three transformer plugs">
+<s style="left:17%;top:47%">blue plug</s><s style="left:40%;top:96%">CN7</s><s style="left:71%;top:96%">brown plug</s><s style="left:64%;top:33%">white resistors</s></div>
+<figcaption>The same three plugs, seen from the other side. The blue one also seems to carry brown wires.</figcaption></figure>
+<ol>
+<li>Photograph all three plugs, with the wire colours clearly visible.</li>
+<li>Press each latch and pull the plug by its body, not by the wires.</li>
+</ol>
+</div>
+</div>
+<div class="two">
+<div class="col">
+<h3>4a. The transformer, at the loose plugs</h3>
+<p>Only if CN12 read 1 in step 3. Measure between the contacts of each loose plug. Start with wires of the same colour. Every wire should find at least one partner with a low reading. If a wire reads 1 with all the others, try it on the 2k range too.</p>
+<label class="f w" for="wn"><span>Write each pair you measured<small>For example: green–black 00.8, green–green 01.0</small></span><textarea id="wn"></textarea></label>
+<label class="f w" for="wind"><span>Does every wire have a low partner?</span><select id="wind"><option value="">Not measured yet</option><option value="yes">Yes, every wire</option><option value="no">No, at least one reads 1 with all others</option></select></label>
+<p class="say" id="t-wind"></p>
+</div>
+<div class="col">
+<h3>4b. The board, at the empty sockets</h3>
+<p>Keep one probe on CN12 <b>ACC16.5V</b>. Touch the other to every pin of the three sockets, starting with the blue plug's. If every pin reads 1, repeat on the 2k range and note any reading: a part in the path could show up there.</p>
+<label class="f w" for="mn"><span>Which pins gave a reading, and how much?<small>For example: blue socket, second pin, 00.9</small></span><textarea id="mn"></textarea></label>
+<label class="f w" for="map"><span>Did ACC16.5V reach any pin?</span><select id="map"><option value="">Not measured yet</option><option value="yes">Yes, at least one pin reads low</option><option value="no">No, every pin reads 1</option></select></label>
+<p class="say" id="t-map"></p>
+<p><b>Then the way back.</b> Take the pin that gave a reading. In 4a, its wire had a low partner. Measure that partner's <b>socket pin</b> against CN12 DGND, AGND and the chassis. If there are several partners, try each.</p>
+<label class="f w" for="ret"><span>Does a partner pin reach ground?</span><select id="ret"><option value="">Not measured yet</option><option value="yes">Yes, it reads low</option><option value="no">No, every one reads 1</option></select></label>
+<p class="say" id="t-ret"></p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Step 5. Repair what the readings point to</h2>
+<p>The matching case is marked once your readings are in. Copy them to the chat before you solder, so we can check the result together.</p>
+<div class="two">
+<div class="case" id="c-cable"><span class="tag">Your readings point here</span><h3>The cable is broken</h3><p>Look for a contact pushed back in the plug, or a wire loose in its crimp. Reseat the contact, or replace the wire with one of the same thickness. Repeat step 3.</p></div>
+<div class="case" id="c-plug"><span class="tag">Your readings point here</span><h3>A plug makes poor contact</h3><p>Push the suspect plug in and out a few times and check that none of its contacts is bent, dark or pushed back. Refit it and repeat the CN12 reading in step 3. If that still reads 1, send me the readings.</p></div>
+<div class="case" id="c-board"><span class="tag">Your readings point here</span><h3>The amplifier board is broken</h3><ol><li>Photograph every cable, then take the board out with its heatsinks attached. If the power transistors must be unscrewed, stop and send a photo.</li><li>Photograph both sides, straight on and sharp.</li><li>From CN12's ACC16.5V joint, follow the track and test each joint along it. The break is between the last one that beeps and the first that doesn't. If it was the way back that read 1, follow that track instead, from the partner pin to ground.</li></ol></div>
+<div class="case" id="c-wind"><span class="tag">Your readings point here</span><h3>A transformer wire is open</h3><p>Check its crimp in the plug first. If the crimp is good, stop here. The repair is inside the transformer or means replacing it, so it belongs with a technician. Don't feed this line from another supply.</p></div>
+</div>
+<h3>If the break is on the board</h3>
+<ul>
+<li><b>Cracked solder joint:</b> melt it again with a little fresh solder.</li>
+<li><b>Open track:</b> solder an insulated wire between the two joints it connected.</li>
+<li><b>Open resistor or fuse:</b> replace it with the same value, power rating and type. It may be there to fail safely, so never bridge it with wire.</li>
+</ul>
+<p class="note">Any of these needs soldering, which goes beyond your rule for this amp. It's your call, and the readings so far are just as useful to a technician.</p>
+</section>
+
+<section>
+<h2>Step 6. Prove the repair</h2>
+<div class="two">
+<div class="col">
+<h3>Still unplugged</h3>
+<ol>
+<li>Refit the transformer plugs, the main board, every screw and every cable <b>except the one at CN5</b>. Compare with your photos.</li>
+<li>Repeat step 1 on the loose plug: contact 10 to ground must now read low.</li>
+<li>Measure CN5 <b>pin 10</b> on the main board to the chassis. It should read <b>1</b>, as it did on 16 December with the cable off. A low reading means a short: don't power up.</li>
+<li>Plug the cable into CN5.</li>
+</ol>
+<label class="f" for="src2"><span>Plug contact 10 to ground, after repair<small>Must be a few ohms</small></span><input id="src2" autocomplete="off"></label>
+<label class="f" for="short"><span>CN5 pin 10 to chassis<small>Must be 1</small></span><input id="short" autocomplete="off"></label>
+<p class="say" id="t-go"></p>
+<h3>First power-up</h3>
+<ol>
+<li>No speakers, no headphones. Keep your hands out of the amp.</li>
+<li>Plug in and switch on. At any smoke, smell or buzz, pull the mains plug.</li>
+<li>Watch the display. <b>If it lights, the display is repaired</b> and no live reading is needed.</li>
+</ol>
+<label class="f w" for="lit"><span>What did the display do?</span><select id="lit"><option value="">Not tried yet</option><option value="lights">It lights</option><option value="dark">Still dark</option><option value="smoke">Smoke, smell or buzz</option></select></label>
+<p class="say" id="t-lit"></p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="joint19.jpg" alt="Back of the display board with joint 19 and ground joint M circled"></div>
+<figcaption>Only needed if the display stays dark. "Terra" on the photo means ground.</figcaption></figure>
+<h3>If it stays dark</h3>
+<p>You can repeat the live reading you took on 16 December, or leave it to a technician. Set the meter to <b>200 V AC</b>, hold black on M and red on joint 19, and touch nothing else.</p>
+<label class="f" for="ac19"><span>Joint 19 to M, amp on<small>Was 00.4. Expected near 16, going by the name</small></span><input id="ac19" autocomplete="off"></label>
+<p class="say" id="t-ac"></p>
+</div>
+</div>
+<label class="f w" for="notes"><span>Anything else you noticed</span><textarea id="notes"></textarea></label>
+<p class="note">The missing sound is a separate, open question. Once the display works, test it again before looking for a second fault, and measure the DC voltage at the speaker terminals before connecting speakers.</p>
+</section>
+</main>
+
+<div class="bar"><button id="copy">Copy readings for the chat</button><button class="q" id="clear">Clear all</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Readings to copy"></textarea></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='mr780-display-repair';
+const F={lead:'Probes touching',pair:'Plug contact 4 to 5',plug:'Plug contact 10 to ground (lowest)',volts:'BL3 + to - (V DC)',cable:'ACC wire CN12 to CN5 plug',source:'CN12 ACC16.5V to ground (lowest)',wind:'Every transformer wire has a low partner',wn:'Winding pairs',map:'ACC16.5V reaches a socket pin',mn:'Socket pins',ret:'Partner pin reaches ground',src2:'After repair: plug contact 10 to ground',short:'CN5 pin 10 to chassis',lit:'Display at power-up',ac19:'Joint 19 to M (V AC, amp on)',notes:'Notes'};
+const ids=Object.keys(F),val=i=>$(i).value.trim();
+// On this meter a bare "1" (or "-1") is over range; "01.0" is one ohm.
+const ohm=i=>{const t=val(i).replace(',','.');if(!t)return null;if(/^-?1\.?$/.test(t)||/^(open|ol)$/i.test(t))return'open';const n=parseFloat(t);return isNaN(n)?'odd':n<50?'low':'high'};
+// Volts: the same bare "1" is over range, so it counts as a very high voltage, never as 1 V.
+ const num=i=>{if(ohm(i)==='open')return Infinity;const n=parseFloat(val(i).replace(',','.'));return isNaN(n)?null:Math.abs(n)};
+ // A wire is whole only close to the probes-touching reading (0.6 if not typed).
+ const wire=i=>{const k=ohm(i);if(k!=='low')return k;const l=ohm('lead')==='low'?num('lead'):.6;return num(i)-l<=1?'low':'high'};
+const say=(i,t,bad)=>{$(i).textContent=t;$(i).className='say'+(bad?' bad':'')};
+const seg=(i,c,t)=>{$('s-'+i).className='seg '+c;$('s-'+i).querySelector('i').textContent=t};
+const ODD='Not clear. Take it again and type what the screen shows.';
+function draw(){
+ const v=num('volts'),p=ohm('plug'),q=wire('pair'),c=wire('cable'),s=ohm('source'),w=val('wind'),m=val('map'),t=val('ret');
+ const pb=q&&q!=='low';
+ say('t-plug',pb?'Contacts 4 and 5 should beep together. Count from the other end, or fix the probe contact, before trusting contact 10.':!p?'':p==='low'?'The supply path is whole up to this plug.':p==='open'?'The break is before this plug. Go to step 2.':ODD,pb||(p&&p!=='low'));
+ say('t-volts',v===null?'':v===Infinity?'Over range: this is not one volt. Check that the meter is on 200 V DC and measure again. Do not go on.':v<5?'Discharged. Go on to step 3.':'Too high. Wait, then measure again.',v>=5);
+ say('t-cable',!c?'':c==='low'?'The wire is whole.':c==='open'?'The wire is open. Check both contacts and repeat once.':'Too high for a good wire. Clean the contact points and repeat.',c&&c!=='low');
+ say('t-source',!s?'':s==='low'?'The source is whole up to CN12.':s==='open'?'The break is before CN12. Go to step 4.':ODD,s&&s!=='low');
+ say('t-wind',!w?'':w==='yes'?'No open winding found in these plugs.':'Check that wire\'s crimp, then repeat.',w==='no');
+ say('t-map',!m?'':m==='yes'?'The board connects ACC16.5V to a plug.':'No direct path across the board.',m==='no');
+ say('t-ret',!t?'':t==='yes'?'The way back to ground is whole.':'The way back to ground is open on the board.',t==='no');
+ let k='',T='Start with step 1',D='Your readings will narrow this down.';
+ if(!pb&&p==='low'){k='seat';T='The supply is whole up to the CN5 plug';D='The break comes and goes, or it is the contact at CN5. Bend the cable gently while repeating the reading. If it stays low, go to step 6.'}
+ else if(c==='open'&&s==='open'){k='both';T='Two breaks, or a poor probe contact at CN12';D='Both readings share the ACC16.5V contact at CN12. Repeat them from a different side of that contact before believing either.'}
+ else if(c==='open'&&s==='low'){k='cable';T='The cable is broken';D='The source reaches CN12, but the ACC wire is open between CN12 and CN5.'}
+ else if(c==='open'){T='The cable reads open';D='Finish step 3 to make sure it is the only break.'}
+ else if(c==='low'&&s==='low'){T='Cable and source both read whole';D='That does not match an open reading in step 1. Repeat step 1 on the loose plug.'}
+ else if(s==='low'){T='The source is whole up to CN12';D='What remains is the cable. Test the ACC wire in step 3.'}
+ else if(s==='open'){
+  if(w==='no'){k='wind';T='A transformer wire reads open';D='Check its crimp in the plug. If the crimp is good, this is a job for a technician.'}
+  else if(w==='yes'&&(m==='no'||t==='no')){k='board';T='The readings point to the amplifier board';D=m==='no'?'No open winding was found, and the board does not carry ACC16.5V to any plug.':'ACC16.5V reaches a plug, but the way back to ground is open on the board.'}
+  else if(w==='yes'&&m==='yes'&&t==='yes'){k='plug';T='A transformer plug is the suspect';D='Winding, track and ground return all read whole, so look at the contact between them.'}
+  else{T='The break is before CN12';D='Finish all of step 4 to tell the transformer, its plug and the board apart.'}
+ }
+ else if(!pb&&p==='open'){T='The break is before the CN5 plug';D='It is in the cable, the amplifier board, a plug or the transformer. Go to step 2.'}
+ if(v>=5){k='';T='Stop: do not go on yet';D='The BL3 reading must be a real figure below 5 V.'}
+ $('verdict').className=k||v>=5?'bad':'';$('verdict').children[0].textContent=T;$('verdict').children[1].textContent=D;
+ const N='Not tested yet',G='Reads good',B='Suspect';
+ const set=(i,bad,good)=>seg(i,bad?'bad':good?'good':'',bad?B:good?G:N);
+ const all=!pb&&p==='low',up=all||s==='low';
+ set('wind',k==='wind',up||w==='yes');set('plug',k==='plug',up);set('board',k==='board',up||(m==='yes'&&t==='yes'));set('cable',k==='cable'||k==='both',all||c==='low');
+ if(k==='seat')seg('cable','bad','Suspect: contact at CN5');
+ for(const x of['cable','plug','board','wind'])$('c-'+x).classList.toggle('hit',k===x);
+ const a=ohm('src2'),b=ohm('short');
+ if(a||b){const bad=(a&&a!=='low')||(b&&b!=='open');say('t-go',bad?'Do not power up yet. Copy the readings to the chat.':a&&b?'Both good. Plug the cable into CN5, then power up.':'Good so far. Take the other reading.',bad)}else say('t-go','');
+ const l=val('lit');say('t-lit',{lights:'The display supply is back. Check the buttons and the volume display too.',dark:'Switch off. Take the reading beside this, or stop here.',smoke:'Leave it unplugged and write down where it came from.'}[l]||'',l&&l!=='lights');
+ const n=num('ac19');say('t-ac',n===null?'':n===Infinity?'Over range. Check that the meter is on 200 V AC.':n<5?'The supply is still missing. Switch off and go back to step 1.':'The supply arrives, so the next fault is on the display board. Copy the readings to the chat.',n!==null&&(n<5||n===Infinity));
+}
+const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+for(const i of ids)for(const e of['input','change'])$(i).addEventListener(e,()=>{draw();save()});
+$('copy').onclick=async()=>{
+ const t=['MR 780 display repair, readings',...ids.filter(val).map(i=>F[i]+': '+($(i).tagName==='SELECT'?$(i).selectedOptions[0].text:val(i))),'Page result: '+$('verdict').children[0].textContent].join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copied. Paste it in the chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Select and copy this text.'}
+};
+let armed=0;
+$('clear').onclick=()=>{if(!armed){armed=1;$('clear').textContent='Tap again to clear';setTimeout(()=>{armed=0;$('clear').textContent='Clear all'},4000);return}for(const i of ids)$(i).value='';draw();save();$('st').textContent='Cleared.'};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+draw();
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
