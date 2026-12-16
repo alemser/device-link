@@ -74,6 +74,12 @@ Write this down before asking for any reading:
 Order: look and listen, unpowered resistance, then powered voltage. For a supply, test **both** the feed and the
 return. For audio, find the last point where the signal is good (REC OUT splits an amplifier in two).
 
+If only one stereo channel is faulty, the good one is the reference: read the same point on both, in the same
+conditions, before trusting any "typical" value. If both are faulty, suspect what they share.
+
+A part measured on the board can read wrong, usually low, because other parts are in parallel with it. Don't
+condemn it on that reading alone: compare it with the other channel, or say that only lifting a leg would settle it.
+
 When the readings are in, try to disprove your own conclusion: name the strongest alternative and the reading
 that excludes it. For a step that cannot be undone (soldering, power-up after smoke), give a fresh agent the raw
 readings without your conclusion, and compare.
@@ -92,6 +98,9 @@ Ultrics UT0021YB. State the range and probe points in every instruction.
 
 The 200 Ω range sometimes sticks at `1`: switch the meter off and on. Take a control reading (two known ground
 points) before trusting a zero or a `1`. Ask for the screen exactly as shown.
+
+AC volts: take the figure as right only for a clean, mains-frequency sine wave, unless the meter is confirmed as
+true RMS. For ripple, music or a distorted signal it shows presence or absence, not an exact value.
 
 ## Working with the owner
 
