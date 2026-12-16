@@ -23,7 +23,7 @@ STEP = 1.25
 SPEAKERS_AFTER_STANDBY = True   # measured on 2026-11-06: speakers always goes back to ON on leaving standby
 
 FIELDS = ("power", "volume_db", "input", "input_id", "input_name", "bass_db", "treble_db", "balance",
-          "loudness", "speakers", "screen", "firmware", "lcd", "updated_at")
+          "loudness", "speakers", "screen", "firmware", "lcd", "updated_at", "temperature_c")
 
 
 def _db(text):
@@ -192,6 +192,7 @@ class AmpState:
         self.firmware = None
         self.lcd = ["", ""]
         self.updated_at = None      # milliseconds (the caller's clock)
+        self.temperature_c = None   # not off the screen: the Pico's own chip (chip.py), set by set_temperature()
         self.version = 0            # goes up on every change (useful for /events)
 
     def update(self, line1, line2, now_ms=None, cleared=False):
@@ -241,6 +242,15 @@ class AmpState:
         if (iid, name) == (self.input_id, self.input_name):
             return False
         self.input_id, self.input_name = iid, name
+        return True
+
+    def set_temperature(self, celsius):
+        """The Pico's chip temperature, as chip.py shows it. True if it changed. Says nothing about the screen, so
+        updated_at stays."""
+        if celsius == self.temperature_c:
+            return False
+        self.temperature_c = celsius
+        self.version += 1
         return True
 
     def to_dict(self):

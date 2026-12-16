@@ -42,6 +42,7 @@ from amp_state import AmpState
 from buslog import BusLog
 from control import Control
 from hd44780 import Bus, RW
+import chip as chip_mod
 from lcd1602 import Lcd1602
 from source import Source
 from web import Publisher
@@ -95,6 +96,7 @@ wake = Wake(lambda: texts, _Amp(), request, lambda: net.name)
 net.on_announce = wake.heard            # a linked device says it started playing (the base's wifi.py)
 pub = None
 wifi_ok = False
+chip = None                             # the Pico's own temperature (chip.py), once watch_chip() has it
 listen_ticks = 0                        # listener loop count: shows it has not hung
 busy_high = 0                           # reads in which the controller saw "busy"
 answered = False                        # there has been a read with "free" (the Responder is up)
@@ -202,7 +204,8 @@ async def status_route(req, writer):
 def status():
     ms = time.ticks_ms()
     return {"proxy": {"reads": bus.reads, "writes": bus.writes, "busy_high": busy_high},
-            "vu": vu.status(ms), "info": info.status(ms), "source": source.status(ms)}
+            "vu": vu.status(ms), "info": info.status(ms), "source": source.status(ms),
+            "chip": chip.status() if chip else None}
 
 
 async def listen():
@@ -278,6 +281,33 @@ async def listen():
         await asyncio.sleep_ms(1)
 
 
+async def watch_chip():
+    """Reads the Pico's own temperature every few seconds into /state. An extra: an error here ends the reading
+    (GET /status says why) and nothing else."""
+    global chip
+    try:
+        chip = chip_mod.Chip()
+        while True:
+            if chip.poll() and state.set_temperature(chip.temperature_c) and pub:
+                pub.changed()
+            await asyncio.sleep(chip_mod.POLL_S)
+    except Exception as e:
+        print("chip: temperature reading stopped:", repr(e))
+        if chip is None:
+            chip = _NoChip(repr(e))
+        else:
+            chip.error = repr(e)
+
+
+class _NoChip:
+    """What GET /status shows when the sensor could not even be opened."""
+    def __init__(self, error):
+        self.error = error
+
+    def status(self):
+        return {"temperature_c": None, "reading_c": None, "error": self.error}
+
+
 def wifi_result(ok, info):
     global wifi_ok
     wifi_ok = ok
@@ -335,6 +365,7 @@ async def main():
     await pub.serve()                   # serves as soon as there is a network
     asyncio.create_task(confirm_update())
     asyncio.create_task(remote.watch_knob())
+    asyncio.create_task(watch_chip())
     await listen()                      # the listener starts right away, with or without Wi-Fi
 
 

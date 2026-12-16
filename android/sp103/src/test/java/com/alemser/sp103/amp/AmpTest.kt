@@ -132,6 +132,13 @@ class AmpTest {
     }
 
     @Test
+    fun `the bridge's chip temperature is read when it is there`() {
+        assertEquals(41.0, ampState(Wire.parseToJsonElement("""{"power": "on", "temperature_c": 41.0}""") as JsonObject).temperatureC)
+        assertEquals("41 °C", temperatureText(41.0))
+        assertNull(temperatureText(ampState(Wire.parseToJsonElement("""{"power": "on"}""") as JsonObject).temperatureC))
+    }
+
+    @Test
     fun `the settings come in the bridge's groups, and only those that apply`() {
         val shown = groups(fields, settings)
         assertEquals(listOf("Input names", "Boot screen", "About screen", "VU meter", "Linked devices"), shown.map { it.first })

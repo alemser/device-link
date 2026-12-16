@@ -119,7 +119,7 @@ class PicturesTest {
             "screen": "normal", "lcd": ["Volume -31.25 dB", "CD              "]}"""
         const val PLAYING = """{"power": "on", "volume_db": -31.25, "input": "TUNER", "input_id": "tuner", "input_name": "Rega Planar 2",
             "bass_db": 2, "treble_db": -2, "balance": {"side": "L", "db": -5.0}, "loudness": false, "speakers": true,
-            "screen": "normal", "lcd": ["Volume -31.25 dB", "TUNER           "]}"""
+            "screen": "normal", "lcd": ["Volume -31.25 dB", "TUNER           "], "temperature_c": 41.0}"""
         const val STANDBY = """{"power": "standby", "volume_db": -70.0, "input": "DAB", "input_id": "dab", "input_name": "AirPlay/BT",
             "bass_db": null, "treble_db": null, "balance": null, "loudness": null, "speakers": true, "screen": "standby",
             "lcd": ["                ", "                "]}"""
