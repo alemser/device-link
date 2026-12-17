@@ -118,8 +118,12 @@ true RMS. For ripple, music or a distorted signal it shows presence or absence, 
 
 ## Repairs and modifications
 
-- The device's own rules win. On the MR 780: no soldering, no desoldering and no purchases unless the owner
-  says otherwise; repairs go to a technician.
+- The device's own rules win. On the MR 780, soldering for a **repair** is allowed since 2026-12-17, including
+  replacing a part that readings show has failed. Ask before anything is bought. For modifications the rules in its
+  `docs/plan.md` still hold.
+- A part too small to solder by hand can be replaced by a larger equivalent on short, insulated, fixed wires to
+  bigger pads of the same net. Match value, type and polarity, with voltage and power at least equal; a fuse or
+  fusible resistor must match exactly. Find out why the part failed before fitting the new one.
 - Photograph before removing anything. Unplug connectors by the body.
 - Solder unplugged, then check each joint on 200 Ω against **both neighbours**, then test the device on its own
   before connecting a Pico. Avoid soldering on a chip's legs when the same net has a larger pad: bridges there
