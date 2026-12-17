@@ -77,6 +77,10 @@ feasible for the owner, and three rules hold from now on:
 - **Nothing on the amp is ever desoldered or cut.**
 - **No soldering at 1.0 mm pitch.**
 
+**Changed on 2026-12-17, for repairs:** the amp is already damaged, so the owner lifted the rule against soldering on
+it. A repair may solder, and take out a part once readings show that it has failed. The rules above still hold for
+modifications, and the interposer rev 2.2 still doesn't go back in.
+
 So the bridge does what the CD-S300 and the KX-393 do, strictly on the DeviceLink contract: **the device, its state
 and its remote (IR by wire)**. Phase 2 (writing to the display) is **parked**: without cutting the data lines there is
 nowhere to put the Pico in between them. The owner will think about a clean way, maybe a part made to order to act as
