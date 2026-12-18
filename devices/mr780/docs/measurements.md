@@ -1447,3 +1447,28 @@ BL1 area), the R84 area, the AMP centre with the loose cable ends and a wider vi
 AMP PCB top and three copper-side views, the R46 pads, R45/R46/R47 top and flash close-ups of the bands, R45 size,
 the removed R46 on the caliper, the pads after removal, CN12 from the top, R97, and the main board's EC22 glue and
 CN4/CN5 corner. Cropped copies used in the guide are in `docs/display-fix-guide/`.
+
+## 2026-12-18: interposer rework on both rev 2.2 boards (bench, no power)
+
+Guide: `docs/interposer-fix-guide/` (artifact "MR 780: consertar o interposer"). Meter on 200 Ω; probes shorted read 00.7
+at first, 0.1 later the same day; through-paths read 1.2–1.5 against that (flat contacts and connector included).
+
+- **Line 17 off the board GND, both boards.** J1 leg 17 and J2 leg 5 lifted, joined by an insulated wire, pads covered
+  with electrical tape. Measured: J1 17 ↔ J2 5 through the wire low; 17 to J1 20 (GND) "1"; 17 to 16 and 18 "1";
+  J2 5 to 4 and 6 "1"; J1 16 ↔ J2 6 and J1 18 ↔ J2 4 low. Measured again through a flat plugged into each connector.
+  The first "all 1" readings were bad probe contact (flux on the legs).
+- **U1 pin 16 off line 4, both boards.** Pin 16 lifted. The 100 nF is a 0.1 µF 50 V electrolytic (owner's kit), not
+  a ceramic, and it sits about 4 cm from U1 on two wires (to pin 16 and pin 15) on both boards: the owner found
+  soldering it at the pins too hard. On one board it rests near the LM75 under tape. Decoupling is weaker than
+  designed; move it to U1 if writing glitches.
+- **Line 18 to U1.** One board: a wire from TP9 around J2 to the capacitor/pin 16, **no 47 Ω yet** (the resistor the
+  owner had was 47 kΩ, not usable; 47 Ω to be bought). That board's nine checks all as expected, twice: contact 4,
+  17, 18 to 20 all "1"; 17 to J2 5 low; TP9 to 18 low; 18 to pin 16 low (will be ~47 with the resistor); pin 16 to
+  pin 15 "1"; pin 16 to contact 4 "1"; TP9 to TP8 and TP10 "1". That is the finished board (the orange-wire U1 corner
+  photographed with the blob by R49 is this same board; its checks passed). **The spare board lost U1 pin 16**: the
+  leg broke off while being lifted. Without pin 16, U1 cannot be powered, and lines 1-3 pass only through U1, so the
+  spare cannot be installed (display would be dark). Kept as a reserve; it needs a new 74HCT157 (SOIC-16) to be used.
+- Not done: the 47 Ω, insulating the remaining bare ends (nail polish suggested), lines 5/19/20 measured on the amp,
+  the full acceptance test (every line 4–21 end to end, every J1 leg to GND, neighbours).
+- Photos of the rework, full size, in `docs/img/interposer-2026-12/` (no location data): `main-*` is the finished
+  board, `spare-*` the one that lost U1 pin 16, `board-before-rework` the board as delivered.
