@@ -343,7 +343,7 @@ python3 -I lcsc_stock.py 5          # every BOM line in JLCPCB's library, in sto
 ## Bring-up (once the board arrives)
 
 Reviewed twice on 2026-12-13 against the netlist, the installed firmware and `measurements.md`, to keep only what
-protects the amp. The owner follows the page `docs/interposer-install-guide.html` (published:
+protects the amp. The owner follows the page `docs/history/interposer-install-guide.html` (published:
 https://claude.ai/artifact/Ci4sU9mTuGMgMf8d8UqiSM) and pastes its result back. Five beeps, all on the board's test
 points with the amp unplugged; no voltage is measured by hand and no connector leg is probed.
 
@@ -434,7 +434,7 @@ burnt end to end. Afterwards, with the original flat straight from the display t
 pin 4 (switched 5 V) reads 0.02 V with the amp on (was 4.78 V), pin 18 4.8 V, pin 4 to GND 8.78 kΩ unplugged (no
 short on the display). The switch is Q11 next to CN8 (its lone pin beeps with display pin 4), most likely burnt open.
 The board's U1 and U2 were checked by photo (right way round); the Pico, on USB alone, joined the Wi-Fi.
-Reinstalled the same day with a new 350 mm flat (`interposer-reinstall-guide.html`), TP9–TP11 silent with both
+Reinstalled the same day with a new 350 mm flat (`history/interposer-reinstall-guide.html`), TP9–TP11 silent with both
 flats in before the mains: standby and on, no smell, the Pico on the Wi-Fi at −44 dBm. With line 4 at 0 V, U1 is
 not powered and `power.py`'s LIGA reads standby whatever the amp does.
 
@@ -445,7 +445,7 @@ the standby 5 V into whatever is wrong there. With the original flat alone the a
 and valves; the display stays dark. What failed on the main board is **not known**: "Q11 open" was an inference from
 one beep, and the smoke near U200 suggests the fault may sit in that 5 V supply instead. No schematic of the main
 board is at hand. Rule: nothing on the interposer ever feeds a line of the amp; no jumpers between test points.
-The board goes back only as built (`interposer-reinstall-guide.html`, step 0 first: the amp alone, U200 by touch).
+The board goes back only as built (`history/interposer-reinstall-guide.html`, step 0 first: the amp alone, U200 by touch).
 
 **Later that evening**, the jumper removed and the board back in the amp as built: standby, on, no smoke, the Pico
 on the Wi-Fi, and **line 4 reads high again** (LIGA = 1 throughout a 120 ms capture, `power` "on") with the main
@@ -475,7 +475,7 @@ the muting), not in an input. At power-on the main board sent the display its st
 frames starting `a0` and `20`, and brightness high), so its logic starts as always. The volume goes past +02 dB: the
 owner reached `+06dB`. U200 is an XL2596S-ADJ sitting between the MS8416T receiver and the WM8740 DAC, so its
 output most likely feeds the digital audio side. No service manual or schematic of the MR 780 turned up on the web.
-The owner's page for the next steps is `diagnosis-guide.html`: the symptoms, a listening test with the original flat
+The owner's page for the next steps is `history/diagnosis-guide.html`: the symptoms, a listening test with the original flat
 alone (no tool), the supplies at CN5 and at U200's inductor (optional, amp on), and a text for a technician.
 
 A suspect outside

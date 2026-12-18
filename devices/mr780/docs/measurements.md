@@ -287,7 +287,7 @@ the Pico (3.3 V) can sit on it directly. `D5V`, `APD`, `SYS` and `POW/OF` were n
 
 ### 2026-12-02, interposer guide page (amp unplugged, then powered)
 
-From the guide page (`interposer-guide.html`) and two photos of the candidate spot.
+From the guide page (`history/interposer-guide.html`) and two photos of the candidate spot.
 
 - **CN8 pin 1**: GND beeps at legs 5, 17, 19, 20 counted from the left (front of the amp down): pin 1 = left end,
   same numbering as the display. The legs are reachable from the front.
@@ -852,7 +852,7 @@ left once the interposer is out 25 %, the rails from the AMP PCB or the valves' 
 10 %, the headphone path 5 %, something else 10 %.
 
 **The next readings** are on a page with a photo for every point, four blocks, about 35 minutes:
-`diagnosis-guide-2.html` (published as "Medições decisivas do MR 780",
+`history/diagnosis-guide-2.html` (published as "Medições decisivas do MR 780",
 https://claude.ai/artifact/3ipxGbChaj1fojk1xbfNEm; its images are `2026-12-16-guide-display-back-regions.jpg`,
 `-display-supply-points.jpg`, `-main-connectors-where.jpg`, `-main-connector-pins.jpg`, `-display-cn12.jpg`).
 
@@ -922,7 +922,7 @@ fault is left without the interposer.
 **Order of the next readings, revised.** (1) Sound with the original flat, no meter. (2) AC between Y1 and Y2 with
 the plug seated. (3) DC with the 10-second rule: G, then **F**, then points 1–11. (4) Line 4 in standby, on, and
 on with CN12 unplugged. (5) Unplugged: beeps from Y1, M and F to points 1–23; Ω from I to points 3–7 and to Q6's
-legs. (6) Only if the sound is still faulty: CN5, CN3, CN4. The guide page (`diagnosis-guide-2.html`) carries the
+legs. (6) Only if the sound is still faulty: CN5, CN3, CN4. The guide page (`history/diagnosis-guide-2.html`) carries the
 10-second rule and the F reading since this morning.
 
 A report for the owner, in Portuguese, with the photos: `report-2026-12-16-pt.pdf` (source
