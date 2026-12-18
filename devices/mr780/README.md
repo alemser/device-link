@@ -1,18 +1,14 @@
 # MR 780 (devices/mr780)
 
-The same improvements as on the SP103 (`devices/sp103`), now on the **Magnat MR 780** hybrid receiver: a
-Raspberry Pi Pico 2 W inside the amp that reads what the amp shows on its display, publishes the state on the network
-and controls the amp over Wi-Fi.
-
-The name is no longer "display proxy" because the project does much more than swap texts on the display: state,
-commands, VU meter and information screens.
+The **Magnat MR 780** hybrid receiver with a Raspberry Pi Pico 2 W inside: it reads what the amp shows on its
+display, publishes the state on the network and controls the amp over Wi-Fi.
 
 ## Status (2026-11-18)
 
-**The read-only phase** (owner, 2026-11-18): as on the CD-S300 and the KX-393, the bridge gives the device, its state
+**The read-only phase** (owner, 2026-11-18): the bridge gives the device, its state
 and its remote (IR by wire), on the DeviceLink contract and nothing beyond it. Nothing is written to the display, and
 nothing on the amp is cut or desoldered: the Pico's wires go on existing joints (`docs/plan.md`, "The read-only
-phase"). The remote has the ten keys learned on the oceano-0003 board: power, volume, mute, inputs, ◄◄ ►► and tuning.
+phase"). The remote has ten learned keys: power, volume, mute, inputs, ◄◄ ►► and tuning.
 The description offers volume as the contract's volume step, its value the volume the display shows; the inputs as a
 select.
 
@@ -31,16 +27,16 @@ DeviceLink contract `api` 2 since 2026-11-17 (`firmware/device.py`), with no sta
 (`docs/protocol.md`, 2026-11-23), and the reader in the firmware is the plan's step 4. Even so, the Pico can already go inside the
 amp and get the rest over Wi-Fi.
 
-## What comes from the SP103
+## What the bridge does
 
-| On the SP103 | On the MR 780 | Notes |
+| Feature | Status | Notes |
 |---|---|---|
-| Custom names for the inputs ("TUNER" becomes "Rega Planar 2") | Yes | The MR 780 has 15 sources: PHONO, CD, DVD, AUX 1/2, TAPE, LINE IN, FM, DAB, OPT 1/2, COAX 1/2, USB, BT |
-| Amp state on the network (`/state`, `/device`) | Yes | The same contract as the app (`docs/contract-v2.md`) |
+| Custom names for the inputs | Yes | The MR 780 has 15 sources: PHONO, CD, DVD, AUX 1/2, TAPE, LINE IN, FM, DAB, OPT 1/2, COAX 1/2, USB, BT |
+| Amp state on the network (`/state`, `/device`) | Yes | DeviceLink contract (`docs/contract-v2.md`) |
 | Control over Wi-Fi: remote codes straight into the IR line | Yes | By wire, no Broadlink. Plus the panel buttons (DIRECT, DIM), which the remote does not have |
 | Power the amp on from standby | Yes | On the MR 780 the amp warms up the valves for ~30 s at power-on |
-| VU meter on the display while playing | Not with the interposer as built | 2×16 as on the SP103; depends on the VFD controller accepting custom characters, and the board has no audio input (`docs/interposer.md`, "Not covered yet") |
-| Information screens (needle, Bluetooth quality) | Yes | Same screen size as the SP103 |
+| VU meter on the display while playing | Not with the interposer as built | Depends on the VFD controller accepting custom characters, and the board has no audio input (`docs/interposer.md`, "Not covered yet") |
+| Information screens (needle, Bluetooth quality) | Yes | On the 2×16 VFD |
 | Bass and treble over Wi-Fi | Hard | Knobs, probably analogue. DIRECT (tone on and off) is feasible |
 | Powered by the amp itself, also in standby | To be measured | The Pico from `D5V` |
 | Raspberry Pi Zero 2 W inside the amp | No | Dropped on 2026-11-08: no new power supply inside the amp and no risk of interference with the electronics |
@@ -84,7 +80,7 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
 
 - `firmware/`: the Pico's program (MicroPython).
   - This project's: `ponte.py` (the program), `device.py` (`/device`), `control.py` (`/control`, `/ir`), `ir.py`
-    (the IR sender, by wire, from the KX-393) and `ir_codes.py` (the known codes).
+    (the IR sender, by wire) and `ir_codes.py` (the known codes).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
     `udp.py`, `listeners.py`, `backlog.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.

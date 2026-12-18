@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780: consertar o interposer</title>
+<meta name="claude:search" content="Guia de bancada, em português, das modificações na placa interposer do MR 780 para que ela possa voltar a escrever no display sem risco para o amplificador: levantar duas pernas de conector, alimentar o seletor por outra linha, e o teste de aceitação antes de instalar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
+.in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
+.top p{color:#b9cbc7}
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.seg{border-top:10px solid #667875;padding:10px 6px 0 0;font-size:15px;line-height:1.3}
+.seg b{display:block;font-size:17px}.seg i{font-style:normal;color:#b9cbc7}
+.seg.good{border-color:var(--glow)}.seg.good i{color:var(--glow)}
+.seg.bad{border-color:#ff6b5a}.seg.bad i{color:#ff9488;font-weight:600}
+#verdict{background:#142624;padding:16px 18px;border-radius:6px;display:grid;gap:4px}
+#verdict b{font-size:20px;color:var(--glow)}#verdict.bad b{color:#ff9488}#verdict span{max-width:72ch}
+main{padding:0 max(0px,calc((100vw - 1080px)/99))}
+section{padding:clamp(28px,4vw,48px) 16px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.col{display:grid;gap:16px}
+figure{margin:0;display:grid;gap:8px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph s{position:absolute;transform:translate(-50%,-50%);background:#000;color:#ffd23e;font:600 14px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.ph .r{color:#ff9a8e;border-color:#ff6b5a}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px}.stop b{color:var(--red)}
+.set{font-weight:600}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;background:var(--field);padding:10px 12px;border-radius:6px}
+label.f small{display:block;font-size:15px;color:var(--soft)}
+input,select,textarea{font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:5px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:90px}
+label.w{grid-template-columns:1fr}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.say{font-weight:600;color:var(--ok)}.say.bad{color:var(--red)}.say:empty{display:none}
+.case{border:2px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:8px}
+.case.hit{border-color:var(--ok)}
+.done{font:600 15px Barlow,sans-serif;background:var(--ok);color:var(--bg);padding:3px 9px;border-radius:4px;vertical-align:middle;margin-left:8px}
+details.step{border-bottom:1px solid var(--line);padding:0 16px}
+details.step>summary{cursor:pointer;padding:18px 0;font:600 24px "Barlow Condensed","Arial Narrow",sans-serif}
+details.step[open]>summary{padding-bottom:6px}
+details.step>section{border-bottom:0;padding-top:8px}
+.ph u.s{width:18px;height:18px;border-width:2px}
+.zoomrow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:20px;align-items:start}
+.res{background:var(--field);border-left:5px solid var(--red);padding:12px 16px;border-radius:6px;max-width:80ch}
+.case .tag{display:none;font-weight:600;color:var(--ok)}.case.hit .tag{display:block}
+.bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
+button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
+button.q{background:none;color:#e9f5f2;border:1px solid #667875}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<h1>Interposer: as modificações para voltar a escrever no display</h1>
+<p>A rev 2.2 tem dois erros de projeto. Um deles ligou a linha 17 (o ACC16.5V) ao terra da placa e queimou o R46. O outro alimenta o seletor U1 pela linha 4, que é uma linha de sinal, e por isso o display ficou apagado. Estes passos corrigem os dois na <b>segunda placa, a que nunca foi instalada</b>.</p>
+<p><b>Regra:</b> o trabalho é todo na bancada, com a placa sozinha. Ela só volta para o amp depois que o amp estiver funcionando por completo, as linhas 5, 19 e 20 estiverem medidas no amp, e o teste de aceitação (passo 5) passar inteiro.</p>
+</div></div>
+
+<main>
+<section>
+<h2>Material</h2>
+<div class="two">
+<ul>
+<li>Ferro de solda com <b>ponta fina</b>, a cerca de 330 °C; fluxo (em pasta ou caneta); malha dessoldadora.</li>
+<li>Uma <b>agulha</b> de costura ou a ponta de um estilete, para levantar as pernas; pinça.</li>
+<li><b>Fio fino isolado</b>, de preferência de wire-wrap (30 AWG, "kynar"), uns 15 cm.</li>
+<li>Capacitor cerâmico <b>100 nF</b> (marcado <b>104</b>) e resistor de <b>47 Ω, 1/4 W</b>.</li>
+<li><b>Esmalte de unha</b> incolor e um palito, para isolar as ilhas expostas; fita isolante para prender fios.</li>
+<li>Multímetro; lupa ou o zoom do celular para conferir cada solda.</li>
+</ul>
+<div class="stop"><b>Treine antes nas placas sem componentes.</b> Levantar uma perna com 1,0 mm de passo é o trabalho mais delicado de todo o conserto. Faça duas ou três vezes numa placa de treino antes de tocar na placa boa. Se uma perna vizinha se mexer ou uma solda unir duas pernas, pare e mande foto.</div>
+</div>
+</section>
+
+<section>
+<h2>Passo 1. Achar a perna 1 de cada conector</h2>
+<div class="two">
+<div class="col">
+<p>Com a placa virada como na foto (o conector comprido embaixo, o outro na direita):</p>
+<ul>
+<li><b>J1</b> é o de baixo, que vai para a placa principal. O <b>triângulo</b> impresso à esquerda marca a <b>perna 1</b>. As pernas contam da esquerda para a direita, de 1 a 21.</li>
+<li><b>J2</b> é o da direita, que vai para o display. O <b>triângulo</b> embaixo marca a <b>perna 1</b>. As pernas contam de baixo para cima, de 1 a 21.</li>
+<li>O J2 é invertido: a perna <b>k</b> do J2 leva a linha <b>22 − k</b>. Por isso a linha 17 está na perna 17 do J1 e na perna <b>5</b> do J2.</li>
+</ul>
+<p>Conte as pernas duas vezes, com o zoom do celular, antes de esquentar qualquer uma.</p>
+<div class="zoomrow">
+<figure><div class="ph"><img src="j1-zoom.jpg" alt="Pernas do J1 de perto">
+<u class="s" style="left:5.8%;top:50%"></u><s style="left:5.8%;top:12%">1</s>
+<u class="s" style="left:74.7%;top:50%"></u><s style="left:74.7%;top:12%">17</s>
+<u class="s" style="left:87.5%;top:50%;border-color:#7cc"></u><s style="left:87.5%;top:12%">20</s></div>
+<figcaption>J1 de perto. A 17 é a que vai ser levantada; a 20 é a perna de terra usada nos testes.</figcaption></figure>
+<figure><div class="ph"><img src="j2-zoom.jpg" alt="Pernas do J2 de perto">
+<u class="s" style="left:35.7%;top:73.6%"></u><s style="left:80%;top:73.6%">5</s>
+<u class="s" style="left:35.7%;top:90.4%"></u><s style="left:80%;top:90.4%">1</s></div>
+<figcaption>J2 de perto.</figcaption></figure>
+</div>
+</div>
+<figure><div class="ph"><img src="conectores.jpg" alt="Placa interposer com J1 embaixo e J2 à direita, pernas a levantar marcadas">
+<u style="left:48.5%;top:84.7%"></u><s style="left:48.5%;top:78.5%">J1, perna 17</s>
+<u style="left:65.5%;top:60.6%"></u><s style="left:52%;top:60.6%">J2, perna 5</s>
+<u style="left:5.5%;top:84.7%"></u><s style="left:9%;top:91%">perna 1</s>
+<u style="left:65.5%;top:68.6%"></u><s style="left:54%;top:68.6%">perna 1</s></div>
+<figcaption>J1: a perna 17 é a 5ª a contar da direita. J2: a perna 5 é a 5ª a contar de baixo.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Passo 2. Tirar a linha 17 do terra</h2>
+<div class="two">
+<div class="col">
+<p><b>Por quê.</b> Na placa, as pernas 5, 17, 19 e 20 dos dois conectores estão ligadas ao terra, e a linha 17 é o ACC16.5V. Levantando a perna 17 do J1 e a perna 5 do J2, e ligando as duas por um fio, a linha 17 passa direto, como num flat, sem tocar no terra.</p>
+<h3>Levantar uma perna</h3>
+<ol>
+<li>Passe fluxo na perna.</li>
+<li>Encoste a ponta da agulha <b>por baixo da ponta da perna</b>, de lado, entre ela e a placa.</li>
+<li>Encoste o ferro na perna. Quando a solda derreter (2 a 3 segundos), <b>levante a perna uns 0,5 mm</b> com a agulha e tire o ferro. Segure até a solda endurecer.</li>
+<li>Não force: se a perna não subir, tire o ferro, espere e tente de novo. A perna só precisa sair da ilha, não ficar em pé.</li>
+<li>Com o zoom, confira que as pernas vizinhas continuam no lugar e que não ficou solda unindo duas pernas. Se ficou, tire com a malha.</li>
+<li>Meça a perna levantada contra a <b>própria ilha</b>: tem que dar <b>1</b>. Meça a ilha contra a perna 20 do J1: perto de <b>00.8</b> (a ilha é terra; prova que é a perna certa).</li>
+</ol>
+<h3>Ligar as duas pernas</h3>
+<ol>
+<li>Corte o fio no comprimento do caminho, com folga de 1 cm. Tire 2 mm de isolamento em cada ponta.</li>
+<li>Estanhe as pontas do fio. Solde uma na <b>perna 17 levantada do J1</b> e a outra na <b>perna 5 levantada do J2</b>, encostando o fio por cima da perna.</li>
+<li>Espere esfriar. Se sobrou uma bolinha de solda numa ilha exposta, passe a malha nela para a fresta aumentar.</li>
+<li><b>Isolar as ilhas:</b> com a ponta de um palito, ponha uma gota de esmalte em cada ilha exposta, por baixo da perna levantada. Se pegar nas vizinhas, não tem problema. Seque 30 minutos; se ficou fina, segunda camada. Depois de seco, não encoste o ferro ali.</li>
+<li>Prenda o fio na placa com fita isolante no meio do caminho, longe das pernas.</li>
+</ol>
+</div>
+<div class="col">
+<h3>Conferir (escala 200 Ω)</h3>
+<ol>
+<li>Pontas encostadas: anote (perto de 00.7 ou 00.8). Encoste no pé da perna, em cima da solda: o fluxo isola e dá 1 falso.</li>
+<li>Perna 17 do J1 até perna 5 do J2, pelo fio: o mesmo das pontas encostadas, perto de <b>00.8</b>.</li>
+<li>Cada perna levantada contra a própria ilha, com o esmalte seco: <b>1</b>.</li>
+<li>Perna 17 do J1 contra uma perna de terra (a perna 20 do J1): <b>1</b>. A mesma coisa para a perna 5 do J2.</li>
+<li>Vizinhas ainda inteiras: perna 16 do J1 até perna 6 do J2, e perna 18 do J1 até perna 4 do J2: perto de <b>00.7</b> cada.</li>
+<li>Vizinhas não encostadas: perna 17 do J1 contra as pernas 16 e 18 do J1: <b>1</b>. Perna 5 do J2 contra as pernas 4 e 6 do J2: <b>1</b>.</li>
+</ol>
+<label class="f w" for="p2"><span>Leituras do passo 2<small>Por exemplo: fio 00.7; 17 ao terra 1; 16–6 00.7; 18–4 00.7; vizinhas 1</small></span><textarea id="p2"></textarea></label>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Passo 3. Alimentar o U1 pela linha 18</h2>
+<div class="two">
+<div class="col">
+<h3>O que vamos montar</h3>
+<p>Só três peças: um <b>resistor</b>, um <b>fio</b> e um <b>capacitor</b>.</p>
+<svg viewBox="0 0 520 190" role="img" aria-label="TP9, resistor de 47 ohms, fio, perna 16 do U1; capacitor 104 da perna 16 para a perna 15" style="width:100%;max-width:520px;height:auto;font:600 17px Barlow,sans-serif">
+<g fill="none" stroke="currentColor" stroke-width="3">
+<line x1="40" y1="60" x2="90" y2="60"/><rect x="90" y="45" width="80" height="30" rx="8"/><line x1="170" y1="60" x2="370" y2="60" stroke="#ff8a1c" stroke-width="6"/><line x1="370" y1="60" x2="420" y2="60"/>
+<line x1="420" y1="60" x2="420" y2="100"/><line x1="395" y1="100" x2="445" y2="100"/><line x1="395" y1="112" x2="445" y2="112"/><line x1="420" y1="112" x2="420" y2="150"/></g>
+<circle cx="40" cy="60" r="9" fill="#ff3b30"/><circle cx="420" cy="60" r="9" fill="#ff3b30"/><circle cx="420" cy="150" r="9" fill="#3ba7ff"/>
+<g fill="currentColor"><text x="18" y="30">TP9</text><text x="98" y="30">47 Ω</text><text x="230" y="45">fio</text><text x="440" y="50">perna 16</text><text x="455" y="112">104</text><text x="440" y="160">perna 15</text><text x="10" y="185" font-weight="400" font-size="15">linha 18 (5 V)</text><text x="370" y="185" font-weight="400" font-size="15">terra</text></g>
+</svg>
+<p>O <b>TP9</b> é a bolinha de cobre número <b>9</b>, na coluna de pontos de teste. O fio <b>dá a volta pela ponta de cima do soquete</b> do Pico, como na foto ao lado. Ele nunca passa por cima do soquete.</p>
+
+<h3>3.1 Provar os pontos (sem soldar nada)</h3>
+<p>Flat no J1, escala 200 Ω:</p>
+<ul>
+<li>TP9 até o contato 18 do flat: <b>00.7</b>.</li>
+<li>Perna 15 do U1 até o contato 20 do flat: <b>00.7</b>.</li>
+</ul>
+<p class="note">Se der outro valor, pare e me mande.</p>
+
+<h3>3.2 Cobrir os outros pontos de teste</h3>
+<p>Uma tira de fita isolante sobre os pontos <b>1 a 8</b>, e outra sobre o <b>10 e o 11</b>. O <b>9 fica de fora</b>. Assim o resistor e o fio nunca encostam neles.</p>
+
+<h3>3.3 Levantar a perna 16 do U1</h3>
+<p>Mesmo jeito do passo 2. É a perna do <b>canto de cima, à direita</b> (foto abaixo). A perna 15, logo abaixo, fica soldada.</p>
+
+<h3>3.4 Capacitor</h3>
+<p>Corte as pernas do 104 bem curtas. Uma perna na <b>perna 16 levantada</b>, a outra <b>em cima da perna 15</b>.</p>
+
+<h3>3.5 Resistor no TP9</h3>
+<p>Uma perna do 47 Ω, curta, soldada <b>no TP9</b>. Deite o resistor para cima, encostado no soquete, como no desenho. Prenda com fita.</p>
+
+<h3>3.6 Fio</h3>
+<p>Da outra perna do resistor, siga a linha laranja do desenho: sobe ao lado do soquete, dá a volta <b>pela ponta de cima dele</b>, desce entre as duas fileiras do soquete e chega na <b>perna 16 levantada</b>. Prenda com fita a cada 2 cm. Solde a perna 16 por último, sem puxar.</p>
+
+<h3>3.7 Esmalte</h3>
+<p>Depois de esfriar, uma gota de esmalte na <b>ilha da perna 16</b>, por baixo da perna levantada.</p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="caminho.jpg" alt="Caminho do fio: do TP9, sobe ao lado do soquete do Pico, passa acima da ponta dele e desce até a perna 16 do U1"></div>
+<figcaption>O caminho do fio (laranja), com o resistor junto do TP9.</figcaption></figure>
+<figure><div class="ph"><img src="u1.jpg" alt="U1 de perto, com a perna 16 e a perna 15 marcadas">
+<u style="left:90%;top:28.7%" class="r"></u><s class="r" style="left:90%;top:23%">perna 16</s>
+<u style="left:90%;top:32.2%"></u><s style="left:90%;top:37.5%">15 (terra)</s>
+<u style="left:67.1%;top:28.7%;border-color:#8ff"></u><s style="left:67.1%;top:23.5%">perna 1</s>
+<u style="left:27.1%;top:78%" class="r"></u><s class="r" style="left:15%;top:84%">TP9</s></div>
+<figcaption>De perto. O triângulo ao lado do U1 marca a perna 1; a 16 é o canto oposto, na mesma linha.</figcaption></figure>
+<h3>3.8 Conferir (escala 200 Ω)</h3>
+<ol>
+<li>Perna 16 contra o contato 4 do flat (linha 4): <b>1</b>.</li>
+<li>Perna 16 até o contato 18 do flat: <b>47.7</b> (47 Ω mais as pontas).</li>
+<li>Perna 16 contra a perna 15: <b>1</b>. Perto de zero é curto: refaça.</li>
+<li>A primeira medida empurrando a perna 16 com o palito: continua <b>1</b>.</li>
+</ol>
+<label class="f w" for="p3"><span>Leituras do passo 3<small>Por exemplo: TP9–18 00.7; 15–terra 00.7; 16–4 1; 16–18 47.6; 16–15 1</small></span><textarea id="p3"></textarea></label>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Passo 4. Os botões: decidir antes</h2>
+<div class="two">
+<div class="col">
+<p>A placa tem seis "apertadores de botão": cada um puxa uma linha de botão (linhas 7 a 12) para o terra através de um resistor de 470 Ω (R27 a R32, marcados <b>471</b>). Ficam desligados por padrão, mas o que existe por trás das linhas dos botões nunca foi medido.</p>
+<ul>
+<li><b>Manter:</b> o app poderá apertar botões (DIRECT, DIM e outros) depois de cada um ser testado com você no painel.</li>
+<li><b>Tirar os seis resistores R27 a R32:</b> a placa só lê e escreve no display. Fica mais simples de provar inofensiva, e não se perde nada da escrita.</li>
+</ul>
+<p>Não precisa decidir agora: dá para tirar depois, com a placa fora do amp.</p>
+</div>
+<figure><div class="ph"><img src="botoes.jpg" alt="Os seis resistores R27 a R32, marcados 471, ao lado dos transistores Q1 a Q6"><u style="left:66%;top:10.6%"></u><u style="left:66%;top:25.6%"></u><u style="left:66%;top:41.1%"></u><u style="left:66%;top:56.7%"></u><u style="left:66%;top:71.7%"></u><u style="left:66%;top:87.2%"></u></div>
+<figcaption>Os seis resistores marcados 471, um em cada fileira, à direita de cada transistor Q.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Passo 5. Teste de aceitação, com a placa sozinha</h2>
+<div class="two">
+<div class="col">
+<p>Este teste prova que a placa se comporta como um flat nas linhas que passam direto, e que nada ficou encostado onde não devia. <b>Uma leitura errada e a placa não vai para o amp.</b> Escala 200 Ω, placa sem o Pico e sem flats.</p>
+<ol>
+<li><b>Cada linha de ponta a ponta</b>, para as linhas 4 a 21: perna <b>n</b> do J1 até perna <b>22 − n</b> do J2. Todas perto de <b>00.7</b>. (As linhas 1 a 3 passam pelo U1 e não entram nesta lista.)</li>
+<li><b>Cada perna do J1 contra o terra</b> (a perna 20 do J1): só as pernas <b>5, 19 e 20</b> podem dar baixo. A <b>17</b> tem que dar <b>1</b>. Qualquer outra que dê menos de 20 é uma falha.</li>
+<li><b>Vizinhas</b>: cada perna do J1 contra a perna ao lado (1–2, 2–3, … 20–21). Só pares que são os dois terra (19–20) podem dar baixo.</li>
+</ol>
+<p class="note">Mais tarde, com o amp funcionando, medimos no amp se as linhas 5, 19 e 20 são mesmo terra. Se alguma não for, ela recebe o mesmo conserto do passo 2 antes da instalação.</p>
+</div>
+<div class="col">
+<label class="f w" for="p5a"><span>Linhas 4 a 21, de ponta a ponta<small>Por exemplo: todas 00.7, menos …</small></span><textarea id="p5a"></textarea></label>
+<label class="f w" for="p5b"><span>Pernas do J1 contra o terra<small>Por exemplo: 5, 19, 20 baixo; o resto 1</small></span><textarea id="p5b"></textarea></label>
+<label class="f w" for="p5c"><span>Vizinhas no J1<small>Por exemplo: todas 1, menos 19–20</small></span><textarea id="p5c"></textarea></label>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Depois</h2>
+<ol>
+<li>Amp consertado: display e som.</li>
+<li>No amp, medir as linhas 5, 19 e 20 (um guia próprio, quando chegar a hora).</li>
+<li>Instalar a placa, com o mesmo cuidado da primeira vez e fita isolante nas duas faces.</li>
+<li>Escrever o programa do Pico que escreve no display. O U1 deixa o display com a placa principal por padrão: se a escrita não funcionar, o display funciona como sem a placa.</li>
+</ol>
+<label class="f w" for="notes"><span>Notas</span><textarea id="notes"></textarea></label>
+</section>
+</main>
+
+<div class="bar"><button id="copy">Copiar leituras para o chat</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Leituras para copiar"></textarea></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='mr780-interposer-fix';
+const F={p2:'Passo 2 (linha 17)',p3:'Passo 3 (U1 pela linha 18)',p5a:'Aceitação: linhas 4 a 21',p5b:'Aceitação: J1 contra o terra',p5c:'Aceitação: vizinhas no J1',notes:'Notas'};
+const ids=Object.keys(F);
+const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+for(const i of ids)$(i).addEventListener('input',save);
+$('copy').onclick=async()=>{
+ const t=['MR 780, interposer, leituras',...ids.filter(i=>$(i).value.trim()).map(i=>F[i]+': '+$(i).value.trim())].join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}
+};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+const start=d=>{if(d&&Object.keys(d).length)load(d)};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
