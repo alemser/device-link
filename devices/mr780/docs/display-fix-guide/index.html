@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MR 780 display repair</title>
-<meta name="claude:search" content="Illustrated bench guide for finding and repairing the missing display supply in a hybrid amplifier. Six steps with marked photos, multimeter settings and fields for each reading. A map of the supply path updates as readings are typed and names the broken section, and a button copies everything for a chat. A fault-finding checklist or repair worksheet.">
+<title>MR 780: conserto do display</title>
+<meta name="claude:search" content="Guia ilustrado de bancada, em português, para achar e consertar a alimentação que falta ao display de um amplificador híbrido. Seis passos com fotos marcadas, ajustes do multímetro e campos para cada leitura. Um mapa do caminho da alimentação se atualiza com as leituras e aponta o trecho com defeito, e um botão copia tudo para o chat.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
@@ -46,6 +46,12 @@ label.w{grid-template-columns:1fr}
 .say{font-weight:600;color:var(--ok)}.say.bad{color:var(--red)}.say:empty{display:none}
 .case{border:2px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:8px}
 .case.hit{border-color:var(--ok)}
+.done{font:600 15px Barlow,sans-serif;background:var(--ok);color:var(--bg);padding:3px 9px;border-radius:4px;vertical-align:middle;margin-left:8px}
+details.step{border-bottom:1px solid var(--line);padding:0 16px}
+details.step>summary{cursor:pointer;padding:18px 0;font:600 24px "Barlow Condensed","Arial Narrow",sans-serif}
+details.step[open]>summary{padding-bottom:6px}
+details.step>section{border-bottom:0;padding-top:8px}
+.res{background:var(--field);border-left:5px solid var(--red);padding:12px 16px;border-radius:6px;max-width:80ch}
 .case .tag{display:none;font-weight:600;color:var(--ok)}.case.hit .tag{display:block}
 .bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
 button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
@@ -56,269 +62,462 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 </head>
 <body>
 <div class="top"><div class="in">
-<h1>Find and repair the MR 780's display supply</h1>
-<p>A supply called ACC16.5V does not reach the display board: 0.4 V was measured there on 16 December. That accounts for the dark display, though a second fault could still be hiding behind it. The supply travels through the five sections below. These steps find which of the first four is broken.</p>
+<h1>Conserto do display do MR 780</h1>
+<p>O display está apagado porque a alimentação <b>ACC16.5V</b> não chegava à placa do display. <b>Causa achada em 18/12:</b> o resistor <b>R46</b> (10 Ω, 1 W), na placa do amplificador, abriu durante o curto do interposer. O R46 velho já foi tirado.</p>
+<p><b>Agora:</b> soldar o R46 novo e conferir (passo 6). <b>Depois:</b> remontar e ligar (passo 7).</p>
 <div class="path" id="path">
-<div class="seg" id="s-wind"><b>Transformer winding</b><i></i></div>
-<div class="seg" id="s-plug"><b>Transformer plug</b><i></i></div>
-<div class="seg" id="s-board"><b>Amplifier board</b><i></i></div>
-<div class="seg" id="s-cable"><b>Cable, CN12 to CN5</b><i></i></div>
-<div class="seg good" id="s-disp"><b>CN5 to the display board</b><i>Wiring whole, measured 16 Dec</i></div>
+<div class="seg" id="s-wind"><b>Enrolamento do transformador</b><i></i></div>
+<div class="seg" id="s-plug"><b>Plugue do transformador</b><i></i></div>
+<div class="seg" id="s-board"><b>Placa do amplificador</b><i></i></div>
+<div class="seg" id="s-cable"><b>Cabo, CN12 ao CN5</b><i></i></div>
+<div class="seg good" id="s-disp"><b>Do CN5 à placa do display</b><i>Ligação inteira, medida em 16/12</i></div>
 </div>
 <div id="verdict" aria-live="polite"><b></b><span></span></div>
 </div></div>
 
 <main>
 <section>
-<h2>Before you start</h2>
+<h2>Antes de começar</h2>
 <div class="two">
 <div class="col">
-<h3>How to read your meter</h3>
+<h3>Como ler o multímetro</h3>
 <ul>
-<li>Use the <b>200 Ω</b> range unless a step says otherwise.</li>
-<li>Type exactly what the screen shows. <b>1</b> alone means no connection. <b>01.0</b> means one ohm, a good connection.</li>
-<li>If it sticks at 1 with the probes touching, switch the meter off and on.</li>
-<li>Take any surprising reading twice.</li>
+<li>Ponta preta no <b>COM</b>, ponta vermelha no <b>VΩ</b>. Em ohms, não importa qual ponta encosta em qual ponto.</li>
+<li>Use a escala de <b>200 Ω</b>, a não ser que o passo diga outra.</li>
+<li>Digite exatamente o que aparece na tela. <b>1</b> sozinho quer dizer sem ligação. <b>01.0</b> quer dizer um ohm, uma boa ligação.</li>
+<li>Se ficar travado em 1 com as pontas encostadas, desligue e ligue o multímetro.</li>
+<li>Repita qualquer leitura que surpreenda.</li>
 </ul>
 </div>
 <div class="col">
-<h3>How the amp should be</h3>
+<h3>Como o amplificador deve estar</h3>
 <ul>
-<li>Interposer out, original flat in. The interposer must not go back.</li>
-<li>No speakers or headphones connected.</li>
-<li>Every measurement in steps 1 to 5 is done with the amp <b>unplugged from the wall</b>.</li>
-<li>Step 1 works with everything in place. Steps 2 to 4 need the <b>main board out</b>, because it covers CN12, BL3 and the transformer plugs.</li>
+<li>Interposer fora, flat original no lugar. O interposer não deve voltar.</li>
+<li>Sem caixas nem fones ligados.</li>
+<li>Tudo é feito com o amplificador <b>fora da tomada</b>, até o passo 7 mandar ligar.</li>
 </ul>
 </div>
 </div>
 </section>
 
 <section>
-<h2>Step 1. One reading from the top</h2>
+<h2>O que já foi feito</h2>
+<ul>
+<li><b>17/12, passos 1 a 4:</b> o cabo CN12–CN5 está bom; o ACC16.5V não chegava do CN12 a nenhum soquete do transformador.</li>
+<li><b>18/12, passo 5:</b> placa do amplificador fora; seguindo a trilha do ACC por baixo, a interrupção estava no <b>R46</b>: 1 de perna a perna, na placa e fora dela, corpo escurecido pelo calor. Sem curto depois dele.</li>
+<li><b>18/12, outras conferências:</b> isolamento do cabo de 10 fios (ACC contra os outros nove, 20k): tudo 1. CN12 e CN5 sem marca de calor. R97 não está aberto. O amarelado perto do EC22, na placa principal, é cola da fábrica (já aparece na foto de antes).</li>
+</ul>
+<p class="note">As instruções e leituras de cada passo continuam abaixo, fechadas. Toque no título para abrir.</p>
+</section>
+
+<details class="step"><summary>Passo 1. Uma leitura por cima <span class="done">Feito, 17/12</span></summary>
+<section>
+<div class="res"><b>Resultado: aberto.</b> No plugue solto, os contatos 4 e 5 deram 00.7, o mesmo das pontas encostadas: a contagem e o contato das pontas estavam certos. O contato 10 deu 1 contra o contato 4, o contato 7 e o chassi, e 1 também na escala 20k. Nenhum caminho abaixo de 20 kΩ: é uma interrupção, não uma peça de valor alto.</div>
 <div class="two">
 <div class="col">
-<p>In November this line read 0 Ω to the chassis, most likely through the transformer winding. This shows whether that path still reaches the end of the cable, before you take anything apart.</p>
+<p>Em novembro esta linha dava 0 Ω para o chassi, muito provavelmente pelo enrolamento do transformador. Esta medida mostra se esse caminho ainda chega à ponta do cabo, antes de desmontar qualquer coisa.</p>
 <ol>
-<li>Pull the mains cord out of the amp. Wait 10 minutes.</li>
-<li>Unplug the ten-wire cable from <b>CN5 on the main board</b>. You will measure on the <b>loose plug</b>, not on the board.</li>
-<li>Touch the probes together and note the reading.</li>
-<li>Check that you are counting from the right end: contacts <b>4 and 5</b> of the plug should beep with each other.</li>
-<li>Measure contact <b>10</b> against contact <b>4</b>, then against contact <b>7</b>, then against the chassis. Type the lowest of the three.</li>
+<li>Tire o cabo de força do amplificador. Espere 10 minutos.</li>
+<li>Solte o cabo de dez fios do <b>CN5 na placa principal</b>. A medida é no <b>plugue solto</b>, não na placa.</li>
+<li>Encoste as pontas uma na outra e anote a leitura.</li>
+<li>Confira que está contando do lado certo: os contatos <b>4 e 5</b> do plugue devem bipar entre si.</li>
+<li>Meça o contato <b>10</b> contra o contato <b>4</b>, depois contra o <b>7</b>, depois contra o chassi. Digite o menor dos três.</li>
+<li>Encoste no metal <b>dentro dos furos do plugue</b>, não nos pinos da placa. Um alfinete ou um clipe desdobrado ajuda se a ponta não couber.</li>
 </ol>
-<label class="f" for="lead"><span>Probes touching<small>Usually about 00.6</small></span><input id="lead" autocomplete="off"></label>
-<label class="f" for="pair"><span>Plug contact 4 to contact 5<small>Good: close to the reading above</small></span><input id="pair" autocomplete="off"></label>
-<label class="f" for="plug"><span>Plug contact 10 to ground, lowest of three<small>Whole: a few ohms. Broken: 1</small></span><input id="plug" autocomplete="off"></label>
+<label class="f" for="lead"><span>Pontas encostadas<small>Normalmente perto de 00.6</small></span><input id="lead" autocomplete="off" readonly></label>
+<label class="f" for="pair"><span>Plugue, contato 4 ao 5<small>Bom: perto da leitura acima</small></span><input id="pair" autocomplete="off" readonly></label>
+<label class="f" for="plug"><span>Plugue, contato 10 ao terra, menor dos três<small>Inteiro: poucos ohms. Interrompido: 1</small></span><input id="plug" autocomplete="off" readonly></label>
 <p class="say" id="t-plug"></p>
 </div>
 <div class="col">
-<figure><div class="ph"><img src="cn5.jpg" alt="Connector CN5 with its ten pins numbered"></div>
-<figcaption>CN5, on the main board. ACC is pin 10. Pins 4 and 5 are DGND, 7 and 8 are AGND. Use the same numbers on the loose plug.</figcaption></figure>
-<p class="note">Why three grounds: nobody has measured which one this supply returns to, or whether they join with the cable off.</p>
+<figure><div class="ph"><img src="cn5.jpg" alt="Conector CN5 com os dez pinos numerados"></div>
+<figcaption>CN5, na placa principal. O ACC é o pino 10. Os pinos 4 e 5 são DGND, 7 e 8 são AGND. Use a mesma numeração no plugue solto.</figcaption></figure>
+<p class="note">Por que três terras: ninguém mediu para qual deles esta alimentação volta, nem se eles se unem com o cabo solto.</p>
 </div>
 </div>
 </section>
+</details>
 
+<details class="step"><summary>Passo 2. Tirar a placa principal e conferir a carga <span class="done">Feito, 17/12</span></summary>
 <section>
-<h2>Step 2. Take the main board out and check for charge</h2>
 <div class="two">
 <div class="col">
-<p>Only if step 1 read 1.</p>
+<p>A placa principal é a que tem o CN5, de onde você soltou o cabo. Ela cobre a placa do amplificador, onde ficam o CN12, o BL3 e os plugues do transformador. Nada é medido na placa principal.</p>
 <ol>
-<li>Photograph every cable on the main board, then take the board out as you did on 15 December. Leave the ten-wire cable plugged into CN12 below it. Keep your fingers off the bare joints underneath.</li>
-<li>Set the meter to <b>200 V DC</b>.</li>
-<li>Touch one probe to the leg marked <b>+</b> on BL3, and the other to the last leg at the opposite end.</li>
-<li>If it reads more than 5 V, wait and measure again. Never short the legs to discharge them.</li>
+<li>Fotografe todos os cabos da placa principal e tire a placa como você fez em 15 de dezembro. Deixe o cabo de dez fios encaixado no CN12, embaixo dela. Não encoste os dedos nas soldas expostas embaixo.</li>
+<li><b>Ache o BL3.</b> Procure os quatro capacitores pretos grandes, grossos como um polegar. Logo acima deles há um bloco preto achatado, parafusado num dissipador de metal, com <b>quatro pernas</b> para cima. Entre as pernas a placa tem impresso <b>+ &nbsp; AC &nbsp; AC</b>. Dois fusíveis de vidro ficam logo abaixo.</li>
+<li>Coloque o multímetro em <b>V DC, 200</b>.</li>
+<li>Ponta vermelha na perna com o <b>+</b> ao lado, na ponta esquerda. Ponta preta na perna da <b>outra ponta</b>, a que não tem marcação.</li>
+<li>Deve dar perto de <b>00.0</b>. Se passar de 5 V, espere e meça de novo. Nunca encoste as pernas uma na outra para descarregar.</li>
 </ol>
-<label class="f" for="volts"><span>BL3, outer leg to outer leg<small>Go on only below 5 V. A bare 1 is over range, not one volt</small></span><input id="volts" inputmode="text" autocomplete="off"></label>
+<p class="note">Mesmo depois de um dia fora da tomada, vale fazer: leva dois segundos, e capacitores grandes podem guardar carga por dias.</p>
+<label class="f" for="volts"><span>BL3, perna de uma ponta à outra<small>Só continue abaixo de 5 V. Um 1 sozinho é fora de escala, não um volt</small></span><input id="volts" inputmode="text" autocomplete="off"></label>
 <p class="say" id="t-volts"></p>
-<div class="stop"><b>What this reading does not cover.</b> It checks one supply only. The brown plug appears to feed a second rectifier on the same board. The valve board and the power supply board marked "High voltage danger" can hold a dangerous charge. Stay away from those two boards, and touch only the points shown here.</div>
+<div class="stop"><b>O que esta leitura não cobre.</b> Ela confere só uma alimentação. O plugue marrom parece alimentar um segundo retificador na mesma placa. A placa das válvulas e a placa da fonte marcada "High voltage danger" podem guardar carga perigosa. Fique longe dessas duas placas e encoste só nos pontos mostrados aqui.</div>
 </div>
-<figure><div class="ph"><img src="bridge.jpg" alt="Row of four legs marked BL3 beside two glass fuses">
-<u style="left:12.2%;top:24%"></u><s style="left:12.2%;top:10%">+ leg</s><u style="left:56.5%;top:26%"></u><s style="left:56.5%;top:10%">last leg</s></div>
-<figcaption>BL3 is the rectifier beside the two glass fuses. That it feeds the four large capacitors is read from the photo, not measured.</figcaption></figure>
+<div class="col"><figure><div class="ph"><img src="bridge.jpg" alt="Fileira de quatro pernas marcada BL3 ao lado de dois fusíveis de vidro">
+<u style="left:12.2%;top:24%"></u><s style="left:12.2%;top:10%">perna +</s><u style="left:56.5%;top:26%"></u><s style="left:56.5%;top:10%">última perna</s></div>
+<figcaption>O BL3 é o retificador ao lado dos dois fusíveis de vidro. Que ele alimenta os quatro capacitores grandes foi lido da foto, não medido.</figcaption></figure>
+<figure><div class="ph"><img src="overview.jpg" alt="Placa do amplificador vista de cima, com BL3 e CN12 marcados">
+<s class="r" style="left:22%;top:40%">capacitores grandes</s><u style="left:40%;top:18.5%"></u><s style="left:40%;top:13%">BL3</s><u style="left:55%;top:80%"></u><s style="left:55%;top:74.5%">CN12, dez fios pretos</s></div>
+<figcaption>Onde ficam o BL3 e o CN12 na placa do amplificador, com a placa principal fora.</figcaption></figure></div>
 </div>
 </section>
+</details>
 
+<details class="step"><summary>Passo 3. O cabo, ou antes do cabo? <span class="done">Feito, 17/12</span></summary>
 <section>
-<h2>Step 3. Cable, or before the cable?</h2>
+<div class="res"><b>Resultado: antes do cabo.</b> O fio do ACC deu 00.7 de ponta a ponta (o cabo está bom), e o ACC16.5V do CN12 deu 1 contra o terra.</div>
 <div class="two">
 <div class="col">
-<p>The cable stays in CN12, with its other end loose. Keep all the transformer plugs in.</p>
+<p><b>Não encaixe nada de volta.</b> O cabo de dez fios tem duas pontas. Uma vai no CN12, na placa do amplificador: nunca foi solta e continua lá. A outra é o plugue solto que você tirou do CN5 no passo 1: continua solta. Deixe todos os plugues do transformador encaixados. Multímetro de volta em <b>200 Ω</b>.</p>
+<p><b>Ache o CN12.</b> É o conector branco comprido com os <b>dez fios pretos</b>: o mesmo cabo cujo plugue solto você mediu no passo 1. Embaixo de cada fio a placa tem o nome impresso. Da esquerda para a direita: D+5V, VCC, VCC, <b>DGND</b>, DGND, −12V, <b>AGND</b>, AGND, +12V, <b>ACC16.5V</b>. O último fica ao lado da palavra CN12 impressa.</p>
+<p><b>Como encostar num contato do CN12.</b> O cabo continua encaixado, então encoste no metal por fora: ou na pecinha de metal brilhante em cima, onde o fio entra no conector, ou no metal que aparece pela janelinha quadrada da frente, embaixo do fio.</p>
 <ol>
-<li>Put one probe on the <b>ACC16.5V</b> contact at CN12, through the small window or from above beside the wire. Put the other on contact <b>10</b> of the loose plug.</li>
-<li>Gently bend the wire near both plugs while you watch the screen.</li>
-<li>Now measure CN12 <b>ACC16.5V</b> against <b>DGND</b>, then <b>AGND</b>, then the chassis. Type the lowest of the three.</li>
+<li><b>A. O fio, de ponta a ponta.</b> Uma ponta no <b>ACC16.5V</b> do CN12, o último contato. A outra no contato <b>10</b> do plugue solto, o mesmo do passo 1. Dobre o fio de leve perto das duas pontas enquanto olha a tela.</li>
+<li><b>B. O CN12 contra o terra.</b> Deixe uma ponta no <b>ACC16.5V</b> do CN12. Encoste a outra, uma de cada vez, no contato <b>DGND</b> (4º da esquerda), no contato <b>AGND</b> (7º da esquerda) e no metal sem pintura do chassi, o mesmo ponto do passo 1. Digite o menor dos três.</li>
 </ol>
-<label class="f" for="cable"><span>ACC wire, end to end<small>Good: within about 1 Ω of the probes touching</small></span><input id="cable" autocomplete="off"></label>
+<p class="note">Para o chassi, use o metal da própria caixa, não o parafuso que prende o BL3: ele vai num dissipador que não se sabe se está ligado ao terra.</p>
+<label class="f" for="cable"><span>Fio do ACC, de ponta a ponta<small>Bom: até cerca de 1 Ω acima das pontas encostadas</small></span><input id="cable" autocomplete="off"></label>
 <p class="say" id="t-cable"></p>
-<label class="f" for="source"><span>CN12 ACC16.5V to ground, lowest of three<small>Whole: a few ohms. Broken: 1</small></span><input id="source" autocomplete="off"></label>
+<label class="f" for="source"><span>CN12 ACC16.5V ao terra, menor dos três<small>Inteiro: poucos ohms. Interrompido: 1</small></span><input id="source" autocomplete="off"></label>
 <p class="say" id="t-source"></p>
 </div>
-<figure><div class="ph"><img src="cn12.jpg" alt="Connector CN12 with ten labelled contacts">
-<u style="left:86.2%;top:32%"></u><s style="left:86%;top:12%">ACC16.5V</s><u style="left:43.7%;top:35%"></u><s style="left:43.7%;top:12%">DGND</s></div>
-<figcaption>CN12, on the amplifier board. ACC16.5V is the last contact, beside the CN12 label.</figcaption></figure>
+<figure><div class="ph"><img src="cn12.jpg" alt="Conector CN12 com dez contatos identificados">
+<u style="left:86.2%;top:44%"></u><s style="left:86%;top:12%">ACC16.5V</s><u style="left:35.3%;top:44%"></u><s style="left:35.3%;top:12%">DGND</s><u style="left:60.3%;top:44%"></u><s style="left:60.3%;top:12%">AGND</s></div>
+<figcaption>CN12, na placa do amplificador. Os círculos marcam as janelinhas onde aparece o metal. O ACC16.5V é o último contato, ao lado da palavra CN12; o DGND é o 4º e o AGND o 7º da esquerda.</figcaption></figure>
 </div>
 </section>
+</details>
 
+<details class="step"><summary>Passo 4. Transformador ou placa? <span class="done">Feito, 17/12</span></summary>
 <section>
-<h2>Step 4. Transformer or board?</h2>
 <div class="two">
-<figure><div class="ph"><img src="overview.jpg" alt="Amplifier board seen from above">
-<s class="r" style="left:22%;top:33%">large capacitors</s><s style="left:40%;top:15.5%">BL3</s><s style="left:55%;top:27%">CN7, green</s><s style="left:53%;top:43.5%">brown plug</s><s style="left:75%;top:20%">blue plug, under the wires</s><s style="left:55%;top:77%">CN12</s></div>
-<figcaption>Where the three transformer plugs are. The loom covers the blue one.</figcaption></figure>
+<figure><div class="ph"><img src="overview.jpg" alt="Placa do amplificador vista de cima">
+<s class="r" style="left:22%;top:33%">capacitores grandes</s><s style="left:40%;top:15.5%">BL3</s><s style="left:55%;top:27%">CN7, verde</s><s style="left:53%;top:43.5%">plugue marrom</s><s style="left:75%;top:20%">plugue azul, sob os fios</s><s style="left:55%;top:77%">CN12</s></div>
+<figcaption>Onde ficam os três plugues do transformador. O chicote cobre o azul.</figcaption></figure>
 <div class="col">
-<figure><div class="ph"><img src="sockets.jpg" alt="Close view of the three transformer plugs">
-<s style="left:17%;top:47%">blue plug</s><s style="left:40%;top:96%">CN7</s><s style="left:71%;top:96%">brown plug</s><s style="left:64%;top:33%">white resistors</s></div>
-<figcaption>The same three plugs, seen from the other side. The blue one also seems to carry brown wires.</figcaption></figure>
+<figure><div class="ph"><img src="sockets.jpg" alt="Vista de perto dos três plugues do transformador">
+<s style="left:17%;top:47%">plugue azul</s><s style="left:40%;top:96%">CN7</s><s style="left:71%;top:96%">plugue marrom</s><s style="left:64%;top:33%">resistores brancos</s></div>
+<figcaption>Os mesmos três plugues, vistos do outro lado. O azul parece ter fios marrons também.</figcaption></figure>
 <ol>
-<li>Photograph all three plugs, with the wire colours clearly visible.</li>
-<li>Press each latch and pull the plug by its body, not by the wires.</li>
+<li>Fotografe os três plugues, com as cores dos fios bem visíveis.</li>
+<li>Aperte a trava de cada um e puxe o plugue pelo corpo, não pelos fios.</li>
 </ol>
 </div>
 </div>
+<p class="res" style="border-color:var(--ok)"><b>A ideia.</b> O transformador tem várias bobinas de fio. Cada bobina tem duas pontas, e as duas saem como fios para um dos plugues. De uma ponta à outra de uma bobina boa o multímetro mostra <b>poucos ohms</b>; se ela estiver rompida por dentro, mostra <b>1</b>. Como não sabemos qual fio é o ACC, primeiro descobrimos isso pela placa (4a) e depois testamos só aquela bobina (4b).</p>
 <div class="two">
 <div class="col">
-<h3>4a. The transformer, at the loose plugs</h3>
-<p>Only if CN12 read 1 in step 3. Measure between the contacts of each loose plug. Start with wires of the same colour. Every wire should find at least one partner with a low reading. If a wire reads 1 with all the others, try it on the 2k range too.</p>
-<label class="f w" for="wn"><span>Write each pair you measured<small>For example: green–black 00.8, green–green 01.0</small></span><textarea id="wn"></textarea></label>
-<label class="f w" for="wind"><span>Does every wire have a low partner?</span><select id="wind"><option value="">Not measured yet</option><option value="yes">Yes, every wire</option><option value="no">No, at least one reads 1 with all others</option></select></label>
-<p class="say" id="t-wind"></p>
+<h3>4a. Achar o pino do ACC na placa</h3>
+<p>É como procurar a outra ponta de um fio escondido dentro da placa. O ACC16.5V entra na placa por um dos pinos onde o transformador se encaixa, e uma trilha de cobre leva até o CN12. Não sabemos qual é o pino, então testamos um por um até o multímetro mostrar um número baixo.</p>
+<p><b>Os três soquetes vazios</b> (veja a foto mais abaixo):</p>
+<ul>
+<li><b>A</b>: 3 pinos, ao lado da pecinha de metal com parafuso, logo abaixo dos fusíveis. Era do plugue verde (CN7).</li>
+<li><b>B</b>: 2 pinos, logo abaixo do A, entre os capacitores grandes. Era do plugue marrom.</li>
+<li><b>C</b>: 5 pinos, à direita, comprido, acima das peças pretas marcadas C12 e C13. Era do plugue azul.</li>
+</ul>
+<p>Ao lado de cada pino a placa tem impresso <b>AC</b> ou <b>0</b>. Os 0 costumam ser a ligação ao terra e os AC as pontas das bobinas (leitura da serigrafia, não medida).</p>
+<ol>
+<li>Multímetro em <b>200 Ω</b>.</li>
+<li><b>Ponta fixa:</b> no <b>ACC16.5V do CN12</b>, o último contato, como no passo 3. Prenda com fita ou garra jacaré para não precisar segurar.</li>
+<li><b>Ponta que passeia:</b> encoste em cada pino, um por um: os 3 do A, os 2 do B e os 5 do C, 10 ao todo. Os pinos ficam dentro das caixinhas brancas; a ponta entra por cima. Se não alcançar, use um alfinete encostado na ponta.</li>
+<li>Quase todos vão dar <b>1</b>. Procure o que mostrar um <b>número baixo</b>, como 00.8 ou 01.5.</li>
+<li>Anote soquete, posição (contando de cima ou da esquerda) e a etiqueta impressa. Por exemplo: <b>C, 2º da esquerda, AC: 01.3</b>.</li>
+<li>Se todos derem 1, repita na escala <b>20k</b> e anote qualquer número.</li>
+</ol>
+<div class="stop"><b>Não encoste na placa de cima</b>, a marcada "DANGER" e "MR780-SMPS-D PCB": é a fonte chaveada e pode guardar tensão alta. Os soquetes ficam longe dela.</div>
+<figure><div class="ph"><img src="sockets-top.jpg" alt="Placa do amplificador com os três soquetes vazios marcados A, B e C">
+<u style="left:50.3%;top:60.8%"></u><s style="left:40%;top:60.8%">A, 3 pinos</s><u style="left:50.5%;top:71%"></u><s style="left:40%;top:71%">B, 2 pinos</s><u style="left:68%;top:52%"></u><s style="left:68%;top:46%">C, 5 pinos</s><s class="r" style="left:66%;top:4%">DANGER: não encostar</s></div>
+<figcaption>Os três soquetes depois de soltar os plugues. O plugue marrom solto está na mão, embaixo.</figcaption></figure>
+<label class="f w" for="mn"><span>Quais pinos deram leitura, e quanto?<small>Por exemplo: C, 2º da esquerda, AC, 01.3</small></span><textarea id="mn"></textarea></label>
+<label class="f w" for="map"><span>O ACC16.5V chegou a algum pino?</span><select id="map"><option value="">Ainda não medido</option><option value="yes">Sim, pelo menos um pino dá leitura baixa</option><option value="no">Não, todos dão 1</option></select></label>
+<p class="say" id="t-map"></p>
+<div class="res" style="border-color:var(--ok)"><b>Resultado de 17/12:</b> os 10 pinos deram 1, em 200 Ω e em 20k. O controle (DGND e AGND do CN12 contra os pinos 0) deu baixo, então a ponta alcança os pinos. <b>Confirmado no 4c:</b> antes 01.7, os 10 pinos 1, depois 01.7. O defeito está na placa do amplificador: vá para o passo 5.</div>
+<h3>4c. Confirmar com uma ponta firme</h3>
+<p>Para ter certeza de que a ponta fixa estava no metal o tempo todo, repita a busca usando o <b>plugue solto</b> como ponto fixo. O fio do ACC deu 00.7 no passo 3, então o contato 10 do plugue é o mesmo ponto que o ACC16.5V do CN12, e é mais fácil de segurar.</p>
+<ol>
+<li>Enfie um <b>alfinete ou clipe desdobrado</b> no furo do <b>contato 10 do plugue solto</b>. Prenda a ponta do multímetro nele com fita ou garra jacaré.</li>
+<li><b>Confira antes:</b> a outra ponta no ACC16.5V do CN12. Tem que dar perto de <b>00.7</b>.</li>
+<li>Sem mexer na ponta fixa, passe a outra pelos 10 pinos dos soquetes A, B e C.</li>
+<li><b>Confira depois:</b> de novo no ACC16.5V do CN12. Ainda perto de 00.7? Então o contato ficou firme durante toda a busca.</li>
+</ol>
+<label class="f w" for="conf"><span>Resultado da confirmação<small>Por exemplo: antes 00.7, 10 pinos 1, depois 00.7</small></span><textarea id="conf"></textarea></label>
+<p class="note">Se a confirmação também der 1 em todos os pinos, o defeito está na placa do amplificador, entre o CN12 e o transformador. Siga para o passo 5.</p>
 </div>
 <div class="col">
-<h3>4b. The board, at the empty sockets</h3>
-<p>Keep one probe on CN12 <b>ACC16.5V</b>. Touch the other to every pin of the three sockets, starting with the blue plug's. If every pin reads 1, repeat on the 2k range and note any reading: a part in the path could show up there.</p>
-<label class="f w" for="mn"><span>Which pins gave a reading, and how much?<small>For example: blue socket, second pin, 00.9</small></span><textarea id="mn"></textarea></label>
-<label class="f w" for="map"><span>Did ACC16.5V reach any pin?</span><select id="map"><option value="">Not measured yet</option><option value="yes">Yes, at least one pin reads low</option><option value="no">No, every pin reads 1</option></select></label>
-<p class="say" id="t-map"></p>
-<p><b>Then the way back.</b> Take the pin that gave a reading. In 4a, its wire had a low partner. Measure that partner's <b>socket pin</b> against CN12 DGND, AGND and the chassis. If there are several partners, try each.</p>
-<label class="f w" for="ret"><span>Does a partner pin reach ground?</span><select id="ret"><option value="">Not measured yet</option><option value="yes">Yes, it reads low</option><option value="no">No, every one reads 1</option></select></label>
+<h3>4b. Testar a bobina desse pino</h3>
+<p>Pegue o <b>plugue solto</b> que encaixa naquele soquete e ache o fio que entra no mesmo pino. Deixe uma ponta nele e encoste a outra em <b>cada um dos outros fios do mesmo plugue</b>, no metal dentro do plugue.</p>
+<ul><li><b>Algum dá poucos ohms:</b> a bobina está inteira, e esse é o par dela.</li><li><b>Todos dão 1:</b> a bobina ou a crimpagem desse fio está rompida.</li></ul>
+<label class="f w" for="wn"><span>Escreva cada par que você mediu<small>Por exemplo: fio do ACC–verde 00.8, fio do ACC–preto 1</small></span><textarea id="wn"></textarea></label>
+<label class="f w" for="wind"><span>O fio do ACC tem um par com leitura baixa?</span><select id="wind"><option value="">Ainda não medido</option><option value="yes">Sim</option><option value="no">Não, dá 1 com todos</option></select></label>
+<p class="say" id="t-wind"></p>
+<p><b>Por último, o caminho de volta.</b> Só se 4a e 4b deram leitura baixa. No soquete, ache o pino onde entra o <b>par</b> do fio do ACC. Meça esse pino contra o DGND e o AGND do CN12 e contra o chassi.</p>
+<label class="f w" for="ret"><span>O pino do par chega ao terra?</span><select id="ret"><option value="">Ainda não medido</option><option value="yes">Sim, dá leitura baixa</option><option value="no">Não, todos dão 1</option></select></label>
 <p class="say" id="t-ret"></p>
 </div>
 </div>
-</section>
-
-<section>
-<h2>Step 5. Repair what the readings point to</h2>
-<p>The matching case is marked once your readings are in. Copy them to the chat before you solder, so we can check the result together.</p>
-<div class="two">
-<div class="case" id="c-cable"><span class="tag">Your readings point here</span><h3>The cable is broken</h3><p>Look for a contact pushed back in the plug, or a wire loose in its crimp. Reseat the contact, or replace the wire with one of the same thickness. Repeat step 3.</p></div>
-<div class="case" id="c-plug"><span class="tag">Your readings point here</span><h3>A plug makes poor contact</h3><p>Push the suspect plug in and out a few times and check that none of its contacts is bent, dark or pushed back. Refit it and repeat the CN12 reading in step 3. If that still reads 1, send me the readings.</p></div>
-<div class="case" id="c-board"><span class="tag">Your readings point here</span><h3>The amplifier board is broken</h3><ol><li>Photograph every cable, then take the board out with its heatsinks attached. If the power transistors must be unscrewed, stop and send a photo.</li><li>Photograph both sides, straight on and sharp.</li><li>From CN12's ACC16.5V joint, follow the track and test each joint along it. The break is between the last one that beeps and the first that doesn't. If it was the way back that read 1, follow that track instead, from the partner pin to ground.</li></ol></div>
-<div class="case" id="c-wind"><span class="tag">Your readings point here</span><h3>A transformer wire is open</h3><p>Check its crimp in the plug first. If the crimp is good, stop here. The repair is inside the transformer or means replacing it, so it belongs with a technician. Don't feed this line from another supply.</p></div>
-</div>
-<h3>If the break is on the board</h3>
-<ul>
-<li><b>Cracked solder joint:</b> melt it again with a little fresh solder.</li>
-<li><b>Open track:</b> solder an insulated wire between the two joints it connected.</li>
-<li><b>Open resistor or fuse:</b> replace it with the same value, power rating and type. It may be there to fail safely, so never bridge it with wire.</li>
-</ul>
-<p class="note">Send the readings and a sharp photo of both sides of the board before you solder. Find out why a part failed before fitting a new one. If the part is too small to solder by hand, a larger equivalent on short, insulated wires may work.</p>
-</section>
-
-<section>
-<h2>Step 6. Prove the repair</h2>
+<h3>4d. Achar a peça aberta, perna por perna <span class="done">Feito, 17/12</span></h3>
+<div class="res"><b>Resultado: nada encontrado por cima.</b> Nenhuma dessas peças liga o ACC16.5V aos pinos AC do soquete C. O caminho do ACC está escondido, provavelmente por baixo da placa.</div>
 <div class="two">
 <div class="col">
-<h3>Still unplugged</h3>
+<p><b>O que as fotos de 17/12 mostram.</b> Nada queimado à vista. Mas perto do soquete C (5 pinos, marcado 0, AC, AC, 0) há uma pequena fonte: a ponte BL1, o diodo D13, os capacitores C12 e C13 e alguns <b>resistores de corpo branco</b> (R46, R47 e outros). Resistores assim costumam ser do tipo que abre de propósito quando há curto. É uma suspeita lida nas fotos, não uma medida: o ACC16.5V pode passar por um deles a caminho do CN12. Perto do CN12 há mais um resistor branco, o R84.</p>
+<p><b>A ideia:</b> se uma destas peças liga o soquete C ao CN12, uma ponta dela está do lado do <b>ACC</b> (o plugue solto) e a outra do lado do <b>transformador</b> (um pino AC do soquete C). Basta tocar nas <b>pernas de cima</b>, que são fáceis: a de baixo, escondida sob o corpo, não é preciso.</p>
 <ol>
-<li>Refit the transformer plugs, the main board, every screw and every cable <b>except the one at CN5</b>. Compare with your photos.</li>
-<li>Repeat step 1 on the loose plug: contact 10 to ground must now read low.</li>
-<li>Measure CN5 <b>pin 10</b> on the main board to the chassis. It should read <b>1</b>, as it did on 16 December with the cable off. A low reading means a short: don't power up.</li>
-<li>Plug the cable into CN5.</li>
+<li>Tudo fora da tomada, como antes. Escala <b>200 Ω</b>.</li>
+<li><b>Lado do ACC.</b> Ponta fixa no <b>contato 10 do plugue solto</b> (confira: perto de 01.7 no ACC16.5V do CN12). Com a outra, toque a <b>perna de cima</b> do R84 e dos resistores 1 a 4, e as <b>duas pernas do D13</b> (ele fica deitado, as duas aparecem).</li>
+<li><b>Lado do transformador.</b> Ponta fixa num pino do soquete C marcado <b>AC</b> na placa. Toque de novo as mesmas pernas. Repita com o outro pino marcado AC.</li>
+<li>Anote <b>toda leitura que não for 1</b>, por exemplo: "pino AC de cima, resistor 2, perna de cima: 00.9".</li>
 </ol>
-<label class="f" for="src2"><span>Plug contact 10 to ground, after repair<small>Must be a few ohms</small></span><input id="src2" autocomplete="off"></label>
-<label class="f" for="short"><span>CN5 pin 10 to chassis<small>Must be 1</small></span><input id="short" autocomplete="off"></label>
+<p><b>Resistor em pé:</b> a perna de cima é o fio que sai do topo do corpo branco e faz uma curva até a placa. Encoste no metal desse fio. A perna de baixo fica escondida sob o corpo: não precisa dela.</p>
+<div class="stop"><b>Fique longe da placa com o aviso "WARNING: RISK OF ELECTRIC SHOCK"</b> (a fonte chaveada, MR780-SMPS-D). Depois de 24 horas fora da tomada ela quase certamente está descarregada, mas sem o esquema não dá para garantir, e nenhuma medida deste conserto passa por ela.</div>
+<p><b>Como ler:</b> se a perna de cima de um resistor der baixo de um lado (ACC ou AC) e 1 do outro, ele é o principal suspeito: provavelmente está entre os dois e aberto. <b>Não solde nada ainda</b>: mande as leituras e uma foto de perto dele, com as faixas de cor visíveis.</p>
+<label class="f w" for="legs"><span>Leituras que não deram 1<small>Por exemplo: pino AC de cima, resistor 2, perna de cima, 00.9; o resto 1</small></span><textarea id="legs"></textarea></label>
+<p class="note">Se nenhuma perna der baixo, o caminho do ACC está em outra parte da placa ou por baixo dela. Mande o resultado; aí vemos se vale procurar em volta do CN12 ou tirar a placa.</p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="bl1-area.jpg" alt="Área do soquete de 5 pinos, com BL1, D13 e resistores brancos marcados">
+<u style="left:17%;top:65%"></u><s style="left:17%;top:88%">soquete C</s>
+<u style="left:31.4%;top:30%"></u><s style="left:31.4%;top:12%">1</s>
+<u style="left:72%;top:21%"></u><s style="left:72%;top:6%">2</s>
+<u style="left:63.6%;top:43.8%"></u><s style="left:52%;top:27%">3 R47</s>
+<u style="left:62%;top:74%"></u><s style="left:62%;top:92%">4 R46</s>
+<u style="left:37.9%;top:45%"></u><s style="left:37.9%;top:62%">D13</s>
+<u style="left:81%;top:50%"></u><s style="left:90%;top:66%">BL1</s></div>
+<figcaption>Perto do soquete C: os resistores brancos numerados de 1 a 4, o diodo D13 e a ponte BL1.</figcaption></figure>
+<figure><div class="ph"><img src="r84.jpg" alt="Resistor R84 em pé, perto do CN12, com as duas pernas marcadas">
+<u style="left:34.4%;top:16.7%"></u><s style="left:58%;top:13%">perna de cima (fio)</s><s style="left:62%;top:26%">R84</s><u style="left:68.7%;top:92%"></u><s style="left:40%;top:96%">ACC16.5V do CN12</s></div>
+<figcaption>O R84 fica em pé, entre o C29 (473K63) e o conector de 4 pinos com fios vermelho e preto. Embaixo, o último contato do CN12, o ACC16.5V.</figcaption></figure>
+</div>
+</div>
+</section>
+</details>
+
+<details class="step"><summary>Passo 5. Tirar a placa do amplificador e fotografar o cobre <span class="done">Feito, 18/12</span></summary>
+<section>
+<p><b>Por quê.</b> A placa do amplificador tem cobre só do lado de baixo (os muitos jumpers de fio por cima indicam isso). A trilha do ACC16.5V, do CN12 até o transformador, e a interrupção estão lá. Com fotos nítidas desse lado eu sigo a trilha e digo onde medir.</p>
+<p><b>Como vai ser:</b> em duas etapas, com uma parada no meio. Na etapa A você só fotografa e solta cabos. Depois me manda as fotos, e eu marco quais parafusos soltar. Só então vem a etapa B. Assim nenhum parafuso errado sai, principalmente os dos transistores de potência.</p>
+<div class="two">
+<div class="col">
+<h3>Etapa A. Fotografar e soltar os cabos</h3>
+<ol>
+<li>Amplificador fora da tomada (já está). Placa principal e placa das válvulas fora.</li>
+<li><b>Fotografe a placa inteira de cima</b>, de frente, com boa luz. Depois fotografe cada canto e cada lado mais de perto, para que todos os conectores e parafusos apareçam.</li>
+<li><b>Etiquete antes de soltar.</b> Para cada cabo que chega a esta placa, cole um pedaço de fita no cabo com um número (1, 2, 3...) e escreva o mesmo número na foto ou num papel, com o nome impresso ao lado do conector na placa (CN12, CN13...).</li>
+<li><b>Solte os cabos</b>, puxando sempre pelo corpo do plugue, nunca pelos fios. Se um plugue tiver trava, aperte a trava antes. Os do transformador já estão soltos.</li>
+<li>Se um fio for <b>soldado</b> na placa, sem plugue: <b>não corte nem dessolde</b>. Fotografe de perto e me mande.</li>
+<li><b>Procure os parafusos, sem soltar nenhum.</b> Fotografe de perto cada um que você achar: os que prendem a placa no chassi, os que prendem os dissipadores (as peças pretas com aletas) no chassi ou no painel traseiro, e os do painel traseiro perto das saídas das caixas e das entradas RCA.</li>
+<li><b>Pare aqui</b> e me mande as fotos. Eu devolvo as fotos marcadas: quais parafusos soltar e quais não tocar.</li>
+</ol>
+<div class="stop"><b>Não solte os parafusos dos transistores de potência.</b> São as peças pretas com três pernas presas aos dissipadores, cada uma com um parafuso ou uma presilha de metal por cima. Soltar mexe na pasta térmica e nos isolantes, e montar errado pode queimar o amplificador. A placa sai junto com os dissipadores, com os transistores no lugar.</div>
+<label class="f w" for="cables"><span>Cabos soltos (número e nome do conector)<small>Por exemplo: 1 CN12, 2 CN13, 3 fio vermelho e preto das caixas...</small></span><textarea id="cables"></textarea></label>
+</div>
+<div class="col">
+<h3>Etapa B. Tirar a placa (depois das fotos marcadas)</h3>
+<ol>
+<li>Solte só os parafusos marcados por mim. Guarde cada grupo num copinho com etiqueta (por exemplo: "placa", "dissipador esquerdo", "painel traseiro").</li>
+<li>Levante a placa <b>junto com os dissipadores</b>, devagar, pelas bordas e pelos dissipadores, sem puxar componentes. Se prender em algum lugar, pare e fotografe: pode haver um parafuso ou um cabo esquecido.</li>
+<li>Vire a placa sobre uma toalha, com o cobre para cima. Não apoie em cima dos componentes altos: use os dissipadores como apoio.</li>
+</ol>
+<h3>As fotos do cobre</h3>
+<ol>
+<li>Luz forte e de lado (uma lanterna inclinada), para as trilhas aparecerem.</li>
+<li>Celular <b>de frente</b>, paralelo à placa, sem inclinar.</li>
+<li>Uma foto da placa inteira.</li>
+<li>Fotos de perto, sobrepostas, da área do <b>CN12</b> e de todo o caminho até os três soquetes do transformador (A, B e C).</li>
+<li>Confira o foco ampliando no celular antes de mandar: os números impressos devem dar para ler.</li>
+</ol>
+<p>Procure também, com os olhos: <b>trilha rompida ou levantada</b>, solda escurecida ou trincada, e marca de calor perto do CN12.</p>
+<label class="f w" for="copper"><span>O que você viu no cobre<small>Por exemplo: nada à vista; ou trilha escura perto do CN12</small></span><textarea id="copper"></textarea></label>
+</div>
+</div>
+<h3>5c. Seguir a trilha do ACC pelo cobre, com o multímetro <span class="done">Feito, 18/12</span></h3>
+<div class="res"><b>Resultado, 18/12:</b> a trilha do ACC deu 00.6 nas duas primeiras soldas e <b>1</b> do outro lado do <b>R46</b>. R46 de perna a perna: 1 em 200, 20k e 2M, ou seja, <b>aberto</b>. Corpo escurecido pelo calor. Teste de curto depois dele: 1 (sem curto).</div>
+<div class="two">
+<div class="col">
+<p><b>O que as fotos de 18/12 mostram.</b> Nenhuma trilha prateada rompida ou queimada à vista. Mas as trilhas finas ficam <b>debaixo da tinta preta</b>: só aparecem como um relevo, com luz de lado. Então vamos achar a trilha do ACC pelo multímetro, ponto por ponto.</p>
+<ol>
+<li>Placa virada, cobre para cima, sobre a toalha. O cabo de dez fios continua no CN12; a outra ponta, o plugue solto, fica livre. Escala <b>200 Ω</b>.</li>
+<li><b>Ponta fixa no contato 10 do plugue solto</b>, como antes.</li>
+<li><b>Ache o pino do ACC por baixo.</b> O CN12 aparece por baixo como uma <b>fileira de 10 soldas</b> (provavelmente a marcada na foto). Encoste a outra ponta em cada solda dessa fileira. A que der perto de <b>01.7</b> é a do ACC16.5V. Se nenhuma der, me avise: aí a solda do próprio pino do CN12 pode estar trincada.</li>
+<li><b>Siga a trilha que sai dessa solda.</b> Com luz de lado, veja para onde vai o relevo da trilha. Encoste a ponta em cada solda ou ponto de metal ao longo dela, um por vez, se afastando do CN12.</li>
+<li>Enquanto der <b>baixo</b> (perto de 01.7), o caminho está inteiro até ali. No primeiro ponto que der <b>1</b>, a interrupção está <b>entre esse ponto e o anterior</b>.</li>
+<li>Olhe esse trecho bem de perto, com o zoom do celular: procure uma <b>trinca fina</b> na trilha, uma solda trincada em volta de um pino, ou a tinta levantada. Fotografe de perto e me mande antes de mexer.</li>
+</ol>
+<p class="note">Se a trilha some debaixo da tinta e você não sabe para onde ela vai, fotografe o trecho com luz de lado e me mande: eu tento ler o caminho.</p>
+<label class="f w" for="trace"><span>O caminho do ACC por baixo<small>Por exemplo: pino do CN12 01.7; solda X 01.8; solda Y 1</small></span><textarea id="trace"></textarea></label>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="copper.jpg" alt="Lado do cobre da placa do amplificador, com a área do CN12 marcada">
+<u style="left:34.5%;top:21.5%"></u><s style="left:34.5%;top:14%">provável CN12</s></div>
+<figcaption>O lado do cobre, com a parte traseira (entradas RCA) em cima. Como a placa está virada, o que estava à direita por cima agora está à esquerda.</figcaption></figure>
+<figure><div class="ph"><img src="cn12-under.jpg" alt="Fileira de soldas do provável CN12 por baixo">
+<u style="left:29%;top:12%"></u><u style="left:30%;top:60%"></u><s style="left:62%;top:8%">fileira de 10 soldas: ache a do ACC com o multímetro</s></div>
+<figcaption>De perto: a fileira de soldas do provável CN12. A identificação é pela foto; confirme com o multímetro.</figcaption></figure>
+</div>
+</div>
+</section>
+</details>
+
+<section>
+<h2>Passo 6. Trocar o R46</h2>
+<div class="two">
+<div class="col">
+<p><b>O defeito.</b> O R46 fica no caminho do ACC16.5V e abriu no curto do interposer, como um fusível, protegendo o resto. O R45, igual a ele e ao lado, mede 10 Ω e tem as faixas marrom, preto, preto, dourado.</p>
+<p><b>A peça nova:</b> resistor <b>10 Ω, 5%, 1 W</b>, de pernas, corpo de cerca de 10 mm. O original parece um resistor de filme de carbono de 1 W, de corpo cinza, que abre quando sobrecarregado: um igual a ele serve. Um <i>fusible</i> ou <i>flameproof</i> do mesmo valor e potência também serve, e é um pouco mais seguro. Não use um de 2 W (demora mais a abrir) nem fio.</p>
+<h3>Material</h3>
+<ul><li>Ferro de solda a cerca de 350 °C, com a ponta limpa e estanhada (brilhante).</li><li>Solda com fluxo. Sugador de solda, se tiver; não é obrigatório.</li><li>Alicate de bico ou pinça, alicate de corte.</li><li>Janela aberta: a fumaça do fluxo não faz bem.</li></ul>
+<h3>Posição da placa</h3>
+<p>Você precisa de uma mão por baixo (o ferro, no cobre) e outra por cima (o alicate, no resistor). Apoie a placa <b>de pé, sobre um dos dissipadores</b>, encostada em algo firme, com a região do R46 à altura das mãos. Se ficar instável, peça para alguém segurar.</p>
+<div class="res" style="border-color:var(--ok)"><b>R46 velho tirado em 18/12.</b> Fora da placa: 1 (aberto); corpo de 10,8 mm. As duas ilhas estão inteiras. O furo do círculo ficou aberto; o da perna dobrada (ao lado do quadradinho branco) ficou fechado com solda.</div>
+<details><summary><b>Como foi tirado</b> (referência)</summary>
+<p>A placa tem cobre só de um lado e os furos não são metalizados: a perna sai fácil quando a solda derrete.</p>
+<ol>
+<li><b>Solda nova primeiro.</b> Derreta um pouco de solda nova sobre cada uma das duas soldas do R46 (foto). A solda velha derrete mal; misturada com a nova, derrete rápido.</li>
+<li><b>A perna dobrada primeiro</b> (a que desce por fora do corpo, na solda de baixo da foto). Por cima, segure essa perna com o alicate e puxe de leve, sem força. Por baixo, encoste o ferro na solda. Em 2 a 4 segundos a solda derrete e a perna sai sozinha.</li>
+<li><b>Depois o corpo</b> (solda do círculo). Segure o corpo com o alicate, que ele pode esquentar. Esquente a solda do círculo e puxe: o resistor sai.</li>
+<li><b>Se não derreter em 5 segundos, afaste o ferro</b>, ponha mais solda nova, espere esfriar meio minuto e tente de novo. Esquentar muito tempo descola a ilha de cobre, e aí o conserto fica difícil.</li>
+<li><b>Furos.</b> Se ficaram abertos, ótimo. Se a solda fechou um furo, use o sugador; sem sugador, você abre o furo na hora de pôr o novo (abaixo).</li>
+</ol>
+</details>
+<h3>Colocar o novo <span class="done" style="background:#ffd23e;color:#000">Agora</span></h3>
+<p>Antes de soldar, meça o resistor novo solto: perto de <b>10.7</b> em 200.</p>
+<ol>
+<li><b>Dobre o novo como o antigo:</b> uma perna dobrada para trás, rente à ponta do corpo, descendo paralela a ele. Encoste-o na placa para ver se as pernas caem nos dois furos.</li>
+<li><b>Corpo sobre o furo do círculo</b>, a perna dobrada no outro furo. Deixe o corpo 2 ou 3 mm acima da placa.</li>
+<li>O furo da perna dobrada está fechado com solda: encoste o ferro nessa solda por baixo e, com ela derretida, empurre a perna por cima. Ela atravessa.</li>
+<li>Por baixo, abra um pouco as pernas para os lados, para o resistor não cair.</li>
+<li><b>Soldar cada perna:</b> ponta do ferro encostada ao mesmo tempo na ilha e na perna, 1 a 2 segundos; encoste a solda do lado oposto ao ferro até cobrir a ilha; tire a solda, depois o ferro. Tem que ficar um cone liso e brilhante, sem bolha.</li>
+<li>Corte as sobras das pernas 1 mm acima da solda.</li>
+</ol>
+<h3>Conferir antes de montar</h3>
+<ol>
+<li>R46 novo de perna a perna, em 200: perto de <b>10.7</b> (10 Ω mais o 00.7 das pontas).</li>
+<li>Ponta fixa no contato 10 do plugue solto, a outra em cada solda do R46: uma dá perto de <b>00.7</b> (o lado do ACC) e a outra perto de <b>11</b> (através do resistor novo). Assim o caminho do ACC está fechado.</li>
+<li>A solda que deu perto de 11, contra um pino 0 do soquete, em 20k: deu 1 antes da troca; não pode dar perto de zero.</li>
+</ol>
+<label class="f" for="r46new"><span>R46 novo, perna a perna<small>Perto de 10.7 em 200</small></span><input id="r46new" autocomplete="off"></label>
+<label class="f" for="r46path"><span>Plugue, contato 10, até a solda mais distante do R46<small>Perto de 11 em 200</small></span><input id="r46path" autocomplete="off"></label>
+<p>Mande essas leituras e uma foto das soldas novas antes de remontar. Depois, passo 7.</p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="r46-top.jpg" alt="R45, R46 e R47 por cima, ao lado da ponte BL1">
+<u style="left:30%;top:68%"></u><s style="left:22%;top:84%">R46 (já tirado)</s></div>
+<figcaption>Por cima, antes de tirar: o R46 em pé, ao lado do R47 e da ponte BL1 (2W06). O R45, no alto, é igual a ele e serve de modelo para dobrar a perna.</figcaption></figure>
+<figure><div class="ph"><img src="r46-under.jpg" alt="As duas soldas do R46 por baixo">
+<u style="left:50%;top:70%"></u><u style="left:50%;top:91%"></u><s style="left:24%;top:56%">soldas do R46</s></div>
+<figcaption>Por baixo: a solda do círculo (o corpo fica sobre ela) e a de baixo, ligadas pela linha branca. A chave de fenda aponta a solda do círculo.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Passo 7. Provar o conserto</h2>
+<div class="two">
+<div class="col">
+<h3>Ainda fora da tomada</h3>
+<ol>
+<li>Recoloque a placa do amplificador com os mesmos parafusos, os cabos dela e os plugues do transformador. Depois a placa principal, todos os parafusos e todos os cabos <b>menos o do CN5</b>. Compare com as suas fotos.</li>
+<li>No plugue solto, meça o contato 10 contra o chassi, como no passo 1. Em novembro dava perto de 0; o esperado é baixo de novo. Se der 1, mande antes de ligar.</li>
+<li>Meça o <b>pino 10</b> do CN5, na placa principal, contra o chassi. Deve dar <b>1</b>, como deu em 16 de dezembro com o cabo solto. Uma leitura baixa indica curto: não ligue.</li>
+<li>Encaixe o cabo no CN5.</li>
+</ol>
+<label class="f" for="src2"><span>Plugue, contato 10 ao terra, depois do conserto<small>Tem que dar poucos ohms</small></span><input id="src2" autocomplete="off"></label>
+<label class="f" for="short"><span>CN5 pino 10 ao chassi<small>Tem que dar 1</small></span><input id="short" autocomplete="off"></label>
 <p class="say" id="t-go"></p>
-<h3>First power-up</h3>
+<h3>Primeira vez ligado</h3>
 <ol>
-<li>No speakers, no headphones. Keep your hands out of the amp.</li>
-<li>Plug in and switch on. At any smoke, smell or buzz, pull the mains plug.</li>
-<li>Watch the display. <b>If it lights, the display is repaired</b> and no live reading is needed.</li>
+<li>Sem caixas, sem fones. Mãos fora do amplificador.</li>
+<li>Ligue na tomada e ligue o aparelho. Se houver fumaça, cheiro ou zumbido, tire da tomada.</li>
+<li>Olhe o display. <b>Se acender, o display está consertado</b> e não é preciso medir nada ligado.</li>
 </ol>
-<label class="f w" for="lit"><span>What did the display do?</span><select id="lit"><option value="">Not tried yet</option><option value="lights">It lights</option><option value="dark">Still dark</option><option value="smoke">Smoke, smell or buzz</option></select></label>
+<label class="f w" for="lit"><span>O que o display fez?</span><select id="lit"><option value="">Ainda não testado</option><option value="lights">Acendeu</option><option value="dark">Continua apagado</option><option value="smoke">Fumaça, cheiro ou zumbido</option></select></label>
 <p class="say" id="t-lit"></p>
 </div>
 <div class="col">
-<figure><div class="ph"><img src="joint19.jpg" alt="Back of the display board with joint 19 and ground joint M circled"></div>
-<figcaption>Only needed if the display stays dark. "Terra" on the photo means ground.</figcaption></figure>
-<h3>If it stays dark</h3>
-<p>You can repeat the live reading you took on 16 December, or leave it to a technician. Set the meter to <b>200 V AC</b>, hold black on M and red on joint 19, and touch nothing else.</p>
-<label class="f" for="ac19"><span>Joint 19 to M, amp on<small>Was 00.4. Expected near 16, going by the name</small></span><input id="ac19" autocomplete="off"></label>
+<figure><div class="ph"><img src="joint19.jpg" alt="Verso da placa do display com a solda 19 e a solda de terra M circuladas"></div>
+<figcaption>Só é preciso se o display continuar apagado.</figcaption></figure>
+<h3>Se continuar apagado</h3>
+<p>Você pode repetir a medida com o aparelho ligado que fez em 16 de dezembro, ou deixar para um técnico. Multímetro em <b>200 V AC</b>, ponta preta no M e vermelha na solda 19, e não encoste em mais nada.</p>
+<label class="f" for="ac19"><span>Solda 19 ao M, ligado<small>Deu 00.4. Pelo nome, o esperado é perto de 16</small></span><input id="ac19" autocomplete="off"></label>
 <p class="say" id="t-ac"></p>
 </div>
 </div>
-<label class="f w" for="notes"><span>Anything else you noticed</span><textarea id="notes"></textarea></label>
-<p class="note">The missing sound is a separate, open question. Once the display works, test it again before looking for a second fault, and measure the DC voltage at the speaker terminals before connecting speakers.</p>
+<label class="f w" for="notes"><span>Mais alguma coisa que você notou</span><textarea id="notes"></textarea></label>
+<p class="note">A falta de som é uma questão separada, ainda aberta. Com o display funcionando, teste o som de novo antes de procurar um segundo defeito, e meça a tensão DC nos bornes das caixas antes de ligar as caixas.</p>
 </section>
 </main>
 
-<div class="bar"><button id="copy">Copy readings for the chat</button><button class="q" id="clear">Clear all</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Readings to copy"></textarea></div>
+<div class="bar"><button id="copy">Copiar leituras para o chat</button><button class="q" id="clear">Limpar tudo</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Leituras para copiar"></textarea></div>
 
 <script>
 {
 const $=i=>document.getElementById(i),KEY='mr780-display-repair';
-const F={lead:'Probes touching',pair:'Plug contact 4 to 5',plug:'Plug contact 10 to ground (lowest)',volts:'BL3 + to - (V DC)',cable:'ACC wire CN12 to CN5 plug',source:'CN12 ACC16.5V to ground (lowest)',wind:'Every transformer wire has a low partner',wn:'Winding pairs',map:'ACC16.5V reaches a socket pin',mn:'Socket pins',ret:'Partner pin reaches ground',src2:'After repair: plug contact 10 to ground',short:'CN5 pin 10 to chassis',lit:'Display at power-up',ac19:'Joint 19 to M (V AC, amp on)',notes:'Notes'};
+const F={lead:'Pontas encostadas',pair:'Plugue, contato 4 ao 5',plug:'Plugue, contato 10 ao terra (menor)',volts:'BL3 + ao - (V DC)',cable:'Fio do ACC, CN12 ao plugue do CN5',source:'CN12 ACC16.5V ao terra (menor)',wind:'Todo fio do transformador tem par baixo',wn:'Pares do enrolamento',map:'ACC16.5V chega a um pino do soquete',mn:'Pinos dos soquetes',conf:'Confirmação com o plugue fixo',legs:'Leituras do 4d que não deram 1',cables:'Cabos soltos (passo 5)',copper:'O que foi visto no cobre (passo 5)',trace:'Caminho do ACC por baixo (5c)',r46new:'R46 novo, perna a perna',r46path:'Plugue até a solda mais distante do R46',ret:'Pino do par chega ao terra',src2:'Depois do conserto: contato 10 ao terra',short:'CN5 pino 10 ao chassi',lit:'Display ao ligar',ac19:'Solda 19 ao M (V AC, ligado)',notes:'Notas'};
 const ids=Object.keys(F),val=i=>$(i).value.trim();
 // On this meter a bare "1" (or "-1") is over range; "01.0" is one ohm.
-const ohm=i=>{const t=val(i).replace(',','.');if(!t)return null;if(/^-?1\.?$/.test(t)||/^(open|ol)$/i.test(t))return'open';const n=parseFloat(t);return isNaN(n)?'odd':n<50?'low':'high'};
+const ohm=i=>{const t=val(i).replace(',','.');if(!t)return null;if(/^-?1\.?$/.test(t)||/^(open|ol|aberto)$/i.test(t))return'open';const n=parseFloat(t);return isNaN(n)?'odd':n<50?'low':'high'};
 // Volts: the same bare "1" is over range, so it counts as a very high voltage, never as 1 V.
  const num=i=>{if(ohm(i)==='open')return Infinity;const n=parseFloat(val(i).replace(',','.'));return isNaN(n)?null:Math.abs(n)};
  // A wire is whole only close to the probes-touching reading (0.6 if not typed).
  const wire=i=>{const k=ohm(i);if(k!=='low')return k;const l=ohm('lead')==='low'?num('lead'):.6;return num(i)-l<=1?'low':'high'};
 const say=(i,t,bad)=>{$(i).textContent=t;$(i).className='say'+(bad?' bad':'')};
 const seg=(i,c,t)=>{$('s-'+i).className='seg '+c;$('s-'+i).querySelector('i').textContent=t};
-const ODD='Not clear. Take it again and type what the screen shows.';
+// Step 1 was taken on 17 December; its values are fixed on the page.
+const FIXED={trace:'Duas primeiras soldas 00.6; do outro lado do R46, 1. R46 perna a perna: 1 em 200, 20k e 2M. R47 cerca de 01.8, R45 10.4. Curto depois do R46: 1 em 20k.',lead:'00.7',pair:'00.7',plug:'1',volts:'0',cable:'00.7',source:'1',mn:'Nenhum: os 10 pinos deram 1, em 200 Ω e em 20k. Controle (DGND e AGND do CN12 contra os pinos 0): baixo.',map:'no',conf:'Antes 01.7, os 10 pinos 1, depois 01.7.',legs:'Tudo 1: pernas de cima do R84 e dos resistores 1 a 4, e as duas pernas do D13, contra o ACC (plugue solto) e contra os pinos AC do soquete C. BL1 não medida (pernas escondidas).'};
+const fix=()=>{for(const i in FIXED){$(i).value=FIXED[i];if($(i).tagName==='SELECT')$(i).disabled=true;else $(i).readOnly=true}};
+const ODD='Não ficou claro. Meça de novo e digite o que aparece na tela.';
 function draw(){
  const v=num('volts'),p=ohm('plug'),q=wire('pair'),c=wire('cable'),s=ohm('source'),w=val('wind'),m=val('map'),t=val('ret');
  const pb=q&&q!=='low';
- say('t-plug',pb?'Contacts 4 and 5 should beep together. Count from the other end, or fix the probe contact, before trusting contact 10.':!p?'':p==='low'?'The supply path is whole up to this plug.':p==='open'?'The break is before this plug. Go to step 2.':ODD,pb||(p&&p!=='low'));
- say('t-volts',v===null?'':v===Infinity?'Over range: this is not one volt. Check that the meter is on 200 V DC and measure again. Do not go on.':v<5?'Discharged. Go on to step 3.':'Too high. Wait, then measure again.',v>=5);
- say('t-cable',!c?'':c==='low'?'The wire is whole.':c==='open'?'The wire is open. Check both contacts and repeat once.':'Too high for a good wire. Clean the contact points and repeat.',c&&c!=='low');
- say('t-source',!s?'':s==='low'?'The source is whole up to CN12.':s==='open'?'The break is before CN12. Go to step 4.':ODD,s&&s!=='low');
- say('t-wind',!w?'':w==='yes'?'No open winding found in these plugs.':'Check that wire\'s crimp, then repeat.',w==='no');
- say('t-map',!m?'':m==='yes'?'The board connects ACC16.5V to a plug.':'No direct path across the board.',m==='no');
- say('t-ret',!t?'':t==='yes'?'The way back to ground is whole.':'The way back to ground is open on the board.',t==='no');
- let k='',T='Start with step 1',D='Your readings will narrow this down.';
- if(!pb&&p==='low'){k='seat';T='The supply is whole up to the CN5 plug';D='The break comes and goes, or it is the contact at CN5. Bend the cable gently while repeating the reading. If it stays low, go to step 6.'}
- else if(c==='open'&&s==='open'){k='both';T='Two breaks, or a poor probe contact at CN12';D='Both readings share the ACC16.5V contact at CN12. Repeat them from a different side of that contact before believing either.'}
- else if(c==='open'&&s==='low'){k='cable';T='The cable is broken';D='The source reaches CN12, but the ACC wire is open between CN12 and CN5.'}
- else if(c==='open'){T='The cable reads open';D='Finish step 3 to make sure it is the only break.'}
- else if(c==='low'&&s==='low'){T='Cable and source both read whole';D='That does not match an open reading in step 1. Repeat step 1 on the loose plug.'}
- else if(s==='low'){T='The source is whole up to CN12';D='What remains is the cable. Test the ACC wire in step 3.'}
+ say('t-plug',pb?'Os contatos 4 e 5 deviam bipar entre si. Conte do outro lado, ou melhore o contato das pontas, antes de confiar no contato 10.':!p?'':p==='low'?'O caminho da alimentação está inteiro até este plugue.':p==='open'?'A interrupção está antes deste plugue. Vá para o passo 2.':ODD,pb||(p&&p!=='low'));
+ say('t-volts',v===null?'':v===Infinity?'Fora de escala: isto não é um volt. Confira se o multímetro está em 200 V DC e meça de novo. Não continue.':v<5?'Descarregado. Siga para o passo 3.':'Alto demais. Espere e meça de novo.',v>=5);
+ say('t-cable',!c?'':c==='low'?'O fio está inteiro.':c==='open'?'O fio está aberto. Confira os dois contatos e repita uma vez.':'Alto demais para um fio bom. Limpe os pontos de contato e repita.',c&&c!=='low');
+ say('t-source',!s?'':s==='low'?'A fonte está inteira até o CN12.':s==='open'?'A interrupção está antes do CN12. Vá para o passo 4.':ODD,s&&s!=='low');
+ say('t-wind',!w?'':w==='yes'?'A bobina do ACC está inteira.':'Confira a crimpagem desse fio no plugue e repita.',w==='no');
+ say('t-map',!m?'':m==='yes'?'A placa liga o ACC16.5V a um plugue.':'Não há caminho direto pela placa.',m==='no');
+ say('t-ret',!t?'':t==='yes'?'O caminho de volta ao terra está inteiro.':'O caminho de volta ao terra está aberto na placa.',t==='no');
+ let k='',T='Comece pelo passo 1',D='Suas leituras vão estreitar a busca.';
+ if(!pb&&p==='low'){k='seat';T='A alimentação está inteira até o plugue do CN5';D='A interrupção vai e volta, ou é o contato no CN5. Dobre o cabo de leve enquanto repete a leitura. Se continuar baixa, vá para o passo 7.'}
+ else if(c==='open'&&s==='open'){k='both';T='Duas interrupções, ou mau contato da ponta no CN12';D='As duas leituras usam o contato ACC16.5V do CN12. Repita encostando nesse contato por outro lado antes de acreditar em qualquer uma.'}
+ else if(c==='open'&&s==='low'){k='cable';T='O cabo está interrompido';D='A fonte chega ao CN12, mas o fio do ACC está aberto entre o CN12 e o CN5.'}
+ else if(c==='open'){T='O cabo dá aberto';D='Termine o passo 3 para ter certeza de que é a única interrupção.'}
+ else if(c==='low'&&s==='low'){T='Cabo e fonte dão inteiros';D='Isso não bate com a leitura aberta do passo 1. Repita o passo 1 no plugue solto.'}
+ else if(s==='low'){T='A fonte está inteira até o CN12';D='Sobra o cabo. Teste o fio do ACC no passo 3.'}
  else if(s==='open'){
-  if(w==='no'){k='wind';T='A transformer wire reads open';D='Check its crimp in the plug. If the crimp is good, this is a job for a technician.'}
-  else if(w==='yes'&&(m==='no'||t==='no')){k='board';T='The readings point to the amplifier board';D=m==='no'?'No open winding was found, and the board does not carry ACC16.5V to any plug.':'ACC16.5V reaches a plug, but the way back to ground is open on the board.'}
-  else if(w==='yes'&&m==='yes'&&t==='yes'){k='plug';T='A transformer plug is the suspect';D='Winding, track and ground return all read whole, so look at the contact between them.'}
-  else{T='The break is before CN12';D='Finish all of step 4 to tell the transformer, its plug and the board apart.'}
+  if(w==='no'){k='wind';T='Um fio do transformador dá aberto';D='Confira a crimpagem no plugue. Se estiver boa, é trabalho para um técnico.'}
+  else if(m==='no'||(w==='yes'&&t==='no')){k='board';T='Defeito na placa do amplificador: R46 aberto';D=m==='no'?'O R46 abriu (achado em 18/12). Próximo: soldar o novo, passo 6.':'O ACC16.5V chega a um plugue, mas o caminho de volta ao terra está aberto na placa.'}
+  else if(w==='yes'&&m==='yes'&&t==='yes'){k='plug';T='Um plugue do transformador é o suspeito';D='Enrolamento, trilha e volta ao terra dão inteiros, então olhe o contato entre eles.'}
+  else{T='A interrupção está antes do CN12';D='Termine todo o passo 4 para separar o transformador, o plugue e a placa.'}
  }
- else if(!pb&&p==='open'){T='The break is before the CN5 plug';D='It is in the cable, the amplifier board, a plug or the transformer. Go to step 2.'}
- if(v>=5){k='';T='Stop: do not go on yet';D='The BL3 reading must be a real figure below 5 V.'}
+ else if(!pb&&p==='open'){T='A interrupção está antes do plugue do CN5';D='Está no cabo, na placa do amplificador, num plugue ou no transformador. Vá para o passo 2.'}
+ if(v>=5){k='';T='Pare: não continue ainda';D='A leitura do BL3 tem que ser um número de verdade abaixo de 5 V.'}
  $('verdict').className=k||v>=5?'bad':'';$('verdict').children[0].textContent=T;$('verdict').children[1].textContent=D;
- const N='Not tested yet',G='Reads good',B='Suspect';
+ const N='Ainda não testado',G='Bom',B='Suspeito';
  const set=(i,bad,good)=>seg(i,bad?'bad':good?'good':'',bad?B:good?G:N);
  const all=!pb&&p==='low',up=all||s==='low';
  set('wind',k==='wind',up||w==='yes');set('plug',k==='plug',up);set('board',k==='board',up||(m==='yes'&&t==='yes'));set('cable',k==='cable'||k==='both',all||c==='low');
- if(k==='seat')seg('cable','bad','Suspect: contact at CN5');
- for(const x of['cable','plug','board','wind'])$('c-'+x).classList.toggle('hit',k===x);
+ if(k==='seat')seg('cable','bad','Suspeito: contato no CN5');
+ if(k==='board')seg('board','bad','R46 aberto, achado em 18/12');
  const a=ohm('src2'),b=ohm('short');
- if(a||b){const bad=(a&&a!=='low')||(b&&b!=='open');say('t-go',bad?'Do not power up yet. Copy the readings to the chat.':a&&b?'Both good. Plug the cable into CN5, then power up.':'Good so far. Take the other reading.',bad)}else say('t-go','');
- const l=val('lit');say('t-lit',{lights:'The display supply is back. Check the buttons and the volume display too.',dark:'Switch off. Take the reading beside this, or stop here.',smoke:'Leave it unplugged and write down where it came from.'}[l]||'',l&&l!=='lights');
- const n=num('ac19');say('t-ac',n===null?'':n===Infinity?'Over range. Check that the meter is on 200 V AC.':n<5?'The supply is still missing. Switch off and go back to step 1.':'The supply arrives, so the next fault is on the display board. Copy the readings to the chat.',n!==null&&(n<5||n===Infinity));
+ if(a||b){const bad=(a&&a!=='low')||(b&&b!=='open');say('t-go',bad?'Não ligue ainda. Copie as leituras para o chat.':a&&b?'As duas boas. Encaixe o cabo no CN5 e ligue.':'Bom até aqui. Faça a outra leitura.',bad)}else say('t-go','');
+ const l=val('lit');say('t-lit',{lights:'A alimentação do display voltou. Confira também os botões e o volume no display.',dark:'Desligue. Faça a leitura ao lado, ou pare aqui.',smoke:'Deixe fora da tomada e anote de onde veio.'}[l]||'',l&&l!=='lights');
+ const n=num('ac19');say('t-ac',n===null?'':n===Infinity?'Fora de escala. Confira se o multímetro está em 200 V AC.':n<5?'A alimentação continua faltando. Desligue e volte ao passo 1.':'A alimentação chega, então o próximo defeito está na placa do display. Copie as leituras para o chat.',n!==null&&(n<5||n===Infinity));
 }
 const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
 const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
 for(const i of ids)for(const e of['input','change'])$(i).addEventListener(e,()=>{draw();save()});
 $('copy').onclick=async()=>{
- const t=['MR 780 display repair, readings',...ids.filter(val).map(i=>F[i]+': '+($(i).tagName==='SELECT'?$(i).selectedOptions[0].text:val(i))),'Page result: '+$('verdict').children[0].textContent].join('\n');
- try{await navigator.clipboard.writeText(t);$('st').textContent='Copied. Paste it in the chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Select and copy this text.'}
+ const t=['MR 780, conserto do display, leituras',...ids.filter(val).map(i=>F[i]+': '+($(i).tagName==='SELECT'?$(i).selectedOptions[0].text:val(i))),'Resultado da página: '+$('verdict').children[0].textContent].join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}
 };
 let armed=0;
-$('clear').onclick=()=>{if(!armed){armed=1;$('clear').textContent='Tap again to clear';setTimeout(()=>{armed=0;$('clear').textContent='Clear all'},4000);return}for(const i of ids)$(i).value='';draw();save();$('st').textContent='Cleared.'};
+$('clear').onclick=()=>{if(!armed){armed=1;$('clear').textContent='Toque de novo para limpar';setTimeout(()=>{armed=0;$('clear').textContent='Limpar tudo'},4000);return}for(const i of ids)$(i).value='';fix();draw();save();$('st').textContent='Limpo.'};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
-draw();
+fix();draw();
 const hot=window.claude?.hot;hot?.snapshot?.(state);
-const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
+const start=d=>{if(d&&Object.keys(d).length){load(d);fix();draw()}};
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>

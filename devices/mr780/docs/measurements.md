@@ -1297,3 +1297,153 @@ against the chassis; CN5's ACC pin against the chassis; ACC against CN8 leg 17. 
 - With the CN5 cable and the flat seated (2026-12-16, unplugged): joint 19 – M = "1" (open). On 2026-11-07 line 17 beeped continuously with the chassis. Joint 19 to CN5 pin 10 is whole, so **the path that changed lies upstream of CN5 pin 10** (CN5 cable, AMP PCB, transformer winding). Powered AC/DC at joint 19 not yet taken.
 
 - **Powered, amp fully on, CN5 cable and flat seated (2026-12-16): joint 19 against M reads 00.4 V AC and 00.4 V DC** (200 V ranges). The `ACC16.5V` feed is absent at the display supply's input. With joint 19 – CN5 pin 10 whole, the feed is missing at CN5: the fault is on the AMP PCB side (cable, AMP PCB, winding). This accounts for the dark display (F at 0 V, C21–C23 near 0 V on 2026-12-15).
+
+### 2026-12-17, display-fix guide step 1 (the owner, unplugged, CN5 cable off, readings on its loose plug, 200 Ω)
+
+| Reading | Display |
+|---|---|
+| Probes touching | 00.7 |
+| Plug contact 4 – contact 5 (DGND pair) | 00.6 |
+| Plug contact 10 (`ACC16.5V`) to ground, lowest of 4, 7 and chassis | 1 (over range) |
+
+- 4–5 low confirms the count from the right end (counted from the other end they would be −12V and AGND, which do
+  not join) and that the cable reaches the AMP PCB on those two wires.
+- Contact 10 open fits the 0.4 V at joint 19: the break is in the ACC wire, CN12's contact, or the source on the AMP
+  PCB / transformer. **To be confirmed**: the owner was not sure how to probe. Asked: 10 against 4, 7 and the
+  chassis one by one with the probe tip on the contact's metal, then the lowest again on the 20k range.
+- **Void, same day:** the owner had measured on CN5's pins on the main board, not on the loose plug. Repeated there:
+  10 against 4, 7 and the chassis all "1". With the cable off, that is the main board's side, already known open to
+  ground; it says nothing about the source. The 4–5 reading was on the board too, so it does not check the count
+  on the plug. Step 1 is still owed, on the plug's contacts.
+- **On the loose plug, same day (200 Ω):** contact 10 against 4, against 7 and against the chassis: all "1". So the
+  `ACC16.5V` wire, seen from its loose end, has no path back to ground: the break is in that wire, CN12's contact,
+  or on the AMP PCB / transformer side. Not yet confirmed on the plug itself: 4–5 low (the count) and a control
+  pair showing the probes reach the metal; the 20k reading of 10 against the chassis. Next: step 2 of the guide
+  (main board out).
+- **Confirmed on the loose plug, same day:** 4–5 = 00.7 on 200 Ω (probes touching 00.7: the count and the probe
+  contact are right); 10 against the chassis on 20k = "1". So no path under 20 kΩ: an open, not a low-value part in
+  series. Step 1 is closed. Next: step 2 (main board out, BL3 discharge check), then step 3 (wire end to end, CN12
+  `ACC16.5V` to ground).
+
+### 2026-12-17, display-fix guide steps 2 and 3 (the owner, unplugged, main board out, CN5 end loose)
+
+| Reading | Display |
+|---|---|
+| BL3 + to the far leg, V DC 200 | 0 |
+| `ACC16.5V` wire, CN12 contact to loose plug contact 10, 200 Ω | 00.7 (probes touching 00.7) |
+| CN12 `ACC16.5V` to ground, lowest of DGND, AGND, chassis, 200 Ω | 1 |
+
+- **Measured: the cable's ACC wire is whole**, and the probe reached the CN12 contact (the same contact gave 00.7
+  through the wire). So the CN12 "1" is real: **the break is before CN12**, on the AMP PCB or in the transformer
+  (winding, its plug, or the board's track/part between the plug and CN12).
+- Next: step 4 (transformer plugs out: 4a windings at the loose plugs, 4b CN12 `ACC16.5V` to the empty socket pins).
+  Worth a look meanwhile: the brownish patch on the mask at CN12's `+12V`/`ACC16.5V` end seen on 2026-12-15.
+
+### 2026-12-17, guide step 4a (the owner, unplugged, the three transformer plugs out)
+
+- CN12 `ACC16.5V` against each of the 10 pins of the three empty transformer sockets (A: 3 pins, CN7, green plug;
+  B: 2 pins, brown plug; C: 5 pins, blue plug; photo `display-fix-guide/sockets-top.jpg`), 200 Ω: **all "1"**.
+  Whether the 20k pass was done is not said.
+- Reading, with the CN12 contact proven by the cable's 00.7: the AMP PCB does not join `ACC16.5V` to any
+  transformer pin under 200 Ω. Either the path is open on the board (track or a series part such as a fusible
+  resistor), or the feed does not come from these three sockets. Not yet checked: the 20k pass, a control showing
+  the probe reaches the socket pins (a `0` pin against CN12 DGND/AGND), and whether another connector feeds it.
+- Same session: control, CN12 DGND (4) / AGND (7) against the sockets' `0` pins: low (the probe reaches the
+  socket pins). CN12 `ACC16.5V` against the 10 pins on 20k: all "1". The owner asked how to be sure the probe was on
+  CN12 contact 10; suggested repeating from the loose plug's contact 10 (cable proven whole at 00.7), which is easier
+  to hold.
+- **Confirmed (guide 4c), same session:** fixed probe on the loose plug's contact 10, held by hand. Before: to CN12
+  `ACC16.5V` 01.7. The 10 socket pins: all "1". After, probe not moved: 01.7 again. So **`ACC16.5V` has no path under
+  20 kΩ from CN12 to any pin of the three transformer sockets.** The break is on the AMP PCB (a track or a series
+  part between CN12 and the winding's pin), unless the feed comes from a connector other than these three (not
+  ruled out). Next: sharp close photos of the AMP PCB's top around CN12 and towards socket C, to find the series part.
+- Photos of the AMP PCB's top, same evening (owner): nothing visibly burnt around CN12 or socket C. Socket C (5 pins,
+  silk 0/AC/AC/0) feeds a small supply: bridge BL1 (2W06), diode D13, C12/C13 (104J100), white-bodied resistors R46,
+  R47 and two more, EC7 (3300 µF 35 V). R84 (white body) sits by CN12. Hypothesis, from the photos only: `ACC16.5V`
+  is taken from socket C's AC through a fusible resistor that opened. Next (guide 4d): fixed probe on the loose
+  plug's contact 10, the other on every leg of R84, the four white resistors, D13 and BL1, noting which legs read low.
+- Guide 4d, same evening (owner): top legs of R84 and of the four white resistors near socket C, both legs of D13,
+  against the loose plug's contact 10 (ACC side) and against socket C's two AC pins: **all "1"** (owner: "unless I
+  measured wrong"; no control taken on these legs). BL1 not measured (legs hidden under the body). So none of these
+  parts sits between `ACC16.5V` and socket C's AC pins, as far as these readings go. The ACC path is not traceable
+  from the top side: next is the AMP PCB's copper side (board out, photos), or a technician.
+- Owner: all three sockets had plugs before 4a (socket C was in use; Claude's reading of a photo as "empty" was
+  wrong). Choice put to the owner: take the AMP PCB out and photograph the copper side to trace CN12 `ACC16.5V`, or
+  hand over to a technician.
+- A "4e" (other plugs still seated, one with thick red wires) was added to the guide from a photo and withdrawn the
+  same evening: the owner's wider photo shows those plugs were loose cable ends lying on the AMP PCB (the main board
+  is out), not sockets on it. No socket on the AMP PCB was missed by 4a. Many wire jumpers on the top side: the
+  board is most likely single-sided, copper underneath only.
+
+### 2026-12-18, AMP PCB out (the owner)
+
+- The owner took the AMP PCB out with both heatsinks attached, transistors left in place, and sent the top side and
+  three photos of the copper side. Board: MR780_AMP, P/N 0021-0131-0003, KB-5150, single-sided (wire jumpers on top).
+  Socket C's silk read sharp: 0, AC, AC, 0, AC. A second bridge, BL2, sits near CN6/C35 (not in 4d).
+- From the photos: no broken or burnt tinned track seen. Thin tracks run under the black solder mask and cannot be
+  followed by eye at this resolution. The probable CN12 row (10 pads) is upper left on the copper side (mirrored).
+- Next (guide 5c): fixed probe on the loose plug's contact 10, find the ACC pad in the row by reading, then follow
+  its track joint by joint until it reads "1".
+
+### 2026-12-18, 5c result (the owner)
+
+- Fixed probe on the loose plug's contact 10, 200 Ω. Probes shorted first read 3.4 (bad contact); reseated, back to 00.7.
+- Plug contact 10 to CN12 ACC: 00.7. First two joints along the ACC track on the copper side: 00.6.
+- The next point reads 1: the track ends at a pad with a standing-resistor footprint (circle silk), and the track
+  carries on from the other pad. The owner thinks the part on top is R46.
+- Inferred: R46 is open, probably a fusible resistor in the ACC16.5V feed that opened during the interposer short.
+  This fits 4d (R46's top lead read 1 against ACC). Not yet measured leg to leg; value not yet read.
+- R46 leg to leg from the copper side: 1 on 200 Ω, 20k and 2M. **R46 is open (measured).**
+- R47, its sibling, leg to leg in circuit: about 01.8 on 200 Ω, unsteady (probes 00.7), so about 1 Ω.
+  Inferred: R46 is the same low-value fusible resistor, about 1 Ω. Value and wattage not yet read from the body.
+- Photo of R45, R46, R47 (top): grey bodies with dark bands, standing, next to BL1 (2W06). Under indoor light the
+  bands read dark brown/black with a lighter last band: inferred brown-black-gold-gold = 1 Ω, matching R47's reading.
+  Not certain from the photo. Size not yet measured. No crack or burn visible on R46's body.
+- R45 leg to leg in circuit: 10.4, steady after re-checking the probes ("escala 20"; scale to confirm: 200 Ω would
+  mean about 10 Ω, i.e. brown-black-black-gold). So R45 is not the same value as R47; R46's value stays unknown.
+- Scale confirmed: 200 Ω. R45 is about 10 Ω (10.4 minus probes 0.7), matching brown-black-black-gold.
+- Flash photos (white light): R45 reads brown-black-black-gold = 10 Ω, matching its 10 Ω reading. R46 shows the same
+  band pattern (reddish-brown, black, black, gold from the free end) on a body darkened grey between the bands, unlike
+  R45's clean white body. Inferred: R46 is 10 Ω, same part as R45, and overheated before it opened. Size and the
+  short check after R46 are still to do.
+- R45 body length, by tape in a photo (the owner's estimate): a little under 1 cm. Inferred: about 1 W fusible.
+  Replacement for R46: fusible resistor 10 Ω, 5%, 1 W, axial, mounted standing like the original. Short check after
+  R46 still to do.
+- Short check after R46: R46's far pad to a 0 pin of the socket, 20k: 1 (no short). Same check on R45 and R47: 1.
+- Guide: step 6 is now "Trocar o R46" (10 Ω, 5%, 1 W fusible). The owner asked whether R46 was the smoke seen on
+  2026-12-14: its darkened coating fits one smoke event; whether it explains both, and the missing sound, is unknown.
+- Correction: the grey-body look matches ordinary 1 W carbon film resistors (10.5 x 3.6 mm), so "fusible" was a
+  guess from the look, not a fact. The owner found 1 W 10 Ω 5% carbon film (sourcing map, 10.5 x 3.6 mm): accepted as a
+  like-for-like replacement; a flameproof/fusible 1 W 10 Ω would also do.
+- 2026-12-18: R46 removed by the owner. Body length by caliper: 10.77 mm (1 W size, matches the 10.5 mm part
+  ordered). Body discoloured brown-grey along its length. Out-of-circuit reading and pad photos still to come.
+- R46 out of circuit, leg to leg: 1 (open), confirmed. Pads after removal: both intact and flat; the body pad
+  (circle) has an open hole, the looped-lead pad's hole is closed with solder. Track to the oval pad intact.
+  Replacement (10 Ω 1 W carbon film) arriving 2026-12-19.
+- CN12 from the top (photos): housing, plug and wires clean, no melt or browning. Insulation test of the cable
+  (ACC against the other nine, 20k) and the CN5 end still to do.
+- The owner asked about R97 (grey 1 W type, bands red-red-black-gold = 22 Ω likely, darker smudge mid-body). It sits
+  next to BL2, the bridge fed from CN6 (socket B, brown plug), between EC8 and the large reservoir caps: a different
+  supply from ACC16.5V (BL1, socket C, R46). Leg-to-leg reading still to do.
+- R97 leg to leg in circuit, 200 Ω: unstable between 00.8 and 02.0 (probes 00.7). Not open. The low reading means
+  either a low value or a parallel path; the drift fits probe contact on old solder and/or the large reservoir caps
+  nearby charging from the meter. Value not verifiable in circuit; no action.
+- Cable insulation, with the cable still on CN12 (it is not removable there) and R46 out: loose plug ACC contact
+  against each of the other nine, 20k: all 1. No leak between ACC and its neighbours in the cable, plug or CN12.
+- Main board photos (owner): CN5 housing clean. Yellow glossy film around the base of the large electrolytic near
+  R42 / Q8 / R117 (next to CN4 "TO AMP PCB": DGND, HP_RELAY, OH2, OH1, PROTECT, POP_M, SP_RELAY), spreading onto
+  those SMD pads. Top of the cap not bulged. Unknown: glue/flux vs electrolyte leak. Asked for a toothpick test,
+  smell, a side photo of the base and the cap's marking. If it is a leak, it sits on the relay/protect side, a
+  candidate for the missing sound, not for the display.
+- Resolved: toothpick test rubbery, and the "before" photo (2026-12-16-main-board-cn4-corner-before.jpg, taken
+  before the interposer) already shows the same film around EC22 reaching R42/R117. It is the factory's glue, as
+  noted on 2026-12-15. Not a leak, not heat.
+
+### Photos of the display repair, 2026-12-17 and 18
+
+All the owner's photos from these two days are kept in `docs/img/repair-2026-12/`, full size, named by date and
+subject (no location data in any of them). 2026-12-17: the CN12 area, five top-side photos of the AMP PCB (sockets,
+BL1 area), the R84 area, the AMP centre with the loose cable ends and a wider view, the tube board. 2026-12-18: the
+AMP PCB top and three copper-side views, the R46 pads, R45/R46/R47 top and flash close-ups of the bands, R45 size,
+the removed R46 on the caliper, the pads after removal, CN12 from the top, R97, and the main board's EC22 glue and
+CN4/CN5 corner. Cropped copies used in the guide are in `docs/display-fix-guide/`.
