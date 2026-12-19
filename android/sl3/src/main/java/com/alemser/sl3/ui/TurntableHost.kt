@@ -26,12 +26,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.alemser.amplink.core.AmpGate
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
@@ -52,7 +57,7 @@ import java.io.IOException
  * the bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listening?, onLookAgain: () -> Unit) {
+fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listening?, onAmp: (String) -> Unit, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -72,12 +77,15 @@ fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listenin
     if (found == null) {
         Off(host, error, way, onLookAgain, own)
     } else {
-        Live(client, remember(found) { Keys(found) }, found, way, own, listening)
+        Live(client, remember(found) { Keys(found) }, found, way, own, listening, onAmp)
     }
 }
 
 @Composable
-private fun Live(client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?, listening: Listening?) {
+private fun Live(
+    client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?, listening: Listening?,
+    onAmp: (String) -> Unit,
+) {
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::turntableState)
@@ -85,6 +93,12 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
     val remote = remember(client) { Remote(BridgeLink(client), scope) }
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     LaunchedEffect(updates) { updates.look() }
+    // The way across leads to the amp whose links name this turntable.
+    val context = LocalContext.current
+    val local = remember { LocalNetwork(context.applicationContext) }
+    val gate = remember(client) { AmpGate(description.name, { discover(open = local::wifiSocket) }) }
+    val shown = LocalLifecycleOwner.current
+    LaunchedEffect(gate, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { gate.amp()?.let { onAmp(it.model) } } }
     // What the provider hears is this turntable's record only while its platter turns: the Oceano hears the CD too.
     val seeker = remember(client) { Seeker() }
     TurntableScreen(

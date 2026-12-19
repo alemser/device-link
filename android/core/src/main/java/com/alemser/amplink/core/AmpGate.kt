@@ -60,6 +60,8 @@ data class LinkedAmp(
     val onPlay: OnPlay,
     /** The owner's names for the amp's inputs, by id. */
     val inputs: Map<String, String> = emptyMap(),
+    /** Its discovery model, "mr780": which app is the amp's ([Siblings.AMPS]). */
+    val model: String = "",
 )
 
 /** The amp is on another input: what the person is told or asked before a play. */
@@ -108,20 +110,25 @@ class AmpGate(
         } catch (_: IOException) {
             emptyList()
         }
-        for (bridge in found.filter { it.kind == AMPLIFIER }) {
-            linkedAt(bridge)?.let {
-                known = bridge
-                return it
-            }
-        }
-        known = null
-        return null
+        val linked = found.filter { it.kind == AMPLIFIER }.mapNotNull { bridge -> linkedAt(bridge)?.let { bridge to it } }
+        // Two amps may name the device (one kept its link after the device moved): the one that is on is in use.
+        val (bridge, amp) = (if (linked.size > 1) linked.firstOrNull { isOn(it.second.host) } else null)
+            ?: linked.firstOrNull() ?: (null to null)
+        known = bridge
+        return amp
+    }
+
+    private suspend fun isOn(host: String) = try {
+        now(host).power == "on"
+    } catch (_: IOException) {
+        false
     }
 
     private suspend fun linkedAt(bridge: FoundBridge): LinkedAmp? = try {
         val own = decode<AmpOwn>(http.fetch(Request.Builder().url("http://${bridge.ip}/settings").build()))
         own.links.entries.firstOrNull { it.value == deviceName }?.key?.let { input ->
-            LinkedAmp(bridge.ip, bridge.title, input, own.inputs[input] ?: input.uppercase(), own.onPlay, own.inputs)
+            LinkedAmp(bridge.ip, bridge.title, input, own.inputs[input] ?: input.uppercase(), own.onPlay, own.inputs,
+                bridge.model.ifEmpty { Siblings.modelOf(bridge.name) })
         }
     } catch (_: IOException) {
         null

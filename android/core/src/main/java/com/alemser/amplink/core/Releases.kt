@@ -13,6 +13,8 @@ import java.io.IOException
 internal data class GithubRelease(
     val tagName: String = "",
     val draft: Boolean = false,
+    /** "2026-12-16T22:41:23Z": in this form, text order is time order. */
+    val publishedAt: String? = null,
     val body: String? = null,
     val assets: List<GithubAsset> = emptyList(),
 )
@@ -21,22 +23,23 @@ internal data class GithubRelease(
 internal data class GithubAsset(val name: String, val browserDownloadUrl: String)
 
 /**
- * The releases of [repo] that [match], from the first page that has any; empty when none does. GitHub lists the newest
- * first and can't filter by tag, so this pages until one matches: almost always on the first page.
+ * The releases of [repo] that [match], the last published first; empty when none does. GitHub promises no order: on
+ * 2026-12-19 it listed them by tag, backwards, and taking the first one put older firmware on two bridges. So the
+ * whole list is read (GitHub can't filter by tag either) and ordered here by its dates.
  */
 internal suspend fun OkHttpClient.newestReleases(
     api: String,
     repo: String,
     match: (GithubRelease) -> Boolean,
 ): List<GithubRelease> {
+    val found = mutableListOf<GithubRelease>()
     for (page in 1..RELEASE_PAGES) {
         val body = fetch(Request.Builder().url("$api/repos/$repo/releases?per_page=$RELEASE_PAGE&page=$page").build())
         val releases = decode<List<GithubRelease>>(body)
-        val found = releases.filter { !it.draft && match(it) }
-        if (found.isNotEmpty()) return found
+        found += releases.filter { !it.draft && match(it) }
         if (releases.size < RELEASE_PAGE) break
     }
-    return emptyList()
+    return found.sortedByDescending { it.publishedAt.orEmpty() }
 }
 
 /** Whether [repo] has a release tagged [tag]: one request, `404` meaning no. Any other failure is an [IOException]. */
@@ -50,8 +53,8 @@ internal suspend fun OkHttpClient.releaseExists(api: String, repo: String, tag: 
 }
 
 /**
- * Chosen: a small page keeps the usual single request light (a release with its assets is a few KB); 200 releases back
- * at most, well within GitHub's 60 unauthenticated requests an hour.
+ * GitHub's largest page: the whole list in one request (65 releases, 100 KB compressed, on 2026-12-19), since it
+ * allows 60 unauthenticated requests an hour.
  */
-internal const val RELEASE_PAGE = 10
+internal const val RELEASE_PAGE = 100
 private const val RELEASE_PAGES = 20

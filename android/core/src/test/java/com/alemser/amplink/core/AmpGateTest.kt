@@ -60,6 +60,7 @@ class AmpGateTest {
         assertEquals("cd", found.inputId)
         assertEquals("Yamaha CD-S300", found.inputName)
         assertEquals("Magnat MR 780", found.label)
+        assertEquals("mr780", found.model)
         assertEquals(OnPlay(power = true, input = true), found.onPlay)
         assertEquals(listOf("GET /settings"), asked)      // the player's own bridge was never asked: not an amplifier
     }
@@ -71,6 +72,28 @@ class AmpGateTest {
         assertEquals("tape_aux", found.inputId)
         assertEquals("Yamaha KX-393", found.inputName)
         assertEquals(OnPlay(power = true, input = false), found.onPlay)
+    }
+
+    @Test
+    fun `an amp that does not link the device is passed over, and of two that do the one that is on is taken`() = runTest {
+        val other = MockWebServer()
+        var links = "{}"
+        var power = "standby"
+        other.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) =
+                MockResponse().setBody(if (request.path == "/settings") "{\"links\": $links}" else "{\"power\": \"$power\"}")
+        }
+        other.start()
+        val both = listOf(FoundBridge("MR780-D8A4", "mr780", "${other.hostName}:${other.port}", "Magnat MR 780", "amplifier"),
+            FoundBridge("SP103-D7C8", "sp103", host, "SP103", "amplifier"))
+        suspend fun model() = AmpGate("CDS300-D85E", { both }).amp()?.model
+        assertEquals("sp103", model())
+        links = "{\"cd\": \"CDS300-D85E\"}"
+        assertEquals("sp103", model())
+        power = "on"
+        state = "{\"power\": \"standby\"}"
+        assertEquals("mr780", model())
+        other.shutdown()
     }
 
     @Test

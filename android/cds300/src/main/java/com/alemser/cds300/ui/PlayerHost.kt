@@ -57,7 +57,7 @@ import java.io.IOException
  * bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun PlayerHost(host: String, way: Way?, onLookAgain: () -> Unit) {
+fun PlayerHost(host: String, way: Way?, onAmp: (String) -> Unit, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -77,12 +77,12 @@ fun PlayerHost(host: String, way: Way?, onLookAgain: () -> Unit) {
     if (found == null) {
         Off(host, error, way, onLookAgain)
     } else {
-        Live(client, remember(found) { Player(found) }, found, way)
+        Live(client, remember(found) { Player(found) }, found, way, onAmp)
     }
 }
 
 @Composable
-private fun Live(client: BridgeClient, player: Player, description: Description, way: Way?) {
+private fun Live(client: BridgeClient, player: Player, description: Description, way: Way?, onAmp: (String) -> Unit) {
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
     val state = (feed as? Feed.Live)?.state?.let(::playerState)
@@ -97,8 +97,9 @@ private fun Live(client: BridgeClient, player: Player, description: Description,
     val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
-    // The amp is looked for as the panel opens, so the first play doesn't wait for the Wi-Fi's answers.
-    LaunchedEffect(gate) { gate.amp() }
+    // The amp is looked for as the panel comes on show: the first play doesn't wait for the Wi-Fi's answers, and the
+    // way across leads to the amp linked to this device.
+    LaunchedEffect(gate, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { gate.amp()?.let { onAmp(it.model) } } }
     PlayerScreen(player, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), way, updates,
         heldLine(gate, held = state?.hold != null))
 }

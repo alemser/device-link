@@ -39,7 +39,7 @@ class AppUpdateTest {
         val latest = updates.latest()!!
         assertEquals(31, latest.versionCode)
         assertEquals("Faster", latest.notes)
-        assertEquals("/repos/alemser/device-link/releases?per_page=10&page=1", server.takeRequest().path)
+        assertEquals("/repos/alemser/device-link/releases?per_page=100&page=1", server.takeRequest().path)
 
         server.enqueue(MockResponse().setBody("APK BYTES"))
         val dir = Files.createTempDirectory("updates").toFile()
@@ -99,20 +99,33 @@ class FirmwareReleaseTest {
         val (release, assets) = updater.latest("alemser/device-link/sp103")
         assertEquals("c59be28d", release.version)
         assertEquals("w", assets["web.py"])
-        assertEquals("/repos/alemser/device-link/releases?per_page=10&page=1", server.takeRequest().path)
+        assertEquals("/repos/alemser/device-link/releases?per_page=100&page=1", server.takeRequest().path)
         assertEquals("/sp103-firmware.json", server.takeRequest().path)
     }
 
     @Test
     fun aDeviceReleasePastTheFirstPageIsFound() = runBlocking {
         val manifest = server.url("/kx.json").toString()
-        val apps = (1..10).joinToString(",") { """{"tag_name": "app-$it", "assets": []}""" }
+        val apps = (1..100).joinToString(",") { """{"tag_name": "app-$it", "assets": []}""" }
         server.enqueue(MockResponse().setBody("[$apps]"))
         server.enqueue(MockResponse().setBody("""[{"tag_name": "kx393-1234abcd", "assets": [{"name": "firmware.json", "browser_download_url": "$manifest"}]}]"""))
         server.enqueue(MockResponse().setBody("""{"version": "1234abcd", "files": {}}"""))
         assertEquals("1234abcd", updater.latest("alemser/device-link/kx393").first.version)
-        assertEquals("/repos/alemser/device-link/releases?per_page=10&page=1", server.takeRequest().path)
-        assertEquals("/repos/alemser/device-link/releases?per_page=10&page=2", server.takeRequest().path)
+        assertEquals("/repos/alemser/device-link/releases?per_page=100&page=1", server.takeRequest().path)
+        assertEquals("/repos/alemser/device-link/releases?per_page=100&page=2", server.takeRequest().path)
+    }
+
+    // 2026-12-19: GitHub listed the releases by tag, backwards. The app took the first and offered the CD-S300 11e517ef,
+    // the release before the one it ran.
+    @Test
+    fun theNewestReleaseIsTheLastPublishedWhateverTheListsOrder() = runBlocking {
+        fun release(version: String, at: String) = """{"tag_name": "cds300-$version", "published_at": "$at",
+            "assets": [{"name": "firmware.json", "browser_download_url": "${server.url("/$version.json")}"}]}"""
+        server.enqueue(MockResponse().setBody("[${release("11e517ef", "2026-12-16T21:23:36Z")}, ${release("0e18fcbc", "2026-12-16T22:41:23Z")}]"))
+        server.enqueue(MockResponse().setBody("""{"version": "0e18fcbc", "files": {}}"""))
+        assertEquals(Offer.UP_TO_DATE, updater.check("alemser/device-link/cds300", "0e18fcbc").offer)
+        server.takeRequest()
+        assertEquals("/0e18fcbc.json", server.takeRequest().path)
     }
 
     @Test
