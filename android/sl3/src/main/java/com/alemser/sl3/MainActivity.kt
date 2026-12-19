@@ -71,11 +71,17 @@ private fun Root(activity: Activity, opened: Opened?) {
         if (opened?.host != null) prefs.edit { remove(DEMO) }
         mutableStateOf(prefs.getBoolean(DEMO, false))
     }
-    val way = remember(opened) {
-        // The amp whose app opened this one is the amp this device plays into: kept, for the way across to it.
-        opened?.model?.takeIf { m -> Siblings.AMPS.any { it.first == m } }?.let { prefs.edit { putString(AMP, it) } }
-        wayFor(activity, opened, prefs.getString(AMP, null))
+    // The amp this device plays into, for the way across to it: the one whose app opened this one, until the amps
+    // themselves say which of them is linked to the device (core AmpGate). Kept, for when none answers.
+    var amp by remember { mutableStateOf(prefs.getString(AMP, null)) }
+
+    fun playsInto(model: String) {
+        if (Siblings.AMPS.none { it.first == model }) return
+        prefs.edit { putString(AMP, model) }
+        amp = model
     }
+    LaunchedEffect(opened) { opened?.let { playsInto(it.model) } }
+    val way = remember(opened, amp) { wayFor(activity, opened, amp) }
 
     fun keep(found: String?) {
         prefs.edit { putString(HOST, found) }
@@ -112,7 +118,7 @@ private fun Root(activity: Activity, opened: Opened?) {
     when {
         demo -> DemoHost(local, way, own, listening, onLeave = { show(false) }, onFound = { keep(it); show(false) })
         at == null -> FindScreen(local, own, onFound = ::keep, onDemo = { show(true) })
-        else -> TurntableHost(at, way, own, listening, onLookAgain = { keep(null) })
+        else -> TurntableHost(at, way, own, listening, onAmp = ::playsInto, onLookAgain = { keep(null) })
     }
 }
 

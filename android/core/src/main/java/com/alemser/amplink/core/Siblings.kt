@@ -31,8 +31,8 @@ object Siblings {
     val AMPS: List<Pair<String, String>> = listOf("mr780" to "MR 780", "sp103" to "SP103")
 
     /**
-     * The amp's app a source's app offers when it was started on its own: the one that last opened it ([last], its
-     * model, as the source's app kept it), else the first one on the phone. Null when none is.
+     * The amp's app a source's app offers when it was started on its own: the one it is linked to, or that last opened
+     * it ([last], its model, as the source's app kept it), else the first one on the phone. Null when none is.
      */
     fun ampApp(context: Context, last: String?): Pair<String, String>? = ampApp(last) { installed(context, it) }
 

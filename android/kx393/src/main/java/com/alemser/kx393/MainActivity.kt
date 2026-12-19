@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,11 +54,17 @@ private fun Root(activity: Activity, opened: Opened?) {
         opened?.host?.let { prefs.edit { putString(HOST, it) } }
         mutableStateOf(prefs.getString(HOST, null))
     }
-    val way = remember(opened) {
-        // The amp whose app opened this one is the amp this device plays into: kept, for the way across to it.
-        opened?.model?.takeIf { m -> Siblings.AMPS.any { it.first == m } }?.let { prefs.edit { putString(AMP, it) } }
-        wayFor(activity, opened, prefs.getString(AMP, null))
+    // The amp this device plays into, for the way across to it: the one whose app opened this one, until the amps
+    // themselves say which of them is linked to the device (core AmpGate). Kept, for when none answers.
+    var amp by remember { mutableStateOf(prefs.getString(AMP, null)) }
+
+    fun playsInto(model: String) {
+        if (Siblings.AMPS.none { it.first == model }) return
+        prefs.edit { putString(AMP, model) }
+        amp = model
     }
+    LaunchedEffect(opened) { opened?.let { playsInto(it.model) } }
+    val way = remember(opened, amp) { wayFor(activity, opened, amp) }
 
     fun keep(found: String?) {
         prefs.edit { putString(HOST, found) }
@@ -66,7 +73,7 @@ private fun Root(activity: Activity, opened: Opened?) {
 
     when (val at = host) {
         null -> FindScreen(local, onFound = ::keep)
-        else -> DeckHost(at, way, onLookAgain = { keep(null) })
+        else -> DeckHost(at, way, onAmp = ::playsInto, onLookAgain = { keep(null) })
     }
 }
 
