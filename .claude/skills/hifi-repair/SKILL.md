@@ -128,7 +128,8 @@ true RMS. For ripple, music or a distorted signal it shows presence or absence, 
 - Solder unplugged, then check each joint on 200 Ω against **both neighbours**, then test the device on its own
   before connecting a Pico. Avoid soldering on a chip's legs when the same net has a larger pad: bridges there
   stopped the KX-393.
-- Mods use the Pico and direct wires only, with protection in firmware and bench tests. Say what that gives up.
+- Parts (resistors, capacitors, optocouplers) may be proposed for a mod. Whenever possible, also give a Pico-and-wires
+  path, with protection in firmware and bench tests, and set out plainly the risks of each so the owner can choose.
   Measure each point in standby **and** on first: no Pico wire on anything above 5 V or below 0 V.
 - A Pico pin never drives a line the device drives. On a Pico 2, keep the pad's input buffer off except while
   reading (erratum RP2350-E9 can hold a released line near 2.2 V).
