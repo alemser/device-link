@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780: fotos para remontar</title>
+<meta name="claude:search" content="Fotos do Magnat MR 780 antes da desmontagem, para conferir onde cada cabo encaixa na remontagem: placa principal, placa do amplificador, transformador, placa dos fones.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:auto;padding:24px 16px 64px;display:grid;gap:36px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0}h2{font-size:24px;line-height:1.2;margin:0}
+p,ul{margin:0;max-width:70ch}ul{padding-left:1.3em}li+li{margin-top:6px}
+section{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:24px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000;background:#0008;color:#ffd23e;font:700 17px/28px system-ui,sans-serif;text-align:center;text-decoration:none}
+.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px}.stop b{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+<h1>MR 780: fotos para remontar</h1>
+<p>As suas fotos de antes da desmontagem, na ordem em que as peças voltam. As suas marcações nos cabos valem mais que esta página: os nomes abaixo foram lidos nas fotos e na serigrafia. Onde eu não tenho certeza, está escrito "confira".</p>
+<div class="stop"><b>Regras que não mudam:</b> o conector só entra de um jeito, sem força; cada plugue tem o mesmo número de pinos do conector dele; e o cabo de dez fios do <b>CN5 da placa principal fica solto</b> até a medida do passo 7.</div>
+
+<section>
+<h2>1. O amp inteiro, visto de cima</h2>
+<div class="ph"><img src="f1.jpg" alt="O amp aberto, com a frente para baixo"></div>
+<p>A frente está embaixo. O flat branco sai do meio (placa principal) e vai até a placa do display. Os dois fios amarelos vão do transformador à placa do display. O cabo de fita cinza vai até as plaquinhas do painel.</p>
+</section>
+
+<section>
+<h2>2. Placa do amplificador, sozinha (a do R46)</h2>
+<div class="ph"><img src="f8.jpg" alt="Placa do amplificador fora do chassi, com os conectores à vista">
+<u style="left:14%;top:15%">1</u><u style="left:21%;top:22.5%">2</u><u style="left:30%;top:22%">3</u><u style="left:66%;top:34%">4</u><u style="left:42%;top:79%">5</u><u style="left:57%;top:77.5%">6</u><u style="left:49%;top:91%">7</u></div>
+<ul>
+<li><b>1</b> Soquete de 5 pinos, serigrafia 0, AC, AC, 0, AC: plugue do transformador.</li>
+<li><b>2</b> CN7, 3 pinos, e <b>3</b>, 2 pinos (AC, 0): plugues do transformador. Confira pelas cores nas fotos 3 e 4.</li>
+<li><b>4</b> Os dois conectores de alimentação lado a lado: o cabo grosso (vermelho, preto, branco) e o cabo preto de dez fios que vai ao CN5 da placa principal.</li>
+<li><b>5</b> L_IN e <b>6</b> R_IN: os dois cabos pretos finos, de 2 pinos, do áudio. Não troque um pelo outro.</li>
+<li><b>7</b> Fita cinza de 7 fios (relés e mute): vai ao CN4 "TO AMP PCB" da placa principal.</li>
+</ul>
+</section>
+
+<section>
+<h2>3. Placa do amplificador no chassi, lado do transformador</h2>
+<div class="ph"><img src="f4.jpg" alt="Plugues do transformador na placa do amplificador, ao lado dos fusíveis"></div>
+<p>Ao lado dos dois fusíveis: o plugue de fios <b>verdes</b> em cima e o de fios <b>marrons</b> embaixo. Embaixo, à direita, o CN12 (etiquetas ACC16.5V, +12V, AGND, −12V…), de onde sai o cabo preto de dez fios.</p>
+</section>
+
+<section>
+<h2>4. Placa do amplificador no chassi, centro</h2>
+<div class="ph"><img src="f6.jpg" alt="Centro da placa do amplificador, com a placa principal fora"></div>
+<p>Com a placa principal fora. A fita cinza de 7 fios sobe pela esquerda até o conector do alto. Os dois cabos pretos finos entram no L_IN e no R_IN, no meio. O cabo cinza redondo desce pelo centro.</p>
+<div class="ph"><img src="f7.jpg" alt="As pontas soltas dos cabos no centro da placa do amplificador"></div>
+<p class="note">A mesma região com os plugues de fios vermelhos e cinza soltos, para ver o formato de cada um.</p>
+</section>
+
+<section>
+<h2>5. Placa principal no lugar</h2>
+<div class="ph"><img src="f2.jpg" alt="Placa principal montada, com os cabos ligados">
+<u style="left:24%;top:31%">1</u><u style="left:35%;top:12%">2</u><u style="left:17%;top:19%">3</u><u style="left:20%;top:77%">4</u><u style="left:21%;top:85%">5</u><u style="left:30%;top:92%">6</u><u style="left:39%;top:73%">7</u><u style="left:62%;top:29%">8</u></div>
+<ul>
+<li><b>1</b> CN8 "TO DISPLAY PCB": o flat branco de 21 vias.</li>
+<li><b>2</b> "TO SMPS PCB": cabo de 4 fios cinza e rosa.</li>
+<li><b>3</b> CN10, 2 pinos: cabo branco curto.</li>
+<li><b>4</b> CN4 "TO AMP PCB": a fita cinza de 7 fios (DGND, HP_RELAY, OH2, OH1, PROTECT, POP_M, SP_RELAY).</li>
+<li><b>5</b> CN3 "TO Source PCB" (D+5V, APD, SYS_M, BYPASS, CLK, DA): cabo de 6 fios. Confira com a sua marcação.</li>
+<li><b>6</b> CN5, 10 pinos: o cabo preto de dez fios. <b>É o que fica solto até a medida do passo 7.</b></li>
+<li><b>7</b> Conector branco de 6 pinos, <b>vazio</b>: já vem vazio de fábrica. Nada encaixa nele.</li>
+<li><b>8</b> O cabo fino cor de cobre da antena, colado no módulo verde: não foi solto.</li>
+</ul>
+<div class="ph"><img src="f3.jpg" alt="Canto da placa principal com CN5, CN3, CN4 e o segundo conector TO Source PCB"></div>
+<p>O mesmo canto, hoje, sem cabos: CN4 (7 pinos), CN3 (6 pinos), CN5 (10 pinos) e, na beira direita, o outro "TO Source PCB", de 5 pinos (GND, GND, GND): o cabo de áudio que vem da placa das entradas.</p>
+</section>
+
+<section>
+<h2>6. Entre a placa do amplificador e a placa de áudio</h2>
+<div class="ph"><img src="f5.jpg" alt="Cabos entre a placa do amplificador e a placa de áudio de trás"></div>
+<p>No alto, a placa de áudio de trás: a fita cinza de 7 fios no conector grande e o cabo preto no conector pequeno à direita. O feixe preto de dez fios e os cabos grossos vermelho, laranja e cinza passam por cima da placa do amplificador.</p>
+</section>
+
+<section>
+<h2>7. Placa dos fones</h2>
+<div class="ph"><img src="f9.jpg" alt="Conectores da placa dos fones"></div>
+<p>Conector de 4 pinos: branco, preto, preto, vermelho (de cima para baixo na foto). Embaixo, o de 2 pinos, com os dois fios brancos.</p>
+</section>
+</main>
+</body>
+</html>

@@ -12,8 +12,8 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+h1,h2,h3,h4{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}h4{font-size:19px}
 p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
 .top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
 .in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
@@ -58,13 +58,19 @@ details.step>section{border-bottom:0;padding-top:8px}
 .bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
 button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
 button.q{background:none;color:#e9f5f2;border:1px solid #667875}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;align-content:start}
+.grid label{display:grid;gap:2px;background:var(--field);padding:6px 8px;border-radius:6px;font-size:15px}
+.grid label b{font-weight:600}.grid label small{color:var(--soft);font-size:13px}
+.grid input{min-height:40px;padding:6px 8px}
+.grid label.bad{outline:2px solid var(--red)}.grid label.ok{outline:2px solid var(--ok)}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <div class="top"><div class="in">
 <h1>Interposer: as modificações para voltar a escrever no display</h1>
 <p>A rev 2.2 tem dois erros de projeto. Um deles ligou a linha 17 (o ACC16.5V) ao terra da placa e queimou o R46. O outro alimenta o seletor U1 pela linha 4, que é uma linha de sinal, e por isso o display ficou apagado. Estes passos corrigem os dois na <b>segunda placa, a que nunca foi instalada</b>.</p>
-<p><b>Regra:</b> o trabalho é todo na bancada, com a placa sozinha. Ela só volta para o amp depois que o amp estiver funcionando por completo, as linhas 5, 19 e 20 estiverem medidas no amp, e o teste de aceitação (passo 5) passar inteiro.</p>
+<p><b>Regra:</b> o trabalho é todo na bancada, com a placa sozinha. Ela só volta para o amp depois que o amp estiver funcionando por completo, e o teste de aceitação (passo 5, com as linhas 5, 19 e 20 medidas no amp) passar inteiro.</p>
 </div></div>
 
 <main>
@@ -188,6 +194,8 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <h3>3.5 Resistor no TP9</h3>
 <p>Uma perna do 47 Ω, curta, soldada <b>no TP9</b>. Deite o resistor para cima, encostado no soquete, como no desenho. Prenda com fita.</p>
 
+<p class="note"><b>Na placa pronta (19/12):</b> a ilha do TP9 soltou na solda (TP9 até o contato 18: 1). O 47 Ω foi ligado então na ponta do <b>D1</b> do lado do C3, que é a linha 18 (até o contato 18: 01.0), por um fio laranja. Não solde mais no TP9.</p>
+
 <h3>3.6 Fio</h3>
 <p>Da outra perna do resistor, siga a linha laranja do desenho: sobe ao lado do soquete, dá a volta <b>pela ponta de cima dele</b>, desce entre as duas fileiras do soquete e chega na <b>perna 16 levantada</b>. Prenda com fita a cada 2 cm. Solde a perna 16 por último, sem puxar.</p>
 
@@ -232,21 +240,86 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 </section>
 
 <section>
-<h2>Passo 5. Teste de aceitação, com a placa sozinha</h2>
+<h2>Passo 5. Teste de aceitação</h2>
+<p>Prova que a placa se comporta como um flat nas linhas que passam direto, e que nada ficou encostado onde não devia. <b>Uma leitura errada e a placa não vai para o amp.</b> Tudo <b>sem energia</b>, <b>sem o Pico</b> no soquete, escala <b>200 Ω</b>.</p>
 <div class="two">
 <div class="col">
-<p>Este teste prova que a placa se comporta como um flat nas linhas que passam direto, e que nada ficou encostado onde não devia. <b>Uma leitura errada e a placa não vai para o amp.</b> Escala 200 Ω, placa sem o Pico e sem flats.</p>
+<h3>Como montar</h3>
+<ul>
+<li>Dois flats encaixados, como na instalação: um no <b>J1</b> (o que vai para o CN8) e um no <b>J2</b> (o que vai para o display). A outra ponta de cada um fica <b>solta</b>. Nada mais ligado: nem a placa do display, nem o amp.</li>
+<li>As pernas dos conectores estão debaixo da fita. Por isso <b>todas as medidas são nos contatos das pontas soltas dos flats</b>, mais dois pontos da placa: o furo quadrado <b>GND</b> (terra) e a ponta do <b>D1</b> onde está o fio laranja (linha 18).</li>
+<li>Pontas encostadas: anote o número (perto de 00.7). "Perto das pontas" abaixo quer dizer até uns 2 acima dele.</li>
+</ul>
+<h3>5.1 Numerar as pontas soltas</h3>
 <ol>
-<li><b>Cada linha de ponta a ponta</b>, para as linhas 4 a 21: perna <b>n</b> do J1 até perna <b>22 − n</b> do J2. Todas perto de <b>00.7</b>. (As linhas 1 a 3 passam pelo U1 e não entram nesta lista.)</li>
-<li><b>Cada perna do J1 contra o terra</b> (a perna 20 do J1): só as pernas <b>5, 19 e 20</b> podem dar baixo. A <b>17</b> tem que dar <b>1</b>. Qualquer outra que dê menos de 20 é uma falha.</li>
-<li><b>Vizinhas</b>: cada perna do J1 contra a perna ao lado (1–2, 2–3, … 20–21). Só pares que são os dois terra (19–20) podem dar baixo.</li>
+<li>Na ponta do flat do <b>J1</b>: o contato que bipa com o D1 fica na <b>18ª posição</b>. Conte as posições do J1 <b>sempre a partir da ponta que dá 18 para ele</b>. Confirmação: a <b>19ª</b> bipa com o GND.</li>
+<li>Na ponta do flat do <b>J2</b>: o contato que bipa com o D1 fica na <b>4ª posição</b>. Isso é o normal (o J2 é invertido). Conte as posições do J2 <b>sempre a partir dessa ponta</b>: 1, 2, 3, 4 (a do D1), 5… Confirmação: a <b>3ª</b> bipa com o GND.</li>
 </ol>
-<p class="note">Mais tarde, com o amp funcionando, medimos no amp se as linhas 5, 19 e 20 são mesmo terra. Se alguma não for, ela recebe o mesmo conserto do passo 2 antes da instalação.</p>
+<p class="note">Uma garra jacaré presa na ponta do D1 ou no furo GND deixa uma mão livre.</p>
+</div>
+<figure><div class="ph"><img src="placa-pronta.jpg" alt="A placa pronta, com o furo GND, a ponta do D1 com o fio laranja, e os conectores J1 e J2 marcados">
+<u style="left:79.8%;top:11.6%"></u><s style="left:86%;top:5%">GND</s>
+<u style="left:31.4%;top:94.3%"></u><s style="left:46%;top:97%">D1 (linha 18)</s>
+<u style="left:51%;top:13%;border-color:#7cc"></u><s style="left:51%;top:20%">J1</s>
+<u style="left:27%;top:37%;border-color:#7cc"></u><s style="left:15%;top:37%">J2</s></div>
+<figcaption>A placa pronta (20/12). O flat do J1 sai por cima, o do J2 pela esquerda. A ponta do D1 é a do lado do C3, onde está soldado o fio laranja.</figcaption></figure>
+</div>
+
+<div class="two">
+<div class="col">
+<h3>5.2 Cada posição do flat do J1 contra o terra</h3>
+<p>Só o flat do J1. Ponta <b>vermelha na posição</b>, <b>preta no GND</b>. Esperado: posições <b>5, 19 e 20</b> perto das pontas; <b>todas as outras 1</b>. O 18 pode subir devagar antes de chegar ao 1: são os capacitores dele carregando, espere parar.</p>
+<p class="say" id="t-g"></p>
+</div>
+<div class="grid" id="g-g"></div>
+</div>
+
+<div class="two">
+<div class="col">
+<h3>5.3 Cada linha de ponta a ponta</h3>
+<p>Cada casinha diz <b>as duas posições</b>: "J1 4 ↔ J2 18" é uma ponta na posição 4 do flat do J1 e a outra na posição 18 do flat do J2. Não precisa calcular nada. Esperado: <b>todas perto das pontas</b>. As posições 1 a 3 do J1 passam pelo U1 e ficam de fora.</p>
+<p class="say" id="t-e"></p>
+</div>
+<div class="grid" id="g-e"></div>
+</div>
+
+<div class="two">
+<div class="col">
+<h3>5.4 Vizinhas no flat do J1</h3>
+<p>Só o flat do J1. Cada posição contra a seguinte: 1–2, 2–3, até 20–21. Esperado: <b>todas 1</b>, menos <b>19–20</b>, que são os dois terra e dão perto das pontas. Uma ponte entre pernas do J2 das linhas 4 a 21 também aparece aqui, porque essas linhas passam direto. As pernas 19, 20 e 21 do J2 (linhas 1 a 3, que vêm do U1) não aparecem.</p>
+<p class="say" id="t-v"></p>
+</div>
+<div class="grid" id="g-v"></div>
+</div>
+
+<div class="two">
+<div class="col">
+<h3>5.5 Mais tarde, na placa principal do amp: as linhas 5, 19 e 20 são terra de verdade?</h3>
+<div class="stop"><b>Não é para fazer na bancada do interposer.</b> Este passo precisa da <b>placa principal do amp</b> na mão, porque é nela que ficam o <b>CN8</b> (onde o flat encaixa) e o <b>CN5</b> (onde estão os pinos de referência). Faça quando ela estiver fora do amp, na hora de soldar o R46.</div>
+<p><b>Este passo não usa o interposer, nem o J2.</b> Usa só um flat e a placa principal.</p>
+<p><b>Por quê.</b> O interposer liga as linhas 5, 19 e 20 ao terra dele. Em novembro a linha 17 também "bipava com o terra" e era o ACC16.5V. Isto confere as outras três.</p>
+<h4>Como montar</h4>
+<ul>
+<li>Placa principal <b>fora do amp</b>, <b>sem energia</b>, com <b>todos os cabos dela soltos</b>. Sem os cabos, nada do transformador chega à placa: o que bipar com o terra dela é terra mesmo.</li>
+<li>Tire do J1 do interposer o flat que vai para o CN8 e encaixe-o no <b>CN8 da placa principal</b>, do mesmo jeito da instalação. A outra ponta fica <b>solta</b>. Nada no display.</li>
+</ul>
+<h4>Medir na ponta solta desse flat</h4>
+<ol>
+<li><b>Achar a posição 17:</b> uma ponta no <b>pino 10 do CN5</b> da placa principal (ACC), a outra passando pelos contatos da ponta solta do flat. O que bipar é o 17. Se nenhum bipar, o flat está com os contatos virados para o lado errado dentro do CN8: tire, vire e encaixe de novo no CN8.</li>
+<li><b>Achar o lado do 18:</b> dos dois lados do 17, encoste no contato <b>duas casas adiante</b> e meça contra o <b>pino 4 do CN5</b>. O lado em que ele bipa é o do 18, 19, 20, 21 (esse contato é o <b>19</b>, o seguinte é o <b>20</b>). O <b>5</b> fica do outro lado, a <b>12 casas</b> do 17. Se nenhum dos dois lados bipar com o pino 4, tente os dois contra o <b>pino 7</b>; se ainda nada, pare e mande no chat.</li>
+<li>Posições <b>5, 19 e 20</b> contra o <b>pino 4 do CN5</b> (DGND), cada uma: perto das pontas. Se alguma der 1, meça essa contra o <b>pino 7</b> (AGND): não se sabe em qual dos dois terras o CN8 está.</li>
+<li>Posição <b>17</b> contra o pino 4 e contra o pino 7: <b>1</b> nos dois.</li>
+</ol>
+<p class="note">Se uma das três não for terra, ela recebe o mesmo conserto do passo 2 antes da instalação.</p>
+<p class="say" id="t-a"></p>
 </div>
 <div class="col">
-<label class="f w" for="p5a"><span>Linhas 4 a 21, de ponta a ponta<small>Por exemplo: todas 00.7, menos …</small></span><textarea id="p5a"></textarea></label>
-<label class="f w" for="p5b"><span>Pernas do J1 contra o terra<small>Por exemplo: 5, 19, 20 baixo; o resto 1</small></span><textarea id="p5b"></textarea></label>
-<label class="f w" for="p5c"><span>Vizinhas no J1<small>Por exemplo: todas 1, menos 19–20</small></span><textarea id="p5c"></textarea></label>
+<label class="f" for="a5"><span>Posição 5 ao pino 4</span><input id="a5" autocomplete="off"></label>
+<label class="f" for="a19"><span>Posição 19 ao pino 4</span><input id="a19" autocomplete="off"></label>
+<label class="f" for="a20"><span>Posição 20 ao pino 4</span><input id="a20" autocomplete="off"></label>
+<label class="f" for="a17"><span>Posição 17 ao pino 4<small>Tem que dar 1</small></span><input id="a17" autocomplete="off"></label>
+<label class="f" for="a17b"><span>Posição 17 ao pino 7<small>Tem que dar 1</small></span><input id="a17b" autocomplete="off"></label>
+<label class="f w" for="a7"><span>Se alguma deu 1 no pino 4: a mesma posição ao pino 7<small>Por exemplo: 19 ao pino 7 00.8</small></span><input id="a7" autocomplete="off"></label>
 </div>
 </div>
 </section>
@@ -255,7 +328,7 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <h2>Depois</h2>
 <ol>
 <li>Amp consertado: display e som.</li>
-<li>No amp, medir as linhas 5, 19 e 20 (um guia próprio, quando chegar a hora).</li>
+<li>Passo 5 inteiro certo, incluindo o 5.5 (linhas 5, 19 e 20 no amp).</li>
 <li>Instalar a placa, com o mesmo cuidado da primeira vez e fita isolante nas duas faces.</li>
 <li>Escrever o programa do Pico que escreve no display. O U1 deixa o display com a placa principal por padrão: se a escrita não funcionar, o display funciona como sem a placa.</li>
 </ol>
@@ -268,19 +341,40 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <script>
 {
 const $=i=>document.getElementById(i),KEY='mr780-interposer-fix';
-const F={p2:'Passo 2 (linha 17)',p3:'Passo 3 (U1 pela linha 18)',p5a:'Aceitação: linhas 4 a 21',p5b:'Aceitação: J1 contra o terra',p5c:'Aceitação: vizinhas no J1',notes:'Notas'};
-const ids=Object.keys(F);
+const R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const G={g:{rows:R(1,21),lab:n=>'J1 '+n,exp:n=>[5,19,20].includes(n)?'low':'open',hint:n=>[5,19,20].includes(n)?'baixo':'1',title:'J1 contra o terra'},
+ e:{rows:R(4,21),lab:n=>'J1 '+n+' ↔ J2 '+(22-n),exp:()=>'low',hint:()=>'baixo',title:'Ponta a ponta'},
+ v:{rows:R(1,20),lab:n=>n+'–'+(n+1),exp:n=>n===19?'low':'open',hint:n=>n===19?'baixo':'1',title:'Vizinhas no J1'}};
+for(const k in G){const box=$('g-'+k);for(const n of G[k].rows){const l=document.createElement('label');l.id='l-'+k+n;l.innerHTML='<b>'+G[k].lab(n)+'</b><small>'+G[k].hint(n)+'</small><input id="'+k+n+'" autocomplete="off" inputmode="decimal">';box.append(l)}}
+const F={p2:'Passo 2 (linha 17)',p3:'Passo 3 (U1 pela linha 18)'};
+for(const k in G)for(const n of G[k].rows)F[k+n]=G[k].title+', '+G[k].lab(n).toLowerCase();
+Object.assign(F,{a5:'5.5 posição 5 ao pino 4',a19:'5.5 posição 19 ao pino 4',a20:'5.5 posição 20 ao pino 4',a17:'5.5 posição 17 ao pino 4',a17b:'5.5 posição 17 ao pino 7',a7:'5.5 ao pino 7',notes:'Notas'});
+const ids=Object.keys(F).filter(i=>$(i));
+const cls=v=>{v=(v||'').trim().toLowerCase().replace(',','.');if(!v)return'';if(/^-?1\.?$/.test(v)||/^(ol|nada|n[aã]o)$/.test(v))return'open';if(/^bip/.test(v))return'low';const n=parseFloat(v);if(isNaN(n))return'odd';return n<=5?'low':'mid'};
+const say=(i,t,bad)=>{const e=$(i);e.textContent=t;e.classList.toggle('bad',!!bad)};
+const draw=()=>{
+ for(const k in G){const bad=[],miss=[];
+  for(const n of G[k].rows){const c=cls($(k+n).value),l=$('l-'+k+n);l.classList.remove('ok','bad');if(!c){miss.push(n);continue}const ok=c===G[k].exp(n);l.classList.add(ok?'ok':'bad');if(!ok)bad.push(G[k].lab(n))}
+  say('t-'+k,bad.length?'Fora do esperado: '+bad.join(', ')+'. Repita essas com cuidado; se repetir, pare e mande no chat.':miss.length===G[k].rows.length?'':miss.length?'Até aqui, tudo como esperado. Faltam '+miss.length+'.':'Tudo como esperado.',bad.length)}
+ const A={a5:'low',a19:'low',a20:'low',a17:'open',a17b:'open'},ab=[],am=[],a7=[];
+ for(const i in A){const c=cls($(i).value);if(!c)am.push(i);else if(A[i]==='low'&&c==='open')a7.push(i.slice(1));else if(c!==A[i])ab.push(F[i].replace('5.5 ',''))}
+ const n=Object.keys(A).length;
+ say('t-a',ab.length?'Fora do esperado: '+ab.join(', ')+'. Não instale; mande no chat.':a7.length?'Posição '+a7.join(', ')+' deu 1 no pino 4: meça no pino 7 e mande no chat antes de concluir.':am.length===n?'':am.length?'Até aqui, certo.':'As três são terra e a 17 está isolada.',ab.length||a7.length)};
 const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
 const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
-for(const i of ids)$(i).addEventListener('input',save);
+for(const i of ids)$(i).addEventListener('input',()=>{save();draw()});
 $('copy').onclick=async()=>{
- const t=['MR 780, interposer, leituras',...ids.filter(i=>$(i).value.trim()).map(i=>F[i]+': '+$(i).value.trim())].join('\n');
+ const inG=i=>/^[gev]\d+$/.test(i),out=['MR 780, interposer, leituras'];
+ for(const i of ids)if(!inG(i)&&$(i).value.trim())out.push(F[i]+': '+$(i).value.trim());
+ for(const k in G){const p=G[k].rows.filter(n=>$(k+n).value.trim()).map(n=>G[k].lab(n).replace('Contato ','').replace('Linha ','')+'='+$(k+n).value.trim());if(p.length)out.push(G[k].title+': '+p.join('; '))}
+ const t=out.join('\n');
  try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}
 };
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+draw();
 const hot=window.claude?.hot;hot?.snapshot?.(state);
-const start=d=>{if(d&&Object.keys(d).length)load(d)};
+const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>

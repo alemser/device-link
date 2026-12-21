@@ -6,16 +6,11 @@ file, and correct this file when they differ.
 ## Magnat MR 780 (`devices/mr780`), hybrid amplifier
 
 - No service manual or schematic found. `docs/manual/` holds the owner's manual only.
-- Read the **end** of `docs/measurements.md` and `docs/report-2026-12-16-rev4-pt.html`. Earlier diagnoses are
-  superseded.
-- Display dark since 2026-12-14. Measured: 0.4 V AC and DC at the display supply's input (joint 19) with the amp
-  on; wiring whole from there to CN5 pin 10 (flat line 17, `ACC16.5V`). The feed is missing upstream: cable,
-  amplifier board or transformer. Guide: `docs/display-fix-guide/`.
-- Headphone output silent while REC OUT is normal. No measurement ties this to the display fault. Speakers are
-  untested, and DC at their terminals is not measured.
-- Line 4 is a logic line (10 kΩ pull-up), not a supply. Line 17 is a feed, not ground, although it beeped with the
-  chassis in November.
-- Interposer rev 2.2 gets both lines wrong. It must not go back in.
+- Read `docs/circuit.md` first (known circuit, reference readings, traps), then `docs/repair-2026-12.md`.
+- Repaired on 2026-12-21: R46 (amplifier board) replaced, Q20 (main board) burnt and removed, its replacement pending.
+- Line 4 is a logic line (10 kΩ pull-up), not a supply. Line 17 is a 14 V AC feed and line 5 is open on the bare main
+  board, although both beeped with the chassis in November.
+- Interposer rev 2.2 gets all three lines wrong. It must not go back in.
 - The main board covers CN12, BL3 and the transformer plugs on the amplifier board.
 - High voltage: the valve board and the SMPS board.
 

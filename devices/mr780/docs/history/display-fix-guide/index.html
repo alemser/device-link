@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MR 780: conserto do display</title>
-<meta name="claude:search" content="Guia ilustrado de bancada, em português, para achar e consertar a alimentação que falta ao display de um amplificador híbrido. Seis passos com fotos marcadas, ajustes do multímetro e campos para cada leitura. Um mapa do caminho da alimentação se atualiza com as leituras e aponta o trecho com defeito, e um botão copia tudo para o chat.">
+<meta name="claude:search" content="Guia ilustrado de bancada, em português, para achar e consertar a alimentação que falta ao display de um amplificador híbrido. Passos com fotos marcadas, ajustes do multímetro e campos para cada leitura, da troca de um resistor à conferência de uma área da placa principal e ao teste de som depois do conserto. Um mapa do caminho da alimentação se atualiza com as leituras e aponta o trecho com defeito, e um botão copia tudo para o chat.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
@@ -12,8 +12,8 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+h1,h2,h3,h4{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}h4{font-size:19px}
 p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
 .top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
 .in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
@@ -64,7 +64,7 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <div class="top"><div class="in">
 <h1>Conserto do display do MR 780</h1>
 <p>O display está apagado porque a alimentação <b>ACC16.5V</b> não chegava à placa do display. <b>Causa achada em 18/12:</b> o resistor <b>R46</b> (10 Ω, 1 W), na placa do amplificador, abriu durante o curto do interposer. O R46 velho já foi tirado.</p>
-<p><b>Agora:</b> soldar o R46 novo e conferir (passo 6). <b>Depois:</b> remontar e ligar (passo 7).</p>
+<p><b>Agora:</b> soldar o R46 novo e conferir (passo 6), e olhar o canto da placa principal de onde saiu a segunda fumaça (passo 6b). <b>Depois:</b> remontar, ligar e testar o som (passo 7).</p>
 <div class="path" id="path">
 <div class="seg" id="s-wind"><b>Enrolamento do transformador</b><i></i></div>
 <div class="seg" id="s-plug"><b>Plugue do transformador</b><i></i></div>
@@ -391,16 +391,35 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <li>Corte as sobras das pernas 1 mm acima da solda.</li>
 </ol>
 <h3>Conferir antes de montar</h3>
+<p>Aparelho <b>fora da tomada</b>. Multímetro em <b>200 Ω</b>. São três olhadas e duas medidas.</p>
+<h4>Olhar</h4>
+<label class="f" for="ck1"><span>As sobras das pernas foram cortadas (1 a 2 mm acima da solda)<small>Por baixo fica o fundo de metal do chassi</small></span><select id="ck1"><option value="">Ainda não</option><option value="yes">Sim</option></select></label>
+<label class="f" for="ck2"><span>As duas soldas são cones lisos, sem furo ao lado da perna<small>Furo ou solda fosca: fluxo, ferro 2 a 3 s, um pouco de solda nova</small></span><select id="ck2"><option value="">Ainda não</option><option value="yes">Sim</option></select></label>
+<label class="f" for="ck3"><span>Por cima, a perna dobrada do R46 fica a 2 mm ou mais do resistor cinza vizinho<small>As duas são metal nu</small></span><select id="ck3"><option value="">Ainda não</option><option value="yes">Sim</option></select></label>
+<h4>Medida 1: o resistor</h4>
+<p>Uma ponta em <b>cada solda do R46</b>, por baixo (as duas marcadas na foto ao lado). Esperado: perto de <b>10.7</b> (os 10 Ω mais as pontas).</p>
+<label class="f" for="r46new"><span>Solda A até solda B<small>Perto de 10.7</small></span><input id="r46new" autocomplete="off"></label>
+<h4>Medida 2: o caminho do ACC até o resistor</h4>
+<p>O <b>plugue solto</b> é a ponta do cabo de dez fios que você tirou do CN5. O <b>contato 10</b> dele é o do ACC (o da ponta; a mesma numeração da foto do CN5, no passo 1).</p>
 <ol>
-<li>R46 novo de perna a perna, em 200: perto de <b>10.7</b> (10 Ω mais o 00.7 das pontas).</li>
-<li>Ponta fixa no contato 10 do plugue solto, a outra em cada solda do R46: uma dá perto de <b>00.7</b> (o lado do ACC) e a outra perto de <b>11</b> (através do resistor novo). Assim o caminho do ACC está fechado.</li>
-<li>A solda que deu perto de 11, contra um pino 0 do soquete, em 20k: deu 1 antes da troca; não pode dar perto de zero.</li>
+<li>Uma ponta <b>fixa no contato 10 do plugue solto</b>.</li>
+<li>A outra na <b>solda A</b>: anote. Depois na <b>solda B</b>: anote.</li>
+<li>Esperado: <b>uma perto de 00.7</b> (o lado onde o ACC chega) e <b>a outra perto de 11</b> (passando pelo resistor novo). Não importa qual é qual.</li>
 </ol>
-<label class="f" for="r46new"><span>R46 novo, perna a perna<small>Perto de 10.7 em 200</small></span><input id="r46new" autocomplete="off"></label>
-<label class="f" for="r46path"><span>Plugue, contato 10, até a solda mais distante do R46<small>Perto de 11 em 200</small></span><input id="r46path" autocomplete="off"></label>
-<p>Mande essas leituras e uma foto das soldas novas antes de remontar. Depois, passo 7.</p>
+<label class="f" for="r46a"><span>Contato 10 até a solda A</span><input id="r46a" autocomplete="off"></label>
+<label class="f" for="r46path"><span>Contato 10 até a solda B</span><input id="r46path" autocomplete="off"></label>
+<p class="say" id="t-r46"></p>
+<p>Copie as leituras para o chat antes de remontar. O passo 6b já foi feito em 19/12; o próximo é o passo 7.</p>
 </div>
 <div class="col">
+<figure><div class="ph"><img src="r46-new-under.jpg" alt="As duas soldas do R46 novo, por baixo">
+<u style="left:18%;top:28%"></u><s style="left:33%;top:22%">solda A</s>
+<u style="left:21%;top:44%"></u><s style="left:8%;top:52%">solda B</s></div>
+<figcaption>O R46 novo por baixo (21/12), antes de cortar a perna. Solda A: ao lado do quadradinho branco. Solda B: dentro do círculo branco.</figcaption></figure>
+<figure><div class="ph"><img src="r46-new-top.jpg" alt="O R46 novo por cima, ao lado do resistor cinza vizinho e da ponte BL1">
+<u style="left:52%;top:33%"></u><s style="left:40%;top:20%">R46 novo</s>
+<u style="left:66%;top:38%;border-color:#7cc"></u><s style="left:80%;top:52%">vizinho</s></div>
+<figcaption>Por cima: a perna dobrada do R46 passa perto do resistor cinza vizinho. Confira a folga.</figcaption></figure>
 <figure><div class="ph"><img src="r46-top.jpg" alt="R45, R46 e R47 por cima, ao lado da ponte BL1">
 <u style="left:30%;top:68%"></u><s style="left:22%;top:84%">R46 (já tirado)</s></div>
 <figcaption>Por cima, antes de tirar: o R46 em pé, ao lado do R47 e da ponte BL1 (2W06). O R45, no alto, é igual a ele e serve de modelo para dobrar a perna.</figcaption></figure>
@@ -412,17 +431,56 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 </section>
 
 <section>
+<h2>Passo 6b. O canto da segunda fumaça</h2>
+<div class="two">
+<div class="col">
+<p><b>Por que olhar.</b> O R46 explica a primeira fumaça: o cheiro perto do CN8 e o condutor do flat queimado, no lado esquerdo. A <b>segunda fumaça</b> (14/12, 21:42, com o fio da linha 18 à linha 4) saiu de outro lugar. Pela sua foto daquela noite, foi do <b>canto direito da placa principal</b>, onde ficam o U200, o CN5 e três chips de áudio (U27, U28, U29). Até hoje <b>ninguém achou o que queimou ali</b>. O U200, a bobina L200 e o diodo D200 foram medidos e estão bons.</p>
+<p>No mesmo canto há um <b>R138</b>: um resistor em pé, de corpo cinza, do mesmo tipo do R46. Ele fica ao lado da ponta <code>+12V</code>/<code>ACC</code> do CN5 e dos capacitores dos chips de áudio. É o primeiro suspeito, também para a falta de som. Isso é <b>suposição</b>: ninguém mediu o R138 ainda.</p>
+<p>Na mesma área ficam um <b>regulador de 3 pernas</b> na beira da placa e os chips U27 a U29. Eles também entram na olhada.</p>
+<p class="set">Fora da tomada, com a placa principal ainda fora do aparelho. Multímetro em 200 Ω, menos onde for dito.</p>
+<ol>
+<li><b>Cheire e olhe</b> o canto marcado, dos dois lados da placa. Procure resistor escurecido, chip com rachadura ou ponto marrom, capacitor estufado. No cobre, use uma lanterna bem de lado (luz rasante) e procure máscara enrugada, bolhas ou trilha escura. Lembre que, por baixo, tudo aparece espelhado: o CN5 (a fileira de 10 pernas) fica do lado esquerdo.</li>
+<li><b>R138, perna a perna.</b> Anote também as cores das faixas, numa foto com flash.</li>
+<li><b>Em que alimentação o R138 está.</b> Ponta fixa numa perna do R138; a outra nos pinos 10 (<code>ACC</code>), 9 (<code>+12V</code>) e 6 (<code>−12V</code>) do CN5. Depois, a outra perna do R138 contra os mesmos três. Anote qual par deu baixo (perto de 00.7).</li>
+<li><b>As duas alimentações dos chips de áudio.</b> Multímetro em <b>20k</b>. Ponta preta no pino 7 (<code>AGND</code>) do CN5, vermelha no pino 9 (<code>+12V</code>); anote o número depois de parar de subir. Depois a vermelha no pino 6 (<code>−12V</code>). Troque as pontas e repita os dois. Perto de zero em qualquer um é curto: não ligue. Uma diferença grande entre o +12V e o −12V também é pista.</li>
+</ol>
+<label class="f" for="r138"><span>R138, perna a perna<small>Um número; 1 quer dizer aberto</small></span><input id="r138" autocomplete="off"></label>
+<p class="say" id="t-r138"></p>
+<label class="f" for="r138rail"><span>Uma perna do R138 bipa com o pino do CN5<small>Perto de 00.7</small></span><select id="r138rail"><option value="">Ainda não medido</option><option value="acc">Pino 10, ACC</option><option value="p12">Pino 9, +12V</option><option value="m12">Pino 6, −12V</option><option value="none">Nenhum</option></select></label>
+<label class="f w" for="rails"><span>CN5 ao pino 7, em 20k: pino 9 (+12V) e pino 6 (−12V), nos dois sentidos das pontas<small>Ex.: 9: 03.2 / 02.9; 6: 03.4 / 03.0</small></span><input id="rails" autocomplete="off"></label>
+<label class="f w" for="corner"><span>O que você viu ou cheirou no canto (dos dois lados)</span><textarea id="corner"></textarea></label>
+<p>Mande as leituras e as fotos (faixas do R138 e o cobre com luz rasante) antes de remontar. Uma peça escura, aberta ou com cheiro de queimado entra no conserto agora, com a placa fora.</p>
+</div>
+<div class="col">
+<figure><div class="ph"><img src="main-board.jpg" alt="Placa principal inteira dentro do aparelho, painel de trás no alto">
+<u style="left:78%;top:56%;width:38%;height:42%;border-radius:8px"></u><s style="left:78%;top:31%">canto da 2ª fumaça</s>
+<u style="left:26%;top:84%"></u><s style="left:26%;top:76%">CN8 (1ª fumaça)</s></div>
+<figcaption>A placa principal na noite de 14/12, depois da segunda fumaça. Painel de trás no alto: visto da frente do aparelho, o canto marcado fica do <b>lado direito</b>. O R46 fica em outra placa, a do amplificador, mais à esquerda.</figcaption></figure>
+<figure><div class="ph"><img src="smoke2-corner.jpg" alt="Canto da placa principal com U200, R138, chips U27 a U29 e o CN5">
+<u style="left:73.5%;top:50.5%"></u><s style="left:73.5%;top:44%">R138</s>
+<u style="left:37%;top:58%"></u><s style="left:37%;top:66%">U200</s>
+<u style="left:76.5%;top:40%"></u><s style="left:86%;top:33%">regulador</s>
+<u style="left:55%;top:60%"></u><s style="left:55%;top:54%">U28</s>
+<u style="left:70%;top:60%"></u><s style="left:63%;top:66%">U27</s>
+<u style="left:62%;top:71%"></u><s style="left:62%;top:77%">U29</s>
+<u style="left:75%;top:83.5%"></u><s style="left:83%;top:89%">CN5 pino 10 (ACC)</s>
+<u style="left:72.5%;top:83.5%"></u><s style="left:63%;top:89%">pino 9 (+12V)</s></div>
+<figcaption>A sua foto com zoom de 14/12, 21:48. Os pinos do CN5, da esquerda: <code>D5V</code>, <code>VCC</code>, <code>VCC</code>, <code>DGND</code>, <code>DGND</code>, <code>−12V</code> (6), <code>AGND</code>, <code>AGND</code>, <code>+12V</code> (9), <code>ACC</code> (10). Confira a contagem pela serigrafia antes de medir.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section>
 <h2>Passo 7. Provar o conserto</h2>
 <div class="two">
 <div class="col">
 <h3>Ainda fora da tomada</h3>
 <ol>
 <li>Recoloque a placa do amplificador com os mesmos parafusos, os cabos dela e os plugues do transformador. Depois a placa principal, todos os parafusos e todos os cabos <b>menos o do CN5</b>. Compare com as suas fotos.</li>
-<li>No plugue solto, meça o contato 10 contra o chassi, como no passo 1. Em novembro dava perto de 0; o esperado é baixo de novo. Se der 1, mande antes de ligar.</li>
 <li>Meça o <b>pino 10</b> do CN5, na placa principal, contra o chassi. Deve dar <b>1</b>, como deu em 16 de dezembro com o cabo solto. Uma leitura baixa indica curto: não ligue.</li>
 <li>Encaixe o cabo no CN5.</li>
 </ol>
-<label class="f" for="src2"><span>Plugue, contato 10 ao terra, depois do conserto<small>Tem que dar poucos ohms</small></span><input id="src2" autocomplete="off"></label>
+<label class="f" for="src2"><span>Plugue, contato 10 ao terra, depois do conserto<small>Deu 1 em 21/12. Não decide nada: não se sabe se esse caminho passa pela placa</small></span><input id="src2" autocomplete="off"></label>
 <label class="f" for="short"><span>CN5 pino 10 ao chassi<small>Tem que dar 1</small></span><input id="short" autocomplete="off"></label>
 <p class="say" id="t-go"></p>
 <h3>Primeira vez ligado</h3>
@@ -435,16 +493,111 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <p class="say" id="t-lit"></p>
 </div>
 <div class="col">
-<figure><div class="ph"><img src="joint19.jpg" alt="Verso da placa do display com a solda 19 e a solda de terra M circuladas"></div>
-<figcaption>Só é preciso se o display continuar apagado.</figcaption></figure>
+<figure><div class="ph"><img src="joint19-wide.jpg" alt="Verso inteiro da placa do display, com a solda M e a solda 19 circuladas">
+<u style="left:58.9%;top:30.9%"></u><s style="left:58.9%;top:25.5%">M (terra)</s>
+<u style="left:64.4%;top:47.5%"></u><s style="left:64.4%;top:53%">19</s></div>
+<figcaption><b>1. Onde fica.</b> Verso da placa do display, com o conector do flat branco embaixo. <b>M</b> é a última solda grande, à direita, da fileira comprida de soldas do tubo, no meio da placa. <b>19</b> fica logo à direita do furo redondo de parafuso que está acima e à direita do conector do flat: é a solda da esquerda do primeiro dos três capacitores em fila (símbolo com +).</figcaption></figure>
+<figure><div class="ph"><img src="joint19.jpg" alt="De perto: a solda 19 e a solda de terra M circuladas"></div>
+<figcaption><b>2. De perto.</b> A mesma região: M em cima à esquerda, o furo de parafuso embaixo à esquerda, a 19 ao lado dele.</figcaption></figure>
 <h3>Se continuar apagado</h3>
-<p>Você pode repetir a medida com o aparelho ligado que fez em 16 de dezembro, ou deixar para um técnico. Multímetro em <b>200 V AC</b>, ponta preta no M e vermelha na solda 19, e não encoste em mais nada.</p>
-<label class="f" for="ac19"><span>Solda 19 ao M, ligado<small>Deu 00.4. Pelo nome, o esperado é perto de 16</small></span><input id="ac19" autocomplete="off"></label>
+<p>Em 21/12, com o R46 novo, o aparelho ligou (luz de standby, clique ao ligar, segundo clique aos 30 segundos), sem cheiro nem ruído, mas o display ficou apagado. Falta saber se a tensão do ACC chega ao display. É a medida de 16 de dezembro, repetida; se preferir, fica para um técnico.</p>
+<ol>
+<li>Fora da tomada: cabo do CN5 encaixado, caixas e fones desligados. Ache a solda 19 e a solda M na foto.</li>
+<li>Multímetro em <b>200 V AC</b>. Aparelho <b>ligado por completo, não em standby</b>: tomada, chave de trás, botão de ligar na frente, e espere o segundo clique (uns 30 segundos).</li>
+<li>Ponta preta no M, vermelha na solda 19. Não encoste em mais nada. Anote.</li>
+<li>Mude para <b>200 V DC</b> e repita nos mesmos dois pontos. Desligue e tire da tomada.</li>
+</ol>
+<p>Se não alcançar as soldas com firmeza, não force: avise no chat.</p>
+<label class="f" for="ac19"><span>Solda 19 ao M, ligado, 200 V AC<small>Deu 00.4 em 16/12. Pelo nome, o esperado é perto de 16</small></span><input id="ac19" autocomplete="off"></label>
+<label class="f" for="dc19"><span>Solda 19 ao M, ligado, 200 V DC<small>Deu 00.4 em 16/12</small></span><input id="dc19" autocomplete="off"></label>
 <p class="say" id="t-ac"></p>
 </div>
 </div>
+<h3>Passo 8. A tensão chega (14 V AC em 21/12): seguir dentro da placa do display</h3>
+<p>Em 21/12 a solda 19 deu <b>14 V AC</b>, onde em 16/12 dava 00.4. O R46 novo resolveu a falta de alimentação. O display continua apagado, então a busca passa para a fonte que fica na própria placa do display: ela transforma esses 14 V AC na tensão contínua do tubo. São três leituras, numa ligada só.</p>
+<figure><div class="ph"><img src="supply-points.jpg" alt="Soldas numeradas de 1 a 23 da fonte do display, no verso da placa"></div>
+<figcaption>A mesma região da solda 19 (embaixo, à esquerda, ao lado do furo de parafuso). Use só os pontos <b>22</b>, <b>20</b> e <b>1</b>. O terra é o mesmo M de antes.</figcaption></figure>
+<ol>
+<li>Fora da tomada: multímetro em <b>200 V DC</b> (V com a linha contínua e a pontilhada). Ache os pontos 22, 20 e 1 na foto.</li>
+<li>Ligue por completo e espere o segundo clique.</li>
+<li>Ponta preta no <b>M</b>. Ponta vermelha, uma de cada vez, no <b>22</b>, no <b>20</b> e no <b>1</b>. Anote cada número.</li>
+<li>Desligue e tire da tomada.</li>
+</ol>
+<p>Pode haver até uns 60 V nesses pontos: não encoste os dedos nas soldas, e não deixe a ponta escorregar entre duas soldas. Se não alcançar com firmeza, não force.</p>
+<label class="f" for="p22"><span>Ponto 22 ao M, ligado, 200 V DC<small>Primeiro estágio da fonte. Em 15/12, sem alimentação, dava 0.35</small></span><input id="p22" autocomplete="off"></label>
+<label class="f" for="p20"><span>Ponto 20 ao M, ligado, 200 V DC<small>Saída da fonte, antes do regulador</small></span><input id="p20" autocomplete="off"></label>
+<label class="f" for="p1"><span>Ponto 1 ao M, ligado, 200 V DC<small>O que chega ao tubo. Em 15/12 dava 0</small></span><input id="p1" autocomplete="off"></label>
+<p class="say" id="t-p8"></p>
+<h3>Passo 9. A fonte do display funciona (21/12): a linha 4</h3>
+<p>Em 21/12 os pontos deram 34.5 (22), 50.8 (20) e <b>35.5 V no ponto 1</b>, que é o que chega ao tubo. A fonte da placa do display está boa. Falta a <b>linha 4</b>, o sinal de "ligar" que a placa principal manda ao display: com o display bom dava 4.78 V, e depois de 14/12 dava 2.19 V. É a solda <b>I</b> da fileira do tubo.</p>
+<figure><div class="ph"><img src="tube-row.jpg" alt="Fileira de soldas do tubo, com letras de A a M"></div>
+<figcaption>A fileira comprida de soldas do tubo, a mesma que termina no M à direita. A <b>I</b> é a nona letra; a partir do M, vindo para a esquerda: L e K juntas, depois J, depois I.</figcaption></figure>
+<ol>
+<li>Fora da tomada: multímetro em <b>20 V DC</b>. Ache a solda I e o M.</li>
+<li>Ligue por completo e espere o segundo clique.</li>
+<li>Ponta preta no <b>M</b>, vermelha na <b>I</b>. Anote. Não encoste na <b>F</b>: ela tem 35 V e fica ao lado da G, de 5 V.</li>
+<li>Desligue e tire da tomada.</li>
+</ol>
+<label class="f" for="pI"><span>Solda I ao M, ligado, 20 V DC<small>Display bom: 4.78. Depois de 14/12: 2.19</small></span><input id="pI" autocomplete="off"></label>
+<p class="say" id="t-p9"></p>
+<h3>Passo 10. Quem puxa a linha 4: a placa principal ou o display?</h3>
+<p class="say bad">Este passo não funciona como está escrito: com o flat fora do CN8 o aparelho não sai do standby, porque o botão de ligar passa pelo flat (visto em 21/12: pernas 2 e 1 do Q11 em 0.09 e 0.10 V). Não use as leituras deste passo. O substituto está sendo combinado no chat.</p>
+<p>Em 21/12 a solda I deu <b>2.19 V</b> com a fonte do tubo funcionando, e de novo 2.19 V com o par branco da placa dos fones solto. Agora a mesma linha é medida na <b>placa principal, com o flat do display fora</b>. Sem o display pendurado, ela tem que subir para perto de 4.8 V. Se subir, quem puxa é a placa do display. Se não subir, é a placa principal.</p>
+<div class="two"><div class="col">
+<figure><div class="ph"><img src="q11-where.jpg" alt="Placa principal inteira com a região do Q11 marcada, ao lado do conector do flat"></div>
+<figcaption><b>1. Onde fica.</b> O Q11 é o último da fileira de transistores pequenos, encostado no conector do flat (CN8), entre o R149 e o R150.</figcaption></figure>
+</div><div class="col">
+<figure><div class="ph"><img src="q11-legs.jpg" alt="As três pernas do Q11, numeradas"></div>
+<figcaption><b>2. De perto.</b> A perna <b>1</b> é a que fica sozinha de um lado: é a linha 4. A perna <b>2</b> serve de controle.</figcaption></figure>
+</div></div>
+<h4>Sem energia (fora da tomada)</h4>
+<ol>
+<li>Confira que o par branco da placa dos fones está encaixado de volta.</li>
+<li>Solte o flat branco do <b>CN8, na placa principal</b>, e afaste a ponta solta para que não encoste em nada. A ponta do display pode ficar encaixada.</li>
+<li>Multímetro em <b>20 V DC</b>.</li>
+</ol>
+<h4>Com energia (só para as duas leituras)</h4>
+<ol start="4">
+<li>Ligue por completo e espere o segundo clique.</li>
+<li>Ponta preta num parafuso do chassi. Ponta vermelha na <b>perna 2</b> do Q11. Tem que dar perto de <b>3.27</b>: é o controle de que o terra e a ponta estão bons.</li>
+<li>Ponta vermelha na <b>perna 1</b> (a sozinha). Anote. Encoste só nela: as pernas são pequenas.</li>
+</ol>
+<h4>Sem energia de novo</h4>
+<ol start="7">
+<li>Desligue, tire da tomada, e só então encaixe o flat de volta no CN8, reto e até o fim.</li>
+</ol>
+<label class="f" for="q2"><span>Q11 perna 2, flat fora, 20 V DC<small>Controle. Em 15/12: 3.27</small></span><input id="q2" autocomplete="off"></label>
+<label class="f" for="q1"><span>Q11 perna 1 (linha 4), flat fora, 20 V DC<small>Com o flat no lugar: 2.19</small></span><input id="q1" autocomplete="off"></label>
+<p class="say" id="t-p10"></p>
+<h3>Passo 11. O que mais está ligado na linha 4, na placa do display</h3>
+<p>Em 21/12, sem energia e com o flat fora do CN8, os pinos H, I, J e K do tubo deram números parecidos (1 num sentido; 9.68, 10.11, 10.42 e 10.44 no outro). O pino I não mostra dano. Falta saber se a linha 4 também vai até o transistor <b>Q6</b>, que fica ao lado do conector do par branco dos fones. <b>Tudo fora da tomada.</b></p>
+<figure><div class="ph"><img src="q6-back.jpg" alt="Verso da placa do display, região do Q6, com as três soldas marcadas">
+<u style="left:63.7%;top:56.3%"></u><s style="left:63.7%;top:63.5%">a</s>
+<u style="left:68.7%;top:56.3%"></u><s style="left:68.7%;top:63.5%">b</s>
+<u style="left:74%;top:56.3%"></u><s style="left:74%;top:63.5%">c</s></div>
+<figcaption>Verso da placa do display, à direita da região da fonte (os capacitores com + da solda 19 estão à esquerda). O Q6 são as <b>três soldas juntas dentro de um retângulo branco</b>; logo abaixo, à esquerda, ficam as duas soldas do conector do par branco.</figcaption></figure>
+<ol>
+<li>Fora da tomada, flat branco fora do CN8.</li>
+<li>Multímetro em <b>20k</b>. Ponta vermelha na solda <b>I</b> da fileira do tubo.</li>
+<li>Ponta preta em <b>a</b>, depois <b>b</b>, depois <b>c</b>. Anote os três.</li>
+<li>Flat de volta no CN8.</li>
+</ol>
+<label class="f" for="q6a"><span>Solda I até a, 20k</span><input id="q6a" autocomplete="off"></label>
+<label class="f" for="q6b"><span>Solda I até b, 20k</span><input id="q6b" autocomplete="off"></label>
+<label class="f" for="q6c"><span>Solda I até c, 20k</span><input id="q6c" autocomplete="off"></label>
+<h3>Depois do display: caixas e som</h3>
+<p>A falta de som é outro defeito, ainda aberto. Pode ter a ver com o canto da segunda fumaça ou não: nenhuma medida liga os dois. Faça nesta ordem e pare no primeiro resultado ruim.</p>
+<ol>
+<li><b>DC nos bornes das caixas</b>, com o aparelho ligado, <b>sem caixas</b>, volume no mínimo. Multímetro em <b>20 V DC</b>, ponta vermelha no borne + e preta no borne − do mesmo canal. Faça um canal, depois o outro. O normal é <b>00.00 a 00.05</b>. Acima de 00.10, em qualquer canal, desligue e não ligue as caixas.</li>
+<li><b>Fones</b>, volume baixo, uma fonte que você sabe que toca (o CD). Depois as caixas, volume baixo.</li>
+<li><b>Só se os fones continuarem mudos, e só se quiser:</b> a tensão no R138 com o aparelho ligado. Prenda a ponta preta no parafuso de terra antes de ligar; depois encoste só a vermelha na perna de cima do R138, em 20 V DC, e em mais nada. Se o passo 6b mostrou que ele está no +12V, o esperado é perto de 12; no −12V, perto de −12. Pode deixar isso para um técnico.</li>
+</ol>
+<label class="f" for="dcl"><span>DC no borne esquerdo (+ ao −)<small>00.00 a 00.05</small></span><input id="dcl" autocomplete="off"></label>
+<label class="f" for="dcr"><span>DC no borne direito (+ ao −)<small>00.00 a 00.05</small></span><input id="dcr" autocomplete="off"></label>
+<p class="say" id="t-dc"></p>
+<label class="f w" for="snd"><span>O som</span><select id="snd"><option value="">Ainda não testado</option><option value="ok">Fones e caixas normais</option><option value="hpmute">Fones mudos, caixas normais</option><option value="weak">Fones mudos, caixas fracas</option><option value="other">Outra coisa (escreva nas notas)</option></select></label>
+<label class="f" for="v138"><span>R138, perna de cima ao terra, ligado<small>Opcional, 20 V DC</small></span><input id="v138" autocomplete="off"></label>
 <label class="f w" for="notes"><span>Mais alguma coisa que você notou</span><textarea id="notes"></textarea></label>
-<p class="note">A falta de som é uma questão separada, ainda aberta. Com o display funcionando, teste o som de novo antes de procurar um segundo defeito, e meça a tensão DC nos bornes das caixas antes de ligar as caixas.</p>
 </section>
 </main>
 
@@ -453,7 +606,7 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <script>
 {
 const $=i=>document.getElementById(i),KEY='mr780-display-repair';
-const F={lead:'Pontas encostadas',pair:'Plugue, contato 4 ao 5',plug:'Plugue, contato 10 ao terra (menor)',volts:'BL3 + ao - (V DC)',cable:'Fio do ACC, CN12 ao plugue do CN5',source:'CN12 ACC16.5V ao terra (menor)',wind:'Todo fio do transformador tem par baixo',wn:'Pares do enrolamento',map:'ACC16.5V chega a um pino do soquete',mn:'Pinos dos soquetes',conf:'Confirmação com o plugue fixo',legs:'Leituras do 4d que não deram 1',cables:'Cabos soltos (passo 5)',copper:'O que foi visto no cobre (passo 5)',trace:'Caminho do ACC por baixo (5c)',r46new:'R46 novo, perna a perna',r46path:'Plugue até a solda mais distante do R46',ret:'Pino do par chega ao terra',src2:'Depois do conserto: contato 10 ao terra',short:'CN5 pino 10 ao chassi',lit:'Display ao ligar',ac19:'Solda 19 ao M (V AC, ligado)',notes:'Notas'};
+const F={lead:'Pontas encostadas',pair:'Plugue, contato 4 ao 5',plug:'Plugue, contato 10 ao terra (menor)',volts:'BL3 + ao - (V DC)',cable:'Fio do ACC, CN12 ao plugue do CN5',source:'CN12 ACC16.5V ao terra (menor)',wind:'Todo fio do transformador tem par baixo',wn:'Pares do enrolamento',map:'ACC16.5V chega a um pino do soquete',mn:'Pinos dos soquetes',conf:'Confirmação com o plugue fixo',legs:'Leituras do 4d que não deram 1',cables:'Cabos soltos (passo 5)',copper:'O que foi visto no cobre (passo 5)',trace:'Caminho do ACC por baixo (5c)',ck1:'R46: sobras das pernas cortadas',ck2:'R46: soldas lisas, sem furo',ck3:'R46: folga do vizinho',r46new:'R46 novo, solda A a solda B',r46a:'Plugue contato 10 até a solda A',r46path:'Plugue contato 10 até a solda B',ret:'Pino do par chega ao terra',src2:'Depois do conserto: contato 10 ao terra',short:'CN5 pino 10 ao chassi',r138:'R138 perna a perna (200)',r138rail:'R138 bipa com o CN5',rails:'CN5 +12V e −12V ao pino 7 (20k, dois sentidos)',corner:'Canto da 2ª fumaça, visto e cheirado',lit:'Display ao ligar',ac19:'Solda 19 ao M (V AC, ligado)',dc19:'Solda 19 ao M (V DC, ligado)',p22:'Ponto 22 ao M (V DC, ligado)',p20:'Ponto 20 ao M (V DC, ligado)',p1:'Ponto 1 ao M (V DC, ligado)',pI:'Solda I, linha 4, ao M (V DC, ligado)',q2:'Q11 perna 2, flat fora (V DC)',q1:'Q11 perna 1, linha 4, flat fora (V DC)',q6a:'Solda I até Q6 a (20k)',q6b:'Solda I até Q6 b (20k)',q6c:'Solda I até Q6 c (20k)',dcl:'DC borne esquerdo (20 V DC)',dcr:'DC borne direito (20 V DC)',snd:'Som',v138:'R138 perna de cima ao terra, ligado (V DC)',notes:'Notas'};
 const ids=Object.keys(F),val=i=>$(i).value.trim();
 // On this meter a bare "1" (or "-1") is over range; "01.0" is one ohm.
 const ohm=i=>{const t=val(i).replace(',','.');if(!t)return null;if(/^-?1\.?$/.test(t)||/^(open|ol|aberto)$/i.test(t))return'open';const n=parseFloat(t);return isNaN(n)?'odd':n<50?'low':'high'};
@@ -500,9 +653,22 @@ function draw(){
  if(k==='seat')seg('cable','bad','Suspeito: contato no CN5');
  if(k==='board')seg('board','bad','R46 aberto, achado em 18/12');
  const a=ohm('src2'),b=ohm('short');
- if(a||b){const bad=(a&&a!=='low')||(b&&b!=='open');say('t-go',bad?'Não ligue ainda. Copie as leituras para o chat.':a&&b?'As duas boas. Encaixe o cabo no CN5 e ligue.':'Bom até aqui. Faça a outra leitura.',bad)}else say('t-go','');
+ if(b){const bad=b!=='open';say('t-go',bad?'Não ligue ainda. Copie as leituras para o chat.':'Boa. Encaixe o cabo no CN5 e ligue.',bad)}else say('t-go','');
  const l=val('lit');say('t-lit',{lights:'A alimentação do display voltou. Confira também os botões e o volume no display.',dark:'Desligue. Faça a leitura ao lado, ou pare aqui.',smoke:'Deixe fora da tomada e anote de onde veio.'}[l]||'',l&&l!=='lights');
- const n=num('ac19');say('t-ac',n===null?'':n===Infinity?'Fora de escala. Confira se o multímetro está em 200 V AC.':n<5?'A alimentação continua faltando. Desligue e volte ao passo 1.':'A alimentação chega, então o próximo defeito está na placa do display. Copie as leituras para o chat.',n!==null&&(n<5||n===Infinity));
+ {const L=ohm('lead')==='low'?num('lead'):.7,k=i=>{const o=ohm(i);if(!o)return'';if(o!=='low')return o;const n=num(i)-L;return n<=1.5?'wire':n>=8.5&&n<=11.5?'res':'off'};
+ const a=k('r46new'),b=k('r46a'),c=k('r46path'),ck=['ck1','ck2','ck3'].every(i=>val(i)==='yes');
+ const bad=(a&&a!=='res')||(b&&c&&!((b==='wire'&&c==='res')||(b==='res'&&c==='wire')))||(b&&!['wire','res'].includes(b))||(c&&!['wire','res'].includes(c));
+ say('t-r46',!a&&!b&&!c?'':bad?(a==='wire'?'Solda A a B deu quase zero: há uma ponte entre as duas soldas. ':a==='open'?'Solda A a B deu 1: uma solda não pegou. Refaça as duas. ':'')+'Fora do esperado. Não remonte; repita a medida e mande no chat.':!(a&&b&&c)?'Bom até aqui. Faça as outras.':ck?'R46 conferido. Copie para o chat antes de remontar.':'Medidas boas. Falta marcar as três olhadas.',bad);
+ if(a==='res'&&b&&c&&!bad&&!(v>=5)){const l=val('lit'),X={'':['R46 trocado e conferido','Próximo: passo 7, remontar e provar o conserto.'],lights:['Display consertado','Falta o som: meça o DC nos bornes antes de ligar caixas ou fones.'],dark:['R46 trocado, mas o display continua apagado','O aparelho liga e os relés clicam. Próximo: a tensão na solda 19 com o aparelho ligado, no passo 7.'],smoke:['Pare: deixe fora da tomada','Anote de onde veio e copie as leituras para o chat.']}[l];
+  $('verdict').className=l==='dark'||l==='smoke'?'bad':'';$('verdict').children[0].textContent=X[0];$('verdict').children[1].textContent=X[1];seg('board','good','R46 trocado em 21/12')}}
+ const r=ohm('r138');say('t-r138',!r?'':r==='open'?'O R138 está aberto: provavelmente é o que queimou na segunda fumaça. Não remonte; mande a foto das faixas.':r==='odd'?ODD:'Não está aberto. Mande a foto das faixas para conferir se o número bate com o valor.',r==='open'||r==='odd');
+ // Speaker DC: a bare "1" on 20 V is over range, the worst case.
+ const dl=num('dcl'),dr=num('dcr'),dm=Math.max(dl??-1,dr??-1);
+ say('t-dc',dm<0?'':dm>0.1?'DC alto num borne. Desligue e não ligue as caixas. Copie as leituras para o chat.':dl===null||dr===null?'Bom até aqui. Meça o outro canal.':'Os dois canais normais. Pode testar o som.',dm>0.1);
+ {const c=num('q2'),l=num('q1');say('t-p10',c===null&&l===null?'':c===Infinity||l===Infinity?'Fora de escala. Confira se o multímetro está em 20 V DC e meça de novo.':c===null||l===null?'Faça a outra leitura.':c<2.9||c>3.6?'O controle não bateu (esperado 3.27). Confira o terra e a perna, e meça de novo.':l>=4.3?'Sem o display a linha 4 sobe: quem puxa é a placa do display (ou o flat). Copie para o chat.':'A linha 4 fica baixa mesmo sem o display: o defeito está na placa principal. Copie para o chat.',c!==null&&l!==null)}
+ {const i=num('pI');say('t-p9',i===null?'':i===Infinity?'Fora de escala. Confira se o multímetro está em 20 V DC e meça de novo.':i>=4.3?'A linha 4 voltou ao normal. Copie para o chat.':'A linha 4 continua baixa. Copie para o chat.',i!==null)}
+ {const a=num('p22'),b=num('p20'),c=num('p1'),x=[a,b,c];say('t-p8',x.every(i=>i===null)?'':x.includes(Infinity)?'Fora de escala. Confira se o multímetro está em 200 V DC e meça de novo.':x.includes(null)?'Faça as outras leituras.':c>=10?'A tensão chega ao tubo. Copie as leituras para o chat.':b>=10?'A fonte produz tensão, mas ela não chega ao tubo: o defeito está entre o ponto 20 e o ponto 1. Copie para o chat.':'A fonte do display não está produzindo a tensão. Copie as leituras para o chat.',!x.includes(null))}
+ const n=num('ac19'),d=num('dc19'),hi=Math.max(n??-1,d??-1);say('t-ac',hi<0?'':hi===Infinity?'Fora de escala. Confira se o multímetro está em 200 V e meça de novo.':n===null||d===null?'Faça a outra leitura (AC e DC).':hi<5?'A tensão continua não chegando ao display: o defeito está antes dele. Copie as leituras para o chat.':'A tensão chega, então o próximo defeito está na placa do display. Copie as leituras para o chat.',hi>=0&&n!==null&&d!==null);
 }
 const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
 const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
