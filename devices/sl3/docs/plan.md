@@ -8,10 +8,12 @@ Written on 2026-12-12, away from the turntable: after reading both manuals, befo
 Reviewed the same day against the schematic at full resolution: the wiring below is the result, and it replaces
 what the first draft said about pin 25, pins 15 and 17 and the transistors' collectors.
 
-**The owner's rule (2026-12-12): the Pico and its wires, as on the other four devices.** No resistor in series with
-each wire, no optocouplers, no board of parts, no capacitor: there is nowhere neat to put them. So the build below
-is the Pico and its wires and nothing else, and the protection moves into the firmware and the bench tests. What
-that gives up is said where it applies; some risk is accepted, within limits.
+**Parts and the Pico-only path (owner's rule of 2026-12-20, replacing the stricter one of 2026-12-12).** Resistors,
+capacitors, optocouplers or a small chip may be proposed where they add safety or reliability. Wherever possible
+each comes with a path that uses the Pico and its wires only, with the protection in the firmware and the bench
+tests, and the risks of both are set out plainly. The owner chooses. The build below is the Pico-only path. It was
+chosen on 2026-12-12, when the owner ruled out even a capacitor because there is nowhere neat to put parts, and it
+stands until he reopens a choice. What it gives up is said where it applies. Some risk is accepted, within limits.
 
 ## Safety
 
@@ -25,7 +27,10 @@ that gives up is said where it applies; some risk is accepted, within limits.
   5 V or less ("The wiring").
 - **The logic is 5 V**, and the wires are direct, as on the CD-S300 and the KX-393. The RP2350's pins tolerate 5 V
   only while the Pico itself is powered; the Pico is fed from the same rail, so both come and go together within
-  a millisecond or so. With no series resistors nothing cushions a slipped wire or a solder bridge: every joint is
+  a millisecond or so. **The three analogue pins do not tolerate it at all** (GP26, GP27 and GP28, holes 31, 32
+  and 34: ordinary pads, 3.3 V to work and 3.8 V at the very most; RP2350 datasheet, pin types and absolute maximum
+  ratings, read on 2026-12-20). A wire on one of them goes only on a point measured under 3.3 V in every state of
+  the turntable. With no series resistors nothing cushions a slipped wire or a solder bridge: every joint is
   checked against its neighbours with the beeper before the power goes on.
 - **Direct-wire inputs on a Pico 2 keep the pad's input buffer off except while reading** (the RP2350-E9 latch,
   found on the KX-393: a released line stuck near 2.2 V and kept a motor line high). Here that is every level
@@ -94,7 +99,12 @@ What the firmware does about it, at no cost:
   is the 5 V rail through a divider that is already on the board (`R304` 1 kΩ, then 470 Ω into the base of one
   of the bridge's lower transistors). One test wire
   from `R304` to an analogue pin (32, GP27) and a `/rail` page with the lowest reading: the Pico is its own
-  oscilloscope. The wire can stay or go afterwards.
+  oscilloscope. The wire can stay or go afterwards. **Before it is soldered, that pad is measured with the arm
+  stopped, moving in and returning**: the schematic prints 2.2 V and 0.2 V there, but the fault-finding chart
+  (service manual, pages 26 and 27) prints 4.9 V on pin 17 during the return, and an analogue pin takes 3.3 V
+  ("Safety"). Over 3.3 V in any state: the wire goes on `R305` (pin 18; the chart gives 2.2, 2.2 and 0.2 V) after
+  the same three readings, or gets a 10 kΩ resistor in series (a part: the owner's choice), or is left out. The
+  reading only means "the rail" while the arm is stopped.
 
 **Passing** is the rail never under 4.5 V with the Pico joining the network, idle, and taking an update, and the
 turntable behaving through all of step 2. A wrong behaviour during the tests cannot burn anything by itself, but
@@ -178,13 +188,15 @@ The Pico's pins are a first allocation: the three arm lines are kept next to eac
 | Arm in | 15 | `R302` | 4.9 V, 0.2 V moving in | 6 (GP4) |
 | Arm out | 16 | `R303` | 4.9 V, 0.2 V moving out | 7 (GP5) |
 | Arm pulses | 22 | `R339` (its junction with `R340`) | 0 and 4.5 V, 23 ms apart at full speed | 9 (GP6) |
-| Record on | 14 | `R342` | 5 V with a record | 10 (GP7) |
-| Repeat | 24 | `R308` | 3.6 V off, about 0.3 V lit | 11 (GP8) |
+| Record on | 14 | `R342` | 5 V with a record (terminal table); perhaps 5 V with none too while the platter is still ("What the owner's manual adds") | 10 (GP7) |
+| Repeat | 24 | `R308` (the pad on the pin's side) | 3.6 V off (held only through the LED itself), about 0.3 V lit | 11 (GP8) |
 | Size | 12 | `R343`, or `CN304` pin 2 | 5 V with a small record | 12 (GP9) |
 | Speed | 23 | `R301` | 0 V at 33, 0.7 V at 45 | 31 (GP26, analogue) |
 
 Not used, and why: pins 17 and 18 (2.2 V, and they say nothing 15 and 16 do not), pins 2, 3 and 26 (0.7 V; the
-state does not need them), pin 25 at the pin (1.4 V), every collector at 12 V.
+state does not need them), pin 25 at the pin (1.4 V worked out from the schematic; the fault-finding chart prints
+0.7 V), every collector at 12 V. Kept in reserve: pin 2 (0.8 V while the stylus is down) into the last free
+analogue pin (34, GP28), should this unit have no `Q309`.
 
 ### Keys (following the scan)
 
@@ -197,6 +209,69 @@ state does not need them), pin 25 at the pin (1.4 V), every collector at 12 V.
 
 The two scan wires go on the microcontroller's side of the diodes (the pins themselves, at `R317` and `R318`), not
 on `K5` and `K6`. Keep the wires on `AI2` and `AI3` as short as the Pico's place allows.
+
+**Optional, proposed on 2026-12-20: the speed selector.** The selector (`S305`: 33, auto, 45) is the third row of the
+same matrix. Read from the schematic at 300 dpi: its common goes through `D304` to `CO7` (pin 4), its 33 contact
+to `AI2` and its 45 contact to `AI3`; `R319` (3.3 kΩ) ties pin 4 to the 5 V rail. The four key wires above listen
+to `CO5` and `CO6` only, so the bridge cannot tell where the selector stands, nor choose a speed. One more
+listen-only wire does both:
+
+| Net | `IC301` pin | Solder at | Pico pin | The Pico's side |
+|---|---|---|---|---|
+| `CO7` | 4 | `R319` (the pad that beeps to pin 4) | 1 (GP0), the end furthest from the antenna | Input, listened to: the scan of the speed selector |
+
+With it, and the selector left on auto, the bridge holds `AI2` (33) or `AI3` (45) high during every `CO7` pulse for
+as long as the speed is to be forced, and reads the selector's own position by sampling `AI2` and `AI3` during
+that pulse while it drives neither. Not known until the bench: whether the microcontroller takes a held selector
+from the Pico as it takes a key (the same 3.3 V question), and what it does if the real selector and the Pico
+disagree, so the bridge forces a speed only while it reads the selector on auto. The owner decides whether the
+wire goes in; the solder page (`docs/restore-guide/pico-solda.html`) carries it as an optional seventeenth wire.
+
+**What the owner's manual adds about the keys** (read on 2026-12-20):
+
+- A press under one second is a key; held longer it is a search. Stop under a second returns the arm and cancels
+  repeat. The bridge's short press must be well under a second.
+- A start or stop held for more than two seconds (the "Functions" page says one) lifts the stylus by itself and
+  moves the arm, slowly for about a second and then fast; released, the arm stops with the stylus up, and cueing
+  lowers it there. The search only runs between the lead-in and the innermost groove of the record the turntable
+  detected: with a 17 cm record it cannot bring the arm back to its rest.
+- **With the stylus up, a short stop is not a stop** (owner's manual, pages 5 to 7, second reading on 2026-12-20).
+  After cueing or a search, a short press of stop moves the arm one step outward, "approximately 1 mm", and a short
+  press of start one step inward; "pressing the stop switch will only cause play to stop if the switch is pressed
+  for less than 1 second during play (when the stylus is in the grooves)". The manual's way back to the rest from
+  there is cueing, to lower the stylus, and then stop. So the bridge's `stop` is one press while `playing` and
+  **two while `paused` or after a search** (cueing, a wait for the stylus to land, stop), and the stylus touches the
+  record for a moment in between. How long the wait must be: the bench.
+- **25 cm records and 17 cm ones that are not standard**: the 25 cm adaptor holds the size lever, the turntable
+  acts as with a 30 cm record (33 by itself), and a plain start would put the stylus down outside the record:
+  start is held until the arm is over the lead-in, then cueing. Too small a 17 cm one: the search and cueing, no
+  adaptor. **Repeat does not work for any of these.** The selector cannot stand in for the adaptor: it sets the
+  speed, the lever sets the size, and the search stops at the edge of the size detected.
+- Repeat may be pressed before or during play.
+- Power switched off during play: the stylus lifts and the arm stays; switched on again, the arm goes back to its
+  rest by itself.
+- Start pressed during play returns to the lead-in and plays again, **and the repeat LED flashes while it does**:
+  the repeat line is not "repeat on" during that return.
+- Keys are not to be pressed for about two seconds after power-on.
+- With no record, a start turns the platter a few times, clicks and stops; the arm does not move.
+- Opening the upper cabinet with the power on sends the arm back to its start, and "do not press controls until
+  upper cabinet is closed"; opened during play and closed again at once, the stylus may drop onto the record. No
+  pin in the terminal table is named for the cabinet: which line changes is to be seen on `/lines`. Until one is
+  found the bridge cannot know the cabinet is open, and a key pressed from the app is pressed blind.
+- The fault-finding chart (service manual, pages 26 and 27) gives pins 11 and 12 as pulsed in some states (pin 12 a
+  0 V pulse with a 30 cm record, pin 11 a 5 V pulse with none; with a record on, pin 11 at 0 V). The record
+  detector is the raised piece on the platter and turns with it, while its switch (`S306`, common to 5 V, one
+  contact to pin 14 and the other to pin 11) stands still on the main board: the likely reason for the pulses, and
+  for the turntable finding "no record" only after it has turned the platter a few times. Read this way, and not
+  measured: pin 14 is high whenever the platter is still, record or not, and `record.on` is known only after a
+  start. At 600 dpi `S306`'s line to pin 11 crosses the selector's common line with no dot: the two are not joined,
+  as an earlier reading here had it. Step 3's capture includes pins 11, 12 and 14 with no record, a 17 cm and a
+  30 cm one, platter still and turning, before the state reader is written.
+- The size switch (`S307`) is not on the main board: it sits under a cover at the back of the cabinet with the
+  synchro-rec jack (service manual, Fig. 11 and 12), wired to `CN304`; its lever stands by the platter's rim at
+  the rear right, and the owner's manual says not to touch it.
+- The groove scale on the arm's cover is "graduated in 1 mm": a ruler already on the turntable for step 6's
+  millimetres per pulse.
 
 ### Power
 
@@ -258,8 +333,15 @@ nothing else switched on. So the bridge counts it by itself:
 - Kept in `stylus.json` on the Pico, which updates leave alone; written when the stylus lifts and every five minutes
   while it is down, because the power switch cuts the Pico without warning: a cut loses five minutes at most.
 
-Each is a short press. The held presses (start held moves the arm inward, stop held moves it outward) are left for
-after the short ones work on the turntable.
+Each is a short press, but `stop` while `paused` or `searching`, which is cueing and then stop ("What the owner's
+manual adds"). The held presses (start held moves the arm inward, stop held moves it outward) and the single
+steps are left for after the short ones work on the turntable. **The app's demo and `tools/simulator.py` still
+send the arm home on one `stop` from `paused`**: to be changed with the keys, so that neither promises what the
+turntable does not do.
+
+What the bridge could add that the turntable lacks, noted on 2026-12-20 and not planned: repeat for a 25 cm record
+(the bridge knows the radius the stylus went down at, and can send the arm there again when it comes home), a
+count of repeats, and a guard that ends a pause left with the platter turning (cueing, then stop).
 
 **Tracks: the arm sent to a place on the record** (asked for by the owner on 2026-12-12; in the app and its demo,
 not in the firmware). A turntable has no "next track": what it has is the search (start held moves the arm towards
@@ -324,7 +406,10 @@ per record and side, the radius at which the provider saw each track begin the l
 2. **The multimeter guide** (an illustrated page, as for the CD-S300 and the KX-393): the 21 V, 12 V and 5 V; `Q1`'s
    collector (the ammeter: (12 − volts) ÷ 39); the pins of `research.md`'s table, stopped and playing; `FC301`
    pin 1, open and closed; each solder point of "The wiring" found with the beeper, power off, and marked on a
-   photo of the solder side. No probe on the 12 V collectors with the power on: nothing needs them. Then **the
+   photo of the solder side. No probe on the 12 V collectors with the power on: nothing needs them. `Q1`'s
+   emitter is proved at 5.0 V with the power on before the 5 V wire is soldered there (its base is 5.6 V and its
+   collector 9.6 V), and after soldering the wire must not beep to either. The rail meter's pad is measured in its
+   three states first ("Power"). Then **the
    power test**, the Pico on the 5 V rail by power, ground and the rail meter's wire only, no record on:
    - `Q1`'s collector with the Pico idle on Wi-Fi, and during an update over Wi-Fi: **never under 7.5 V**. The 5 V
      rail itself (`Q1`'s emitter): never under 4.8 V on the meter, and **never under 4.5 V on the bridge's own
@@ -348,11 +433,13 @@ per record and side, the radius at which the provider saw each track begin the l
 3. **The logic analyzer on the matrix**: the three scan outputs and the two inputs, idle and with each key pressed,
    and each position of the speed selector. The schematic already says which lines each key joins: the capture
    confirms it and gives the timing. On pins 7 and 8, check that the keys still behave with the analyzer
-   connected. Then **the 3.3 V test** of "The keys". Captures into `captures/`.
+   connected. Then **the 3.3 V test** of "The keys": no record, arm at rest, a touch of under a second (pin 7 held
+   high is stop, repeat and the selector's 45 at once). Captures into `captures/`.
 4. **Decide** the Pico's place, its power, and the key interface, with the owner.
 5. **The bridge on the bench**: `mpremote fs cp firmware/*.py :`, Wi-Fi set up from the app, before it goes inside.
 6. **State wires**, the first two, then the rest; a `/lines` page with the raw levels, as on the KX-393; then the
-   state reader and its tests. For the arm's position: the pulses from the rest to the lead-in groove of a 30 cm
+   state reader and its tests. With the repeat wire on, the repeat LED must stay fully dark when repeat is off:
+   that line is held high through the LED alone. For the arm's position: the pulses from the rest to the lead-in groove of a 30 cm
    record and to its run-out, against a ruler, give the millimetres per pulse and the rest's radius.
 7. **Keys**, with no record on: first the two scan wires alone, and the scan seen by the bridge; then the two
    input wires, and before any press the meter on pins 7 and 8 (under 0.1 V with the bridge running, restarting
@@ -373,6 +460,6 @@ per record and side, the radius at which the provider saw each track begin the l
   Pico's pads, then a salvaged step-down from the 12 V.
 - Whether to keep the power switch in for good.
 
-Settled on 2026-12-12: the Pico alone with direct wires and nothing added (the owner's rule); the keys by
+Settled on 2026-12-12: the Pico alone with direct wires and nothing added (the owner's choice; parts can be offered again beside it, as said at the top); the keys by
 following the scan if the 3.3 V test passes; the arm's position is worth its wires (the same three give the
 arm's movement, which the state needs anyway).

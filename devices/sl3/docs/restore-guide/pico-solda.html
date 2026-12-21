@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SL-3: os fios no Pico</title>
+<meta name="claude:search" content="Guia de bancada para soldar fios direto num Raspberry Pi Pico 2 W sem barra de pinos, antes de instalá-lo num toca-discos Technics SL-3: desenho do Pico com os 16 furos usados e um 17º opcional, tabela de fios com cor, etiqueta, comprimento e destino, o passo a passo da solda e uma conferência furo a furo com botão de copiar para o chat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f4f2,#121314);--panel:light-dark(#ffffff,#1c1d1f);--ink:light-dark(#16181b,#e9eaec);
+  --muted:light-dark(#5b6068,#a2a7ae);--line:light-dark(#d9dadc,#34363a);--silver:light-dark(#e3e4e6,#34373b);
+  --red:light-dark(#c8102e,#ff5a6e);--warn:light-dark(#a24a00,#f2a65a);--ok:light-dark(#1f6f43,#6fd39b);
+  --band:light-dark(#1b1c1e,#0b0b0c);--bandink:#eef0f2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--disp:"Archivo","IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--sans);overflow-x:clip}
+html{scroll-padding-top:72px}
+a{color:var(--red)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--disp);line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:800;margin-bottom:14px}
+h3{font-size:20px;font-weight:700;margin:0 0 6px}
+p,li{max-width:70ch}
+p{margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:var(--bandink)}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding-block:36px}
+header p{color:#c3c7cc}
+header .back{color:#ff8a99;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:12px;padding:10px 0}
+@media(max-width:860px){header .wrap{grid-template-columns:1fr}}
+.pico{background:#f3f4f5;border-radius:8px;padding:8px}
+.pico svg{display:block;width:100%;height:auto;font-family:var(--mono)}
+nav.scroll{background:var(--panel);border-bottom:1px solid var(--line)}
+nav.scroll .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+nav.scroll a:hover{background:var(--silver)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{padding:48px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--panel)}
+.lead{font-size:18px;color:var(--muted)}
+.callout{border-left:4px solid var(--red);background:light-dark(#fff3f4,#2a1518);padding:14px 16px;border-radius:0 6px 6px 0;margin:16px 0;max-width:84ch}
+.callout.ok{border-color:var(--ok);background:light-dark(#eef8f2,#12231a)}
+.callout.warn{border-color:var(--warn);background:light-dark(#fff6ec,#2a1e10)}
+.callout p:last-child,.callout ul:last-child{margin-bottom:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+section.alt .card{background:var(--bg)}
+.card ul{padding-left:20px;margin:6px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 14px}
+.seg button{font:500 16px var(--sans);min-height:44px;padding:8px 16px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #0004}
+.stage{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;color:#fff;white-space:nowrap}
+.s1{background:#c8102e}.s2{background:#2b6cb0}.s3{background:#b7791f}
+td.c,th.c{text-align:center}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);cursor:pointer}
+textarea{font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.main{font:600 16px var(--sans);min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;max-width:none}
+.steps>li::before{content:counter(s);font-family:var(--disp);font-weight:800;font-size:32px;line-height:1;color:var(--red)}
+.steps ul{padding-left:20px;margin:6px 0 0}
+.joint svg{display:block;width:100%;max-width:520px;height:auto;font-family:var(--mono)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.5 var(--mono);max-height:240px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--muted)}.small{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <a class="back" href="index.html#pico">← Guia de desmontagem e limpeza</a>
+      <h1>Os fios no Pico, antes de ele entrar no SL-3</h1>
+      <p style="margin-top:14px">O Pico 2 W veio sem os pinos: cada fio é soldado direto num furo, cortado no comprimento do lugar escolhido, etiquetado com o número do furo e testado. São <strong>16 fios</strong>: 3 de força e medição, 9 de estado e 4 das teclas. Mais <strong>um 17º, opcional</strong> (furo 1), que abre o comando da velocidade pelo app: a escolha é sua, explicada abaixo.</p>
+      <p>Aqui é só o lado do Pico. A outra ponta de cada fio fica isolada até a sua etapa: cada ponto no toca-discos é antes achado com o bipe do multímetro, e os fios das teclas só vão depois do teste dos 3,3 V.</p>
+    </div>
+    <div class="pico"><svg id="picosvg" viewBox="0 0 720 600" role="img" aria-label="O Pico 2 W visto de cima, USB no alto, com os 40 furos numerados. Os 16 furos usados estão coloridos com a cor do fio e o nome do sinal."></svg></div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Seções"><div class="wrap">
+  <a href="#antes">Antes</a><a href="#fios">Os fios</a><a href="#soldar">Soldar</a><a href="#conferir">Conferir</a><a href="#depois">Depois</a><a href="#copiar">Copiar para o chat</a>
+</div></nav>
+
+<main>
+<section id="antes" class="alt">
+  <div class="wrap">
+    <h2>Antes de esquentar o ferro</h2>
+    <div class="grid3">
+      <div class="card"><h3>Material</h3><ul>
+        <li>Fio fino flexível, 28 ou 30 AWG (silicone ou wire-wrap), em pelo menos 5 cores</li>
+        <li>Solda 0,5 a 0,8 mm com fluxo, e fluxo extra</li>
+        <li>Ferro com ponta fina, 330 a 350 °C (solda com chumbo) ou uns 360 °C (sem chumbo)</li>
+        <li>Alicate de corte rente, desencapador</li>
+        <li>Termo-retrátil fino (1,5 mm), fita kapton, fita crepe para etiquetas</li>
+        <li>Lupa ou a câmera do celular, multímetro com bipe</li>
+      </ul></div>
+      <div class="card"><h3>O Pico primeiro pelo USB</h3>
+        <p>Grave o MicroPython e o programa base agora, com o Pico solto e nada pendurado nele (passo 5 do plano: a ponte na bancada, Wi-Fi configurado pelo app).</p>
+        <p>Depois dos fios, o USB ainda pode ser usado <strong>só enquanto o fio do 5 V não estiver no toca-discos</strong>, e com a ponta dele isolada: o USB põe 5 V nesse fio.</p></div>
+      <div class="card"><h3>Onde o Pico vai</h3>
+        <p>Muda só o comprimento dos fios. A escolha vem da seção 5 da página principal, se você preencheu lá.</p>
+        <div class="seg" role="group" aria-label="Lugar do Pico">
+          <button type="button" id="pl_front" aria-pressed="true">Na frente</button>
+          <button type="button" id="pl_floor" aria-pressed="false">Debaixo do prato</button>
+        </div>
+        <p class="small muted" id="plnote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fios">
+  <div class="wrap">
+    <h2>Os 16 fios, e o 17º opcional</h2>
+    <p class="lead">Etiqueta = o número do furo no Pico e o nome. O comprimento já tem uns 3 cm de sobra: se corta na instalação. Os fios <strong>AI2 e AI3</strong> (furos 16 e 17) são cortados o mais curto que o lugar deixar, porque essas duas linhas são seguradas em zero só por 33 kΩ.</p>
+    <div class="scroll">
+    <table class="stack" id="wires">
+      <thead><tr><th>Furo</th><th>Etiqueta</th><th>Cor</th><th>Comprimento</th><th>Vai em (no SL-3)</th><th>Etapa</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <p class="small muted">As cores são sugestão: o que importa é a etiqueta nas duas pontas. Destinos tirados do <code>plan.md</code> (“The wiring”, revisado contra o esquema em 12/12/2026). Em cada componente, o terminal certo é o que bipa (menos de 1 Ω, escala de 200 Ω, aparelho fora da tomada) até o pino do <code>IC301</code>.</p>
+    <div class="callout"><p><strong>Furos 38 e 39 (terra e 5 V) são vizinhos</strong>, e os furos 32 e 33 também (o 33 é o terra analógico). Uma ponte de solda ali é o pior erro possível desta página: confira com a lupa e com o bipe antes de qualquer outra coisa.</p></div>
+    <div class="callout warn">
+      <p><strong>Os furos 31, 32 e 34 não são como os outros.</strong> São os analógicos do Pico e aceitam no máximo 3,3 V (o limite do chip é 3,8 V). Todos os outros furos usados aqui aceitam os 5 V do toca-discos enquanto o Pico está ligado. O 31 (velocidade) está tranquilo: o ponto dele nunca passa de 0,7 V. <strong>O 32 (medidor do trilho) pede uma medida antes da solda</strong>, com o aparelho ligado, sem disco, multímetro em 20 V DC, ponta preta no terra, ponta vermelha no terminal de <code>R304</code> que bipa até o pino 17:</p>
+      <ul>
+        <li><strong>Braço parado no descanso:</strong> cerca de 2,2 V. Se der 5 V, é o outro terminal de <code>R304</code>, que é o próprio trilho de 5 V: nesse o fio não pode ir de jeito nenhum.</li>
+        <li><strong>Braço indo</strong> (start segurado, tampa fechada): cerca de 0,2 V.</li>
+        <li><strong>Braço voltando</strong> (stop segurado, ou o retorno depois de um start sem disco): o esquema dá os mesmos 2,2 V, mas o roteiro de defeitos do manual imprime 4,9 V. É esta leitura que decide.</li>
+      </ul>
+      <p><strong>Nunca passou de 3,3 V:</strong> o fio vai como está na tabela. <strong>Passou:</strong> o fio 32 não vai nesse ponto. Repita as três medidas no terminal de <code>R305</code> que bipa até o pino 18 (o roteiro dá 2,2 / 2,2 / 0,2 V ali) e use esse se ficar abaixo de 3,3 V; ou ponha um resistor de 10 kΩ no meio do fio; ou deixe o fio de fora e me avise. Sem esse cuidado, a cada retorno do braço entraria cerca de 1 mA na proteção do furo 32: fora do que o fabricante garante, e não sei dizer se estraga. O fio é só para os testes de força e pode sair depois deles.</p>
+    </div>
+    <div class="card" style="margin:16px 0;max-width:84ch">
+      <h3>O 17º fio (furo 1, roxo): vale soldar agora?</h3>
+      <p>O seletor de velocidade (33 / auto / 45) é lido pelo microcontrolador na terceira linha de varredura, <code>CO7</code> (pino 4 do <code>IC301</code>, pelo diodo <code>D304</code>), nas mesmas duas entradas das teclas: <code>AI2</code> = 33 e <code>AI3</code> = 45. Os 16 fios escutam só <code>CO5</code> e <code>CO6</code>. Com este fio a mais o Pico também escuta <code>CO7</code> e pode, com o seletor deixado em “auto”, forçar 33 ou 45 pelo app (um maxi-single de 30 cm a 45, um compacto a 33, um compacto grande tocado com o adaptador de 25 cm), e ler em que posição o seletor está. Não dispensa o adaptador de 25 cm: o tamanho do disco vem da alavanca, não do seletor.</p>
+      <ul>
+        <li><strong>Por que o furo 1:</strong> fica na ponta do USB, a mais longe da antena, e só tem um vizinho (o furo 2, que fica vazio).</li>
+        <li><strong>Com o fio:</strong> um ponto de solda a mais no SL-3 (<code>R319</code>, do lado do chip), só escuta, como os furos 14 e 15. Soldar o fio no Pico agora custa um minuto; ligá-lo no toca-discos fica para o fim da etapa 3, ou nunca: a ponta fica isolada e presa.</li>
+        <li><strong>Sem o fio:</strong> tudo o mais funciona igual. A velocidade continua automática e o seletor continua sendo mudado com a mão. Acrescentar depois pede tirar o Pico do lugar para soldar nele de novo.</li>
+        <li><strong>O que não se sabe ainda:</strong> se o microcontrolador aceita a velocidade “segurada” pelo Pico a cada varredura do mesmo jeito que aceita uma tecla. É o mesmo teste dos 3,3 V das teclas, e só se faz com o seletor em “auto”.</li>
+      </ul>
+      <p class="small muted">Conferido no esquema do manual de serviço (pág. 24, a 300 dpi) em 20/12/2026: comum do seletor → <code>D304</code> → pino 4; contato 33 → <code>AI2</code>; contato 45 → <code>AI3</code>; <code>R319</code> (3,3 kΩ) liga o pino 4 ao trilho de 5 V.</p>
+    </div>
+    <p>Não se solda nada nos furos <strong>36 (3V3)</strong> e <strong>40 (VBUS)</strong>. O teste dos 3,3 V das teclas usa o furo 36 por um momento, com um resistor de 1 kΩ: a perna do resistor encostada no furo basta, ou um fio temporário que sai depois do teste. Faz-se <strong>sem disco no prato, com o braço no descanso, num toque de menos de um segundo</strong> no terminal de <code>R316</code> que bipa até o pino 7: para o toca-discos isso é stop, repeat e “seletor em 45” apertados juntos, e o que tem de mudar é o LED de repeat.</p>
+  </div>
+</section>
+
+<section id="soldar" class="alt">
+  <div class="wrap">
+    <h2>Soldar, fio a fio</h2>
+    <div class="row" style="align-items:start;gap:28px">
+    <ol class="steps" style="flex:1 1 520px">
+      <li><div><h3>Cortar e etiquetar tudo antes</h3>Corte os fios no comprimento da tabela e ponha uma bandeirinha de fita crepe nas duas pontas com o número do furo. Fios de cada etapa juntos num montinho.</div></li>
+      <li><div><h3>Preparar a ponta do lado do Pico</h3>Desencape 2 a 3 mm, torça os fios finos e estanhe a ponta (uma camada fina, sem bolota). Ela tem de entrar no furo sem forçar.</div></li>
+      <li><div><h3>Prender o Pico</h3>Componentes para cima, numa terceira mão ou com fita kapton na bancada. A ponta oposta ao USB é a antena: nada de fio passando por cima dela.</div></li>
+      <li><div><h3>Enfiar por cima, soldar por baixo</h3>
+        <ul>
+          <li>Enfie a ponta por cima até o isolamento encostar na placa.</li>
+          <li>Vire o Pico, um pingo de fluxo, ferro no anel e na ponta ao mesmo tempo, solda entrando: 2 a 3 segundos.</li>
+          <li>A solda deve encher o furo e formar um cone liso, não uma bola.</li>
+          <li>Corte o excesso rente por baixo: o fundo fica liso para a fita kapton.</li>
+        </ul>
+        <p class="small muted">Se o lugar da frente for muito apertado em altura: o fio deitado na meia-lua da borda do furo (o lado castelado), sem atravessar a placa. Fica mais baixo, mas a junta é mais frágil: precisa da fita por cima.</p></div></li>
+      <li><div><h3>A ordem</h3>Primeiro 39 e 38 (5 V e terra) e confira os dois na hora; depois 32 e 31; depois a coluna da esquerda, de cima para baixo (o 1 primeiro, se for usar o fio opcional, depois 4 a 17). Um fio, uma conferência visual.</div></li>
+      <li><div><h3>Organizar a saída</h3>Os fios saem para o lado das colunas, dobrados rente à placa, e se juntam em três feixes (força, estado, teclas) presos com um pedaço de kapton perto do Pico, para nenhuma junta levar o puxão.</div></li>
+      <li><div><h3>Isolar as pontas livres</h3>Cada ponta do lado do toca-discos coberta (termo-retrátil fechado ou kapton dobrada) até a sua etapa. Uma ponta solta de 5 V encostando em outra é o caminho mais curto para um estrago.</div></li>
+    </ol>
+    <figure class="card joint" style="flex:1 1 300px;margin:0">
+      <svg viewBox="0 0 520 330" role="img" aria-label="Corte de um furo do Pico com o fio enfiado por cima, a solda enchendo o furo e formando um cone por baixo, o excesso cortado rente. Ao lado, uma junta ruim em bola e uma ponte entre dois furos.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="40" y="120" width="200" height="16" fill="#1f6f43" stroke="none"/>
+          <rect x="120" y="112" width="40" height="8" fill="#d4af37" stroke="none"/><rect x="120" y="136" width="40" height="8" fill="#d4af37" stroke="none"/>
+          <rect x="133" y="40" width="14" height="72" fill="#c8102e" stroke="none"/>
+          <rect x="136" y="100" width="8" height="58" fill="#b87333" stroke="none"/>
+          <path d="M118 144 Q140 172 162 144 Z" fill="#b9bcc0" stroke="none"/>
+          <line x1="110" y1="160" x2="170" y2="160" stroke-dasharray="4 4" opacity=".6"/>
+        </g>
+        <g fill="currentColor" font-size="13">
+          <text x="155" y="54">fio, isolamento encostado</text>
+          <text x="248" y="132">placa do Pico</text>
+          <text x="176" y="160">corte rente</text>
+          <text x="40" y="200">bom: cone liso, furo cheio</text>
+        </g>
+        <g>
+          <rect x="300" y="240" width="190" height="14" fill="#1f6f43"/>
+          <circle cx="345" cy="266" r="14" fill="#b9bcc0"/>
+          <path d="M420 254 Q440 280 470 254 Z" fill="#b9bcc0"/>
+          <rect x="430" y="254" width="30" height="10" fill="#b9bcc0"/>
+          <text x="300" y="306" font-size="13" fill="currentColor">ruim: bola (fria) e ponte entre furos</text>
+          <rect x="40" y="240" width="190" height="14" fill="#1f6f43"/>
+          <path d="M70 254 Q90 276 110 254 Z" fill="#b9bcc0"/><path d="M150 254 Q170 276 190 254 Z" fill="#b9bcc0"/>
+          <text x="40" y="306" font-size="13" fill="currentColor">bom: dois cones separados</text>
+        </g>
+      </svg>
+    </figure>
+    </div>
+  </div>
+</section>
+
+<section id="conferir">
+  <div class="wrap">
+    <h2>Conferir furo a furo</h2>
+    <p class="lead">Multímetro no bipe (200 Ω). Para cada fio: a ponta livre bipa no próprio furo, e <strong>não</strong> bipa em nenhum dos dois furos vizinhos. Fica salvo neste navegador.</p>
+    <div class="scroll">
+    <table class="stack" id="checks">
+      <thead><tr><th>Furo</th><th>Fio</th><th class="c">Soldado, cone liso</th><th class="c">Bipa no furo</th><th class="c">Não bipa nos vizinhos</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <div class="callout warn"><p><strong>O teste que mais importa:</strong> ponta do fio 39 (5 V) contra a ponta do fio 38 (terra). O Pico tem capacitores entre os dois, então o multímetro pode dar um bipe curto e depois subir: isso é normal. <strong>Bipe contínuo, ou menos de uns 100 Ω que não sobe, é ponte</strong>: refazer antes de seguir.</p></div>
+    <p><label class="row" style="gap:10px"><input type="checkbox" id="k_power"> 38 contra 39: não fica em curto</label></p>
+    <p><label class="row" style="gap:10px"><input type="checkbox" id="k_ins"> Todas as pontas livres isoladas</label></p>
+  </div>
+</section>
+
+<section id="depois" class="alt">
+  <div class="wrap">
+    <h2>Depois: no toca-discos, por etapas</h2>
+    <div class="grid3">
+      <div class="card"><h3><span class="stage s1">Etapa 1</span> Força e medidor</h3><p>Fios 39, 38 e 32. Placa principal virada, aparelho fora da tomada, cada ponto achado com o bipe. <strong>Antes de soldar o 39:</strong> com o aparelho ligado, o terminal escolhido de <code>Q1</code> tem de dar 5,0 V no multímetro; os outros dois dão 5,6 V e 9,6 V e não servem. Fora da tomada de novo, solde e confira que o fio não bipa em nenhum dos outros dois terminais de <code>Q1</code>: uma ponte ali põe mais de 9 V no trilho do microcontrolador. No terra, o negativo de <code>C4</code> tem mais folga; no <code>IC1</code> os vizinhos do pino do meio são 21 V e 12 V. O 32 só depois das três medidas do quadro dos furos analógicos. Depois o teste de força do plano: o trilho nunca abaixo de 4,5 V na página do próprio Pico, vinte vezes desliga e liga, um lado inteiro tocado, o teste de escuta.</p></div>
+      <div class="card"><h3><span class="stage s2">Etapa 2</span> Estado</h3><p>Primeiro 4 (tocando) e 5 (descanso), que sozinhos já separam tocando de parado; depois os outros sete. Cada um no terminal que bipa até o pino do <code>IC301</code>, conferido contra os vizinhos depois de soldar.</p></div>
+      <div class="card"><h3><span class="stage s3">Etapa 3</span> Teclas</h3><p>Só depois do teste dos 3,3 V passar (o LED de repeat muda). Primeiro 14 e 15 (só escuta), e o 1 se você o soldou; depois 16 e 17, sem disco, e antes do primeiro aperto: menos de 0,1 V nos pinos 7 e 8 com o Pico ligado, reiniciando e atualizando.</p></div>
+    </div>
+    <figure class="card" style="margin:18px 0 0;background:#fff;max-width:760px">
+      <img src="manual-fig/f24-placa-de-cima.jpg" alt="Fig. 24 do manual de serviço: a placa principal vista de cima, pelo lado dos componentes, com a frente embaixo. Na ponta esquerda CN1, C4, o regulador IC1 e a chave power S1; no meio CN301 e a chave do detector de disco; à direita CN303, o microcontrolador IC301 com o chanfro para trás e VR301." style="display:block;width:100%;height:auto">
+      <p class="small" style="color:#555;margin:8px 0 0">Fig. 24 do manual: a placa vista de cima (lado dos componentes), frente embaixo. A fonte fica na ponta esquerda (<code>CN1</code>, <code>C4</code>, <code>IC1</code>, <code>S1</code>); o <code>IC301</code> à direita, com o chanfro para trás: pino 1 atrás à esquerda, 14 na frente à esquerda (a figura imprime só o “4”), 15 na frente à direita, 28 atrás à direita. Com a placa virada para soldar, tudo aparece espelhado: conte os pinos a partir do chanfro e confirme cada ponto com o bipe. Os instrumentos desenhados são das regulagens de fábrica: não fazem parte deste trabalho.</p>
+    </figure>
+    <div class="callout"><p><strong>Com o fio 39 no toca-discos, o Pico nunca mais vai no USB do computador.</strong> As atualizações vão pelo Wi-Fi. Se um dia precisar do USB, o fio 39 sai do toca-discos antes.</p></div>
+    <p class="small muted">Nunca nas pernas do <code>IC301</code>, nunca em ponto de 12 V (coletores de <code>Q301</code>, <code>Q303</code>, <code>Q304</code>, <code>Q307</code>, <code>Q308</code>, a ponte do motor do braço). O desenho da placa no manual é o lado da solda, espelhado em relação à vista de cima.</p>
+  </div>
+</section>
+
+<section id="copiar">
+  <div class="wrap">
+    <h2>Copiar para o chat</h2>
+    <label class="small muted" for="notes">Anotações (fio refeito, cor diferente, o que estranhou)</label>
+    <textarea id="notes" rows="3"></textarea>
+    <div class="row" style="margin-top:12px"><button class="main" id="copy">Copiar para o chat</button><span id="copied" class="muted" role="status"></span></div>
+    <pre id="out" aria-label="Texto que será copiado"></pre>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Pinos do Pico 2 W pela pinagem oficial da Raspberry Pi; destinos pelo <code>devices/sl3/docs/plan.md</code>. Limites dos furos pela folha de dados da RP2350 (os furos 31, 32 e 34 são entradas comuns, até 3,3 V; os demais toleram 5 V com o Pico ligado). Escrito em 20/12/2026, antes de abrir o aparelho; revisado duas vezes no mesmo dia contra o esquema: os 17 pontos de solda conferidos um a um.</div></footer>
+
+<script>
+{
+// [Pico pin, GP, label, colour name, hex, kind (sig|key|keyshort|power), destination, stage]
+const WIRES=[
+  [39,'VSYS','5 V','vermelho','#d62828','power','Emissor de Q1 (ponta esquerda, a fonte)',1],
+  [38,'GND','Terra','preto','#222222','power','Negativo de C4, ou IC1 pino 2 (o do meio)',1],
+  [32,'GP27','Medidor do trilho','branco','#f2f2f2','power','R304, terminal do lado do pino 17. Medir antes (quadro abaixo)',1],
+  [4,'GP2','Tocando','azul','#2b6cb0','sig','FC301 pino 1 (coletor de Q309)',2],
+  [5,'GP3','Descanso','azul','#2b6cb0','sig','R335 (pino 13)',2],
+  [6,'GP4','Braço entrando','verde','#2f9e44','sig','R302 (pino 15)',2],
+  [7,'GP5','Braço voltando','verde','#2f9e44','sig','R303 (pino 16)',2],
+  [9,'GP6','Pulsos do braço','verde','#2f9e44','sig','R339, na junção com R340 (pino 22)',2],
+  [10,'GP7','Disco no prato','azul','#2b6cb0','sig','R342 (pino 14)',2],
+  [11,'GP8','Repeat (LED)','azul','#2b6cb0','sig','R308, terminal do lado do chip (pino 24); o outro vai ao LED',2],
+  [12,'GP9','Tamanho do disco','azul','#2b6cb0','sig','R343, ou CN304 pino 2 (pino 12). Nunca o pino 1 do CN304: é o 5 V',2],
+  [31,'GP26','Velocidade','azul','#2b6cb0','sig','R301, terminal do lado do chip (pino 23): 0 V ou 0,7 V',2],
+  [14,'GP10','CO5 escuta','amarelo','#e9c400','key','R317 (pino 6), lado do chip',3],
+  [15,'GP11','CO6 escuta','amarelo','#e9c400','key','R318 (pino 5), lado do chip',3],
+  [16,'GP12','AI2 start/cueing','laranja','#f08c00','keyshort','R315 (pino 8)',3],
+  [17,'GP13','AI3 stop/repeat','laranja','#f08c00','keyshort','R316 (pino 7)',3],
+  [1,'GP0','CO7 escuta (opcional)','roxo','#7048e8','key','R319 (pino 4), lado do chip',3],
+];
+const LEN={front:{sig:12,key:12,keyshort:10,power:25},floor:{sig:18,key:18,keyshort:15,power:35}};
+const PINS={1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:'GP6',10:'GP7',11:'GP8',12:'GP9',13:'GND',14:'GP10',15:'GP11',16:'GP12',17:'GP13',18:'GND',19:'GP14',20:'GP15',
+  21:'GP16',22:'GP17',23:'GND',24:'GP18',25:'GP19',26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'AGND',34:'GP28',35:'ADC_VREF',36:'3V3',37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'};
+const KEY='sl3-solder-v1';
+const $=i=>document.getElementById(i);
+let st={place:null};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let fromMain=null;
+try{fromMain=JSON.parse(localStorage.getItem('sl3-restore-v1')||'{}').place||null}catch(e){}
+if(!st.place)st.place=fromMain==='front'?'front':(fromMain&&fromMain.startsWith('floor'))?'floor':'front';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+// The Pico from above, USB at the top: pins 1-20 down the left, 21-40 up the right.
+function drawPico(){
+  const bx=255,by=40,bw=210,bh=510,pitch=25.4,top=by+13.7,lx=bx+16,rx=bx+bw-16;
+  const used=Object.fromEntries(WIRES.map(w=>[w[0],w]));
+  let s=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="10" fill="#1f6f43"/>
+  <rect x="${bx+80}" y="${by-14}" width="50" height="34" rx="4" fill="#b9bcc0" stroke="#7d8186"/>
+  <text x="${bx+105}" y="${by+38}" font-size="12" fill="#e6f2ea" text-anchor="middle">USB</text>
+  <rect x="${bx+70}" y="${by+190}" width="70" height="70" fill="#151515"/><text x="${bx+105}" y="${by+230}" font-size="11" fill="#bbb" text-anchor="middle">RP2350</text>
+  <rect x="${bx+55}" y="${by+330}" width="100" height="74" rx="3" fill="#c9ccd0"/><text x="${bx+105}" y="${by+371}" font-size="11" fill="#333" text-anchor="middle">Wi-Fi</text>
+  <rect x="${bx+40}" y="${by+430}" width="130" height="66" fill="none" stroke="#fff" stroke-dasharray="5 4" opacity=".8"/>
+  <text x="${bx+105}" y="${by+460}" font-size="12" fill="#fff" text-anchor="middle">antena</text><text x="${bx+105}" y="${by+476}" font-size="11" fill="#fff" text-anchor="middle" opacity=".85">nada por cima</text>
+  <rect x="${bx+150}" y="${by+70}" width="26" height="20" rx="3" fill="#eee"/><text x="${bx+163}" y="${by+104}" font-size="9" fill="#e6f2ea" text-anchor="middle">BOOTSEL</text>`;
+  for(let p=1;p<=40;p++){
+    const left=p<=20, i=left?p-1:40-p, x=left?lx:rx, y=top+i*pitch, w=used[p], name=PINS[p], gnd=/GND/.test(name);
+    const fill=w?w[4]:gnd?'#8a8f96':'#d4af37';
+    s+=gnd&&!w?`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="${fill}" stroke="#0a3d22"/>`:`<circle cx="${x}" cy="${y}" r="${w?9:6.5}" fill="${fill}" stroke="${w?'#111':'#0a3d22'}" stroke-width="${w?2:1}"/>`;
+    s+=`<text x="${left?x+14:x-14}" y="${y+4}" font-size="10" fill="#e6f2ea" text-anchor="${left?'start':'end'}">${p}</text>`;
+    if(w){
+      const tx=left?bx-12:bx+bw+12;
+      s+=`<line x1="${x}" y1="${y}" x2="${left?bx-6:bx+bw+6}" y2="${y}" stroke="${w[4]==='#f2f2f2'?'#999':w[4]}" stroke-width="3"/>`;
+      s+=`<text x="${tx}" y="${y+4}" font-size="13" fill="#16181b" font-weight="500" text-anchor="${left?'end':'start'}">${w[0]} · ${w[2]}</text>`;
+    } else if(p===36||p===40){
+      s+=`<text x="${left?bx-12:bx+bw+12}" y="${y+4}" font-size="12" fill="#8a2a2a" text-anchor="${left?'end':'start'}">${p} · ${name}: nada</text>`;
+    }
+  }
+  $('picosvg').innerHTML=s;
+}
+
+function render(){
+  for(const k of ['front','floor'])$('pl_'+k).setAttribute('aria-pressed',String(st.place===k));
+  $('plnote').textContent=fromMain?`Na página principal: ${fromMain==='front'?'na frente':fromMain==='none'?'nenhum dos dois coube':'debaixo do prato'}.`:'Ainda sem medida na página principal: escolha aqui.';
+  const L=LEN[st.place];
+  $('wires').tBodies[0].innerHTML=WIRES.map(w=>`<tr><td><b>${w[0]}</b> <span class="muted">${w[1]}</span></td><td>${w[0]} · ${w[2]}</td><td><span class="sw" style="background:${w[4]}"></span>${w[3]}</td><td>${L[w[5]]} cm${w[5]==='keyshort'?' (o mais curto possível)':''}</td><td>${w[6]}</td><td><span class="stage s${w[7]}">Etapa ${w[7]}</span></td></tr>`).join('');
+  report();
+}
+function checksTable(){
+  $('checks').tBodies[0].innerHTML=WIRES.map(w=>{const n=w[0];const nb=n<=20?[n-1,n+1].filter(x=>x>=1&&x<=20):[n-1,n+1].filter(x=>x>=21&&x<=40);
+    return `<tr><td><b>${n}</b></td><td>${w[2]} <span class="muted small">(vizinhos ${nb.join(' e ')})</span></td>${['s','b','n'].map(c=>`<td class="c"><input type="checkbox" id="k_${c}${n}" aria-label="Furo ${n}: ${c==='s'?'soldado':c==='b'?'bipa':'vizinhos'}"></td>`).join('')}</tr>`}).join('');
+}
+function fields(){return [...document.querySelectorAll('#checks input,#k_power,#k_ins,#notes')]}
+function load(){for(const e of fields()){if(!(e.id in st))continue;if(e.type==='checkbox')e.checked=!!st[e.id];else e.value=st[e.id]}}
+function report(){
+  const ok=n=>['s','b','n'].map(c=>$('k_'+c+n)?.checked?'1':'0').join('');
+  const lines=['SL-3 fios no Pico, '+new Date().toLocaleDateString('pt-BR')+`, lugar: ${st.place==='front'?'frente':'debaixo do prato'}`,
+    'furo: soldado/bipa/vizinhos ok'];
+  lines.push(WIRES.map(w=>`${w[0]}:${ok(w[0])}`).join(' '));
+  lines.push(`38x39 sem curto: ${$('k_power').checked?'sim':'?'}; pontas isoladas: ${$('k_ins').checked?'sim':'?'}`);
+  if($('notes').value.trim())lines.push('notas: '+$('notes').value.trim());
+  $('out').textContent=lines.join('\n');return $('out').textContent;
+}
+drawPico();checksTable();load();render();
+for(const k of ['front','floor'])$('pl_'+k).addEventListener('click',()=>{st.place=k;save();render()});
+document.querySelector('main').addEventListener('input',e=>{const t=e.target;if(!t.id)return;st[t.id]=t.type==='checkbox'?t.checked:t.value;save();report()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report());$('copied').textContent='Copiado.'}catch(e){$('copied').textContent='Não deu para copiar: selecione o texto abaixo.'}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

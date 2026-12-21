@@ -128,7 +128,7 @@ The "stop" column is the schematic's boxed voltage with the turntable on and sto
 | 3 | CO8 | Cueing pulse: drives `Q304` (pull-up `R323` 5.6 kΩ) | H for about 1 s as the stylus goes down (1.6 V) | 0 |
 | 4, 5, 6 | CO7, CO6, CO5 | **Key scan outputs**, pulled up to 5 V by `R319` 3.3 kΩ, `R318` 3.3 kΩ, `R317` 1 kΩ | H pulses, 0.6 ms, 4.5 to 5 V | |
 | 7, 8, 9, 10 | AI3, AI2, AI1, AI0 | **Key scan inputs**, each with 33 kΩ to ground (`R316`, `R315`, `R314`, `R313`) | H: a key on that line is pressed | |
-| 11 | BI3 | `S306`'s other contact: 5 V with **no** record | | 0 (a record was on) |
+| 11 | BI3 | `S306`'s other contact: 5 V with **no** record, as pulses (the fault-finding chart prints "5 V pulse"; below) | | 0 (a record was on) |
 | 12 | BI2 | **Record size**, from `S307` through `CN304` | H: a 17 or 25 cm record | 5.0 (the manual drew a small record) |
 | 13 | BI1 | **Rest**, from `S601` through `CN301` | H: the arm is at rest | 5.0 |
 | 14 | BI0 | **Record present**, from `S306` | H: a record is on the platter | 5.0 |
@@ -215,6 +215,17 @@ line is to be listened to only, never loaded.
 
 The record detection, size and rest switches are **not** in the scan, as first written here: each one joins the
 5 V to its own input (pins 14 and 11, 12, 13), which has 3.3 kΩ to ground (`R342`, `R341`, `R343`, `R335`).
+
+Second reading, 2026-12-20. The record detector is the raised piece on the platter and turns with it; its switch
+`S306` and the lever that works it stand still on the main board (service manual, Fig. 9: a cover clipped to the
+board, the switch soldered). The fault-finding chart (pages 26 and 27) prints a "5 V pulse" on pin 11 with no
+record and 0 V with one, and a "0 V pulse" on pin 12 with a 30 cm record. Taken together, and not measured: the
+detector meets the lever once a turn when no record holds it down, which is the clicking the owner's manual
+describes, and the microcontroller learns "no record" only by turning the platter. With the platter still, pin 14
+then reads high with or without a record. The size switch `S307` is not on this board: it is under a cover at the
+back of the cabinet, with the synchro-rec jack (Fig. 11 and 12), and its lever stands at the platter's rim, rear
+right. Why pin 12 pulses with a 30 cm record is not understood. At 600 dpi `S306`'s line to pin 11 crosses the
+speed selector's common line without a dot: they are not joined.
 
 Still to see on the logic analyzer (`plan.md`, step 3): how often the scan comes round, and that the idle level is
 low. To confirm with the beeper, power off: each key's two pads against pins 8 and 7.
