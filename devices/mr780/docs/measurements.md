@@ -1,262 +1,280 @@
-# Measurements
+# MR 780: every reading on this amp
 
-The bench log from the first contact to the interposer's install (2026-11-07 to 2026-12-13), in the order the readings
-were taken. Some hypotheses in it were corrected later.
+Every measurement taken on the amp from 2026-11-07 to 2026-12-21, in one place and grouped by where it was taken.
+Each row gives the date, the conditions, the reading as the meter showed it, and its standing:
 
-- **What is known today**, with the corrected table of the flat's 21 lines: `circuit.md`. Use that, not this log.
-- The fault of December 2026: `repair-2026-12.md`. Its full log: `history/fault-finding-2026-12.md`.
+- **Now**: taken after the repair, or on something the faults did not touch. Use it as a reference.
+- **Fault**: taken between 2026-12-14 and the repair of 2026-12-21, while R46 was open and/or Q20 was damaged. True
+  then; not a reference for the amp as it is now.
+- **Before**: taken before 2026-12-14, on the amp as it came from the factory (with the first bridge's seven wires).
+- **Void**: a slip, a missed contact or a wrong point, kept so nobody repeats it as if it were new.
 
-Corrected since: pins **5 and 17 are not plain grounds** although they beeped with the chassis (17 is an AC feed);
-pin **4 is a logic line, not a switched supply**; VOLUME is a two-contact encoder on pins 13 and 14; line 1 is the data,
-2 the clock, 3 the chip select.
+What the readings mean is in `circuit.md`. The readings on the interposer board itself, off the amp, are in
+`interposer.md` ("Readings on the board"). The logs these rows come from, in the order they were taken and with every
+hypothesis of the time: `history/bench-log-2026-11.md` (2026-11-07 to 2026-12-13) and
+`history/fault-finding-2026-12.md` (2026-12-14 to 2026-12-21). Picture paths are relative to `docs/`.
 
-## Log
+## Conventions
 
-### 2026-11-07, amp unplugged, continuity
+- Meter: Ultrics UT0021YB. `1` alone is over range. On 200 Ω the leads read 00.6 to 00.7 (once 01.0 to 01.7): subtract
+  it. On the AC ranges the meter shows about twice a steady DC voltage, so it can't tell pulses from DC.
+- **Unplugged**: amp out of the wall. **Standby**: plugged in, red LED. **On**: fully on, after the warm-up.
+- Grounds used: PHONO GROUND on the rear panel (the chassis); on the main board the metal of the USB socket (01.4 Ω to
+  PHONO GROUND); on the display board joint M of the tube's row, or CN11's ground joint.
+- "Line *n*" is the display flat's conductor *n* (pin 1 on CN8 is the left end with the amp's front towards you).
 
-- Black probe on the rear **PHONO GROUND** terminal (which is the chassis). Beeping with it: **pins 5, 17, 19 and 20**.
-- The other 17 do not beep.
-- The beep of those 4 is continuous: they are real GND, not a capacitor charging.
-- Pins 5, 17, 19 and 20 beep with each other (expected: they are all GND).
-- Among the other 17 pins (1–4, 6–16, 18, 21), no pair beeps. So the VFD filament does not go through the flat: it
-  must come straight from the transformer's yellow wires to the display board.
+## The amp's state, by date
 
-### 2026-11-07, amp unplugged, resistance to GND
+| Dates | State |
+|---|---|
+| to 2026-11-18 | As from the factory |
+| 2026-11-18 to 2026-12-13 | Seven wires of the first bridge soldered on display-board joints (`history/bench-log-2026-11.md`) |
+| 2026-12-14 | The seven wires pulled off; interposer rev 2.2 in, with a flat seated wrong at first; smoke at ON; later a jumper TP8–TP9 and a second smoke. Board out by 18:57 the next day |
+| 2026-12-15 to 2026-12-21 | Original flat, no bridge. R46 open, Q20 damaged (both found later) |
+| 2026-12-21, afternoon | R46 replaced. Q20 still in |
+| 2026-12-21, evening, on | Q20 removed. **Display and sound work** |
 
-The guesses in this part (power on 7 and 13, pair 10/11) were disproved later: see the summary.
+## The display flat, line by line
 
-Black probe on PHONO GROUND, multimeter on Ω (values in kΩ, to be confirmed). Values in the table above. These are
-measured with everything connected on the board (they go through the chips), so they serve to group pins, not as
-exact values.
+Unpowered resistances of 2026-11-07 were read from the flat pin to PHONO GROUND with everything connected, so they
+group lines and are not exact values.
 
-- Pin 6: the first reading gave 0 (a mistake); measured again, 4.5.
-- Pin 13: 0.1 kΩ (100 Ω), much lower than the others: candidate for power or for an LED.
-- Pins 7 (3.00) and 18 (3.66): lower than the signal ones: candidates for power (5 V, 3.3 V).
-- Groups of equal values (similar circuits):
-  - 2 and 3: 8.62
-  - 10 and 11: 5.5 (a pair: could be an encoder, A and B)
-  - 9 and 15: 10.4
-  - 12, 14, 16 and 21: 8.74 (four equal: buttons or data)
-- On their own: 1 (13.53), 4 (6.98), 6 (4.5), 8 (6.0).
-
-### 2026-11-07, amp unplugged, turning the knobs (Ω to GND)
-
-Superseded later: VOLUME is on pins 13 and 14 (not 11 and 10) and SOURCE on 15 and 16 (not only 15).
-
-- **VOLUME**: **pin 11** varies from ~10 down to ~5 kΩ, through the values in between, while turning. A gradual
-  change, not click steps: it looks like a **potentiometer** read by the microcontroller (pin 11 is the wiper), and
-  not an encoder. It could be a motorised potentiometer (turned by the remote): to be checked.
-- **SOURCE**: pins 2 and 3 do not change when turning SOURCE (now they read above 12 kΩ, at rest). SOURCE is not on
-  those pins; it may be on another pin or come through another cable (the knob boards have their own wires to the
-  main board).
-- The VOLUME knob turns endlessly, with no clicks and no end stop. With the remote's VOL ▲▼ it **does not turn**: only
-  the dB on the display change. So it is not motorised: it is an **endless potentiometer** (the kind used in
-  synthesisers), read by the microcontroller, and the real volume is digital (the microcontroller sets a volume chip).
-  This kind of potentiometer usually has **two wipers** out of phase, to tell the direction: **pin 10** (same value as
-  11, 5.5 kΩ) is the candidate for the second. Check by turning with the probe on pin 10.
-- For the Pico: controlling the volume with the remote's code by wire is the simple path. Imitating the endless
-  potentiometer (two analogue voltages) is possible, but unnecessary.
-- **SOURCE**: **pin 15** changes value when turning SOURCE. **Pin 9** had the same value as 15 (10.4 kΩ): it is the
-  candidate for the second contact. Still to find out whether SOURCE has clicks (encoder or switch) or turns smoothly
-  (endless potentiometer, like VOLUME).
-- SOURCE **has clicks**, and **pin 9 does not change** when turning it: SOURCE uses only pin 15. Hypothesis: an
-  encoder whose two contacts go through different resistors to the same pin, and the microcontroller reads the value
-  (each combination gives a resistance). In that case, the values repeat in a cycle of ~4 clicks. To be checked by
-  noting the value at each click. Pin 9 is left with no known function.
-- SOURCE turns **endlessly**. Click by click on pin 15, the values (kΩ) came out roughly like this: 10, 5, 4, 3, 2,
-  5, 4, 3, 6, 8, 5, 4, 3, 2, 1… with no clear cycle and never back to 10. **Inconclusive**: the multimeter is too slow
-  for an encoder, and the value it shows depends on how long you wait. On an encoder with clicks, resting on a click
-  it usually always gives the same value; the change only happens between one click and the next. Left for the logic
-  analyzer (or for pin 15's voltage with the amp on).
-
-### 2026-11-07, amp unplugged, pressing the buttons (Ω to GND)
-
-- **Pin 12**: only **DIRECT** (the button at the far right, above the panel) changes the value. The other buttons do
-  not.
-- DIRECT takes pin 12 to a value **near 0**: the button connects the pin to GND. For the Pico to "press" it, pulling
-  pin 12 to GND for an instant is enough.
-- **Pin 14**: changes **only when turning VOLUME**. So VOLUME uses **pins 11 and 14** (the endless potentiometer's two
-  wipers); pin 10 is not the second wiper, as was thought.
-- **Pin 16**: changes **only when turning SOURCE**. So SOURCE uses **pins 15 and 16**: an ordinary encoder, with its
-  two contacts (A and B) on separate pins. The Pico can imitate it by pulling both pins to GND in the right order.
-- **Pin 21**: no button or knob changes the value.
-- Other buttons (weaker variations than DIRECT's, ambiguous):
-  - pin 8: changes a little, but noticeably, with ◄◄ and with ►►;
-  - pin 9: MONO;
-  - pin 10: ◄◄ and MONO;
-  - pin 11 (VOLUME wiper): MONO and ►►;
-  - pin 13: changes when turning VOLUME.
-  A button moving several pins, and only a little, means the multimeter is measuring "indirectly" through the board's
-  other components. To know each button's pin for certain: direct continuity from the button's leg to the flat pin.
-- Direct continuity from the button legs to the flat: **only the GND side of ON/STBY beeps (with pin 5)**. The other
-  side of each button beeps with no pin. So the panel buttons (except DIRECT) **go through resistors** before the
-  flat: probably a resistor ladder read by the microcontroller, as suggested by resistors R32–R35 next to buttons
-  K2–K4 on the display board.
-- In Ω, from the signal side of **ON/STBY** to the flat: **pin 7** gives a very low value. ON/STBY reaches pin 7
-  (through a small resistor). Pin 7 is no longer a candidate for power: it is the line of at least one button (maybe
-  the whole ladder).
-- In Ω, from the signal side of **◄◄** to the flat: **pin 10** gives very low. ◄◄ = pin 10.
-- ON/STBY on 7 and ◄◄ on 10: **each button has its own pin** (with a series resistor), not a single ladder.
-- ►► and MONO: hard to reach (rubber cap on top).
-- **Owner's correction:** where "MONO gives low on pin 11" was read, it was **DIM**. DIM has **3 legs in a triangle**
-  (not in a row). So **DIM = pin 11**, from the button's signal side.
-- **Conflict to resolve:** pin 11 also varied a lot when turning VOLUME. New hypothesis: VOLUME is an **encoder
-  without clicks** (turns smoothly, but makes and breaks contacts), on **pins 13 and 14**: 14 changed only with
-  VOLUME, 13 also changed with VOLUME, and 13 gave 0.1 kΩ at rest (an encoder contact that was closed in that
-  position). The variation on 11 would be an echo. Test: beep on pin 13 (and then on 14), turning VOLUME slowly: if
-  the beep goes on and off, it is an encoder contact.
-- Beep while turning VOLUME slowly: **never beeps** (pins 11, 13 and 14). Not a tie-breaker: if the VOLUME contacts go
-  through series resistors, like the buttons', the beep (which only sounds below ~50 Ω) does not come on even if it
-  is an encoder. Left for the voltage with the amp on or for the logic analyzer. What is known: VOLUME moves pins 13
-  and 14 (and 11, which is DIM).
-- Pressing from the front, in Ω on pin 8: **►►** takes the value from **8 to 6 kΩ**. Likely ►► = pin 8 (a small
-  drop; to be checked that no other pin drops more with ►► pressed).
-- Pressing from the front, in Ω on pin 9: **MONO** takes the value from **10 to 7 kΩ or less**. MONO = pin 9. The
-  drop, similar to ►►'s on pin 8, reinforces that these buttons have a series resistor, and ►► = pin 8.
-- **Pins 1, 2, 3, 4, 6, 18 and 21 are left**: remote receiver, VFD data and power.
-
-### 2026-11-07, amp unplugged, remote receiver
-
-- The receiver sits on a separate small board, between VOLUME and DIRECT, connected by a short cable to the display
-  board.
-- **Middle leg = GND.** That is the typical pinout of 38 kHz receivers like the VS1838B (signal, GND, power): so one
-  end is the signal and the other the power.
-- **Leg 1** (the left-hand one, counting left to right as the owner was looking) **beeps with pin 21**. Pin 21 had
-  8.74 kΩ to GND and did not change with any button: consistent with the output (signal) of an IR receiver, which
-  idles high. Strong candidate: **pin 21 = remote signal**.
-- **Leg 3** (the right-hand one), in Ω: pins **1 to 3** and **7 to 17**: no value (open). Pins 4, 6, 18 and 21 are
-  still missing.
-
-### 2026-11-18, joints on the display board's back, then voltages
-
-Taken with the bench sheet (Claude's measurement page); the owner's text, as copied from it. "Group 2" is the group of
-joints just above and to the right of the flat connector (seen from behind, the screw on its left); "group 3" is the
-long row of VFD pins, counted from the right along its lower part, joints without solder counted too.
-
-Amp unplugged, beep:
-
-- **Cable 5** (lilac wires at the left edge): 4 joints. Top = pin 21 (IR signal); 2nd from bottom = GND; 2nd from top
-  = pin 18 (the receiver's power).
-- Pin 1: group 2, joints 2 and 3. Pin 2: group 2, joints 1 and 2. Pin 3: group 2, joint 1.
-- Pin 4: group 3, 7th joint. Pin 18: group 3, 13th joint.
-- Pin 6: beeps with nothing found.
-
-The group 2 beeps overlap (joint 1 with pins 2 and 3, joint 2 with pins 1 and 2), yet joints 2 and 3 read different
-voltages with the amp on, so they are not one node. Likely the beep sounding on a low resistance through a component,
-or the probe bridging two joints. To redo in Ω: each of pins 1, 2, 3 against each of the 3 joints.
-
-"Group 2" here is the owner's: **the 3 upright resistors just left of the centre screw** (seen from behind, above
-and right of the flat connector; owner's crop, 2026-11-18). Each line goes through one of them, so each has a joint on
-the flat's side and one beyond the resistor: a low-value resistor beeps at both ends, which explains the overlap. The bench
-sheet's first photo marked a different group (2 joints, above and left of the connector) as "2"; the first Ω
-attempt was made there by mistake: pins 1/2/3 against its joints 1 and 2 read 23.5/18.5/16.5 Ω (both joints the
-same), and against a third point 12.5/8/6.5 Ω. None near 0: that group is not one of these lines. To redo on the
-owner's group 2, noting the leads' own resistance first.
-
-Amp plugged in, black probe on GND, V DC, standby | on (values per group 2 joint where the owner gave them):
-
-| Line | Standby | On | Notes |
+| Line | Unplugged | Powered | Status |
 |---|---|---|---|
-| Group 2, joint 1 | 0.10 | 3.64–4.0, oscillating | During the valve warm-up countdown |
-| Group 2, joint 2 | 0.10 (once 0.10–4.58) | 4.0–4.58, oscillating; once 4.50 | During the warm-up |
-| Group 2, joint 3 | 0.11 | 0.20 | |
-| Pin 4 | 0.02 | 4.78 | |
-| Pin 18 | 4.8 | 4.8 | |
-| Pin 21 | 3.46 | 3.46 | |
+| 1, data | 13.53 kΩ to ground (11-07). 0 Ω only to the right upright resistor, wire C (11-18, read again 12-13) | Standby 0.11 V, on 0.20 V at that resistor's joint (11-18). On, Q14's lone leg on the main board: **0.39 V** average (12-21) | Before; the Q14 reading during the fault, data lines unaffected |
+| 2, clock | 8.62 kΩ (11-07). 0 Ω to the middle resistor, wire B | Standby 0.10 V; on 4.0 to 4.58 V, oscillating (11-18). Q13: **4.04 V** (12-21) | Same |
+| 3, chip select | 8.62 kΩ (11-07). 0 Ω to the left resistor, wire A | Standby 0.10 V; on 3.64 to 4.0 V (11-18). Q12: **3.66 V** (12-21) | Same |
+| 4, display enable/reset | 6.98 kΩ (11-07). 8.78 kΩ at display pin 4, flat out of CN8 (12-14). 6 climbing to 8.1 kΩ (12-15) | Standby **0.02 V**, on **4.78 V** (11-18). On: 0 V for some hours with the interposer in (12-14). On **2.19 V**, standby 0.15 V (12-15 to 12-21) | Before / Fault. **Not read since the repair** |
+| 5, ON/STBY return | Beeped with PHONO GROUND, all connected (11-07). ON/STBY's ground-side leg beeps with pin 5 (11-07). Bare main board: `1` to CN5 DGND, AGND, line 19 and every pin of the standby-supply plug (12-21) | Not measured | Before / Now. **Display side not measured** |
+| 6, standby flag | 4.5 kΩ (11-07; a first 0 was a slip). Beeps with no display joint found (11-18) | Standby **3.17 V**; on **0.12 V**, also after DIM and with every key held (12-02) | Before |
+| 7, ON/STBY | 3.00 kΩ. ON/STBY's signal leg reads very low to pin 7 (11-07) | Not measured | Before |
+| 8, ►► | 6.0 kΩ; ►► pressed takes it from 8 to 6 kΩ (11-07) | Not measured | Before |
+| 9, MONO | 10.4 kΩ; MONO pressed takes it from 10 to 7 kΩ or less (11-07) | Not measured | Before |
+| 10, ◄◄ | 5.5 kΩ; ◄◄'s signal leg reads very low to pin 10 (11-07) | Not measured | Before |
+| 11, DIM | 5.5 kΩ; DIM's signal leg reads low to pin 11; the value also moves with VOLUME (11-07) | Not measured | Before |
+| 12, DIRECT | 8.74 kΩ; DIRECT pressed takes it **near 0** (11-07) | Not measured | Before |
+| 13, VOLUME A | 0.1 kΩ at rest; moves with VOLUME (11-07). Never beeps while turning | Each line swings **0.3 to 3.2 V** as the knob turns, all four combinations (12-14, through the interposer's ADC) | Before / Fault (the knob is unaffected) |
+| 14, VOLUME B | 8.74 kΩ; moves only with VOLUME (11-07) | Same as 13 | Same |
+| 15, SOURCE A | 10.4 kΩ; moves with SOURCE; values by click 10, 5, 4, 3, 2, 5… inconclusive (11-07) | Not measured | Before |
+| 16, SOURCE B | 8.74 kΩ; moves only with SOURCE (11-07) | Not measured | Before |
+| 17, `ACC16.5V` | Beeped continuously with PHONO GROUND (11-07; the path through the transformer side, later opened by R46). Display side: contact 17 ↔ P2 ↔ joint 19, **01.1** (12-16). P2 ↔ CN5 pin 10 beeps (12-16). Bare main board: contact 17 ↔ CN5 pin 10 beeps; 17 to DGND `1` (12-21) | At joint 19: **0.4 V AC, 0.4 V DC** (12-16, R46 open). **14 V AC, 0 V DC** (12-21, after R46) | Now for 12-21 |
+| 18, standby 5 V | 3.66 kΩ (11-07). Display joint G to M: `1` after the capacitors charge (12-16) | **4.8 V** standby and on (11-18). **4.82 V** standby, **5.03 V** on, unchanged under commands, Pico loaded (12-02). 4.8 V standby (12-15) | Before; 12-15 agrees |
+| 19, 20, ground | Beeped with PHONO GROUND (11-07). Bare main board: each **00.8** to CN5 DGND, 19 to 20 **01.1** (12-21) | 0 | Now |
+| 21, IR signal | 8.74 kΩ; no key moves it (11-07). Beeps with the IR receiver's leg 1 | **3.46 V** standby and on (11-18) | Before |
 
-Pins 1–3 against the bottom joint of each upright resistor (res1 left, res2 middle, res3 right), in Ω, as the owner
-read them ("0" = the meter showed 0.0): pin 1: 19.7 / 119.7 / 0; pin 2: 14.7 / 0 / 0; pin 3: 0 / 0 / 14.7.
-Inconsistent: 0.0 on res3 for pins 1 and 2, and on res2 for pins 2 and 3, would mean pins 1–3 shorted together,
-which their different voltages rule out (likely the probe bridging two 1.0 mm legs). Not needed anyway: **the three resistors are the three VFD data lines** (voltages above), and
-which one is clock or data is the logic analyzer's job. Esperas go on each resistor's bottom joint, labelled A, B, C
-from left to right.
+More on the flat:
 
-### 2026-11-18, the esperas (wires for the Pico), soldered
+- The 11-18 voltages of lines 1–3 were read on the three upright resistors' joints ("group 2", joints 1, 2, 3 from the
+  left). Which joint is which line comes from the 12-13 reading and the 12-14 capture (inferred, consistent with the
+  12-21 readings on Q12–Q14).
+- No pair of lines among 1–4, 6–16, 18, 21 beeps with another (11-07, unplugged).
+- Flat in CN8, display end free, 20k (12-21): contacts 3–4 **19.32 kΩ**; 4–5 16 kΩ then `1`. Counted from the other
+  edge, 1.2 climbing past 2 and 13.5 climbing (contacts 19, 18, 17). No leak from line 4 to its neighbours.
 
-Seven wires, each added on an existing joint of the display board (nothing removed), amp unplugged:
+## Captures of lines 1–4
 
-| Label | Where | Wire colour |
-|---|---|---|
-| IR | Cable 5, top joint (pin 21) | blue |
-| 5V | Cable 5, 2nd from top (pin 18) | red |
-| GND | Cable 5, 2nd from bottom | white |
-| A | Left upright resistor, bottom joint | orange |
-| B | Middle upright resistor, bottom joint | olive |
-| C | Right upright resistor, bottom joint | purple |
-| LIGA | VFD row, lower part, 7th from the right (pin 4) | orange (same as A: labelled) |
+Taken by the Pico, nothing probed; files in `captures/`. The protocol is in `protocol.md`.
 
-**A, B and C reach the Pico (2026-11-23).** They read 0 on 2026-11-18 because `firmware/capture.py` never set GP2–GP4
-up as inputs (an RP2350 pad is isolated, with its input off, until configured); LIGA read because `power.py` sets GP5
-up. With the pins configured, amp on after the warm-up, untriggered, 2 MHz for 30 ms:
-
-| Line | Rest | Transitions in 30 ms | Widths |
+| Date | What | Result | Files |
 |---|---|---|---|
-| A | 1 | 4 | two lows of ~3.13 ms, 12.5 µs apart: chip select |
-| B | 1 | 576 (19.2 k/s) | high 6–6.5 µs, low 13–14 µs, in bursts: the clock |
-| C | 0 | 98 (3.3 k/s) | high ~20 µs, lows from 19 to 152 µs: the data |
+| 2026-11-23 | Lines 1–3 at rest, on, 2 MHz for 30 ms | Chip select: two lows of ~3.13 ms, 12.5 µs apart. Clock: 576 transitions (19.2 k/s), high 6–6.5 µs, low 13–14 µs. Data: rests at 0, highs ~20 µs | `on-idle-*` and the screens listed in `protocol.md` |
+| 2026-12-02 | Power-on, power key, 6.5 s | Chip select and clock go high at 28 ms; line 4 rises at **852 ms**; lines driven with line 4 low for ~0.82 s; start-up transfers from 1515 ms | `power-on-liga-*` |
+| 2026-12-02 | Power-off, power key, 6.5 s | Line 4 falls at **3232 ms**; screens go on until 6112 ms, ~2.9 s after | `power-off-liga-*` |
+| 2026-12-14 | Through the interposer, VOLUME ▲ | Settles the order: line 1 = data, 2 = clock, 3 = chip select | `line4-low-volume-up-*` |
+| 2026-12-14 | Idle, line 4 at 0 V (fault) | No transfers | `line4-low-on-idle-*` |
+| 2026-12-14 | Evening, line 4 high again (fault) | A screen every ~26 ms, `TAPE` | `on-tape-interposer-*` |
 
-The protocol is in `docs/protocol.md`. A and B rest at 1, so the capture's trigger (start when A, B or C leaves 0)
-fires at once: it cannot wait for a display change.
+## Display board
 
-Checks, amp unplugged: blue/red/white beep with pins 21/18 and PHONO GROUND; no beep between neighbours (IR, 5V,
-GND among themselves; A–B, B–C; A, B, C against GND). Still to do with the amp on: display, remote and warm-up as
-before, and 4.8 V between red and white.
+### The tube's row of joints
 
-What it means: the display's logic is 5 V, switched on with the amp (pin 4); pins 1–3 carry the VFD's data (the
-oscillation while the countdown runs); pin 18 is the only flat line alive in standby; the IR line idles at 3.46 V, so
-the Pico (3.3 V) can sit on it directly. `D5V`, `APD`, `SYS` and `POW/OF` were not measured.
+Letters from the left on the back: `img/2026-12-15-guide-vfd-row-joints.png`.
 
-### 2026-12-02, interposer guide page (amp unplugged, then powered)
+| Joint | What | Unplugged | Powered, on | Status |
+|---|---|---|---|---|
+| A | Not known | `1` to ground in the diode position (12-16) | 4.7 V (12-15) | Fault |
+| B–C | One end of the filament (one double joint) | Y1 → B about 1 to 2 Ω, Y2 → B **06.9** (12-15) | 1.4 V DC (12-15) | Fault; DC not affected |
+| D, E | Ground | Beep with CN11's ground. D–E beep (copper); E–F `1` on 200 Ω (12-16) | 0 | Now |
+| F | Display voltage (C26) | Beeps with supply point 1. To M: climbs, then `1` (12-16) | 0 V (12-15, R46 open). **35.5 V** at point 1, tied to F (12-21) | Now for 12-21 |
+| G | Line 18, logic 5 V | Only G beeps with CN11's 5 V joint (12-15). To M: `1` after charging (12-16) | 4.7 V, and 4.8 V as a control (12-15) | Now |
+| H | Not known; ~7.9 kΩ to G | Diode, red on M: .611 (12-16). 20k, flat out of CN8: red on M **9.68 kΩ**, black on M `1` (12-21) | 3.1 to 3.15 V (12-15, 12-21) | Now |
+| I | Line 4 | Diode, red on M: .663 (12-16). 20k, flat out: red on M **10.11 kΩ**, black on M `1`; I–H **17.5 kΩ** both ways, I–G **9.72 kΩ**, H–G **7.89 kΩ**; I to J, K, L, M `1` (12-21). To points 3, 4, 5, 7 of the supply section `1`, to point 6 (ground) 4.35 kΩ with the flat in (12-16). Display board alone, 20k: `1` (12-15) | 2.2 V (12-15), **2.19 V** four times (12-21, before Q20 came out). Standby 0.15 V (12-21) | Fault. **Not read since the repair (4.7 V expected)** |
+| J, K, L | Data lines (by the traces to the three upright resistors; L's reading fits none) | Diode, red on M: J .685, K .674. 20k, flat out: J **10.42**, K **10.44 kΩ** (12-21) | J 3.6, K 0.40, L 0.04 V (12-15) | Fault |
+| M | Ground | Beeps with CN11's ground | 0 | Now |
 
-From the guide page (`history/interposer-guide.html`) and two photos of the candidate spot.
+Around joint I (12-21, unplugged, 200 Ω, points in `history/display-fix-guide/joint-i-parts.jpg`): I to points 2, 3, 4
+**01.0, 01.0, 00.9**; I to point 5 **32.6**; M to points 1 and 6 **01.1**. Powered, on, across the 32 Ω (point 5 to I):
+**−08.3 mV**, +08.3 with the leads swapped: about 0.26 mA flowing towards the main board (fault).
 
-- **CN8 pin 1**: GND beeps at legs 5, 17, 19, 20 counted from the left (front of the amp down): pin 1 = left end,
-  same numbering as the display. The legs are reachable from the front.
-- **Flat ends**: at CN8 the flat **stands up** (vertical, top-entry connector), stiffener towards the amp's front, so
-  the contacts face the back. At the display end, seen from behind the board, the stiffener faces the viewer.
-  Latch: slide (a drawer that pulls out).
-- **Flat**: about 400 mm today.
-- **Candidate spot**: on the floor between the heatsink and the toroidal transformer, near the right side wall (amp
-  front), or on top of the iron bracket the cables run under. Floor footprint about 45 × 25 mm (calipers: 45.0 between
-  heatsink and transformer, 25.0 from the wire bundle to the wall), about 100 mm free height. Flat runs: floor = 350 mm
-  to CN8 and 100 mm to the display; bracket = 100 mm to CN8 and 350 mm to the display. The Pico sits today behind the
-  display board, taped.
-- **Pin 18 (at the Pico, VSYS)**: standby 0 at first, a slip: measured again, **4.82**; on 5.03, lowest with commands 5.03.
-- **`D5V`**: not measured.
-- **Pin 6**: standby 3.17; warming up, on, after DIM and holding the keys (all of them): 0.12. Never changes while on.
+Q6, joints a, b, c in `history/display-fix-guide/q6-back.jpg` (12-21): I to a `1`, to b **17.67 kΩ**, to c `1`. On: a 0,
+b **1.99 V**, c 0.12 V (fault).
 
-### 2026-12-02, lines 1–3 against line 4 around power-on and power-off (captures, amp closed)
+### Filament
 
-Taken through the installed bridge, nothing probed: `POST /capture?rate=10000&ms=6500&key=power_toggle`, untriggered,
-so one capture holds the 6.5 s around the key (0.1 ms a sample; the key goes out ~20 ms in). A, B, C are lines 1–3 at
-the display board, LIGA is line 4, all read by the Pico at its ~1.5 V threshold. Files:
-`captures/power-on-liga-2026-12-02.*`, `captures/power-off-liga-2026-12-02.*`.
-
-| | Power-on (from standby) | Power-off (to standby) |
+| Reading | Value | Date |
 |---|---|---|
-| Lines 1–3 | CS and CLK go high at 28 ms, three screens (28, 53, 79 ms), then both stay high and idle | Screens keep coming until 6112 ms; then all three go to 0 and stay |
-| Line 4 | Rises at 852 ms | Falls at 3232 ms |
-| Lines driven with line 4 off | **~0.82 s** (CS high 805 ms, CLK 812 ms) | **~2.9 s** (CS high 2.2 s, CLK 2.5 s, DATA 0.08 s) |
-| After | Nothing until 1515 ms; then two short transfers (0.4 and 0.7 ms), two long ones (20 and 14.5 ms) and the screens, about one every 100 ms during the warm-up | Standby: lines 1–3 at 0 (as measured before) |
+| AC on the yellow plug, on, plug off the board | **3.8 V AC** | 12-15 |
+| Yellow plug, pin to pin (the winding) | 00.7 (leads 00.6): about 0.1 Ω | 12-15 |
+| The board's yellow connector, pin to pin | **07.2** (leads 00.6): about 6.6 Ω, the filament | 12-15 |
+| Y1 to Y2 (its back joints) | 07.2 | 12-15 |
 
-What it means:
+A first "0.8" across the board's connector was a slip; `1` readings that evening were the 200 Ω range stuck (void).
 
-- "Lines 1–3 are 0 in standby" is true only ~3 s after the amp goes to standby. Around every power-on and power-off
-  the main board drives them at 5 V while the display's supply is off, for seconds. Today that current goes through
-  the display board's three upright resistors into the VFD controller's inputs. Anything else hung on lines 1–3 and
-  powered from line 4 needs its own series resistance: the interposer's R47–R49 (`interposer.md`, review 3).
-- The display's start-up transfers come ~0.66 s **after** line 4 rises, so a mux powered from line 4 passes them.
-  They are the frames `GET /display` lists under `other` (`6c`, `70` and two 18-byte ones starting `a0` and `20`):
-  each counted one more after this power-on.
+### The display supply
 
-### 2026-12-13, before the interposer goes in (nothing measured by hand)
+Points numbered in `img/2026-12-16-guide-display-supply-points.jpg`.
 
-- **Wi-Fi from behind the display board**: the bridge sees its own network at **−44 dBm** (`GET /wifi/networks`), the
-  amp closed and in standby. The figure to compare with once the Pico stands between the heatsink and the toroid.
-  The interference test of `plan.md`, step 2b, was never written down here; the install guide asks for ten seconds
-  on PHONO instead.
-- **Lines 1–3, read again**: the 2026-11-18 readings called inconsistent do fit one answer. Pin 1 reads 0 Ω only to
-  the right upright resistor (wire C, the data), pin 3 to the left one (wire A, chip select), pin 2 to the middle one
-  (wire B, the clock); every other zero is a neighbour, as a probe bridging two 1.0 mm legs gives. The beeps of the
-  same day and the pair of 8.62 kΩ on pins 2 and 3 agree. So likely **line 1 = data, 2 = clock, 3 = chip select**.
-  Still a reading, not a capture.
+| Reading | Value | Date, status |
+|---|---|---|
+| **Joint 19 (C21's negative leg, the input), on** | **14 V AC, 0 V DC** | 12-21, Now |
+| Point 22 / point 20 / point 1 (F), on, DC against M | **34.5 / 50.8 / 35.5 V** | 12-21, Now |
+| Joint 19, on | 0.4 V AC, 0.4 V DC | 12-16, Fault (R46 open) |
+| C21–C23, on, DC | 0 to 0.35 V | 12-15 and 12-16, Fault |
+| D2 / D3 / D4, diode position, both ways | .776 / .784 / .776 one way, `1` the other: good | 12-16 |
+| M against points 1–23 (beep) | 6, 8, 11, 12, 23 | 12-16 |
+| Y1 against points 1–23 (beep); against 13–22 on 20k | none; `1` | 12-16 |
+| A against points 1–11 / L against points 1–11 | none / none | 12-16 |
+| Point 2 (C26's other joint) to M | unstable one way, `1` the other: not ground | 12-16 |
+| Joint 19 to P1, through jumper JP6 to P2 | P1 and P2 beep; 19–P2 **01.1** | 12-16 |
+| Joint 19 to M, flat and CN5 cable seated | `1` | 12-16, Fault |
+
+### Other joints of the display board
+
+- CN11 (remote receiver's cable): from the top, line 21, line 18, ground, one more (11-18). Neighbours 1–2, 2–3, 3–4 on
+  200 Ω: `1`, board out (12-21).
+- The flat connector's pins 1 to 11: separate, no bridge, by photo (12-21).
+- Q6's joint c beeps with the resistor joint beside it (12-21): one trace, normal by the photos.
+
+### Headphone board
+
+- R6 and R7 (1 kΩ), 20k, probes on the leg tips: 0.9-something kΩ each (12-21). A `1` read on their solder was flux or
+  a bad joint, not told apart.
+
+## Main board
+
+### Line 4's stage (Q11, R142, R147, R150) and its sisters
+
+Legs in `history/display-fix-guide/q11-sisters.jpg`. Leg 1 is the lone leg.
+
+| Reading | Value | Date, status |
+|---|---|---|
+| Q11, standby: legs 1 / 2 / 3 | 0.14 / 0.09 (flat off) / 0.74 V | 12-21, Fault |
+| Q11, on: legs 1 / 2 / 3 | 2.19 / 3.27 / 2.73 to 2.74 V | 12-15 and 12-21, Fault |
+| R142, on: both ends | 3.28 V | 12-15 |
+| R147, on: by Q11's leg 3 / far end | 2.74 (typed 3.74) / 3.28 V | 12-15 |
+| R150 (10 kΩ, marked 103), on: line 4 end / far end | 2.18 / **4.8 V** | 12-15, Fault / Now |
+| Lone legs, on: Q11 / Q13 / Q14 / Q12 | 2.19 / 4.04 / 0.39 / 3.66 V | 12-21, Fault for Q11 |
+| Lone legs, unplugged, flat off, 20k, to ground | Q11 10 to 13.60, Q13 13 to 14.11, Q14 13.3 to 14.00, Q12 11.12 to 13.00 kΩ, all climbing; Q15 5.6 kΩ steady | 12-21 |
+| Lone legs, diode position, red on ground, flat off | Q11 **.505, .474, .464 to .471** (also with all six cables off); Q12, Q13, Q14 `1`. Black on ground: `1` on all four | 12-21, Fault |
+| Same, after Q20 came off | **Q11 `1`**, like its sisters | 12-21, Now |
+| Q11's leg by R142, red on USB metal, diode position | .985; Q11's third leg `1` | 12-21 |
+
+Continuity from Q11's lone leg (unplugged, flat and cables off): none to U15's 16 legs, U17's legs, Q12–Q15, Q19, U3,
+U200's legs and tab, Q7, Q8 (contact not certain), Q9; none to the wires of CN10, CN3, CN4, CN7 through the plugs
+(screen not watched). **Beeps with Q20's lone leg** (12-21). Q11's legs 2 and 3: no beep to ground, to U200's output,
+to CN5 `D5V`, or to U3's legs (12-15).
+
+### Q20
+
+| Reading | Value | Date |
+|---|---|---|
+| Upper right leg to USB metal | beeps (0.23 shown): ground | 12-21 |
+| Lower right leg (control) to upper right leg (ground), 200 Ω | **86.2**, swapped **86.5** | 12-21 |
+| Q18's same two legs | `1` both ways | 12-21 |
+| R19 beside it | marked 473 (47 kΩ) | 12-21 |
+| Body | burnt and cracked; **removed** | 12-21 |
+
+### Supplies on the main board
+
+| Reading | Value | Date, status |
+|---|---|---|
+| U200's output (L200, the terminal away from D200), standby / on | 0 / **5.03 V** | 12-15, Now |
+| L200 terminal to terminal | beeps | 12-15 |
+| D200 (SS34), diode position | 0.256 one way, `1` the other | 12-15 |
+| U200's legs to ground | legs 1 and 3 beep; 2, 4, 5 do not. D200's coil end beeps with leg 4 only | 12-15 |
+| U3's output | 3.29 V | 12-15 |
+| U3's input (standby 5 V) | 4.8 V | 12-15 |
+| R138, on CN5 pin 9 (`+12V`), leg to leg, in circuit, 200 Ω | 10.4 (about 9.8 Ω) | 12-19 |
+| CN5 pin 9 (`+12V`) and pin 6 (`−12V`) to pin 7 (`AGND`), 20k, both ways | `1` | 12-19 |
+| CN5 pins 4 and 5 (`DGND`) to the chassis | about 02.0 | 12-16 |
+| CN5 pin 10 (`ACC`) to the chassis, cable off | `1` | 12-16 (says nothing about the source with the cable off) |
+| CN5 pin 10 to the chassis and to pin 4, cable off, flat and display seated (control: pins 4–5 00.7) | `1`, `1` | 12-21, Now: no short on ACC on the main board's side |
+| Loose CN5 plug, contact 10 to contacts 4 and 7, transformer plugs seated | `1` | 12-21: not informative (R46's far side was never traced) |
+| USB socket metal to PHONO GROUND | 01.4 | 12-21 |
+
+`D5V`, `VCC` and the ±12 V were never measured powered.
+
+## Amplifier board
+
+| Reading | Value | Date, status |
+|---|---|---|
+| **R46** leg to leg (old part) | `1` on 200 Ω, 20k, 2M; out of circuit `1` | 12-18, Fault |
+| R46, body | 10.77 mm long, bands brown-black-black-gold (10 Ω), darkened | 12-18 |
+| **New R46** (10 Ω 5 % 1 W carbon film): out of circuit / joint A to joint B soldered | 10.4 / 10.4 | 12-21, Now |
+| Loose CN5 plug contact 10 to new R46's joint A / joint B | 10.6 / 00.8 (leads 00.7) | 12-21, Now |
+| R45 leg to leg, in circuit | 10.4 (10 Ω, brown-black-black-gold) | 12-18 |
+| R47 leg to leg, in circuit | about 01.8, unsteady (about 1 Ω) | 12-18 |
+| R97 leg to leg, in circuit | 00.8 to 02.0, unsteady | 12-18 |
+| R46's, R45's, R47's far pad to a `0` pin of the socket, 20k | `1` | 12-18 |
+| `ACC` wire, CN12 contact to loose plug contact 10 | 00.7 (leads 00.7) | 12-17 |
+| CN12 `ACC16.5V` to DGND, AGND, chassis | `1` | 12-17, Fault |
+| CN12 `ACC16.5V` to the 10 pins of the three transformer sockets, 200 Ω and 20k | `1` (control: DGND/AGND to the sockets' `0` pins low) | 12-17, Fault |
+| Loose plug contact 10 against the other nine wires of the cable, 20k | `1` | 12-18 |
+| Along the ACC track on the copper side | 00.6, 00.6, then `1` at R46's pad | 12-18 |
+| BL3, + to its far leg, DC | 0 | 12-17 |
+| Heatsink thermistors: right / RT1 left, 20k, in circuit | **0.94 / 0.92 kΩ** | 12-19 |
+| Fuses FH2, FH3 (`T6.3AL 250V`) | wire whole in a photo; not beeped | 12-15 |
+
+## Sound and outputs
+
+| Reading | Value | Date, status |
+|---|---|---|
+| DC at the speaker terminals, on, no speakers, 20 V range | **0.01** and **0.02 V** | 12-21, Now |
+| Headphones | play again | 12-21, Now |
+| Speakers | not tried since the repair | |
+| Power-on | a click, a second one about 30 s later; valves lit | 12-21, Now |
+| Relay | clicks when the headphones go in and come out | 12-16 on |
+| REC OUT, the same cassette before and during the fault (the Oceano's log, rms) | mean 0.026, peak 0.051 before; mean 0.028, peak 0.051 at 23:13–23:40 on 12-14 | 12-14 |
+| REC OUT into another amp, original flat | loud and clear | 12-16 |
+| Headphones, any volume, Bluetooth input, original flat | silent | 12-16, Fault |
+| Speakers with the interposer in | faint: −44 dB barely audible, 0 dB hardly louder | 12-14 and 12-15, Fault |
+
+## Wi-Fi
+
+- The first bridge, behind the display board, amp closed, standby: its network at **−44 dBm** (12-13).
+- The Pico on the interposer, between the heatsink and the toroid: −44 dBm (12-14, evening).
+
+## Void readings
+
+Kept so they are not taken as new findings. Each was repeated and corrected the same day unless said otherwise.
+
+- Line 18 at CN11's joint and at R150 = 0 V in standby (12-15): the black probe was off the ground post. Repeated:
+  4.8 V.
+- L200 "open" and one terminal `1` to ground (12-15): a probe off a terminal. Repeated: it beeps.
+- The display board's yellow connector "0.8" (12-15): a slip. Repeated: 07.2.
+- Joint A "continuous beep" to ground (12-15): did not repeat. Diode position `1`.
+- Joint 19 to P1 and to P2 "no beep" (12-16, complement 5): overruled by three later readings, one of them 01.1.
+- Point 2 to M "0" on 20k (12-16): a transient. Repeated on 200 Ω: not ground.
+- The claim "the opening is on the source side" from CN5 pin 10 `1` to the chassis (12-16): taken with the CN5 cable
+  off. Withdrawn.
+- Line 5 readings on the display board's side (12-21): taken on the wrong contacts. Withdrawn: line 5 on the display
+  side is not measured.
+- Contact 18 beeping with M at the flat's free end (12-16): a probe across two contacts or a capacitor charging.
+- R147's end by Q11 "3.74 V" (12-15): taken as 2.74, not confirmed.
+- AC on joint I and G (12-21): `03.9` and `09.5` on the AC range. Not informative: the meter shows about twice a DC
+  level there.
+- "The buttons' lines rest between 3 and 10.5 V" (in `interposer.md` until 2026-12-21): no such reading exists. The
+  figures were the November resistances to ground, 3.00 to 10.4 kΩ, read as volts. The buttons' voltages have never
+  been measured.
+
+## Not measured yet
+
+- Line 4 at joint I since the repair, standby and on (0.02 V and 4.7 to 4.8 V expected).
+- **Line 5 on the display board's side**: is it ground there? Unplugged, original flat loose from CN8 only, 200 Ω,
+  contact 5 against joint M.
+- The second leg of DIM, MONO, ◄◄ and ►► against line 5 and against M.
+- The buttons' and knobs' lines with the amp on, other than VOLUME.
+- `D5V`, `VCC`, ±12 V, `ACC` at CN5 with the amp on; how much current line 18 can give beyond the Pico it fed.
+- Tube joints A, H and L: what they are.
+- R46's connection on the transformer's side.
+- Speakers since the repair; standby and back a few times without Q20.

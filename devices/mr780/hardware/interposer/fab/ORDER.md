@@ -1,5 +1,9 @@
 # MR 780 interposer, rev 2.2: JLCPCB order
 
+> **Do not order these files again.** Rev 2.2 has three design errors (U1 powered from line 4; lines 5 and 17 tied to
+> ground) and damaged the amp on 2026-12-14. Kept as the record of the order of 2026-12-02. The board's state:
+> `docs/interposer.md`.
+
 What to upload and which options to pick. The files are written by `../make_fab.py` from the routed board; do not
 edit them by hand. `python3 -I ../lcsc_stock.py 5` checks every BOM line against JLCPCB's parts library on the day.
 
@@ -61,5 +65,4 @@ Not fitted, on purpose: J3 (six bare pads, top-right) and the eleven test points
 
 ## When the boards arrive
 
-`docs/interposer.md`, "Bring-up": the flats are picked by continuity with the amp unplugged, before anything is
-powered. The Pico 2 WH plugs into the sockets with its USB end at the board's bottom edge and its antenna towards J1.
+Superseded: `docs/interposer.md`, "What is left". The Pico 2 WH plugs into the sockets with its USB end at the board's bottom edge and its antenna towards J1.

@@ -3,7 +3,7 @@
 **State on 2026-12-21:** the amp is repaired and runs with its original flat (`repair-2026-12.md`). No bridge is connected
 to it: the seven wires came off on 2026-12-14 and the interposer stays out. Decided next (owner): six wires for state and
 control, nothing on line 4; writing to the display later, with the reworked interposer once it passes its tests
-(`interposer.md`, "The owner's rework").
+(`interposer.md`, "What is left").
 Before any new connection, read `circuit.md`, "Traps".
 
 The path is the same as the SP103's: first look and measure, then capture, and only then solder. The decisions of

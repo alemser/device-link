@@ -43,7 +43,7 @@ amp and get the rest over Wi-Fi.
 | Amp state on the network (`/state`, `/device`) | Yes | DeviceLink contract (`docs/contract-v2.md`) |
 | Control over Wi-Fi: remote codes straight into the IR line | Yes | By wire, no Broadlink. Plus the panel buttons (DIRECT, DIM), which the remote does not have |
 | Power the amp on from standby | Yes | On the MR 780 the amp warms up the valves for ~30 s at power-on |
-| VU meter on the display while playing | Not with the interposer as built | Depends on the VFD controller accepting custom characters, and the board has no audio input (`docs/interposer.md`, "Not covered yet") |
+| VU meter on the display while playing | Not with the interposer as built | Depends on the VFD controller accepting custom characters, and the board has no audio input (`docs/interposer.md`, "Ideas the board allows") |
 | Information screens (needle, Bluetooth quality) | Yes | On the 2×16 VFD |
 | Bass and treble over Wi-Fi | Hard | Knobs, probably analogue. DIRECT (tone on and off) is feasible |
 | Powered by the amp itself, also in standby | To be measured | The Pico from `D5V` |
@@ -80,9 +80,9 @@ every phone sees the same and the amp keeps to it with no phone around:
 | [`docs/research.md`](docs/research.md) | What is known about the MR 780 from the web, the manual and the photos: display, boards, buttons, remote |
 | [`docs/circuit.md`](docs/circuit.md) | **Start here before touching the amp**: what is known of the circuit, the flat's 21 lines, reference readings, traps |
 | [`docs/repair-2026-12.md`](docs/repair-2026-12.md) | The repair of December 2026: causes, fix, what is left to do |
-| [`docs/interposer.md`](docs/interposer.md) | The interposer board rev 2.2: the design, its errors, the owner's rework and what is left |
-| [`docs/measurements.md`](docs/measurements.md) | The bench log up to 2026-12-13 |
-| [`docs/history/`](docs/history/README.md) | Superseded pages and the fault-finding log |
+| [`docs/measurements.md`](docs/measurements.md) | **Every reading on the amp**, by place, with its date, conditions and whether it still holds |
+| [`docs/interposer.md`](docs/interposer.md) | **Everything about the interposer board**: its purposes, the board as reworked, its readings, what is left, the design as made and its history |
+| [`docs/history/`](docs/history/README.md) | Superseded pages and the two bench logs in the order they were taken |
 | [`docs/protocol.md`](docs/protocol.md) | What the main board sends to the display, decoded from the captures, and the screens seen |
 | [`docs/history/brief-2026-10.md`](docs/history/brief-2026-10.md) | The brief of 2026-10-28 to 30: first photos, flat cable measurements and the phase decisions. It does not describe the current state |
 

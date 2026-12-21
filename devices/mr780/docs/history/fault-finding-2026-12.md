@@ -4,7 +4,8 @@
 it was written, kept because it holds every reading with its conditions. Many of its hypotheses, estimates and next
 steps turned out wrong, and later entries withdraw earlier ones. Don't follow it as instructions.
 
-Picture and file paths are relative to `docs/`. "Above" and the November readings are in `../measurements.md`.
+Picture and file paths are relative to `docs/`. The readings before 2026-12-14 are in `bench-log-2026-11.md`; every
+reading, sorted by place, is in `../measurements.md`.
 
 ### 2026-12-15, the main board on the bench after the two smokes (amp unplugged)
 
@@ -1141,8 +1142,26 @@ at first, 0.1 later the same day; through-paths read 1.2–1.5 against that (fla
 
 ## 2026-12-19 to 2026-12-21: R46 replaced, the display supply is back, line 4 still low
 
-Written on `main` on 2026-12-21. The sections "2026-12-19: review before soldering R46" and the first step 6b notes
-exist only on the branch `mr780-interposer-mount` (commit 64a6b0b); this section repeats their readings.
+Written on `main` on 2026-12-21. The notes of 2026-12-19 were first written on the branch `mr780-interposer-mount`
+(commit 64a6b0b); the review is copied just below.
+
+### 2026-12-19: review before soldering R46 (nothing measured)
+
+The owner remembered the smoke as coming from under a board on the right side of the amp, and asked whether
+anything else could be wrong. Checked against the 2026-12-14 session:
+
+- **Smoke 1** (18:52, on pressing ON): the owner smelled it near CN8. Fits the burnt flat conductor (line 17) and R46.
+  At 21:21–21:25 the amp ran several minutes with the interposer still tying line 17 to ground and nothing smoked,
+  so R46 had most likely already opened in smoke 1 (inferred).
+- **Smoke 2** (21:42, TP8–TP9 wire, line 18 to line 4): the owner pointed at the main board's corner in the zoom photo
+  sent at 21:48, kept as `img/2026-12-14-main-board-second-smoke-corner.jpg` (whole board:
+  `img/2026-12-14-main-board-after-second-smoke.jpg`, rear panel at the top). Seen from the amp's front that corner is
+  on the right: U200, L200, D200, EC200, CN5, U27–U29 beside CN5's ±12 V pins, EC15–EC20, a TO-220 regulator on the
+  board edge, and R138. (Found on 2026-12-21: the part that burnt was **Q20**, left of CN4, on line 4.)
+- R46 sits on the AMP PCB by BL1, left of centre seen from the front (inferred from the photos). So the owner's
+  "right side" memory points at smoke 2, not at R46.
+- An independent review (fresh agent, raw facts only) agreed on R138, the regulator and U27–U29 as candidates, and
+  proposed CN5's ±12 V pins to AGND both ways.
 
 ### 2026-12-19 (the owner, unplugged)
 

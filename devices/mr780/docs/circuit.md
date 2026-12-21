@@ -9,7 +9,7 @@ Every statement is one of:
 - **Inferred**: from a photo, a marking, a similar part or arithmetic.
 - **Not known**: nobody measured it.
 
-The readings behind it: `measurements.md` (up to the interposer) and `history/fault-finding-2026-12.md` (the fault).
+Every reading behind it, by place, with its date and conditions: `measurements.md`.
 Picture paths are relative to this folder.
 
 ## Traps
