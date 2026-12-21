@@ -61,8 +61,8 @@ The steps, in order:
 - **Source:** "reads 5 V" can mean a supply, a push-pull output, open drain with a pull-up, or a logic line behind
   10 kΩ. Find which before reading from it and **never power anything from it** (MR 780 line 4).
 - **Pad, not leg:** solder on a resistor, diode or connector pad of the same net, never on a fine-pitch chip leg
-  (solder bridges on IC12 made the KX-393 run by itself). Unplugged, find the pad that beeps to the pin (under 1 Ω on
-  200 Ω), then after soldering check it against **both** neighbours.
+  (solder bridges on IC12 made the KX-393 run by itself). Unplugged, find the pad that beeps to the pin (on 200 Ω,
+  within about 0.5 Ω of the probes-together reading, which is 0.7–1.0 on his meter), then after soldering check it against **both** neighbours.
 - **Open-drain outputs** may never reach a usable high at the pin. Read after the transistor that follows (the
   SL-3's "playing" at Q309's collector, not pin 25).
 - **Grounds:** a pin that beeps to chassis is not necessarily ground; a transformer winding beeps too. Prove each
@@ -75,10 +75,12 @@ The steps, in order:
 - **RP2350-E9:** a pad with its input buffer on leaks and can hold a released line near 2.2 V (the KX-393's motor
   line stayed on). Keep the input buffer off except at the moment of reading. Only lines that are driven hard keep
   it on.
-- **Pressing a key, Pico only:** drive the key's line high or release it, **never low and never as an input**, with
-  the buffer off from the program's first line. A matrix key is pressed by following the scan: PIO watches the scan
-  output and drives the input line only during that key's pulse. One bench test decides whether the device takes
-  3.3 V as high. A real key must still work, and lines must measure idle (under 0.1 V) through running, restart and
+- **Pressing a key, Pico only:** do what the real key does, and nothing else. A line pulled up to 5 V and active
+  low (KX-393 KEY1, the IR lines): the output value stays 0 and only the direction changes, so 1 is never driven
+  onto it (`devices/kx393/firmware/panel.py`, `ir.py`). An active-high input (the SL-3's matrix inputs, held low by
+  33 kΩ): drive high or release, **never low**, with the buffer off from the program's first line. A matrix key is
+  pressed by following the scan: PIO watches the scan output and drives the input line only during that key's
+  pulse (planned for the SL-3, not yet proven). One bench test decides whether the device takes 3.3 V as high. A real key must still work, and lines must measure idle (under 0.1 V) through running, restart and
   update before the first press.
 - **5 V inputs:** RP2350 pins tolerate 5 V only while the Pico is powered. The Pico must be fed from the same rail
   so the two come and go together.

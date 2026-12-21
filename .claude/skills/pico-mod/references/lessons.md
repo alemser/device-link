@@ -9,8 +9,9 @@ As of 2026-12-20. Each line is a mistake or a finding, then the rule it left. De
 | KX-393 | A released motor line stayed near 2.2 V and kept the capstan driver on (RP2350-E9) | Input buffer off except while reading (`lines.py`, `listen()`, firmware `483f5346`) |
 | KX-393 | The display's −21 V runs on the flat next to the Pico's lines | Measure every neighbour of a planned point, not only the point |
 | KX-393 | The manual's mode table had a wrong row | Confirm a table with a capture before building on it |
-| MR 780 | Interposer rev 2.2 powered its mux from line 4, which reads 5 V but is a logic line behind 10 kΩ. The display went dark, and there were two smokes during the install | Find a line's source and what current it can give before powering anything from it |
-| MR 780 | Line 17 beeped to chassis and was taken as ground. It is a feed (`ACC16.5V`) | Prove a ground by its name and origin, not by a beep |
+| MR 780 | Interposer rev 2.2 powered its mux from line 4, which reads 5 V but is a logic line behind 10 kΩ, so U1 could never run | Find a line's source and what current it can give before powering anything from it |
+| MR 780 | Line 17 beeped to chassis and was taken as ground on the interposer. It is a feed (`ACC16.5V`). The display went dark: R46 in that feed found open (2026-12-18), probably from being held to ground | Prove a ground by its name and origin, not by a beep |
+| MR 780 | First smoke: a flat seated wrongly burnt a conductor (pads 16–18) end to end | Check seating and pin 1 before power |
 | MR 780 | A jumper proposed as a test was followed by smoke | Never feed, bridge or jumper a device line as a test |
 | MR 780 | The acceptance page numbered J2 by line, but J2 is reversed (pad k = line 22 − k) | Check every count and position on a page against the netlist |
 | MR 780 | A mux and level shifter were needed to write to the VFD, and the board cost about €150 | A mod that needs a board is a project of its own. Keep the read-only path working without it (mux defaults to the main board) |
