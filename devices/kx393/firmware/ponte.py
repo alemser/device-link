@@ -49,8 +49,10 @@ class State:
 
 hold = None                             # hold.Hold, below
 state = State()
+# quiet_dbm: at full power each transmission is heard in the sound while a tape plays, once a second with the
+# /events ping; at 4 dBm the owner hears none (docs/measurements.md, 2026-12-21).
 net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),
-           label=device.MODEL, kind=device.KIND, api=device.API)
+           label=device.MODEL, kind=device.KIND, api=device.API, quiet_dbm=4)
 device.net = net
 # Early: until then GP6 and GP7 have the RP2350's pull-down, which loads the IR and KEY1 lines.
 panel = Panel()

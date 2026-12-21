@@ -105,6 +105,104 @@ The state reader (`deck.py`, firmware `f30657c5`) publishes power and transport 
 pulses and the display read 0086. Checked with firmware `ea65e574`: reset, 30 s of play, 6 s of fast forward and 2 s
 of rewind; the bridge said 0090 and the display 0089.
 
+## A noise once a second in the sound, in play (2026-12-21)
+
+Reported by the owner: a horrible noise once a second from the speakers or headphones, heard in play. The deck was
+closed, a tape playing, the bridge on firmware `56e00a08`, up for 4 days with no restart and no key sent.
+
+The bridge's `/events` stream sends a keep-alive once a second to each listener (`PING_S`, `web.py`), in the
+firmware since 2026-11-17.
+
+| Test | What was heard |
+|---|---|
+| 20 s of extra requests to the bridge (`GET /lines`, about 2.5 a second), then 20 s of none | "Faster now", written during the third block of requests (00:08:07 to 00:08:26) |
+| Requests only while the clock's seconds read 00 to 29, none from 30 to 59 (about 3.5 a second) | "Faster now", written at about 00:09:20; back to once a second after second 30 |
+
+**Measured (by ear, two runs, with the silent half as the control):** the noise follows the bridge's Wi-Fi
+traffic. **Inferred:** the once-a-second noise is the keep-alive. **Not known:** how it gets into the sound (the
+radio itself near the playback amplifier or the head wires, or the Pico's current pulses on the deck's +5 V and
+ground); whether it was there before the four `IC12` wires of 2026-12-09; whether it is there while recording,
+which would put it on the tape; whether it is heard with other tapes. Stopped, the deck mutes its output, so
+silence there says nothing.
+
+Then the transmit power, with a trial firmware (`038b03c3`: `POST /wifi/radio`, nothing saved). The ping stayed at
+once a second throughout, and the tape played.
+
+| Transmit power limit | What was heard | The bridge |
+|---|---|---|
+| 31 dBm (the chip's own, "full") | The noise, once a second | Hears the router at −49 to −56 dBm |
+| 4 dBm, from 00:22:24 | "Tape playing and no noise" | Answers as before (0.3 s), same signal |
+| 31 dBm again, from 00:22:42 | "Now it is back" | |
+
+**Measured (by ear, there and back):** at 4 dBm the noise is not heard; at full power it is. So the noise comes
+from the Pico's transmissions, and their strength decides it. **Not known:** the highest power that is still
+silent (only 4 dBm was tried); radiated or through the supply (less power lowers both); the deck's case was closed,
+and the Pico's place inside was not looked at.
+
+### Measured in the sound itself (2026-12-21, night, the owner away)
+
+The Oceano board records the amplifier's REC OUT (the SP103, tape input), so the noise can be measured without
+ears: `groove-detector`'s raw tap, read over ssh, 44.1 kHz stereo, full scale = 1. The bridge ran firmware
+`02a0235d` (`Wifi(quiet_dbm=4)`), and each power below was set with a radio trial.
+
+What the noise is, at full power, on the blank end of the tape (nothing recorded there, so only tape hiss):
+
+| | Left | Right |
+|---|---|---|
+| Hiss between clicks (median of 10 ms levels) | 0.0010 | 0.0009 |
+| Click, peak | 0.26 to 0.30 (about 250 times the hiss) | 0.043 (about 45 times) |
+| How often | One every 1.006 s, 30 to 70 ms long; in one recording a second one 250 ms after each | The same moments |
+| Deck stopped (output muted) | 0.00005, no click | 0.00002, no click |
+
+So the clicks come in before the deck's output mute (the head or the playback amplifier), far more in the left
+channel, and they are as high as the music's own peaks: that is the "horrible noise".
+
+Against the transmit power, same blank stretch (25 s each, one pass):
+
+| Power limit asked | Left: clicks, median peak | Right | Periodic at 1.006 s |
+|---|---|---|---|
+| 31 dBm | 1.0 a second, 0.26 | 0.043 | Yes |
+| 20 dBm | 1.2 a second, 0.26 | 0.046 | Yes |
+| 14 dBm | 1.1 a second, 0.18 | 0.030 | Yes |
+| 10 dBm | 2.0 a second, 0.066 | Few, 0.014 | Yes (left) |
+| 9 dBm | 1.1 a second, 0.056 | None | Yes (left) |
+| 8 dBm | 1.0 a second, 0.034 (31 times the hiss) | None | Yes (left) |
+| 7 dBm (two passes) | None | None | No |
+| 6 dBm | None | None | No |
+| 4 dBm (the bridge's own now) | None | None | No |
+| 2 dBm (6 s of blank only) | None | None | No |
+| 1 dBm | None | None | No |
+
+"None" leaves out a 1.7 s patch at one place on this tape that reads 4 to 5 times the hiss in both channels alike,
+at every power: something on the tape. The fold at the ping's period (energy in 2.9 ms steps, folded at 1.0035 to
+1.0080 s) finds nothing at 7 dBm and below: the peak stays under the control's (unrelated periods). The step from
+8 dBm (clicks 31 times the hiss) to 7 dBm (none) is sharper than one decibel of power explains; why is not known.
+The bridge's own 4 dBm is three steps under it.
+
+With music playing (90 s each, left channel with the right's share removed, folded the same way): detected at 31
+and 20 dBm, not at 14, 10, 7 or 4. Music hides what the blank tape shows at 14 and 10.
+
+How the bridge answers (`GET /state`, 0.5 s apart, 4 s timeout):
+
+| Power | Requests | No answer | Slower than 1 s |
+|---|---|---|---|
+| 31 dBm | 380 | 0 | 2 (about 2.5 s) |
+| 4 dBm | 520 | 0 | 6 (1.2 to 2.6 s) |
+| 1 dBm | 60 | 0 | 0 |
+| 4 dBm, in the first 100 s after the update's restart | 23 | 5 | 1 |
+
+The last 600 were taken in turns, 100 at 4 dBm and 100 at 31 dBm, three times: two slow answers each, so the
+power makes no difference to how the bridge answers here. It hears the router at −45 to −56 dBm. The five lost
+answers came 77 to 95 s after the restart and were not seen again; their cause is not known.
+
+Not measured that night: the CD-S300 and the SP103's PHONO input. They need the amplifier's input changed, the
+rig's session refused to start (groove-identity kept an epoch open with the gate idle), and it was not forced.
+The SP103's own bridge with the tape input silent: REC OUT at 0.00005 (left) and 0.00002 (right), no click and
+nothing periodic, the same during 86 requests to that bridge and without them.
+
+The scripts of that night (recorder, click finder, fold, the tape's blank end by remote) were in the session's
+scratch folder and are not in the repository.
+
 ## Log
 
 | Date | What |
