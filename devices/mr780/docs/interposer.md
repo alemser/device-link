@@ -1,15 +1,15 @@
 # Interposer board: rev 2.2 (2026-12-02)
 
-> **Rev 2.2 must not go into the amp.** It has design errors, found after it was installed on 2026-12-14 and two parts of
-> the amp burnt (`repair-2026-12.md`):
+> **Rev 2.2 as built must not go into the amp.** Its design errors were found after it was installed on 2026-12-14 and
+> two parts of the amp burnt (`repair-2026-12.md`):
 >
 > 1. **U1 is powered from line 4**, a logic line behind 10 kΩ.
 > 2. **Line 17 is tied to ground.** It is the display supply's 14 V AC feed.
-> 3. **Line 5 is tied to ground**, and on the main board it is not one. What that does is not known.
+> 3. **Line 5 is tied to ground**, and on the main board it is not one.
 >
-> The two boards in hand were reworked by hand for the first two. One lost U1's pin 16 and can't be used; the other has not
-> passed the full acceptance test, and line 5 is still on its ground. The text below describes the design as it was
-> made and still calls line 4 a supply and line 17 a ground. `circuit.md` has the lines as they are.
+> The owner reworked the boards by hand for the first two (section "The owner's rework"). The third and the acceptance
+> test are still to do. The rest of this file describes the design as it was made, and still calls line 4 a supply and
+> line 17 a ground. `circuit.md` has the lines as they are.
 
 A small PCB between the main board's CN8 and the display board, on the two halves of the 21-line flat, with a socket
 for the Pico 2 W. It lets the Pico write to the VFD and press the panel buttons, and a missing or dead Pico leaves the
@@ -513,9 +513,59 @@ finding explains the jumper's harm: TP8–TP9 tied the standby 5 V to a line the
 standby.
 
 The error came from reading line 4's two voltages (0.02 V, 4.78 V) as a supply and never measuring what it can
-deliver. **This board must not go back as built.** A next revision takes U1's supply from line 18 and uses line 4
+deliver. **This board must not go back as built** (the owner's rework above). A next revision takes U1's supply from line 18 and uses line 4
 only as a high-impedance input (its state can gate U1 or be read by the Pico, as GP5 does through R12). The
 installs of 2026-12-14 very likely damaged the amp: R46 and Q20 (`repair-2026-12.md`).
+
+## The owner's rework (2026-12-18 to 2026-12-21)
+
+Done by hand on the bench, guided by `interposer-fix-guide/` ("MR 780: consertar o interposer"). Readings and photos:
+`history/fault-finding-2026-12.md` (sections of 2026-12-18 and 2026-12-19/20) and `img/interposer-2026-12/`. The "main"
+board is the one to install; the "spare" can't be used.
+
+### What changed
+
+| Change | Main board | Spare board |
+|---|---|---|
+| **Line 17 off ground.** J1 leg 17 and J2 leg 5 lifted off their pads, joined by an insulated wire, pads taped | Done, measured | Done, measured |
+| **U1 off line 4.** U1 pin 16 lifted off its pad | Done | **Pin 16 broke off**: U1 can't be powered |
+| **U1 fed from line 18.** D1's anode (the C3 end) → orange wire → 47 Ω → yellow wire looped over J1 → capacitor node → orange wire under tape → U1 pin 16 | Done (TP9's pad lifted while soldering, so D1's anode is used instead) | Not done |
+| **U1's decoupling.** A 0.1 µF 50 V electrolytic, not the 100 nF ceramic designed, about 4 cm from U1 on two wires to pins 16 and 15 | Done; polarity checked by eye | Same, resting by the LM75 under tape |
+
+So on the main board **U1 is now powered from the standby 5 V and stays on in standby**, like the tube's own logic (joint
+G). The design kept it off in standby to protect the tube; with both on the same rail that reason is gone. Line 4 is still
+on J1 leg 4 → J2 leg 18, C1 (100 nF) to ground and R12 (1 kΩ) to GP5: inputs only.
+
+### Measured on the main board, unpowered
+
+- Line 17: J1 17 ↔ J2 5 low; 17 to J1 20 (ground) "1"; no bridge to 16 or 18 on either connector.
+- U1 pin 16 to the flat's contact 18 about 47 Ω; to contact 4 "1"; to pin 15 (ground) "1".
+- With the display board on J2, from the J1 flat's free end: 17 to 20 "1", 4 to 20 about 10 kΩ, 18 to 4 "1".
+- Counting anchors: on the J1 flat, position 18 beeps with D1's anode; on the J2 flat, position 4 (J2 is reversed).
+  J1 4 ↔ J2 18 low; J1 4 ↔ J2 4 "1".
+
+### Still to do, in this order
+
+1. **Line 5 off ground**, the same way as line 17: J1 leg 5 and J2 leg 17 lifted, joined by a wire, pads insulated.
+   On the bare main board line 5 reads "1" to ground (2026-12-21), so the board may not ground it. Lines 19 and 20 are
+   real grounds (0.8 Ω to CN5 `DGND`) and stay.
+2. Finish the main board: trim and insulate the wire tip under D1, tape the yellow loop, insulate every bare end.
+3. Acceptance test, unpowered (guide, step 5): 5.2 every J1 position against ground (after step 1: only 19 and 20 low),
+   5.3 every line end to end, 5.4 neighbours. **Not reported yet.**
+4. **U1 on the bench**, never tested since 2026-12-14: the board alone, 5 V from a current-limited supply on line 18,
+   S low, a logic signal on each of lines 1 to 3 at J1, read at J2. Then S high from the Pico's side.
+5. In the amp, still unplugged, both flats seated: line 18 and line 4 against ground silent, line 17 against ground "1".
+   The beeps of 2026-12-14 were taken before the flats were changed; any change to a flat voids them.
+6. Insulating sheet on the back, a hold that leaves the amp untouched. Then one power-up, no speakers, hand on the plug.
+7. Firmware: the writer. `power.py`'s rule "GP7–GP10 low unless LIGA" still holds.
+
+### Decided (owner, 2026-12-21)
+
+The **state and control in the app come first**, through wires on the display board as before 2026-12-14, but six instead
+of seven: 5 V, ground and IR on CN11, and the three data lines on the upright resistors' lower joints. **Nothing on line
+4**: the bridge tells on from standby by whether screens are coming. 1 kΩ in series with each data wire is proposed;
+the wires are to be tied down so a pull can't reach the joints. Writing to the display comes second, with this board,
+once it has passed every step above. Before either, the amp is used for a few days as repaired.
 
 ## What the firmware uses of the board (2026-12-14)
 
