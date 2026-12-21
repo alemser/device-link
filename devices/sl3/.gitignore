@@ -10,6 +10,7 @@ __pycache__/
 
 # Technics' manuals: copyrighted, kept in the local copy only
 docs/manual/
+docs/restore-guide/manual-fig/
 
 # Secrets (optional Wi-Fi fallback): only on the computer and the Pico, never on GitHub
 firmware/secrets.py

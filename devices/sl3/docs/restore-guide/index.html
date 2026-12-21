@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SL-3: abrir, limpar e preparar</title>
+<meta name="claude:search" content="Guia de bancada, passo a passo, para desmontar e limpar um toca-discos Technics SL-3 de tração linear, com as figuras do manual de serviço, a limpeza peça por peça, o polimento da tampa de acrílico com Novus, o teste de espaço para um Raspberry Pi Pico 2 W e listas de verificação com botão de copiar. Termina com as fotos do próprio aparelho repintadas em dezenas de cores, para escolher uma pintura.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f4f2,#121314);--panel:light-dark(#ffffff,#1c1d1f);--ink:light-dark(#16181b,#e9eaec);
+  --muted:light-dark(#5b6068,#a2a7ae);--line:light-dark(#d9dadc,#34363a);--silver:light-dark(#d3d5d8,#3a3d41);
+  --red:light-dark(#c8102e,#ff5a6e);--warn:light-dark(#a24a00,#f2a65a);--ok:light-dark(#1f6f43,#6fd39b);
+  --band:light-dark(#1b1c1e,#0b0b0c);--bandink:#eef0f2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--disp:"Archivo","IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--sans);overflow-x:clip}
+html{scroll-padding-top:72px}
+a{color:var(--red)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--disp);line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:14px}
+h3{font-size:20px;font-weight:700;margin:0 0 6px}
+p,li{max-width:70ch}
+p{margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--band);color:var(--bandink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:center;padding-block:44px}
+.hero p{color:#c3c7cc}
+.hero .kicker{color:#ff8a99;font-weight:600;margin-bottom:10px}
+.hero figure{margin:0;background:#fff;border-radius:6px;overflow:hidden}
+.hero figure img{display:block;width:100%;height:auto}
+.hero figcaption{background:#0b0b0c;color:#9aa0a6;font-size:13px;padding:8px 12px}
+.route{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding:0;list-style:none}
+.route a{display:inline-block;color:#fff;text-decoration:none;border:1px solid #4a4d52;border-radius:999px;padding:8px 14px;font-size:15px}
+.route a:hover,.route a:focus-visible{background:#2a2c30;outline:2px solid #ff8a99}
+nav.scroll{position:static;background:var(--panel);border-bottom:1px solid var(--line)}
+nav.scroll .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+nav.scroll a:hover{background:var(--silver)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--panel)}
+.lead{font-size:18px;color:var(--muted);max-width:68ch}
+.callout{border-left:4px solid var(--red);background:light-dark(#fff3f4,#2a1518);padding:14px 16px;border-radius:0 6px 6px 0;margin:16px 0;max-width:80ch}
+.callout.ok{border-color:var(--ok);background:light-dark(#eef8f2,#12231a)}
+.callout.warn{border-color:var(--warn);background:light-dark(#fff6ec,#2a1e10)}
+.callout p:last-child,.callout ul:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+section.alt .card{background:var(--bg)}
+.card ul{padding-left:20px;margin:6px 0 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;background:var(--silver);color:var(--ink);margin-right:4px}
+.tag.red{background:var(--red);color:#fff}
+.tag.ok{background:var(--ok);color:#fff}
+.tag.new{background:#7048e8;color:#fff}
+.tag.no{background:transparent;border:1px solid var(--line);color:var(--ink)}
+#fx td:first-child{font-weight:600;min-width:150px}
+#px td{font-size:14.5px}#px td:first-child{min-width:170px}
+#fx td{font-size:14.5px}
+#fx tr.grp td{background:var(--silver);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,.9fr);gap:20px;padding:26px 0;border-top:1px solid var(--line);align-items:start}
+.step:first-of-type{border-top:0}
+.num{font-family:var(--disp);font-weight:800;font-size:40px;line-height:1;color:var(--red)}
+.step figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+.step figure img{display:block;width:100%;height:auto}
+.step figcaption{font-size:13px;color:#555;margin-top:6px}
+.step ol,.step ul{padding-left:20px;margin:0 0 10px}
+.step .why{color:var(--muted);font-size:15px}
+.dont{color:var(--warn);font-weight:600}
+@media(max-width:760px){.step{grid-template-columns:40px minmax(0,1fr)}.step figure{grid-column:2}.num{font-size:30px}.hero .wrap{grid-template-columns:1fr}}
+.clean{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.clean .card h3{margin-bottom:8px}
+.clean dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:15px}
+.clean dt{color:var(--muted)}
+.clean dd{margin:0}
+.clean dd.no{color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.c,th.c{text-align:center;width:72px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);cursor:pointer}
+input[type=number],input[type=text],textarea{font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+label.f{display:block;font-size:15px;color:var(--muted);margin-bottom:4px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:12px 0}
+button{font:600 16px var(--sans);min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.verdict{font-size:18px;font-weight:600;padding:14px 16px;border-radius:6px;background:var(--silver);margin:10px 0}
+.verdict.front{background:var(--ok);color:#fff}.verdict.floor{background:#2b6cb0;color:#fff}.verdict.none{background:var(--warn);color:#fff}
+.draw svg{display:block;width:100%;height:auto;color:var(--ink);font-family:var(--mono)}
+.solder{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;background:var(--band);color:var(--bandink);border-radius:10px;padding:28px;text-decoration:none}
+.solder h2{color:#fff}
+.solder p{color:#c3c7cc}
+.solder .go{display:inline-block;margin-top:6px;background:var(--red);color:#fff;font-weight:600;padding:12px 18px;border-radius:6px}
+.solder:hover .go,.solder:focus-visible .go{background:#e0213f}
+@media(max-width:760px){.solder{grid-template-columns:1fr}}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.5 var(--mono);max-height:260px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+/* Colours */
+#paint{background:var(--band);color:var(--bandink);border-bottom:0}
+#paint h2,#paint h3{color:#fff}
+#paint p,#paint li{color:#c3c7cc}
+.studio{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:900px){.studio{grid-template-columns:1fr}}
+#stagep{position:relative;background:#111;border-radius:10px;overflow:hidden;min-height:200px}
+#stagep canvas{display:block;width:100%;height:auto}
+#stagep .wait{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font-size:15px}
+.angles{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.angles button{flex:none;width:128px;padding:0;border:2px solid #3a3c40;border-radius:8px;background:#202124;color:#d7dadd;overflow:hidden;scroll-snap-align:start;font:500 13px var(--sans);min-height:44px}
+.angles button img{display:block;width:100%;height:64px;object-fit:cover}
+.angles button span{display:block;padding:4px 6px}
+.angles button[aria-pressed=true]{border-color:#fff;outline:2px solid #ff8a99}
+.panel{background:#202124;border:1px solid #3a3c40;border-radius:10px;padding:16px}
+.panel label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d7dadd;font-size:15px;margin:8px 0}
+.panel input[type=color]{width:56px;height:40px;border:1px solid #4a4d52;border-radius:6px;background:none;padding:2px;cursor:pointer}
+.panel select{font:16px var(--sans);background:#2a2c30;color:#fff;border:1px solid #4a4d52;border-radius:6px;padding:8px;min-height:44px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:12px 0}
+.swatches button{height:44px;padding:0;border-radius:50%;border:2px solid #3a3c40;background:var(--a);position:relative;overflow:hidden}
+.swatches button.orig{background:linear-gradient(135deg,#e2e4e6,#9fa3a8)}
+.swatches button[aria-pressed=true]{border-color:#fff;outline:2px solid #ff8a99}
+.pname{font-family:var(--disp);font-size:22px;font-weight:700;color:#fff;margin:4px 0 2px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+.gcard{background:#202124;border:1px solid #3a3c40;border-radius:10px;overflow:hidden}
+.gcard .shots{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#111}
+.gcard .shots canvas{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:16/10}
+.gcard .shots canvas:first-child{grid-column:span 2;aspect-ratio:auto}
+.gcard .cap{padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.gcard .cap b{color:#fff;font-weight:600}
+.gcard .cap span{color:#9aa0a6;font-size:14px}
+.gcard button{background:none;border:0;color:#ff8a99;font-weight:500;padding:6px 0;min-height:44px}
+.prog{height:6px;background:#2a2c30;border-radius:3px;overflow:hidden;margin-top:14px}
+.prog div{height:100%;width:0;background:#ff8a99;transition:width .2s}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:14px}}
+footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <p class="kicker">Technics SL-3 · guia de bancada</p>
+      <h1>Abrir, limpar e preparar o SL&#8209;3 para o Pico</h1>
+      <p style="margin-top:14px">Na ordem do manual de serviço da Technics: o que sai primeiro, o que se limpa em cada peça e com o quê, o que não se toca e onde o Pico 2 W vai morar. Tudo se desfaz: nada é cortado nem furado.</p>
+      <ul class="route">
+        <li><a href="#antes">1 · Testar antes</a></li>
+        <li><a href="#desmontar">2 · Desmontar</a></li>
+        <li><a href="#limpar">3 · Limpar</a></li>
+        <li><a href="#acrilico">4 · Acrílico</a></li>
+        <li><a href="#pico">5 · Lugar do Pico</a></li>
+        <li><a href="pico-solda.html">6 · Soldar os fios no Pico</a></li>
+        <li><a href="#montar">7 · Montar e testar</a></li>
+        <li><a href="#funcoes">8 · Funções do SL-3 e o que o Pico alcança</a></li>
+        <li><a href="#paint">Cores</a></li>
+      </ul>
+    </div>
+    <figure>
+      <img src="manual-fig/foto-gabinete-aberto.jpg" alt="Foto do manual de serviço: o SL-3 visto de cima, sem o prato e sem a tampa das teclas. Atrás à esquerda o transformador, à esquerda o motor do prato, no centro o eixo, na frente a placa principal com o regulador, a chave power, o microcontrolador e o seletor de velocidade.">
+      <figcaption>Como ele fica aberto: sem prato e sem a tampa das teclas (foto do manual de serviço, pág. 5).</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Seções">
+  <div class="wrap">
+    <a href="#antes">Testar antes</a><a href="#material">Material</a><a href="#desmontar">Desmontar</a><a href="#limpar">Limpar</a><a href="#acrilico">Acrílico</a><a href="#pico">Lugar do Pico</a><a href="pico-solda.html">Solda do Pico</a><a href="#montar">Montar</a><a href="#copiar">Copiar para o chat</a><a href="#funcoes">Funções e o Pico</a><a href="#paint">Cores</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="antes">
+  <div class="wrap">
+    <h2>1 · Antes de abrir: ver o que funciona</h2>
+    <p class="lead">A lista abaixo são todas as funções do manual do dono, na ordem em que convém testar. Um toca-discos de 1982 pode chegar com a correia cansada ou uma tecla falhando. Anotar agora separa o que já veio assim do que a limpeza mexeu. Marque a coluna “Antes” agora e a “Depois” no fim; fica salvo neste navegador.</p>
+    <div class="callout warn"><p><strong>Sem disco bom nesta etapa.</strong> Use um disco que aceite um risco. A agulha vem com a cápsula: se a protetora dela existir, só tire para tocar.</p></div>
+    <div class="callout"><p><strong>A tampa manda neste toca-discos.</strong> O braço mora nela, então ele só toca com a tampa <strong>totalmente fechada</strong>. E o manual do dono avisa: abrir a tampa com um disco tocando e fechar logo em seguida pode fazer a agulha cair no disco. Antes de abrir, sempre <strong>stop</strong> e esperar o braço voltar ao descanso. E <strong>nenhuma tecla com a tampa aberta</strong>: o manual pede para só apertar depois de fechá-la.</p></div>
+    <div class="scroll">
+    <table id="checks">
+      <thead><tr><th>O que testar</th><th>O normal</th><th class="c">Antes</th><th class="c">Depois</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <div class="fields" style="grid-template-columns:1fr">
+      <div><label class="f" for="notes_before">O que estranhou (ruídos, demora, tecla que falha)</label><textarea id="notes_before" rows="3"></textarea></div>
+    </div>
+    <h3 style="margin-top:22px">Fotos de referência, antes de soltar qualquer parafuso</h3>
+    <ul>
+      <li>As quatro faces e o topo, com a tampa fechada e aberta: servem de base para a pintura e para lembrar como era.</li>
+      <li>A traseira de perto: diz se este aparelho tem a tomada <em>synchro-rec</em> (a Fig. da traseira, abaixo, mostra onde fica).</li>
+      <li>A etiqueta de baixo (modelo, número de série, voltagem).</li>
+    </ul>
+    <figure class="card" style="max-width:640px;margin:14px 0 0;background:#fff">
+      <img src="manual-fig/foto-traseira.jpg" alt="Traseira do SL-3 no manual: tomada synchro-rec à esquerda, saídas phono R e L, terra, e a entrada de força à direita; o parafuso de ajuste de posição de início no alto à direita." style="width:100%;display:block">
+      <p class="small" style="color:#555;margin:6px 0 0">Traseira: a tomada <em>synchro-rec</em> fica à esquerda das saídas phono; o manual de serviço avisa que ela não existe em todas as versões. O parafuso no alto à direita é o ajuste do ponto de pouso da agulha: não mexer. O fio de terra vai no borne “ground”, nunca na tomada synchro-rec.</p>
+    </figure>
+  </div>
+</section>
+
+<section id="material" class="alt">
+  <div class="wrap">
+    <h2>O que separar na bancada</h2>
+    <div class="grid3">
+      <div class="card"><h3>Ferramentas</h3><ul>
+        <li>Chave Phillips nº 1 e nº 2, de preferência JIS (os parafusos são japoneses; a Phillips comum “espana” a cabeça)</li>
+        <li>Chave de fenda pequena (adaptador de 45 e anel trava)</li>
+        <li>Pincel macio limpo e um soprador de borracha (pera)</li>
+        <li>Lanterna e celular para fotos</li>
+        <li>Paquímetro ou régua, e massinha de modelar ou Blu Tack</li>
+      </ul></div>
+      <div class="card"><h3>Limpeza</h3><ul>
+        <li>Álcool isopropílico 99% e cotonetes</li>
+        <li>Água morna com uma gota de detergente neutro</li>
+        <li>Três panos de microfibra limpos (um só para o acrílico)</li>
+        <li>Escova de agulha</li>
+        <li><span class="tag">pendente</span>Novus 1 e Novus 2</li>
+        <li><span class="tag">opcional</span>Spray limpa-contato (DeoxIT D5), só se uma chave falhar</li>
+      </ul></div>
+      <div class="card"><h3>Organização</h3><ul>
+        <li>Uma forma de gelo ou caixa de ovos: um buraco por etapa, com o número dela</li>
+        <li>Fita crepe e caneta para etiquetar</li>
+        <li>Uma toalha macia sobre a bancada</li>
+        <li>Uma caixinha para a cápsula</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="desmontar">
+  <div class="wrap">
+    <h2>2 · Desmontar, na ordem</h2>
+    <p class="lead">Do manual de serviço, páginas 7 a 9. Cada parafuso vai para o buraco da forma com o número da etapa. Foto antes de cada etapa.</p>
+
+    <div class="callout"><p><strong>Tire da tomada antes de abrir, e deixe fora o tempo todo.</strong> A chave power do SL-3 fica depois do transformador: com ela desligada, o transformador continua ligado na rede.</p></div>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <h3>A cápsula sai primeiro</h3>
+        <ol>
+          <li><strong>Volume do amplificador no mínimo</strong> (ou amplificador desligado): mexer na cápsula dá estalo forte nas caixas.</li>
+          <li>Abra a tampa superior, devagar.</li>
+          <li>Solte totalmente o parafuso lateral da cápsula e puxe-a para fora, reta, no sentido da seta da Fig. 2.</li>
+          <li>Guarde na caixinha, agulha para cima, sem nada encostando.</li>
+        </ol>
+        <p class="why">É uma cápsula de encaixe (T4P): volta no mesmo lugar sem regulagem. Fora do aparelho, a agulha não corre risco durante a limpeza.</p>
+        <p class="why"><strong>Se o braço no descanso atrapalhar a mão</strong>, o manual do dono ensina a trazê-lo para o meio. Isso se faz antes de tirar da tomada: disco de 30 cm no prato, tampa fechada, liga, segura <strong>start</strong> até o braço chegar perto da posição de 25 cm, <strong>desliga na chave power</strong> (o braço fica onde está), tira da tomada e só então abre a tampa. Abrir com ele ligado faz o braço voltar ao início.</p>
+      </div>
+      <figure><img src="manual-fig/f02-capsula.jpg" alt="Fig. 2 do manual: a cápsula no braço, com o parafuso lateral e a seta mostrando que ela sai reta, no sentido do comprimento." style="max-width:70%"><figcaption>Fig. 2: solte o parafuso (“screw”) e puxe a cápsula no sentido da seta.</figcaption></figure>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <h3>Tapete e adaptador de 45</h3>
+        <ol>
+          <li>Tire o tapete de borracha. Repare no <strong>recorte do tapete</strong>: ele encaixa em volta do detector de disco, a pecinha que sobressai do prato.</li>
+          <li>Aperte o adaptador de 45 de leve e gire no sentido anti-horário: ele sobe (é assim que se usa no dia a dia).</li>
+          <li>Para tirá-lo de vez: com a chave de fenda pequena, empurre a aba da base dele (“flange”) no sentido da seta ① da Fig. 3 e levante o adaptador ②.</li>
+          <li><strong>Debaixo dele há uma mola</strong> (Fig. 5, na seção 7): vai junto para o buraco da etapa 2.</li>
+        </ol>
+        <p class="why">Na foto: o detector de disco é a pecinha que sobressai do prato e gira com ele. A alavanca de tamanho fica junto da borda do prato, atrás à direita, presa ao gabinete; o manual do dono manda não tocar nela. O parafuso de pressão da agulha fica na tampa, no alto à direita. Nenhum dos três se desmonta.</p>
+      </div>
+      <figure><img src="manual-fig/foto-tampa-aberta.jpg" alt="Foto do manual: o SL-3 visto de cima com a tampa aberta, mostrando o prato, o tapete, o detector de disco perto do centro, o eixo central, o adaptador de 45, a alavanca de tamanho junto da borda do prato atrás à direita, o parafuso de pressão da agulha na tampa e o seletor de velocidade na frente."><img src="manual-fig/f03-adaptador-45.jpg" alt="Fig. 3 do manual: a chave de fenda empurra a aba da base do adaptador de 45 no sentido da seta 1, e o adaptador sai para cima, seta 2." style="max-width:62%;margin-top:6px"><figcaption>Foto da pág. 5 (tapete, detector de disco, adaptador) e Fig. 3 (① empurrar a aba, ② levantar).</figcaption></figure>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <h3>Anel trava, correia e prato</h3>
+        <ol>
+          <li>Com a chave de fenda pequena, empurre o anel trava para fora da ranhura do eixo central. Segure um pano por cima: ele pula.</li>
+          <li>Pelas janelas do prato, tire a correia do pino do motor (o manual chama de <em>capstan</em>).</li>
+          <li>Levante o prato reto para cima. A correia fica abraçada no anel de dentro dele.</li>
+        </ol>
+        <p class="why">Agora aparece o piso do gabinete: o lado direito do eixo é o lugar 2 do Pico (seção 5).</p>
+      </div>
+      <figure><img src="manual-fig/f04-anel-trava.jpg" alt="Fig. 4 do manual: a chave de fenda empurrando o anel trava para fora da ranhura do eixo central, no sentido da seta." style="max-width:70%"><img src="manual-fig/om03-correia.jpg" alt="Fig. 3 do manual do dono: pela janela do prato, a mão passa a correia em volta do pino do motor (capstan), segurando-a por uma fita." style="margin-top:6px"><figcaption>Fig. 4 (anel trava). Embaixo, do manual do dono: a correia e o pino do motor vistos pela janela do prato. A fita (“ribbon”) é só da embalagem de fábrica.</figcaption></figure>
+    </div>
+
+    <div class="step">
+      <div class="num">4</div>
+      <div>
+        <h3>Tampa das teclas</h3>
+        <ol>
+          <li><strong>Seletor de velocidade em “auto”</strong> (vai precisar estar assim na volta também).</li>
+          <li>Tire os 4 parafusos ① a ④, na borda curva junto do prato.</li>
+          <li>Solte os fios que passam presos nas garras da tampa. Foto do caminho deles antes.</li>
+          <li>Solte as 4 garras: em cada uma, aperte a garra ① e puxe ② (Fig. 6 e 7; a Fig. 7 é o canto visto por trás do aparelho).</li>
+          <li>Puxe a tampa para a frente, na direção da seta Ⓐ.</li>
+        </ol>
+        <p class="why">Aparece a placa principal, com as teclas na frente: a fonte à esquerda, o microcontrolador <code>IC301</code> à direita. A ponta direita é o lugar 1 do Pico.</p>
+      </div>
+      <figure><img src="manual-fig/f06-tampa-teclas.jpg" alt="Fig. 6 do manual: a tampa das teclas com os quatro parafusos numerados ao longo da borda curva, os fios presos nas garras e a seta A mostrando que ela sai para a frente."><img src="manual-fig/f07-garras.jpg" alt="Fig. 7 do manual: o canto traseiro da tampa das teclas com a garra: aperte (1) e puxe (2)." style="max-width:60%;margin-top:6px"><figcaption>Fig. 6 (parafusos e saída) e Fig. 7 (as garras).</figcaption></figure>
+    </div>
+
+    <div class="step">
+      <div class="num">5</div>
+      <div>
+        <h3>A placa principal: só no dia da solda</h3>
+        <p>Para limpar, ela fica no lugar. Ela só sai quando for soldar os fios do Pico, porque eles vão pelo lado de baixo:</p>
+        <ol>
+          <li>Fotografe os conectores e o caminho de cada cabo.</li>
+          <li>Tire os 5 parafusos da placa (⑤ a ⑨; há uma seta impressa na placa ao lado de cada um) e os 2 do dissipador (⑩ e ⑪).</li>
+          <li>Levante pela borda, sem forçar a alavanca do detector de disco, que fica presa nesta placa (Fig. 8, no meio da borda de trás), e vire com cuidado. O manual não diz se os cabos dão folga para virar a placa: se algum esticar, solte o conector dele (com a foto feita antes) em vez de puxar.</li>
+        </ol>
+      </div>
+      <figure><img src="manual-fig/f08-placa.jpg" alt="Fig. 8 do manual: a placa principal no gabinete com os parafusos 5 a 9 nas bordas e os dois do dissipador, 10 e 11, perto do eixo."><figcaption>Fig. 8: parafusos da placa principal.</figcaption></figure>
+    </div>
+
+    <div class="callout warn">
+      <p><strong>O que não desmontar</strong>, porque pede regulagem com instrumento na volta:</p>
+      <ul>
+        <li>A capa do braço, o braço, a plaquinha do sensor no braço e o solenoide do cueing (regulagens de ganho e de offset, 3,6 V e 1,8 V no <code>CN303</code>).</li>
+        <li>Os parafusos de ajuste: o de <strong>pressão da agulha</strong> (na tampa, no alto à direita), o do <strong>ponto de pouso</strong> (na traseira, no alto à direita) e o do <strong>ângulo de offset</strong> (junto da haste que levanta o braço, Fig. 23 do manual).</li>
+        <li>A chave do detector de disco (<code>S306</code>, na placa principal: só sai com dessolda) e a do tamanho do disco (<code>S307</code>, debaixo de uma capa na parte de trás do gabinete, junto com a tomada synchro-rec: sai com parafusos, mas não há motivo para tirar). Pág. 8 do manual.</li>
+        <li>A plaquinha do sensor de posição do braço (folga de 0,8 mm entre o sensor e o ímã).</li>
+        <li>O cordão do braço, a engrenagem sem-fim e a correiazinha do motor do braço, na tampa.</li>
+        <li>Os trimpots: <code>VR101</code> e <code>VR102</code> (33 e 45 rpm, na placa do motor), <code>VR301</code> (relógio, na placa principal) e, no próprio braço, debaixo da capa da agulha, <code>VR501</code> (ganho do servo) e o parafuso da tensão de offset (Fig. 21 do manual).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="limpar" class="alt">
+  <div class="wrap">
+    <h2>3 · Limpar, peça por peça</h2>
+    <p class="lead">A regra geral: seco primeiro (pincel e soprador), úmido só onde a sujeira não sai, e nunca líquido escorrendo para dentro de nada. Para o gabinete, o manual do dono é direto: pano macio e seco; mancha que não sai, com o aparelho fora da tomada e um pano levemente umedecido em água com sabão neutro; <strong>nunca álcool, benzina ou thinner</strong>, nem pano com produto químico. O álcool isopropílico desta página fica só no metal: a pista da correia, o pino do motor e os contatos.</p>
+    <div class="clean" id="cleanlist"></div>
+  </div>
+</section>
+
+<section id="acrilico">
+  <div class="wrap">
+    <h2>4 · A tampa de acrílico, com Novus 2 e Novus 1</h2>
+    <div class="callout warn"><p><strong>Pendente: esperando o Novus chegar.</strong> Até lá, a tampa fica no aparelho, fechada: ela protege o braço enquanto o resto é limpo. Só a poeira sai agora, com o soprador.</p></div>
+    <div class="grid2" style="align-items:start">
+      <div>
+        <p>A tampa fumê (o manual chama de <em>dust cover</em>) sai inteira da tampa superior. O manual de serviço diz “tire os rebites da direita e da esquerda” e puxe-os para fora na direção da seta (Fig. 13). <strong>Conte quatro, dois de cada lado</strong>: a Fig. 13 mostra dois num lado, a lista de peças tem dois pares de travas (itens 53 e 54) e nas suas fotos cada lateral da tampa mostra um ponto escuro atrás, perto da dobradiça, e uma peça cinza arredondada no canto de baixo da frente. Se no seu houver um número diferente, vale o que você vê. Polir com ela solta, deitada sobre a toalha, é muito mais seguro do que no aparelho: o pó do polimento não cai no braço.</p>
+        <p><strong>O que estraga acrílico:</strong> álcool, acetona, limpa-vidros com amônia, papel-toalha e pano seco esfregando poeira. O álcool deixa microfissuras (o acrílico fica “craquelado”); o papel e a poeira riscam.</p>
+        <p><strong>Nunca passe pano na tampa com um disco tocando</strong>: o manual avisa que a eletricidade estática puxa o braço para a tampa.</p>
+        <h3 style="margin-top:20px">Quando o Novus chegar</h3>
+        <ol>
+          <li><strong>Tirar a tampa</strong>: braço no descanso, aparelho fora da tomada. Os rebites dos dois lados para fora, sem alavancar contra o acrílico, e levantar a tampa. Guardar os rebites no buraco “acrílico”, separando os da esquerda dos da direita.</li>
+          <li><strong>Lavar a poeira</strong>, sem esfregar: água morna com uma gota de detergente, pano de microfibra encharcado, só deslizando. Secar dando batidinhas com outro pano limpo.</li>
+          <li><strong>Marcar os riscos</strong> sob uma luz forte, de lado. Passe a unha: o risco em que a unha prende é fundo e não sai com o Novus 2 (pede o Novus 3; não compre antes de ver).</li>
+          <li><strong>Novus 2, primeiro num canto</strong> da face de cima: um pouco no pano, movimentos retos e curtos, pressão leve, até o produto quase secar. Limpe com a parte limpa do pano e olhe contra a luz. Repita no mesmo lugar só se melhorou.</li>
+          <li>Se ficou bom, a <strong>face de cima inteira</strong>, por áreas do tamanho da mão. Se houver letra ou logo impresso na tampa, cubra com fita crepe antes: o Novus 2 é abrasivo e leva a tinta.</li>
+          <li><strong>Novus 1</strong> nas duas faces: tira o resíduo do 2, dá brilho e deixa a superfície antiestática (atrai menos poeira).</li>
+          <li><strong>Face de dentro só com Novus 1</strong>, a não ser que haja risco ali.</li>
+          <li>Recolocar a tampa e empurrar os rebites de volta, cada um no seu lado.</li>
+        </ol>
+      </div>
+      <figure class="card" style="background:#fff;margin:0">
+        <img src="manual-fig/f13-rebites.jpg" alt="Fig. 13 do manual: o canto da tampa fumê com dois rebites num lado, cada um com uma seta para fora." style="display:block;width:100%;max-width:340px;margin:0 auto">
+        <p class="small" style="color:#555;margin:8px 0 0">Fig. 13: os rebites de um lado, puxados para fora na direção das setas. Não confunda com a capa do braço (“tonearm cover”), que fica por baixo da tampa fumê: neste trabalho ela fica no lugar.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="pico" class="alt">
+  <div class="wrap">
+    <h2>5 · Onde o Pico vai morar</h2>
+    <p class="lead">Com o aparelho aberto é a hora de medir os dois lugares possíveis. O Pico 2 W sem os pinos tem 51 × 21 mm e uns 4 mm de altura; com os fios e a fita, conte 55 × 25 × 8 mm.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="tag ok">1ª opção</span> Na frente, à direita da placa</h3>
+        <p>Fica a centímetros do <code>IC301</code>, só plástico em volta (o melhor para o Wi-Fi) e nada gira por perto.</p>
+        <ol>
+          <li>Com a tampa das teclas fora, meça o canto livre à direita da placa principal (comprimento × largura). A Fig. 8 mostra um ressalto redondo do gabinete em cada ponta da placa: meça o que sobra em volta dele, e por cima da ponta direita da placa.</li>
+          <li>Ponha uma bola de massinha de uns 15 mm de altura no canto, ou por cima da ponta direita da placa, onde o Pico deitaria.</li>
+          <li>Encaixe a tampa das teclas de volta, sem parafusos, e aperte de leve por cima.</li>
+          <li>Tire a tampa e meça com o paquímetro o que sobrou da massinha: é a altura livre.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3><span class="tag">2ª opção</span> Debaixo do prato, à direita do eixo</h3>
+        <p>O piso livre à direita do eixo, na ponta da frente, logo atrás da parede. Mais espaço, fios um pouco mais longos, e o alumínio do prato por cima da antena.</p>
+        <ol>
+          <li>Massinha de uns 15 mm no piso, à direita do eixo, perto da parede da frente.</li>
+          <li>Prato de volta no eixo (sem correia) e uma volta completa com a mão.</li>
+          <li>Tire o prato e meça a massinha. O Pico precisa de 6 mm aqui.</li>
+          <li>Foto do piso com uma régua ao lado.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>As medidas (em mm)</h3>
+      <div class="fields">
+        <div><label class="f" for="front_len">Frente: comprimento livre</label><input id="front_len" type="number" inputmode="decimal" min="0" step="1"></div>
+        <div><label class="f" for="front_wid">Frente: largura livre</label><input id="front_wid" type="number" inputmode="decimal" min="0" step="1"></div>
+        <div><label class="f" for="front_h">Frente: altura (massinha)</label><input id="front_h" type="number" inputmode="decimal" min="0" step="0.5"></div>
+        <div><label class="f" for="floor_h">Debaixo do prato: altura (massinha)</label><input id="floor_h" type="number" inputmode="decimal" min="0" step="0.5"></div>
+      </div>
+      <div class="row small">
+        <label class="row" style="gap:8px"><input type="checkbox" id="has_jack"> Tem a tomada synchro-rec na traseira</label>
+        <label class="row" style="gap:8px"><input type="checkbox" id="has_q309"> Achei <code>Q309</code> e <code>FC301</code> na ponta direita da placa</label>
+      </div>
+      <div id="verdict" class="verdict">Preencha as medidas para ver o lugar.</div>
+      <p class="small muted">A regra: a frente se couber 55 × 25 com 8 mm de altura; senão debaixo do prato, se houver 6 mm; senão me mande as fotos. A escolha fica salva e a página da solda usa ela para o comprimento dos fios.</p>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <figure class="card draw" style="margin:0">
+        <svg viewBox="0 0 700 700" role="img" aria-label="Vista de cima, sem prato, frente embaixo. Lugar 1: o Pico no canto à direita da placa principal, fios de sinal de 5 a 10 cm e de força de uns 20 cm. Lugar 2: o Pico no piso à direita do eixo, fios de sinal de 10 a 15 cm e de força de uns 30 cm.">
+          <g fill="none" stroke="currentColor">
+            <rect x="35" y="40" width="630" height="630" rx="10" stroke-width="2"/>
+            <circle cx="349" cy="344" r="300" stroke-width="1.2" stroke-dasharray="6 6" opacity=".5"/>
+            <circle cx="349" cy="344" r="7" fill="currentColor"/>
+            <rect x="103" y="160" width="120" height="94" stroke-width="1.2"/>
+            <rect x="85" y="272" width="138" height="158" stroke-width="1.2"/>
+            <line x1="60" y1="450" x2="640" y2="450" stroke-width="1.2"/>
+            <rect x="135" y="500" width="440" height="100" stroke-width="1.6"/>
+            <rect x="449" y="516" width="72" height="28" stroke-width="1.6"/>
+            <rect x="222" y="512" width="26" height="26" stroke-width="1.6"/>
+            <path d="M555 142 V470" stroke-width="5" opacity=".3"/>
+            <rect x="451" y="240" width="84" height="196" stroke-width="1" stroke-dasharray="3 4"/>
+          </g>
+          <g fill="currentColor" font-size="13">
+            <text x="163" y="211" text-anchor="middle">trafo</text>
+            <text x="154" y="356" text-anchor="middle">motor</text>
+            <text x="349" y="324" text-anchor="middle">eixo</text>
+            <text x="349" y="100" text-anchor="middle" opacity=".7">borda do prato</text>
+            <text x="150" y="590">placa principal</text>
+            <text x="485" y="535" text-anchor="middle" font-size="12">IC301</text>
+            <text x="235" y="556" text-anchor="middle" font-size="12">Q1 (5 V)</text>
+            <text x="60" y="443" opacity=".7">parede da frente</text>
+            <text x="566" y="200" opacity=".7">chicote</text>
+            <text x="349" y="690" text-anchor="middle" opacity=".7">FRENTE (teclas)</text>
+          </g>
+          <rect x="590" y="492" width="42" height="102" rx="3" fill="#1f6f43" stroke="currentColor" stroke-dasharray="5 3"/>
+          <text x="611" y="545" font-size="13" fill="#fff" text-anchor="middle" transform="rotate(-90 611 545)">1 · PICO</text>
+          <rect x="472" y="322" width="42" height="102" rx="3" fill="#2b6cb0" stroke="currentColor"/>
+          <text x="493" y="375" font-size="13" fill="#fff" text-anchor="middle" transform="rotate(-90 493 375)">2 · PICO</text>
+          <path d="M590 530 H521" stroke="#c8102e" stroke-width="4" fill="none"/>
+          <path d="M500 424 V480 H500 V516" stroke="#c8102e" stroke-width="4" fill="none" stroke-dasharray="7 4"/>
+          <path d="M604 492 V478 H235 V512" stroke="#e8590c" stroke-width="3" fill="none"/>
+        </svg>
+        <figcaption class="small muted">Vista de cima, sem prato, frente embaixo. Vermelho: fios de sinal até a região do <code>IC301</code>. Laranja: força, até <code>Q1</code> na ponta esquerda. Medidas escaladas do manual e de um vídeo de serviço: valem com folga de uns 3 cm.</figcaption>
+      </figure>
+      <div>
+        <h3>Antes de colar qualquer coisa</h3>
+        <ul>
+          <li><strong>Nada solto debaixo do prato</strong>: Pico e fios presos no piso com fita kapton ou cola quente, longe da correia (que fica do lado esquerdo) e da face de baixo do prato.</li>
+          <li><strong>A antena</strong> é a ponta do Pico oposta ao USB: sem fio, metal ou cola por cima dela, e de preferência virada para a lateral de plástico.</li>
+          <li><strong>O teste de escuta vem antes da cola</strong>: com o Pico já ligado e deitado no lugar, amplificador em phono, volume alto, agulha num sulco mudo enquanto ele recebe uma atualização pelo Wi-Fi. Tique ou zumbido que vai e vem com a transferência: o Pico vai para mais longe dos cabos da tampa, que descem pelo lado direito.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <a class="solder" href="pico-solda.html">
+      <div>
+        <h2>6 · Soldar os fios no Pico</h2>
+        <p>O Pico veio sem os pinos, então os fios são soldados direto nos furos dele, já cortados no comprimento do lugar escolhido, etiquetados e testados. Uma página só para isso: o desenho do Pico com os 16 furos usados, a tabela de fios e a conferência furo a furo.</p>
+        <span class="go">Abrir a página da solda →</span>
+      </div>
+      <svg viewBox="0 0 300 140" role="img" aria-label="Um Pico com fios saindo dos furos laterais" style="width:100%;height:auto">
+        <rect x="70" y="30" width="170" height="74" rx="5" fill="#1f6f43"/>
+        <rect x="56" y="54" width="18" height="26" rx="2" fill="#bfc3c7"/>
+        <rect x="140" y="50" width="34" height="34" fill="#111"/>
+        <rect x="190" y="48" width="36" height="28" rx="2" fill="#c9ccd0"/>
+        <g fill="#e9d27a">
+          <circle cx="84" cy="36" r="3"/><circle cx="96" cy="36" r="3"/><circle cx="108" cy="36" r="3"/><circle cx="120" cy="36" r="3"/><circle cx="132" cy="36" r="3"/><circle cx="144" cy="36" r="3"/><circle cx="156" cy="36" r="3"/><circle cx="168" cy="36" r="3"/><circle cx="180" cy="36" r="3"/><circle cx="192" cy="36" r="3"/>
+          <circle cx="84" cy="98" r="3"/><circle cx="96" cy="98" r="3"/><circle cx="108" cy="98" r="3"/><circle cx="120" cy="98" r="3"/><circle cx="132" cy="98" r="3"/><circle cx="144" cy="98" r="3"/><circle cx="156" cy="98" r="3"/><circle cx="168" cy="98" r="3"/><circle cx="180" cy="98" r="3"/><circle cx="192" cy="98" r="3"/>
+        </g>
+        <path d="M96 36 C96 10 60 14 20 12 M108 36 C108 6 60 6 20 22 M120 36 C120 2 70 0 20 32" stroke="#ff5a6e" stroke-width="2.5" fill="none"/>
+        <path d="M84 98 C84 128 50 126 20 124 M96 98 C96 132 60 134 20 132" stroke="#ff9f43" stroke-width="2.5" fill="none"/>
+      </svg>
+    </a>
+  </div>
+</section>
+
+<section id="montar" class="alt">
+  <div class="wrap">
+    <h2>7 · Montar de volta e testar</h2>
+    <div class="grid2" style="align-items:start">
+      <ol>
+        <li><strong>Placa principal</strong> (se saiu): os 5 parafusos e os 2 do dissipador, cabos pelo mesmo caminho das fotos.</li>
+        <li><strong>Tampa das teclas: seletor de velocidade em “auto” antes de encaixar</strong> (o manual insiste). Fios de volta nas garras, sem prender nenhum entre a tampa e o gabinete. Garras, depois os 4 parafusos.</li>
+        <li><strong>Parafuso em plástico</strong>: gire ao contrário até sentir o “clique” de entrar na rosca antiga, depois aperte só até encostar. Apertar demais espana a rosca.</li>
+        <li><strong>Prato</strong> no eixo, depois o anel trava na ranhura.</li>
+        <li><strong>A mola e o adaptador de 45</strong>, com a seta no verso do adaptador alinhada com a seta do prato (Fig. 5).</li>
+        <li><strong>A correia</strong>: pelas janelas do prato, de volta no pino do motor. Gire o prato à mão duas voltas: a correia não pode estar torcida.</li>
+        <li><strong>Tapete</strong>, com o recorte encaixado em volta do detector de disco, e a <strong>cápsula</strong> empurrada até o fim, parafuso apertado.</li>
+        <li>Tampa fechada, tomada, liga na chave power e <strong>espera uns 2 s</strong> antes de qualquer tecla. Se o braço tinha ficado no meio, ele volta sozinho ao descanso ao ligar. Depois, a coluna <strong>“Depois”</strong> da tabela da seção 1.</li>
+      </ol>
+      <div class="callout ok" style="margin-top:0">
+        <p><strong>Se algo mudou depois da limpeza</strong> (velocidade, tecla, o braço não acha o disco): antes de qualquer coisa, confira a tampa bem fechada, o seletor em “auto”, a correia no pino do motor, o recorte do tapete no detector e o detector de disco voltando sozinho quando se aperta. Depois, me mande o que a tabela mostra.</p>
+        <figure style="margin:14px 0 0;background:#fff;border-radius:6px;padding:8px;max-width:240px">
+          <img src="manual-fig/f05-mola-setas.jpg" alt="Fig. 5 do manual: de cima para baixo, o adaptador de 45 com uma seta no verso, a mola, e o centro do prato com a outra seta." style="display:block;width:100%;height:auto">
+          <figcaption class="small" style="color:#555;margin-top:6px">Fig. 5: adaptador, mola e prato; as duas setas se alinham.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="copiar">
+  <div class="wrap">
+    <h2>Copiar para o chat</h2>
+    <p class="lead">Junta as duas colunas da tabela, as medidas do lugar do Pico e as anotações num bloco curto.</p>
+    <div class="fields" style="grid-template-columns:1fr">
+      <div><label class="f" for="notes_after">Anotações da limpeza (o que achou, o que trocou, correia)</label><textarea id="notes_after" rows="3"></textarea></div>
+    </div>
+    <div class="row"><button id="copy">Copiar para o chat</button><button class="ghost" id="clear">Limpar tudo</button><span id="copied" class="muted" role="status"></span></div>
+    <pre id="out" aria-label="Texto que será copiado"></pre>
+  </div>
+</section>
+
+<section id="funcoes" class="alt">
+  <div class="wrap">
+    <h2>8 · Tudo o que o SL-3 faz, e o que o Pico alcança</h2>
+    <p class="lead">Cada função dos dois manuais, uma por linha: como o aparelho a faz, por onde o Pico fica sabendo e por onde ele comanda. Os pinos são do microcontrolador <code>IC301</code>; os fios são os da página da solda. Conferido contra a tabela de terminais (pág. 15), o diagrama de blocos (pág. 19), o esquema (pág. 24) e o roteiro de defeitos (pág. 26 e 27) do manual de serviço.</p>
+    <div class="row small" style="gap:14px;margin-bottom:10px">
+      <span><span class="tag ok">16 fios</span>já coberto pelos fios planejados</span>
+      <span><span class="tag new">fio 17</span>pede o fio opcional do furo 1</span>
+      <span><span class="tag">bancada</span>só a medida no aparelho decide</span>
+      <span><span class="tag no">não dá</span>fora do alcance, e por quê</span>
+    </div>
+    <div class="scroll">
+    <table id="fx">
+      <thead><tr><th>Função</th><th>Como o SL-3 faz</th><th>O Pico lê</th><th>O Pico comanda</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="5">As teclas</td></tr>
+        <tr><td>Ligar e desligar</td><td>Chave power, no secundário do transformador: corta os 12 V e os 5 V. Desligado com disco tocando, a agulha sobe e o braço fica onde está; ligado de novo, ele volta sozinho ao descanso. Depois de ligar, uns 2 s sem tecla.</td><td>Não: o Pico apaga junto. O app mostra “desligado” quando ele não responde.</td><td>Não.</td><td><span class="tag no">não dá</span>só com fios. Com peças dá (quadro “Com peças a mais”, abaixo).</td></tr>
+        <tr><td>Start: tocar do começo</td><td>Acha o disco, o tamanho e a velocidade, leva o braço à borda e desce a agulha. Sem disco, o prato dá algumas voltas, ouve-se um estalo e ele para; o braço não sai.</td><td>Descanso (pino 13), braço entrando (15), agulha no disco (linha do synchro-rec, depois de <code>Q309</code>).</td><td>Tecla start: <code>CO5</code> × <code>AI2</code>, toque de menos de 1 s.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Start com a agulha no sulco: de novo do começo</td><td>O braço volta à borda e toca outra vez; o LED de repeat pisca enquanto isso.</td><td>Braço voltando (16) e entrando (15).</td><td>A mesma tecla start.</td><td><span class="tag ok">16 fios</span>O programa não pode tomar o pisca do LED por “repeat ligado”.</td></tr>
+        <tr><td>Stop com a agulha no sulco: voltar ao descanso</td><td>Toque de menos de 1 s: a agulha sobe, o braço volta, o prato para e o repeat é cancelado.</td><td>Braço voltando (16), depois descanso (13).</td><td>Tecla stop: <code>CO5</code> × <code>AI3</code>, com toque bem mais curto que 1 s.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Start ou stop com a agulha no alto: passos</td><td>Depois do cueing ou de uma busca, um toque curto não toca nem para: anda um passo, de cerca de 1 mm (stop para fora, start para dentro). Para voltar ao descanso daí, o manual do dono manda: cueing (a agulha desce) e então stop.</td><td>A linha “agulha no disco” aberta com o braço fora do descanso diz que a agulha está no alto. Os pulsos do pino 22 contam o passo.</td><td>Toques curtos para os passos. Parar a partir da pausa são dois toques: cueing, esperar a agulha descer, stop.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>O programa tem de saber em qual dos dois casos está antes de apertar stop. A medir: o tamanho real do passo e quanto esperar entre os dois toques.</td></tr>
+        <tr><td>Cueing: pausa</td><td>Levanta a agulha onde está; de novo, abaixa no mesmo lugar.</td><td>A linha “agulha no disco” abre com o braço fora do descanso e parado: isso é pausa.</td><td>Tecla cueing: <code>CO6</code> × <code>AI2</code>.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Repeat</td><td>Toca o lado sem parar até apertar de novo (ou stop). Pode ser ligado antes ou durante a música. Não funciona com disco de 25 cm nem fora do padrão.</td><td>O LED de repeat (pino 24): cerca de 0,3 V aceso, 3,6 V apagado.</td><td>Tecla repeat: <code>CO6</code> × <code>AI3</code>.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>Apagada, essa linha é segurada só pelo próprio LED: com o fio soldado, o LED tem de continuar totalmente apagado.</td></tr>
+        <tr><td>Busca: andar com o braço</td><td>Start ou stop segurado: a agulha sobe sozinha, o braço anda para dentro ou para fora, devagar por cerca de 1 segundo e depois rápido. Soltou, para no alto; cueing desce ali. Só anda entre o sulco de entrada e o último sulco do disco que ele detectou.</td><td>Sentido (15 e 16) e os pulsos do motor do braço (pino 22), que viram posição em milímetros.</td><td>As mesmas teclas, seguradas pelo programa.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>Quantos milímetros vale um pulso e quanto o braço ainda anda depois de soltar. A escala de 1 mm do próprio aparelho serve de régua.</td></tr>
+        <tr class="grp"><td colspan="5">O que ele faz sozinho</td></tr>
+        <tr><td>Detecção de disco</td><td>O detector é a pecinha que sobressai do prato e gira com ele; a chave <code>S306</code> e a alavanca dela ficam paradas, na placa principal. Por isso ele só descobre que não há disco girando o prato (as voltas e o estalo).</td><td>Pino 14, que a tabela de terminais dá como “alto com disco”. O roteiro de defeitos mostra, sem disco, pulsos de 5 V no pino 11, o outro contato da mesma chave. Minha leitura, ainda não medida: com o prato parado o 14 fica alto mesmo sem disco.</td><td>Nada a comandar.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>Captura dos pinos 11 e 14 sem disco e com disco, parado e girando. Até lá, o app não pode afirmar “sem disco” com o prato parado.</td></tr>
+        <tr><td>Tamanho automático (30 e 17 cm)</td><td>Alavanca junto da borda do prato, atrás à direita, presa ao gabinete; a chave <code>S307</code> fica debaixo de uma capa, com a tomada synchro-rec. Só distingue “30 cm” de “menor”.</td><td>Pino 12: 5 V com disco de 17 ou 25 cm, e também sem disco; com 30 cm o roteiro de defeitos desenha um pulso de 0 V. Qual dos menores (25 ou 17), pelo raio em que a agulha desce, contado nos pulsos.</td><td>Nada a comandar.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>A captura diz se, com 30 cm, o pino fica em 0 V ou só pulsa.</td></tr>
+        <tr><td>Velocidade automática</td><td>30 cm toca a 33⅓; menor toca a 45.</td><td>Pino 23: 0 V em 33, 0,7 V em 45 (entrada analógica do Pico).</td><td>Veja a linha seguinte.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Seletor 33 / auto / 45</td><td>Para o maxi-single de 30 cm a 45 e o compacto de 17 cm a 33. É lido na varredura <code>CO7</code> (pino 4): 33 em <code>AI2</code>, 45 em <code>AI3</code>. O manual lembra de voltar para auto depois.</td><td>Com os 16 fios, só o resultado (33 ou 45). Com o fio 17, também a posição do seletor.</td><td>Com o fio 17 e o seletor em auto: forçar 33 ou 45 pelo app.</td><td><span class="tag new">fio 17</span><span class="tag">bancada</span>É o único comando do painel que os 16 fios não alcançam.</td></tr>
+        <tr><td>Retorno e parada no fim do lado</td><td>No sulco final a agulha sobe, o braço volta e o prato para.</td><td>Braço voltando (16), descanso (13).</td><td>Nada a comandar.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Tampa aberta</td><td>O braço mora nela. O manual pede nenhuma tecla com a tampa aberta. Aberta com o aparelho ligado, o braço volta ao início; aberta e fechada logo em seguida com disco tocando, a agulha pode cair no disco.</td><td>Não há chave de tampa no esquema nem pino “tampa” na tabela de terminais: o Pico não sabe se ela está aberta. Vê só a consequência (o braço voltando).</td><td>Não.</td><td><span class="tag no">não dá</span><span class="tag">bancada</span>Abrir a tampa olhando as linhas ao vivo mostra qual delas muda. Regra de uso: comando pelo app só com a tampa fechada, porque o app aperta a tecla sem ver a tampa.</td></tr>
+        <tr><td>Synchro-rec</td><td>Uma tomada que fecha contato enquanto a agulha está no disco, para um deck Technics gravar junto.</td><td>É a mesma linha do “agulha no disco”.</td><td>Nada: a tomada continua funcionando como antes.</td><td><span class="tag ok">16 fios</span><span class="tag">bancada</span>Se a sua placa veio sem <code>Q309</code>, a leitura passa para o pino 2 (0,8 V com a agulha embaixo), pelo furo 34, o analógico que sobra.</td></tr>
+        <tr class="grp"><td colspan="5">Discos fora do padrão (manual do dono)</td></tr>
+        <tr><td>Disco de 25 cm</td><td>O adaptador de 25 cm segura a alavanca de tamanho e o aparelho age como se fosse um disco de 30 cm, a 33. Um start curto desceria a agulha fora do disco: segura-se o start até a borda do disco e aperta-se cueing. Repeat não funciona.</td><td>Tudo o que lê num disco comum.</td><td>Busca até o raio da borda (uns 120 mm do eixo; a bancada confirma) e cueing.</td><td><span class="tag ok">16 fios</span>com o adaptador posto à mão. <span class="tag no">não dá</span>sem o adaptador: o tamanho vem da alavanca, e a busca não passa da borda do tamanho detectado.</td></tr>
+        <tr><td>Compacto maior que o padrão</td><td>O mesmo adaptador e o mesmo caminho. Como o aparelho pensa em 30 cm, o automático dá 33: o manual manda pôr o seletor na velocidade do disco.</td><td>Idem.</td><td>Busca e cueing. A velocidade, pelo seletor ou pelo fio 17.</td><td><span class="tag ok">16 fios</span>com o seletor mudado à mão. <span class="tag new">fio 17</span>para escolher 45 pelo app.</td></tr>
+        <tr><td>Compacto menor que o padrão</td><td>Sem adaptador: busca até a borda e cueing. Toca a 45 sozinho.</td><td>Idem.</td><td>Busca e cueing.</td><td><span class="tag ok">16 fios</span></td></tr>
+        <tr><td>Disco fino, leve ou empenado</td><td>Apertar o disco à mão sobre o detector, para ele sentir.</td><td>Os pinos 11 e 14 mostram se o detector sentiu.</td><td>Não: é a mão no disco.</td><td><span class="tag no">não dá</span>O app pode avisar “o detector não viu o disco” depois de um start que não levou o braço.</td></tr>
+        <tr class="grp"><td colspan="5">O que não tem sensor nenhum</td></tr>
+        <tr><td>Rotação real do prato</td><td>O servo do motor (<code>IC101</code>) fecha a malha sozinho; nada volta ao microcontrolador.</td><td>Não. Só a velocidade pedida.</td><td>Não. O ajuste fino são os trimpots, que não se tocam.</td><td><span class="tag no">não dá</span></td></tr>
+        <tr><td>Peso da agulha, desgaste, sujeira</td><td>A cápsula pede 1,25 g ± 0,25. Há um parafuso de pressão na tampa (foto da seção 2), que não se toca; a tabela de ajustes do manual de serviço nem o inclui. Nenhum sensor.</td><td>Não. O desgaste é estimado pelas horas (abaixo).</td><td>Não.</td><td><span class="tag no">não dá</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3 style="margin-top:34px">O que a modificação abre de novo</h3>
+    <div class="grid3">
+      <div class="card"><h3><span class="tag ok">16 fios</span> Ir para uma faixa</h3><p>O toca-discos não tem “próxima faixa”; tem a busca e a contagem de onde o braço está. O Pico levanta a agulha, anda até um raio e abaixa. Com o Oceano dizendo que disco é, o app transforma faixa em raio. Deve cair nos últimos segundos da faixa anterior, não no silêncio exato: a bancada mede. A busca só anda dentro do disco que o aparelho detectou.</p></div>
+      <div class="card"><h3><span class="tag ok">16 fios</span> Horas da agulha</h3><p>Conta cada segundo de agulha no disco, direto da linha do próprio aparelho. Já está escrito e testado; entra em uso quando o fio “tocando” estiver soldado. Como a chave power corta o Pico, uma queda perde no máximo cinco minutos de contagem.</p></div>
+      <div class="card"><h3><span class="tag ok">16 fios</span> Onde a agulha está</h3><p>Raio em milímetros ao vivo, tempo do lado, e o estado completo no app: parado, indo, tocando, pausa, buscando, voltando. A escala de 1 mm impressa no aparelho serve para calibrar: tantos pulsos entre duas marcas.</p></div>
+      <div class="card"><h3><span class="tag ok">16 fios</span> Guarda da agulha</h3><p>Duas situações que o aparelho sozinho não resolve: pausa esquecida com o prato girando, e agulha presa no sulco final se o retorno não disparar. O Pico vê as duas. Na segunda, aperta stop. Na primeira, o stop sozinho não serve (com a agulha no alto ele só anda um passo): são dois toques, cueing e stop, e a agulha encosta no disco por um instante entre eles.</p></div>
+      <div class="card"><h3><span class="tag ok">16 fios</span> Repetir N vezes, ou parar no fim deste lado</h3><p>O repeat do aparelho é sem fim. O Pico conta as voltas ao começo e desliga o repeat na hora certa. Vale para discos de tamanho padrão, como o repeat do próprio aparelho.</p></div>
+      <div class="card"><h3><span class="tag ok">16 fios</span> “Tocando agora” exato</h3><p>O começo e o fim reais de cada lado, ao segundo, para o resto do sistema: é o que a tomada synchro-rec fazia para um deck Technics, agora pela rede para qualquer aparelho.</p></div>
+      <div class="card"><h3><span class="tag">bancada</span> Repeat em disco de 25 cm</h3><p>O repeat do aparelho não funciona nesses discos, porque ele não sabe onde a borda fica. O Pico sabe em que raio a agulha desceu: quando o braço voltar ao descanso no fim do lado, pode refazer a busca até o mesmo raio e descer a agulha. Depende de a contagem de pulsos repetir bem de uma ida para a outra: só a bancada diz.</p></div>
+      <div class="card"><h3><span class="tag new">fio 17</span> Velocidade pelo app</h3><p>33 ou 45 sem abrir a tampa para mexer no seletor, e a posição do seletor mostrada no app. Serve para o maxi-single de 30 cm a 45, o compacto a 33 e o compacto grande tocado com o adaptador.</p></div>
+      <div class="card"><h3><span class="tag no">não dá</span> O que continua de fora</h3><p>Ligar e desligar à distância e despertador ou timer de ligar (sem a chave power o Pico não existe): só com peças, veja o quadro abaixo. Saber se a tampa está aberta, tocar um disco de 25 cm sem o adaptador, ajuste fino de rotação e volume: nem com peças simples.</p></div>
+    </div>
+
+    <h3 style="margin-top:34px">Com peças a mais: o que cada uma daria</h3>
+    <p>Você liberou em 20/12 que eu sugira resistores, capacitores e outras peças, sempre ao lado do caminho só com Pico e fios. O plano continua sendo o que você escolheu (Pico e fios); isto é o que existe para pôr ao lado, se um dia quiser. Nada aqui foi medido ainda: a coluna “o que diz se precisa” é o teste de bancada que decide.</p>
+    <div class="scroll">
+    <table id="px">
+      <thead><tr><th>Peça</th><th>O que protege ou abre</th><th>Sem ela</th><th>Custo</th><th>O que diz se precisa</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Um capacitor</strong> (470 µF, 10 V ou mais) nos furos 38 e 39 do Pico</td><td>Segura o trilho de 5 V nos picos de consumo do Wi-Fi.</td><td>O trilho do SL-3 é fraco (um zener e 39 Ω). Se ele afundar, o microcontrolador do toca-discos pode se confundir com o braço em movimento. O programa já reduz o risco (Wi-Fi atrasado, potência baixa). Chance real: não sei antes de medir.</td><td>Uma peça, duas soldas, uns 10 × 13 mm ao lado do Pico. Já é a primeira reserva do plano.</td><td>O teste de força da etapa 1: o trilho nunca abaixo de 4,5 V na página do Pico, e vinte liga-desliga sem falha.</td></tr>
+        <tr><td><strong>Um resistor</strong> (10 kΩ) no fio do medidor do trilho (furo 32)</td><td>Protege o único furo usado que não aceita 5 V. Os furos analógicos do Pico (31, 32 e 34) vão só até 3,3 V; os outros aceitam os 5 V do aparelho enquanto o Pico está ligado.</td><td>O esquema dá 2,2 V nesse ponto (pino 17) com o braço parado e 0,2 V indo. Voltando, o roteiro de defeitos do manual imprime 4,9 V e o esquema não marca nada. Se os 4,9 V forem reais, cerca de 1 mA entra na proteção do pino a cada retorno do braço: fora do limite que o fabricante garante (3,8 V). Se isso estraga o pino, não sei dizer.</td><td>Um resistor no meio de um fio, com termo-retrátil. O fio é só para os testes de força e pode sair depois.</td><td>Medir o ponto antes de soldar, nos três estados (página da solda). Passou de 3,3 V em algum: o resistor, ou o ponto vizinho (<code>R305</code>, pino 18) se ele ficar abaixo, ou nenhum fio.</td></tr>
+        <tr><td><strong>Resistores em série</strong> (1 kΩ) nos 9 fios de estado e nos 2 ou 3 de escuta</td><td>Limitam a corrente se um fio escorregar para 12 V, se uma solda fizer ponte, ou se um erro de programa transformar uma entrada em saída.</td><td>Nada amortece esses três erros: o estrago seria no Pico ou, pior, no <code>IC301</code>, que não se compra. As defesas hoje são o bipe em cada solda contra os vizinhos e os testes que garantem que o programa nunca faz desses pinos uma saída.</td><td>11 ou 12 resistores no meio dos fios, cada um com termo-retrátil: mais volume no chicote e mais pontos de solda. O fio da velocidade (analógico) e o do synchro-rec pedem conferir antes se o resistor não atrapalha a leitura.</td><td>Não há teste: é um seguro contra erro de mão ou de programa. Vale mais se a solda na placa for apertada.</td></tr>
+        <tr><td><strong>Um chip 74HCT4066</strong> (ou 4 optoacopladores) nas teclas</td><td>O Pico aperta as teclas fechando o contato como um dedo, sem encostar nas duas linhas delicadas (pinos 7 e 8).</td><td>O caminho só com fios depende de o <code>IC301</code> aceitar 3,3 V como “apertado”, e deixa dois pinos do Pico direto em linhas seguradas só por 33 kΩ: um pino vazando aperta tecla sozinho. Defesa hoje: pinos nunca como entrada, e a medida de menos de 0,1 V antes do primeiro aperto.</td><td>Um chip de 14 pernas numa plaquinha, 4 fios de comando, alimentação e 8 fios até as teclas. É o que mais ocupa espaço.</td><td>O teste dos 3,3 V com o resistor de 1 kΩ: se o LED de repeat não mudar, este é o caminho. Se mudar, os fios bastam.</td></tr>
+        <tr><td><strong>Fonte própria para o Pico e um relé na chave power</strong></td><td>Ligar e desligar pelo app, timer e despertador: o Pico ficaria sempre ligado e o relé faria o papel da chave.</td><td>Tudo o mais funciona; só o ligar e desligar continua na mão.</td><td>O maior de todos: um retificador e um conversor para 5 V tirados do transformador antes da chave, um relé com seu transistor e diodo, e o aparelho passa a consumir em espera. Mexe na parte da fonte, não só em sinais, e não se desfaz tão fácil.</td><td>Nenhum teste: é uma função a mais, a decidir depois de usar o resto.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="callout ok" style="margin-top:22px">
+      <p><strong>Então, o Pico está preparado?</strong></p>
+      <ul>
+<li><strong>Nos fios, sim, com duas ressalvas.</strong> Os 16 fios leem e comandam tudo o que o painel faz, menos forçar a velocidade: essa se fecha com um fio a mais, só de escuta, que já entrou como opcional na página da solda. A outra ressalva é o fio do medidor do trilho (furo 32): ele vai num furo analógico, que só aceita 3,3 V, e o manual deixa dúvida sobre o ponto onde ele é soldado. Mede-se antes de soldar (página da solda).</li>
+        <li><strong>Nos pinos, sobra.</strong> Ficam livres os furos 2, 19, 20, 21, 22, 24 a 27, 29 e 34, além do furo 1 se o fio opcional não for usado. O 34 é o único analógico livre: é a reserva para ler a agulha pelo pino 2 se faltar <code>Q309</code>. Todos os fios de 5 V estão em furos que aceitam 5 V; os três analógicos (31, 32, 34) ficam em pontos de menos de 3,3 V.</li>
+        <li><strong>Na energia, é o teste da etapa 1 que diz</strong>: o trilho de 5 V do SL-3 é fraco e o plano já prevê medir antes de seguir.</li>
+        <li><strong>No programa, ainda não.</strong> Hoje o Pico tem a base do DeviceLink (Wi-Fi, atualização, a descrição do aparelho) e o contador de horas da agulha, testado mas ainda não ligado a nada. Falta escrever, depois da captura dos sinais na bancada: o Wi-Fi econômico (a base hoje faz o contrário: liga na hora e sem economia de energia), a página que mede o trilho, a página das linhas ao vivo, a leitura do estado, as teclas seguindo a varredura, os toques segurados, o stop em dois toques a partir da pausa e, só então, ir para a faixa. Nenhuma função aparece no app antes de ser testada no aparelho.</li>
+        <li><strong>No app e no simulador, uma correção a fazer.</strong> Os dois hoje tratam o stop na pausa como “voltar ao descanso”. O aparelho de verdade anda um passo. Fica para quando as teclas forem escritas.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="paint">
+  <div class="wrap">
+    <h2>Se for pintar: o seu SL&#8209;3 em outras cores</h2>
+    <div class="grid2" style="align-items:start">
+      <div>
+        <p><strong>O Pico descaracteriza?</strong> Por fora, não: não se vê, não se corta, fura ou tira nada, e as soldas ficam em terminais que já existem. Desfazer é dessoldar os fios, e o aparelho volta a ser o de fábrica. A pintura é o contrário: aparece em cada foto e não volta. A prata e o preto são os dois acabamentos que a Technics fez (SL-3 e SL-3K).</p>
+        <p>O que muda de cor nas fotos é o que se pintaria: o gabinete, a tampa das teclas e o tampo em volta do prato. O prato de alumínio, o disco, o acrílico, a barra preta do braço, as teclas, as dobradiças, a placa de identificação e o adesivo da loja ficam como são. As letras impressas (Technics, nomes das teclas) numa pintura de verdade somem e voltam em decalque; aqui elas aparecem porque a foto é a original.</p>
+      </div>
+      <div>
+        <p><strong>Caminhos que se desfazem</strong>, se quiser cor sem perder o original: um envelopamento em vinil (sai com um secador), ou pintar o gabinete de um segundo SL-3 de peças e guardar o original.</p>
+        <p class="small">São cinco das suas fotos de 20/12. O contorno de cada peça pintável foi traçado foto por foto, e a cor nova recebe a mesma luz que a prata recebia em cada ponto: sombra, o fumê do acrílico e os reflexos ficam. Dois limites, para você saber o que está vendo: no tampo debaixo do acrílico, onde a janela reflete forte, o reflexo cobre a cor (como cobriria de verdade); e é uma prévia, não uma prova de cor: tinta de verdade muda com o primer, o brilho e a luz da sala. Segure “Original” para comparar.</p>
+      </div>
+    </div>
+
+    <div class="studio">
+      <div>
+        <div id="stagep"><canvas id="pv" role="img" aria-label="Foto do SL-3 com a cor escolhida"></canvas><div class="wait" id="pwait">Abrindo as fotos…</div></div>
+        <div class="angles" id="angles" aria-label="Fotos"></div>
+      </div>
+      <div class="panel">
+        <div class="pname" id="pname">Original</div>
+        <div class="small" id="pnote" style="color:#9aa0a6"></div>
+        <div class="swatches" id="swatches" aria-label="Cores prontas"></div>
+        <label>Sua cor <input type="color" id="c_body" value="#c4c7cb"></label>
+        <label>Acabamento
+          <select id="finish"><option value="metal">Metálico</option><option value="satin">Acetinado</option><option value="matte">Fosco</option><option value="gloss">Brilhante</option></select>
+        </label>
+        <button type="button" id="orig" style="width:100%;margin-top:10px">Segure para ver o original</button>
+        <p class="small" style="color:#9aa0a6;margin-top:10px">Setas do teclado trocam a foto.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:40px">Todas as cores, em três fotos</h3>
+    <p>De frente, em três quartos e de lado. “Ver grande” leva a cor para o quadro de cima, onde dá para passar pelas cinco fotos.</p>
+    <div class="prog" id="prog" aria-hidden="true"><div></div></div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap">Figuras e fotos: manual de serviço Technics SL-3 / SL-3(K), ordem SD82112334C8, para uso pessoal. Manual do dono Technics SL-3 para as funções e os cuidados. Folha de dados da RP2350 (Raspberry Pi) para os limites dos furos do Pico. Escrito em 20/12/2026, antes de abrir este aparelho, e revisado duas vezes no mesmo dia contra os dois manuais, figura por figura e fio por fio no esquema. Nada aqui foi medido ainda: o que a bancada mostrar diferente vale mais que esta página.</div></footer>
+
+<script>
+{
+const KEY='sl3-restore-v1';
+const checks=[
+  ['power','Liga na chave power','LED de força aceso. Espere uns 2 s antes de apertar outra tecla'],
+  ['nodisc','Start sem disco','O prato dá algumas voltas, ouve-se um clique e ele para. O braço não sai do lugar'],
+  ['start','Start (toque curto) com LP de 30 cm','O braço vai até a borda do disco e a agulha desce sozinha'],
+  ['size','Start com um compacto (17 cm)','A agulha desce na borda do disco menor'],
+  ['speed','Velocidade automática (seletor em auto)','33 no LP de 30 cm, 45 no compacto de 17 cm'],
+  ['manual','Seletor em 33 e start; depois seletor em 45 e start','Toca na velocidade escolhida, seja qual for o disco. Volte para auto no fim'],
+  ['sound','Som nos dois canais','Sem zumbido nem estalo fora do disco'],
+  ['cue','Cueing durante a música','Levanta a agulha; de novo, abaixa no mesmo lugar'],
+  ['restart','Start (toque curto) durante a música, com a agulha no sulco','O braço volta ao começo e toca de novo; o LED de repeat pisca enquanto isso'],
+  ['repeat','Repeat','O LED acende; apertando de novo, apaga'],
+  ['search','Start segurado por mais de 2 s','A agulha sobe sozinha e o braço anda para dentro, devagar por cerca de 1 segundo e depois rápido. Solta a tecla: ele para no alto. Cueing: a agulha desce ali'],
+  ['searchout','Stop segurado por mais de 2 s','O mesmo, para fora'],
+  ['steps','Cueing (a agulha sobe) e toques curtos de stop; depois toques curtos de start','Com a agulha no alto o stop não devolve o braço: cada toque anda um passo de cerca de 1 mm para fora, e cada toque de start um passo para dentro. Para voltar ao descanso daqui: cueing (a agulha desce) e só então stop'],
+  ['stop','Stop (toque de menos de 1 s) durante a música, com a agulha no sulco','O braço levanta e volta ao descanso, o prato para; o repeat, se estava aceso, apaga'],
+  ['off','Desligar na chave power com o disco tocando, e ligar de novo','A agulha sobe e o braço fica onde está; ao ligar de novo, ele volta sozinho ao descanso'],
+  ['end','Fim do lado','Volta sozinho ao descanso e o prato para'],
+  ['plat','O prato gira liso','Sem ruído de raspar, a velocidade firme']
+];
+const tb=document.querySelector('#checks tbody');
+tb.innerHTML=checks.map(([id,a,b])=>`<tr><td>${a}</td><td class="muted">${b}</td><td class="c"><input type="checkbox" id="b_${id}" aria-label="${a}: antes"></td><td class="c"><input type="checkbox" id="a_${id}" aria-label="${a}: depois"></td></tr>`).join('');
+
+const clean=[
+  ['Tapete de borracha','Água morna e detergente neutro, esponja macia','Enxaguar, secar à sombra totalmente antes de voltar. O manual pede só o tapete original: ele tem o recorte do detector de disco','Álcool (resseca a borracha); trocar por outro tapete'],
+  ['Prato (alumínio fundido)','Pano com água e detergente; álcool isopropílico na pista da correia','A borda de dentro, onde a correia corre, tem de ficar sem nenhuma película: cotonete com álcool até sair limpo','Óleo, silicone ou “brilho” em qualquer lugar do prato'],
+  ['Correia do prato','Pano úmido com água e detergente, secar','Olhe contra a luz: brilhosa, rachada, mole ou com o prato demorando a pegar velocidade, troque por uma nova (é chata, específica para o SL-3)','Talco, “condicionador” de correia, álcool de molho'],
+  ['Pino do motor (capstan)','Cotonete com álcool isopropílico','Gire o motor com o dedo enquanto limpa, até o cotonete sair branco','Encostar óleo'],
+  ['Eixo central','Pano limpo e seco','Limpe o eixo e o furo do prato. Nenhum dos dois manuais pede lubrificação: não ponha óleo. Se o prato girar preso depois de limpo, me avise antes de qualquer coisa','Óleo por conta própria, graxa, WD-40'],
+  ['Piso do gabinete','Pincel, soprador, aspirador com bico de escova sem encostar','Por áreas, de dentro para fora. É o lugar 2 do Pico: deixe limpo e seco para a fita colar','Ar comprimido em lata apontado para o braço'],
+  ['Placa do motor','Pincel seco','Só poeira','Girar os trimpots VR101 e VR102 (velocidade)'],
+  ['Placa principal','Pincel antiestático seco; cotonete com álcool só em sujeira grudada','Não esfregar componente. É ela que leva os fios do Pico: um lado de solda limpo facilita muito','Girar o VR301; álcool nas teclas por dentro'],
+  ['Chave power e seletor de velocidade','Só se falharem: um jato curto de limpa-contato e acionar vinte vezes','Seletor em 33, auto, 45, auto. O “auto” é o que o aparelho usa sempre','Spray em quantidade; lubrificante comum'],
+  ['Detector de disco e alavanca de tamanho','Pincel e soprador','O detector de disco (a pecinha do prato) pode ser apertado de leve com o dedo: tem de voltar sozinho. A alavanca de tamanho, junto da borda do prato atrás à direita, o manual do dono manda não tocar: só soprador. São as duas chaves que o Pico vai ler','Óleo (junta poeira e cola); empurrar a alavanca de tamanho'],
+  ['Teclas, gabinete e tampa das teclas, por fora','Pano macio e seco. Só na mancha que não sai: pano levemente umedecido em água com sabão neutro, e secar em seguida (é o que o manual do dono manda)','Fora da tomada. Teste antes num canto escondido','Álcool, benzina, thinner, acetona, limpa-vidros ou pano “mágico” com produto: o manual proíbe, e as letras impressas saem'],
+  ['Capa do braço (a barra preta com a escala clara)','Pano seco ou quase seco','Só por fora; ela não sai. A escala impressa é em milímetros e serve para ver onde a agulha está','Desmontar; líquido ou esfregar sobre a escala impressa'],
+  ['Braço, trilho e mecanismo na tampa','Soprador e pincel macio, de leve','Só poeira solta','Líquido, óleo no trilho, empurrar o braço à mão'],
+  ['Cápsula e agulha','Escova de agulha, de trás para a frente; cotonete quase seco com álcool isopropílico nos quatro pinos da cápsula','Volume do amplificador no mínimo. Com a cápsula ainda no braço e a tampa aberta, “de trás para a frente” é de baixo para cima, como na Fig. 14 do manual do dono. Nunca de lado nem da frente para trás, e sem apertar','Tocar na agulha com o dedo; molhar a agulha'],
+  ['Saídas phono, terra e plugues','Cotonete com álcool ou limpa-contato nos plugues RCA','Encaixar e tirar algumas vezes','Puxar pelo cabo'],
+  ['Pés (os isoladores)','Pano úmido em água e detergente, sem tirar','São quatro, com mola dentro: aperte cada um e veja se volta. Não desparafuse para limpar','Deitar o aparelho de lado ou de cabeça para baixo com o tapete e a cápsula no lugar (aviso do manual)']
+];
+document.getElementById('cleanlist').innerHTML=clean.map(([t,w,h,n])=>`<div class="card"><h3>${t}</h3><dl><dt>Com</dt><dd>${w}</dd><dt>Como</dt><dd>${h}</dd>${n?`<dt>Não</dt><dd class="no">${n}</dd>`:''}</dl></div>`).join('');
+
+const $=i=>document.getElementById(i);
+const fieldIds=()=>[...document.querySelectorAll('main input:not(#paint input),main textarea')].map(e=>e.id).filter(Boolean);
+function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  for(const id of fieldIds()){const e=$(id);if(!(id in s))continue;if(e.type==='checkbox')e.checked=!!s[id];else e.value=s[id]}}
+function save(){const s={};for(const id of fieldIds()){const e=$(id);s[id]=e.type==='checkbox'?e.checked:e.value}
+  s.place=place();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isNaN(v)?null:v};
+function place(){const L=num('front_len'),W=num('front_wid'),H=num('front_h'),F=num('floor_h');
+  const frontOk=L!==null&&W!==null&&H!==null&&Math.max(L,W)>=55&&Math.min(L,W)>=25&&H>=8;
+  if(frontOk)return'front';
+  const frontKnown=L!==null&&W!==null&&H!==null;
+  if(F!==null&&F>=6)return frontKnown?'floor':'floor?';
+  if(frontKnown&&F!==null)return'none';
+  return null}
+function verdict(){const p=place(),v=$('verdict');v.className='verdict';
+  const t={front:['front','Lugar 1: na frente, à direita da placa. Fios curtos.'],
+    floor:['floor','Lugar 2: debaixo do prato, à direita do eixo. A frente não tem o bolso de 55 × 25 × 8 mm.'],
+    'floor?':['floor','Debaixo do prato cabe. Falta medir a frente, que é a primeira opção.'],
+    none:['none','Nenhum dos dois cabe com folga: me mande as fotos e as medidas antes de soldar.']};
+  if(t[p]){v.classList.add(t[p][0]);v.textContent=t[p][1]}else v.textContent='Preencha as medidas para ver o lugar.'}
+function report(){const mark=(id)=>$(id).checked?'ok':'--';
+  const lines=['SL-3 limpeza, '+new Date().toLocaleDateString('pt-BR'),'teste (antes/depois):'];
+  for(const [id,a] of checks)lines.push(`- ${a}: ${mark('b_'+id)}/${mark('a_'+id)}`);
+  const f=id=>$(id).value||'?';
+  lines.push(`frente: ${f('front_len')} x ${f('front_wid')} mm, altura ${f('front_h')} mm; debaixo do prato: altura ${f('floor_h')} mm`);
+  lines.push(`lugar: ${place()||'?'}; synchro-rec: ${$('has_jack').checked?'sim':'nao/?'}; Q309/FC301: ${$('has_q309').checked?'sim':'nao/?'}`);
+  if($('notes_before').value)lines.push('antes: '+$('notes_before').value.trim());
+  if($('notes_after').value)lines.push('limpeza: '+$('notes_after').value.trim());
+  return lines.join('\n')}
+function refresh(){verdict();$('out').textContent=report();save()}
+load();refresh();
+document.querySelector('main').addEventListener('input',e=>{if(!e.target.closest('#paint'))refresh()});
+document.querySelector('main').addEventListener('change',e=>{if(!e.target.closest('#paint'))refresh()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report());$('copied').textContent='Copiado.'}catch(e){$('copied').textContent='Não deu para copiar: selecione o texto abaixo.'}});
+$('clear').addEventListener('click',()=>{if($('clear').dataset.sure!=='1'){$('clear').dataset.sure='1';$('clear').textContent='Clique de novo para apagar';return}
+  for(const id of fieldIds()){const e=$(id);if(e.type==='checkbox')e.checked=false;else e.value=''}
+  $('clear').dataset.sure='';$('clear').textContent='Limpar tudo';refresh()});
+}
+</script>
+<script src="paint.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
