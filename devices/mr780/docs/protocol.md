@@ -1,7 +1,7 @@
 # The display's protocol
 
 What the main board sends to the VFD (2 lines × 16 characters) on the three data lines of the flat, read by the Pico
-on GP2–GP4 (`docs/measurements.md`, "the esperas"). Decoded on 2026-11-23 from the captures in `captures/`, with the
+on GP2–GP4 (`docs/history/bench-log-2026-11.md`, "the esperas"). Decoded on 2026-11-23 from the captures in `captures/`, with the
 amp on, after the warm-up.
 
 ## The lines

@@ -1,14 +1,16 @@
-# MR 780: superseded pages
+# MR 780: superseded pages and the bench logs
 
-Pages that were the owner's guide at the time and are kept as a record. Do not follow them now.
+Pages that were the owner's guide at the time, and the logs in the order the readings were taken. Kept as a record.
+Do not follow them now.
 
-- `interposer-guide.html`, `interposer-install-guide.html`, `interposer-reinstall-guide.html`: the interposer
-  (phase 2). Rev 2.2 has a design error and must not go back in; see `../interposer.md`.
+- `bench-log-2026-11.md`: the bench log of 2026-11-07 to 2026-12-13 (until 2026-12-21 it was `docs/measurements.md`).
+- `fault-finding-2026-12.md`: the bench log of the fault and the repair, 2026-12-14 to 2026-12-21.
+- `interposer-guide.html`, `interposer-install-guide.html`, `interposer-reinstall-guide.html`: the interposer's
+  measurement, install and reinstall guides of 2026-11-23 to 2026-12-14. Rev 2.2 as built must not go back in.
 - `diagnosis-guide.html`, `diagnosis-guide-2.html`: the diagnosis of 2026-12-15 and 16, after the interposer smoke.
-- `brief-2026-10.md`: the October brief.
-
 - `report-2026-12-16-*`: two diagnosis reports, both written before the causes were found. Their conclusions are wrong.
 - `display-fix-guide/`: the owner's guide during the display repair. Finished on 2026-12-21.
-- `fault-finding-2026-12.md`: the bench log of that repair, every reading with its conditions.
+- `brief-2026-10.md`: the October brief.
 
-The repair in one page is `../repair-2026-12.md`; what is known of the circuit is `../circuit.md`.
+Use instead: every reading, by place, in `../measurements.md`; the circuit in `../circuit.md`; the repair in
+`../repair-2026-12.md`; the interposer in `../interposer.md`.

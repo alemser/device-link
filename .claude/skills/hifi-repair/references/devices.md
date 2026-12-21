@@ -6,12 +6,13 @@ file, and correct this file when they differ.
 ## Magnat MR 780 (`devices/mr780`), hybrid amplifier
 
 - No service manual or schematic found. `docs/manual/` holds the owner's manual only.
-- Read `docs/circuit.md` first (known circuit, reference readings, traps), then `docs/repair-2026-12.md`.
+- Read `docs/circuit.md` first (known circuit, traps), then `docs/repair-2026-12.md`. Every reading, by place and
+  with its standing: `docs/measurements.md`.
 - Repaired on 2026-12-21: R46 (amplifier board) replaced, Q20 (main board) burnt and removed, its replacement pending.
 - Line 4 is a logic line (10 kΩ pull-up), not a supply. Line 17 is a 14 V AC feed and line 5 is open on the bare main
   board, although both beeped with the chassis in November.
 - Interposer rev 2.2 gets all three lines wrong. The owner's rework fixed lines 4 and 17; line 5 and the tests are
-  left (`docs/interposer.md`, "The owner's rework"). Not in the amp until then.
+  left (`docs/interposer.md`, "What is left"). Not in the amp until then.
 - The main board covers CN12, BL3 and the transformer plugs on the amplifier board.
 - High voltage: the valve board and the SMPS board.
 
