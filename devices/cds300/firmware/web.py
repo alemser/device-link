@@ -109,6 +109,8 @@ EVENT_GAP_S = 0.25
 # While the state keeps changing, a listener gets every second gap only: half the packets held in lwIP's memory.
 BURST_GAPS = 2
 PING_S = 1                      # groove-rig gives up after 5 s of silence
+PING_MAX_S = 4                  # and so does the app (BridgeClient.IDLE_TIMEOUT_S)
+ping_s = PING_S                 # the gap in use: a radio trial may stretch it for a while (wifi.py, POST /wifi/radio)
 
 
 MAX_BODY = 4096                 # a route that reads its body whole (PUT /wifi) refuses more; ota.py streams its files
@@ -310,7 +312,7 @@ class Publisher:
                             data = head + self._event()
                     else:
                         quiet += 1
-                        if quiet * EVENT_GAP_S >= PING_S:
+                        if quiet * EVENT_GAP_S >= ping_s:
                             data = b": ping\n\n"      # SSE comment: keeps the connection alive
                     if data:
                         if self.version != sent:
