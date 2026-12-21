@@ -3,7 +3,15 @@
 The **Magnat MR 780** hybrid receiver with a Raspberry Pi Pico 2 W inside: it reads what the amp shows on its
 display, publishes the state on the network and controls the amp over Wi-Fi.
 
-## Status (2026-11-18)
+## Status (2026-12-21)
+
+**The amp works; no bridge is connected to it.** The interposer's install on 2026-12-14 was followed by two burnt parts
+and a dark display. Both faults were found and the display and sound are back since 2026-12-21
+([`docs/repair-2026-12.md`](docs/repair-2026-12.md)). The interposer rev 2.2 has design errors and stays out
+([`docs/interposer.md`](docs/interposer.md)). The original flat is in place. The sections below describe the bridge as it
+worked until then.
+
+## The bridge until 2026-12-14
 
 **The read-only phase** (owner, 2026-11-18): the bridge gives the device, its state
 and its remote (IR by wire), on the DeviceLink contract and nothing beyond it. Nothing is written to the display, and
@@ -70,7 +78,11 @@ every phone sees the same and the amp keeps to it with no phone around:
 |---|---|
 | [`docs/plan.md`](docs/plan.md) | The plan, step by step, and the questions the first measurements need to answer |
 | [`docs/research.md`](docs/research.md) | What is known about the MR 780 from the web, the manual and the photos: display, boards, buttons, remote |
-| [`docs/measurements.md`](docs/measurements.md) | All the multimeter readings, with the table of the flat cable's 21 lines |
+| [`docs/circuit.md`](docs/circuit.md) | **Start here before touching the amp**: what is known of the circuit, the flat's 21 lines, reference readings, traps |
+| [`docs/repair-2026-12.md`](docs/repair-2026-12.md) | The repair of December 2026: causes, fix, what is left to do |
+| [`docs/interposer.md`](docs/interposer.md) | The interposer board rev 2.2: the design, and why it must not go in |
+| [`docs/measurements.md`](docs/measurements.md) | The bench log up to 2026-12-13 |
+| [`docs/history/`](docs/history/README.md) | Superseded pages and the fault-finding log |
 | [`docs/protocol.md`](docs/protocol.md) | What the main board sends to the display, decoded from the captures, and the screens seen |
 | [`docs/history/brief-2026-10.md`](docs/history/brief-2026-10.md) | The brief of 2026-10-28 to 30: first photos, flat cable measurements and the phase decisions. It does not describe the current state |
 

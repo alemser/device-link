@@ -1,5 +1,8 @@
 # Handoff: MR 780 interposer, rev 2.2 (2026-12-02)
 
+**Out of date since 2026-12-14: rev 2.2 was made, installed and must not go back in, nor be ordered again.** See the top of
+`docs/interposer.md` and `docs/circuit.md`, "Traps".
+
 The independent review is done (review 3 in `docs/interposer.md`) and its changes are in the generators. What is
 left is in "Still to do".
 

@@ -1,5 +1,16 @@
 # Interposer board: rev 2.2 (2026-12-02)
 
+> **Rev 2.2 must not go into the amp.** It has design errors, found after it was installed on 2026-12-14 and two parts of
+> the amp burnt (`repair-2026-12.md`):
+>
+> 1. **U1 is powered from line 4**, a logic line behind 10 kΩ.
+> 2. **Line 17 is tied to ground.** It is the display supply's 14 V AC feed.
+> 3. **Line 5 is tied to ground**, and on the main board it is not one. What that does is not known.
+>
+> The two boards in hand were reworked by hand for the first two. One lost U1's pin 16 and can't be used; the other has not
+> passed the full acceptance test, and line 5 is still on its ground. The text below describes the design as it was
+> made and still calls line 4 a supply and line 17 a ground. `circuit.md` has the lines as they are.
+
 A small PCB between the main board's CN8 and the display board, on the two halves of the 21-line flat, with a socket
 for the Pico 2 W. It lets the Pico write to the VFD and press the panel buttons, and a missing or dead Pico leaves the
 amp exactly as it is today. Measurements behind every choice: `measurements.md` (summary and the 2026-12-02 log).
@@ -493,9 +504,9 @@ pin off; TP9–TP11 (and TP8–TP11) must be silent with both flats in, before t
 
 ### Line 4 is a logic line: a design error in rev 2.2 (found 2026-12-15)
 
-Measured on the main board (`measurements.md`, 2026-12-15): line 4 is not a switched 5 V supply. It is a logic
-line, low in standby and high when the amp is on, pulled up to line 18 by 10 kΩ (R150) behind a level shifter (Q11,
-gate on 3.3 V). It can deliver a fraction of a milliamp. **Rev 2.2 powers U1 from it** ("Blocks", "Choices", the
+Measured on the main board (`history/fault-finding-2026-12.md`, 2026-12-15): line 4 is not a switched 5 V supply. It is a logic
+line, low in standby and high when the amp is on, pulled up to line 18 by 10 kΩ (R150) behind a level shifter (Q11). It
+can deliver a fraction of a milliamp. **Rev 2.2 powers U1 from it** ("Blocks", "Choices", the
 netlist's L4 row): U1 can never be powered that way, it cannot pass lines 1–3 to the display, and its supply pin
 drags line 4 down. The display is dark with this board in for that reason alone, whatever else is wrong. The same
 finding explains the jumper's harm: TP8–TP9 tied the standby 5 V to a line the microcontroller pulls low in
@@ -503,8 +514,8 @@ standby.
 
 The error came from reading line 4's two voltages (0.02 V, 4.78 V) as a supply and never measuring what it can
 deliver. **This board must not go back as built.** A next revision takes U1's supply from line 18 and uses line 4
-only as a high-impedance input (its state can gate U1 or be read by the Pico, as GP5 does through R12). Whether
-the installs of 2026-12-14 damaged the amp is not settled: see `measurements.md`, "2026-12-16, where it stands".
+only as a high-impedance input (its state can gate U1 or be read by the Pico, as GP5 does through R12). The
+installs of 2026-12-14 very likely damaged the amp: R46 and Q20 (`repair-2026-12.md`).
 
 ## What the firmware uses of the board (2026-12-14)
 

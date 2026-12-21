@@ -1,5 +1,9 @@
 # Plan
 
+**State on 2026-12-21:** the amp is repaired and runs with its original flat (`repair-2026-12.md`). No bridge is connected
+to it: the seven wires came off on 2026-12-14 and the interposer stays out. What comes next is for the owner to decide.
+Before any new connection, read `circuit.md`, "Traps".
+
 The path is the same as the SP103's: first look and measure, then capture, and only then solder. The decisions of
 2026-10-28 to 2026-10-30 are in `docs/history/brief-2026-10.md`; this document is the current plan.
 
