@@ -148,3 +148,11 @@ the solder side.
   meter's pad is measured in three states before its wire goes on (table above); the record and size lines by
   state (table above). The fault-finding chart and the schematic disagree on pin 17 (returning) and on pin 25
   (0.7 against 1.4 V): the turntable decides.
+- 2026-12-21, the owner, first full play test, by eye and ear, nothing opened and no reading taken. Power lamp
+  lights. Start and stop work. Cueing works, and the arm moves both inward and outward. Repeat: its lamp
+  lights and stays lit; at the end of the side the arm rises, the platter stops, the arm goes back to the
+  lead-in, the platter turns again and play restarts. Speed: with the selector on auto a 30 cm LP played at 33
+  (as it had with the selector on 33); a 30 cm record cut at 45 was not recognised on auto and played right
+  with the selector on 45, which is what the manuals describe (auto goes by size, not by the record). Sound
+  clean, the stylus seems good. Not tried yet: a 17 cm record on auto, the 1 mm steps (cueing, then short
+  presses), the search limits, power off during play.
