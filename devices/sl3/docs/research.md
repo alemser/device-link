@@ -362,3 +362,28 @@ pulley, on the left).
 | Clock | `VR301` | 30 µs ± 1 µs at `IC301` pin 6, pins 7 and 27 joined |
 | Speed | `VR101`, `VR102` | 33 and 45 rpm |
 | Hall IC to magnet | The board's screw | 0.8 mm ± 0.2 mm |
+
+## What the service video adds (2026-12-21)
+
+"Technics SL-3 (Linear Tracking): Full Service", Turntable Guy (`https://www.youtube.com/watch?v=1ZamEY3J-CQ`),
+watched with its narration transcribed. It is another unit, so details may differ. Seen and said in it:
+
+- **Dust cover:** four push-in clips, no tools. Two small ones, one on each side level with the front edge of
+  the tonearm cover; two larger ones at the back corners, each with a rubber grommet. The side wall of the
+  acrylic is eased outward and the clip pulled with the fingers (32:10 to 34:20). Refitting is not shown.
+- **Tonearm cover** (the black bar with the scale): held by three screws on the inner face of the lid. The
+  service manual only says "pull out"; pulling without removing them would break it (36:00).
+- **The arm's rail:** the factory grease on the rod turns to glue, the usual cause of a slow or stuck arm. The
+  rod comes out by one screw at its middle post; a rubber grommet sits on its end. The small belt at the arm
+  motor also wears out (37:00 to 52:00). None of this is part of the cleaning; the guide offers it as a choice.
+- **Size lever:** closing the lid pushes the lever at the back right of the platter, which swings a feeler out
+  to the record's edge; touching a record means 30 cm (58:35). So the size line is only meaningful with the
+  lid closed.
+- **45 adaptor:** two prongs, one on each side, pressed in. The platter motor does not run with the lid open
+  or with the record detector up; the repeated click with no record is the unit looking for one.
+- **Spindle bearing:** packed with factory grease that had hardened; opening it means the earth wire, the heat
+  sink (two screws, one longer), the bearing cap and an E-clip (11:15 to 24:30). Not planned here.
+- **Floor under the platter:** ribs, small posts, and the wiring loom clipped along the right edge. The free
+  rectangle for a Pico is between them, to be measured.
+
+Frames from the video are in `docs/restore-guide/video-fig/` (local copy only, like the manual figures).

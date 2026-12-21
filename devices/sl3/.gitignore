@@ -17,3 +17,6 @@ firmware/secrets.py
 
 # Full-resolution photos: the ones in the repository are reduced copies (2400 px)
 docs/images-original/
+
+# Frames from a third party's service video: kept in the local copy only
+docs/restore-guide/video-fig/
