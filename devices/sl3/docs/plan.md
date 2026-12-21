@@ -333,6 +333,14 @@ per record and side, the radius at which the provider saw each track begin the l
      it does without the Pico (LED on, arm at rest, the keys answer).
    - A whole side played with the keys used, an update sent over Wi-Fi in the middle of it.
    - **The listening test** (`research.md`, "Room for a Pico 2 W"), with the Pico lying where it is meant to go.
+     It can be measured as well as heard: on the KX-393 (2026-12-21, `devices/kx393/docs/measurements.md`) each
+     transmission at full power put a click in the sound as high as the music's peaks, from 8 dBm up, and none
+     at 7 dBm and below. The cartridge's signal is as small as a tape head's, so here the test is: the amplifier
+     on PHONO, the stylus up and then in a silent groove, REC OUT recorded by the Oceano board while requests go
+     to the bridge in blocks, at the power the bridge will use and at full power. The shared base now has the
+     setting (`Wifi(quiet_dbm=4)`, `GET /wifi/radio`, a trial with `POST /wifi/radio`). As written it goes back to
+     full power while it connects and when the router is heard badly, which this turntable's 5 V rail may not
+     take: a limit that is never passed is still to be added for the SL-3.
    - After an hour, the 39 Ω resistor and the regulator's heat sink by hand.
 
    Any of these failing means the capacitor on the Pico's pads, and failing that the salvaged step-down from the
