@@ -43,6 +43,8 @@ class FakeWLAN:
         self.connected = False
         self._status = 0
         self.cfg = {}
+        self.txpower = 31       # dBm: what the chip reports as it starts
+        self.rssi = -61         # dBm: how well it hears the router
 
     def active(self, on=None):
         if on is None:
@@ -52,6 +54,10 @@ class FakeWLAN:
     def config(self, *args, **kw):
         if args == ("mac",):
             return b"\x2c\xcf\x67\xf2\xd8\x5e"
+        if args == ("txpower",):
+            return self.txpower
+        if "txpower" in kw:
+            self.txpower = kw.pop("txpower")
         self.cfg.update(kw)
 
     def connect(self, ssid, psk=""):
@@ -69,8 +75,8 @@ class FakeWLAN:
     def isconnected(self):
         return self.connected
 
-    def status(self):
-        return self._status
+    def status(self, what=None):
+        return self.rssi if what == "rssi" else self._status
 
     def ifconfig(self):
         return ("192.168.4.1",) if self.kind == "ap" else ("192.168.1.77",)
@@ -99,14 +105,14 @@ wifi.asyncio = types.SimpleNamespace(sleep=fake_sleep, create_task=lambda coro: 
 tmp = tempfile.mkdtemp()
 
 
-def fresh(name, saved=None, routers=None):
+def fresh(name, saved=None, routers=None, **more):
     """A Wifi with the chip already up, as task() leaves it on its first round."""
     path = os.path.join(tmp, name + ".json")
     if saved:
         with open(path, "w") as f:
             json.dump(saved, f)
     FakeWLAN.routers = routers or {}
-    net = wifi.Wifi(model="demo", hostname="demo", prefix="DEMO", net_file=path)
+    net = wifi.Wifi(model="demo", hostname="demo", prefix="DEMO", net_file=path, **more)
     net.sta, net.ap = FakeWLAN("sta"), FakeWLAN("ap")
     net.name, net.setup_ssid = "DEMO-D85E", "DeviceLink-DEMO-D85E"
     return net
@@ -127,12 +133,12 @@ class Writer:
         pass
 
 
-def request(net, method, path, body=None):
+def request(net, method, path, body=None, query=None):
     raw = json.dumps(body).encode() if body is not None else b""
 
     async def readexactly(n):
         return raw[:n]
-    req = types.SimpleNamespace(method=method, path=path, length=len(raw),
+    req = types.SimpleNamespace(method=method, path=path, length=len(raw), query=query or {},
                                 reader=types.SimpleNamespace(readexactly=readexactly))
     w = Writer()
     run((net.page if path == "/" else net.handle)(req, w))
@@ -265,6 +271,170 @@ clock.now += 30
 net._supervise()
 h = net.describe()["health"]
 assert h["drops"] == 1 and h["last_drop"] == {"at_uptime_s": 130, "offline_s": 30}, h
+
+# --- a radio trial: weaker and fewer transmissions for a while, and back by itself ---
+
+assert wifi.radio_request({"txpower": "10"}, 31, 4) == (10, None, wifi.RADIO_MINUTES)
+assert wifi.radio_request({"ping_s": "4", "minutes": "2"}, 31, 4) == (None, 4, 2)
+assert wifi.radio_request({"txpower": "1", "ping_s": "1", "minutes": "60"}, 31, 4) == (1, 1, 60)
+for bad in ({}, {"minutes": "5"}, {"txpower": "0"}, {"txpower": "32"}, {"txpower": "loud"}, {"txpower": "-5"},
+            {"txpower": "10.5"}, {"ping_s": "0"}, {"ping_s": "5"}, {"txpower": "10", "minutes": "0"},
+            {"txpower": "10", "minutes": "61"}, {"txpower": "25", "ping_s": ""}):
+    if bad == {"txpower": "25", "ping_s": ""}:
+        assert wifi.radio_request(bad, 31, 4) == (25, None, wifi.RADIO_MINUTES)     # an empty value: not asked for
+        continue
+    try:
+        wifi.radio_request(bad, 31, 4)
+        raise AssertionError("accepted %r" % bad)
+    except ValueError:
+        pass
+try:
+    wifi.radio_request({"txpower": "25"}, 20, 4)        # never above what the chip started with
+    raise AssertionError("accepted more than full power")
+except ValueError:
+    pass
+
+watchers = []
+wifi.asyncio.create_task = watchers.append
+net = fresh("radio", saved={"ssid": "Home", "psk": "12345678"}, routers={"Home": "12345678"})
+status, body = request(net, "GET", "/wifi/radio")
+quiet_off = {"full": 31, "rssi": -61, "quiet": None}
+assert status == 200 and body == dict(quiet_off, txpower=31, ping_s=1, trial=None), body
+assert request(net, "POST", "/wifi/radio", query={"txpower": "10"})[0] == 409       # not on the home network
+run(net._connect("Home", "12345678"))
+assert request(net, "POST", "/wifi/radio", query={"txpower": "40"})[0] == 400
+assert request(net, "POST", "/wifi/radio", query={})[0] == 400
+assert net.sta.txpower == 31 and web.ping_s == 1 and not watchers                   # a refusal changes nothing
+status, body = request(net, "POST", "/wifi/radio", query={"txpower": "10", "ping_s": "4", "minutes": "2"})
+assert status == 200 and body == dict(quiet_off, txpower=10, ping_s=4, trial={"left_s": 120}), body
+assert net.sta.txpower == 10 and web.ping_s == 4 and len(watchers) == 1
+# Changing a running trial starts no second watcher, keeps what was not asked for, and counts its minutes afresh.
+clock.now += 60
+assert request(net, "GET", "/wifi/radio")[1]["trial"] == {"left_s": 60}
+status, body = request(net, "POST", "/wifi/radio", query={"txpower": "5", "minutes": "3"})
+assert body["txpower"] == 5 and body["ping_s"] == 4 and body["trial"] == {"left_s": 180} and len(watchers) == 1
+
+
+async def watch_until(net, stop_after_s):
+    """Runs the trial's watcher for at most stop_after_s of the fake clock."""
+    task = asyncio.ensure_future(watchers.pop())
+    end = clock.now + stop_after_s
+    while not task.done() and clock.now < end:
+        await asyncio.sleep(0)
+    alive = not task.done()
+    if alive:
+        task.cancel()
+    return alive
+
+# Its minutes over: full power and the usual ping again.
+assert run(watch_until(net, 179)) and net.sta.txpower == 5                          # one second short: still on
+assert not net._radio_watched                                                       # a watcher that ended says so
+net.start_radio(None, None, 1)
+assert not run(watch_until(net, 3600))
+assert net.sta.txpower == 31 and web.ping_s == 1 and net._radio is None and not net._radio_watched
+assert request(net, "GET", "/wifi/radio")[1]["trial"] is None
+# The home network lost during a trial: back to full power at once, not after the minutes.
+request(net, "POST", "/wifi/radio", query={"txpower": "2", "ping_s": "3", "minutes": "60"})
+net.sta.connected = False
+before = clock.now
+assert not run(watch_until(net, 3600)) and clock.now - before < 5
+assert net.sta.txpower == 31 and web.ping_s == 1 and net._radio is None
+# ?end=1 ends it by hand, and works even offline; with no trial it does nothing.
+net.sta.connected = True
+request(net, "POST", "/wifi/radio", query={"txpower": "8"})
+status, body = request(net, "POST", "/wifi/radio", query={"end": "1"})
+assert status == 200 and body["txpower"] == 31 and body["trial"] is None and web.ping_s == 1
+assert not run(watch_until(net, 3600)) and not net._radio_watched                   # its watcher leaves by itself
+net.sta.txpower = 17
+assert request(net, "POST", "/wifi/radio", query={"end": "1"})[0] == 200 and net.sta.txpower == 17
+# Full power is what the chip reports as it starts; when that makes no sense, RADIO_FULL_DBM.
+net = fresh("radio-full")
+net.sta.txpower = 20
+net._read_full()
+assert net.full_dbm == 20
+for odd in (127, 0, -3, None):
+    net = fresh("radio-odd")
+    net.sta.txpower = odd
+    net._read_full()
+    assert net.full_dbm == wifi.RADIO_FULL_DBM, odd
+wifi.asyncio.create_task = lambda coro: coro.close()
+
+# --- a quiet bridge: low power while the router is heard well, full power otherwise ---
+
+home = {"Home": "12345678"}
+net = fresh("quiet", saved={"ssid": "Home", "psk": "12345678"}, routers=home, quiet_dbm=4)
+net._supervise()
+assert net.sta.txpower == 31 and not net.quiet                  # not connected yet: full power to get there
+run(net._connect("Home", "12345678"))
+net._supervise()
+assert net.sta.txpower == 4 and net.quiet                       # connected, the router heard at -61
+assert request(net, "GET", "/wifi/radio")[1]["quiet"] == {"dbm": 4, "on": True, "drops": 0}
+# The signal: quiet down to QUIET_RSSI less the slack, full below that, and quiet again only from QUIET_RSSI up.
+for rssi, power in ((wifi.QUIET_RSSI - wifi.QUIET_SLACK, 4), (wifi.QUIET_RSSI - wifi.QUIET_SLACK - 1, 31),
+                    (wifi.QUIET_RSSI - 1, 31), (wifi.QUIET_RSSI, 4)):
+    net.sta.rssi = rssi
+    clock.now += 30
+    net._supervise()
+    assert net.sta.txpower == power, (rssi, net.sta.txpower)
+net.sta.status = lambda what=None: 1 / 0                        # a chip that can't say how it hears: full power
+clock.now += 30
+net._supervise()
+assert net.sta.txpower == 31 and not net.quiet
+del net.sta.status
+net._supervise()
+assert net.sta.txpower == 4
+# The router restarts after hours of quiet: full power while away, quiet again once back, and nothing held against it.
+clock.now += 7200
+net._supervise()
+net.sta.connected = False
+net._supervise()
+assert net.sta.txpower == 31 and net.quiet_drops == 0
+net.sta.connected = True
+net._supervise()
+assert net.sta.txpower == 4
+# The network lost soon after going quiet, three times in a row: the quiet power is the suspect, full power stays.
+for n in (1, 2, 3):
+    clock.now += 60
+    net._supervise()
+    net.sta.connected = False
+    net._supervise()
+    assert net.sta.txpower == 31 and net.quiet_drops == n
+    net.sta.connected = True
+    net._supervise()
+    assert net.sta.txpower == (4 if n < 3 else 31), n
+clock.now += 7200
+net._supervise()
+assert net.sta.txpower == 31 and not net.quiet
+assert request(net, "GET", "/wifi/radio")[1]["quiet"] == {"dbm": 4, "on": False, "drops": 3}
+# Two quick losses, then a long quiet spell before the next: the count starts again.
+net = fresh("quiet-forgiven", saved={"ssid": "Home", "psk": "12345678"}, routers=home, quiet_dbm=4)
+run(net._connect("Home", "12345678"))
+for gap, drops in ((60, 1), (60, 2), (wifi.QUIET_SOON_S, 0)):
+    net._supervise()
+    clock.now += gap
+    net._supervise()
+    net.sta.connected = False
+    net._supervise()
+    assert net.quiet_drops == drops, (gap, net.quiet_drops)
+    net.sta.connected = True
+# A trial has the radio while it runs, and its end goes back to the quiet power, not to full.
+net = fresh("quiet-trial", saved={"ssid": "Home", "psk": "12345678"}, routers=home, quiet_dbm=4)
+run(net._connect("Home", "12345678"))
+net._supervise()
+watchers = []
+wifi.asyncio.create_task = watchers.append
+assert request(net, "POST", "/wifi/radio", query={"txpower": "12"})[1]["txpower"] == 12
+net._supervise()
+assert net.sta.txpower == 12                                    # the round leaves the trial's power alone
+assert request(net, "POST", "/wifi/radio", query={"end": "1"})[1]["txpower"] == 4
+watchers.pop().close()
+wifi.asyncio.create_task = lambda coro: coro.close()
+# A bridge with no quiet power never touches the chip's power.
+net = fresh("loud", saved={"ssid": "Home", "psk": "12345678"}, routers=home)
+run(net._connect("Home", "12345678"))
+net.sta.txpower = 23
+net._supervise()
+assert net.sta.txpower == 23 and not net.quiet
 
 # --- forgetting the network ---
 

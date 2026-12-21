@@ -12,6 +12,10 @@ saved network, or unable to connect for OPEN_SETUP_AFTER_S, the Pico opens the s
                             Only with the setup network open. If the new one fails, back to the previous one.
     POST   /wifi/setup      opens the setup network for SETUP_WINDOW_S, without leaving the home network
     DELETE /wifi            forgets the saved network (only with the setup network open)
+    GET    /wifi/radio      {"txpower", "full", "rssi", "ping_s", "trial": {"left_s"} or null,
+                            "quiet": {"dbm", "on", "drops"} or null (see QUIET_RSSI)}
+    POST   /wifi/radio      ?txpower=<dBm>&ping_s=<1 to 4>&minutes=<1 to 60>: a radio trial (see RADIO_MINUTES);
+                            ?end=1 ends it
     GET    /                the setup page, only with the setup network open
 
 Discovery and announcements, on UDP port DISCOVERY_PORT (docs/contract-v2.md): the app broadcasts "DEVICELINK?" and
@@ -79,6 +83,47 @@ def validate(data):
     if not isinstance(psk, str) or (psk and not 8 <= len(psk) <= 63):
         raise ValueError("password must have 8 to 63 characters (or be empty for an open network)")
     return ssid, psk
+
+
+# A radio trial (POST /wifi/radio): weaker and fewer transmissions for a while, to find how quiet a bridge must be
+# inside a device whose sound picks its radio up (the KX-393 in play, 2026-12-21). Nothing of it is saved: it ends
+# after its minutes, as soon as the home network is lost, and with any restart.
+RADIO_MIN_DBM = 1
+RADIO_FULL_DBM = 31             # asked of the chip when the power it reported at the start makes no sense
+RADIO_MINUTES = 10
+RADIO_MAX_MINUTES = 60
+
+# A quiet bridge (Wifi(quiet_dbm=4)): it transmits at that power while it hears the router well, and at full power
+# otherwise: while connecting, with a weak signal, and for good once the quiet power itself seems to lose the network.
+QUIET_RSSI = -70                # dBm: the router heard at least this well, and the quiet power reaches it
+QUIET_SLACK = 6                 # once quiet, it stays so down to QUIET_RSSI - QUIET_SLACK
+QUIET_SOON_S = 600              # the network lost this soon after going quiet counts against the quiet power
+QUIET_DROPS = 3                 # that many in a row: full power until the next start
+
+
+def _whole(query, key, low, high):
+    """query[key] as a whole number from low to high; None when not asked for."""
+    text = query.get(key)
+    if text is None or text == "":
+        return None
+    try:
+        n = int(text)
+    except ValueError:
+        n = None
+    if n is None or not low <= n <= high:
+        raise ValueError("%s must be a whole number from %d to %d" % (key, low, high))
+    return n
+
+
+def radio_request(query, full_dbm, ping_max_s):
+    """POST /wifi/radio's query as (txpower, ping_s, minutes), the first two None when not asked for. Raises
+    ValueError with the message for whoever asked."""
+    txpower = _whole(query, "txpower", RADIO_MIN_DBM, full_dbm)
+    ping_s = _whole(query, "ping_s", 1, ping_max_s)
+    minutes = _whole(query, "minutes", 1, RADIO_MAX_MINUTES)
+    if txpower is None and ping_s is None:
+        raise ValueError("give txpower, ping_s or both (or end=1)")
+    return txpower, ping_s, RADIO_MINUTES if minutes is None else minutes
 
 
 def reset_cause():
@@ -282,7 +327,11 @@ async def watchdog():
 
 class Wifi:
     def __init__(self, model, hostname, prefix, net_file=NET_FILE, retry_s=30, quick_tries=3, label="", kind="",
-                 api=2):
+                 api=2, quiet_dbm=None):
+        self.quiet_dbm = quiet_dbm      # the transmit power of a bridge whose device hears its radio; None: full
+        self.quiet = False              # the quiet power is in force
+        self.quiet_drops = 0            # times in a row the network was lost soon after going quiet
+        self._quiet_at = 0              # up_ms when it went quiet
         self.model = model
         self.label = label              # "Magnat MR 780": for discovery only
         self.kind = kind                # "amplifier", "cd_player"
@@ -311,6 +360,9 @@ class Wifi:
         self._sock = None               # the discovery socket, once open: announcements go out from it
         self._seq = 0
         self._last_seq = {}             # name -> the last seq heard from it: the repeats are dropped
+        self.full_dbm = RADIO_FULL_DBM  # the chip's transmit power as it started (task() reads it)
+        self._radio = None              # a radio trial, while one runs: {"start", "for_ms"}
+        self._radio_watched = False
 
     def saved(self):
         return _load(self.net_file)
@@ -401,6 +453,7 @@ class Wifi:
                     self.sta = network.WLAN(network.STA_IF)
                     self.sta.active(True)
                     self.sta.config(pm=0xA11140)    # no power saving: answers faster
+                    self._read_full()
                     self.ap = network.WLAN(network.AP_IF)
                     self.ap.active(False)           # may have been left open from before a soft reset
                     mac = self.sta.config("mac")
@@ -451,9 +504,13 @@ class Wifi:
             if self._online:
                 self.drops += 1
                 self.last_drop = {"at_uptime_s": up_s, "offline_s": None}
+                if self.quiet:          # lost while quiet: soon after going quiet, the quiet power is the suspect
+                    soon = self.up_ms - self._quiet_at < QUIET_SOON_S * 1000
+                    self.quiet_drops = self.quiet_drops + 1 if soon else 0
             elif self.last_drop is not None:
                 self.last_drop["offline_s"] = up_s - self.last_drop["at_uptime_s"]
             self._online = online
+        self._power(online)
         if online:
             self.offline_since = None
             if self.setup_open() and self.close_setup_at is None:
@@ -466,6 +523,100 @@ class Wifi:
             self.close_setup_at = None   # without Wi-Fi, the setup network stays open
         if self.close_setup_at is not None and now >= self.close_setup_at:
             self.close_setup()
+
+    def _txpower(self):
+        """The chip's transmit power limit now, in dBm; None when it can't say."""
+        try:
+            return self.sta.config("txpower")
+        except Exception:
+            return None
+
+    def _read_full(self):
+        """Keeps the transmit power the chip starts with as "full": what a trial's end goes back to."""
+        full = self._txpower()
+        if full is not None and RADIO_MIN_DBM < full <= RADIO_FULL_DBM:
+            self.full_dbm = full
+
+    def _rssi(self):
+        """How well the router is heard, in dBm; None when the chip can't say."""
+        try:
+            return self.sta.status("rssi")
+        except Exception:
+            return None
+
+    def _standing(self):
+        """The transmit power outside a trial."""
+        return self.quiet_dbm if self.quiet else self.full_dbm
+
+    def _power(self, online):
+        """A quiet bridge's transmit power, looked at on every round of task(): quiet while the router is heard
+        well, full otherwise. A trial has the radio until it ends."""
+        if self.quiet_dbm is None or self._radio is not None:
+            return
+        want = False
+        if online and self.quiet_drops < QUIET_DROPS:
+            rssi = self._rssi()
+            want = rssi is not None and rssi >= QUIET_RSSI - (QUIET_SLACK if self.quiet else 0)
+        if want == self.quiet:
+            return
+        self.quiet = want
+        if want:
+            self._quiet_at = self.up_ms
+        try:
+            self.sta.config(txpower=self._standing())
+        except Exception as e:
+            print("radio:", repr(e))
+
+    def radio(self):
+        """GET /wifi/radio: the radio now, and how long the trial still has."""
+        import web
+        rssi = self._rssi()
+        trial = self._radio
+        if trial is not None:
+            left = trial["for_ms"] - time.ticks_diff(time.ticks_ms(), trial["start"])
+            trial = {"left_s": max(0, left) // 1000}
+        quiet = None
+        if self.quiet_dbm is not None:
+            quiet = {"dbm": self.quiet_dbm, "on": self.quiet, "drops": self.quiet_drops}
+        return {"txpower": self._txpower(), "full": self.full_dbm, "rssi": rssi, "ping_s": web.ping_s,
+                "trial": trial, "quiet": quiet}
+
+    def start_radio(self, txpower, ping_s, minutes):
+        """Starts a radio trial, or changes the one running: its minutes count from now."""
+        import web
+        self._radio = {"start": time.ticks_ms(), "for_ms": minutes * 60000}
+        if txpower is not None:
+            self.sta.config(txpower=txpower)
+        if ping_s is not None:
+            web.ping_s = ping_s
+        if not self._radio_watched:
+            self._radio_watched = True
+            asyncio.create_task(self._watch_radio())
+
+    def end_radio(self):
+        """Back to the usual power (full, or a quiet bridge's own) and the usual ping. Nothing when no trial runs."""
+        import web
+        if self._radio is None:
+            return
+        self._radio = None
+        web.ping_s = web.PING_S
+        try:
+            self.sta.config(txpower=self._standing())
+        except Exception as e:
+            print("radio:", repr(e))
+
+    async def _watch_radio(self):
+        """Ends the trial when its minutes are over, or at once when the home network is lost: a bridge that
+        whispers too low to be heard must not stay that way."""
+        try:
+            while self._radio is not None:
+                over = time.ticks_diff(time.ticks_ms(), self._radio["start"]) >= self._radio["for_ms"]
+                if over or not self.sta.isconnected():
+                    self.end_radio()
+                    break
+                await asyncio.sleep(1)
+        finally:
+            self._radio_watched = False
 
     def describe(self):
         """state and detail: the last attempt. ip: the address on the home network now."""
@@ -491,6 +642,22 @@ class Wifi:
             return await reply_json(writer, self.describe())
         if path == "/wifi/networks" and method == "GET":
             return await reply_json(writer, collapse(self.sta.scan()) if self.sta else [])
+        if path == "/wifi/radio" and method == "GET":
+            return await reply_json(writer, self.radio())
+        if path == "/wifi/radio" and method == "POST":
+            import web
+            query = req.query
+            if query.get("end"):
+                self.end_radio()
+                return await reply_json(writer, self.radio())
+            if self.sta is None or not self.sta.isconnected():
+                return await reply_json(writer, {"error": "not on the home network"}, "409 Conflict")
+            try:
+                asked = radio_request(query, self.full_dbm, web.PING_MAX_S)
+            except ValueError as e:
+                return await reply_json(writer, {"error": str(e)}, "400 Bad Request")
+            self.start_radio(*asked)
+            return await reply_json(writer, self.radio())
         if path == "/wifi/setup" and method == "POST":
             self.open_setup(SETUP_WINDOW_S)
             return await reply_json(writer, self.describe())
