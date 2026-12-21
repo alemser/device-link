@@ -10,7 +10,8 @@ file, and correct this file when they differ.
 - Repaired on 2026-12-21: R46 (amplifier board) replaced, Q20 (main board) burnt and removed, its replacement pending.
 - Line 4 is a logic line (10 kΩ pull-up), not a supply. Line 17 is a 14 V AC feed and line 5 is open on the bare main
   board, although both beeped with the chassis in November.
-- Interposer rev 2.2 gets all three lines wrong. It must not go back in.
+- Interposer rev 2.2 gets all three lines wrong. The owner's rework fixed lines 4 and 17; line 5 and the tests are
+  left (`docs/interposer.md`, "The owner's rework"). Not in the amp until then.
 - The main board covers CN12, BL3 and the transformer plugs on the amplifier board.
 - High voltage: the valve board and the SMPS board.
 

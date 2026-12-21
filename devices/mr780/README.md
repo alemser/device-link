@@ -7,8 +7,8 @@ display, publishes the state on the network and controls the amp over Wi-Fi.
 
 **The amp works; no bridge is connected to it.** The interposer's install on 2026-12-14 was followed by two burnt parts
 and a dark display. Both faults were found and the display and sound are back since 2026-12-21
-([`docs/repair-2026-12.md`](docs/repair-2026-12.md)). The interposer rev 2.2 has design errors and stays out
-([`docs/interposer.md`](docs/interposer.md)). The original flat is in place. The sections below describe the bridge as it
+([`docs/repair-2026-12.md`](docs/repair-2026-12.md)). The interposer rev 2.2 has design errors; the owner's reworked board stays out until it
+passes its tests ([`docs/interposer.md`](docs/interposer.md)). Next: six wires for state and control. The original flat is in place. The sections below describe the bridge as it
 worked until then.
 
 ## The bridge until 2026-12-14
@@ -80,7 +80,7 @@ every phone sees the same and the amp keeps to it with no phone around:
 | [`docs/research.md`](docs/research.md) | What is known about the MR 780 from the web, the manual and the photos: display, boards, buttons, remote |
 | [`docs/circuit.md`](docs/circuit.md) | **Start here before touching the amp**: what is known of the circuit, the flat's 21 lines, reference readings, traps |
 | [`docs/repair-2026-12.md`](docs/repair-2026-12.md) | The repair of December 2026: causes, fix, what is left to do |
-| [`docs/interposer.md`](docs/interposer.md) | The interposer board rev 2.2: the design, and why it must not go in |
+| [`docs/interposer.md`](docs/interposer.md) | The interposer board rev 2.2: the design, its errors, the owner's rework and what is left |
 | [`docs/measurements.md`](docs/measurements.md) | The bench log up to 2026-12-13 |
 | [`docs/history/`](docs/history/README.md) | Superseded pages and the fault-finding log |
 | [`docs/protocol.md`](docs/protocol.md) | What the main board sends to the display, decoded from the captures, and the screens seen |
