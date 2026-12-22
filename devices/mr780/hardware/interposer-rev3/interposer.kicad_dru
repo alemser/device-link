@@ -1,0 +1,10 @@
+(version 1)
+# Lines 4, 5 and 17 (net class Isolated): the three lines rev 2.2 got wrong. Line 17 is 14 V AC, line 4 the display's
+# enable, line 5 the ON/STBY return. They keep 0.8 mm from every Pico pin (through-hole socket pins, soldered by the
+# fab: a solder crumb there must not reach them) and from ground, the pours included.
+(rule "isolated lines from the Pico's pins"
+  (constraint clearance (min 0.8mm))
+  (condition "A.NetClass == 'Isolated' && B.memberOfFootprint('A1')"))
+(rule "isolated lines from ground"
+  (constraint clearance (min 0.8mm))
+  (condition "A.NetClass == 'Isolated' && B.NetName == '/GND'"))

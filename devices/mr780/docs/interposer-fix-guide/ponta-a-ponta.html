@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780: o interposer, cada linha de ponta a ponta</title>
+<meta name="claude:search" content="Guia de bancada, em português: medir sem energia, na placa interposer rev 2.2 fora do amp, cada linha do flat do J1 até o flat do J2 na escala 200 Ω, procurando uma linha interrompida que deixe as caixas do MR 780 mudas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
+.top p{color:#b9cbc7}
+.in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
+section{padding:clamp(28px,4vw,48px) 16px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.col{display:grid;gap:16px}
+figure{margin:0;display:grid;gap:8px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph s{position:absolute;transform:translate(-50%,-50%);background:#000;color:#ffd23e;font:600 14px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;text-decoration:none;white-space:nowrap}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px}.stop b{color:var(--red)}
+.say{font-weight:600;color:var(--ok)}.say.bad{color:var(--red)}.say:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-content:start}
+.grid label{display:grid;gap:2px;background:var(--field);padding:6px 8px;border-radius:6px;font-size:15px}
+.grid label b{font-weight:600}.grid label small{color:var(--soft);font-size:13px}
+.grid label.bad{outline:2px solid var(--red)}.grid label.ok{outline:2px solid var(--ok)}
+.grid label.first{background:light-dark(#fff4cc,#2e2a12)}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;background:var(--field);padding:10px 12px;border-radius:6px}
+input,textarea{font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:5px;min-height:40px;padding:6px 8px;width:100%}
+textarea{min-height:90px}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
+button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
+#fb{display:none;max-width:520px;min-height:60px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<h1>Interposer: cada linha de ponta a ponta</h1>
+<p>As leituras contra o terra deram todas certas: nenhuma peça vaza. Falta saber se cada linha <b>chega</b> do J1 ao J2. Uma linha interrompida pode deixar as caixas mudas. Tudo <b>sem energia</b>, placa <b>fora do amp</b>, <b>sem o Pico</b>, escala <b>200 Ω</b>.</p>
+</div></div>
+
+<main>
+<section>
+<h2>Como montar</h2>
+<div class="two">
+<div class="col">
+<ul>
+<li>Um flat no <b>J1</b> e o segundo flat no <b>J2</b>, cada um com a outra ponta <b>solta</b>.</li>
+<li>Pontas encostadas: anote o número no campo abaixo (perto de 00.7).</li>
+</ul>
+<h3>Numerar as duas pontas soltas</h3>
+<ol>
+<li><b>Flat do J1:</b> o contato que bipa com a ponta do <b>D1</b> (onde está o fio laranja) é a posição <b>18</b>. Conte sempre a partir da ponta do flat que dá 18 para ele. Confirmação: a <b>19</b> bipa com o furo <b>GND</b>.</li>
+<li><b>Flat do J2:</b> o contato que bipa com o D1 é a posição <b>4</b>. É normal, o J2 é invertido. Conte sempre a partir dessa ponta: 1, 2, 3, 4 (a do D1), 5… Confirmação: a <b>3</b> bipa com o GND.</li>
+</ol>
+<p>Cada casinha abaixo já diz <b>as duas posições</b>: "J1 6 ↔ J2 16" é uma ponta na posição 6 do flat do J1 e a outra na posição 16 do flat do J2. Não precisa calcular nada.</p>
+<p class="note">Uma garra jacaré numa das pontas deixa a mão livre. Pressione firme no contato do flat: um toque leve pode dar 1 sem a linha estar aberta.</p>
+<label class="f" for="leads"><span>Pontas encostadas</span><input id="leads" autocomplete="off" inputmode="decimal"></label>
+</div>
+<figure><div class="ph"><img src="placa-pronta.jpg" alt="A placa interposer, com o furo GND, a ponta do D1 com o fio laranja e os conectores J1 e J2 marcados">
+<u style="left:79.8%;top:11.6%"></u><s style="left:86%;top:5%">GND</s>
+<u style="left:31.4%;top:94.3%"></u><s style="left:46%;top:97%">D1 (linha 18)</s>
+<u style="left:51%;top:13%;border-color:#7cc"></u><s style="left:51%;top:20%">J1</s>
+<u style="left:27%;top:37%;border-color:#7cc"></u><s style="left:15%;top:37%">J2</s></div>
+<figcaption>Foto de 20/12. O flat do J1 sai por cima, o do J2 pela esquerda. A ponta do D1 é a do lado do C3, onde está o fio laranja.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<div class="two">
+<div class="col">
+<h2>Cada linha, J1 até J2</h2>
+<p>Comece pelas casinhas <b>amarelas</b>, as linhas 6 e 4. Elas ficam ao lado das pernas que foram levantadas no conserto, nos dois conectores. Depois faça as outras.</p>
+<p>Esperado: <b>todas perto das pontas encostadas</b> (até uns 3 acima). Um <b>1</b> é linha aberta. As linhas 1 a 3 passam pelo seletor U1 e ficam de fora. As linhas 5 e 17 passam pelos fios do conserto e devem dar perto das pontas também.</p>
+<p class="say" id="t-e"></p>
+</div>
+<div class="grid" id="g-e"></div>
+</div>
+</section>
+
+<section>
+<h2>Notas</h2>
+<textarea id="notes" aria-label="Notas"></textarea>
+</section>
+</main>
+
+<div class="bar"><button id="copy">Copiar leituras para o chat</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Leituras para copiar"></textarea></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='mr780-interposer-end-to-end';
+const rows=[6,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],first=[6,4];
+const lab=n=>'J1 '+n+' ↔ J2 '+(22-n);
+const box=$('g-e');
+for(const n of rows){const l=document.createElement('label');l.id='l-e'+n;if(first.includes(n))l.classList.add('first');l.innerHTML='<b>'+lab(n)+'</b><small>linha '+n+'</small><input id="e'+n+'" autocomplete="off" inputmode="decimal">';box.append(l)}
+const num=v=>{v=(v||'').trim().toLowerCase().replace(',','.');if(!v)return null;if(/^-?1\.?$/.test(v))return'open';const n=parseFloat(v);return isNaN(n)?'odd':n};
+const say=(t,bad)=>{const e=$('t-e');e.textContent=t;e.classList.toggle('bad',!!bad)};
+const draw=()=>{const L=num($('leads').value),base=typeof L==='number'?L:0.7,bad=[],open=[];let miss=0;
+ for(const n of rows){const v=num($('e'+n).value),l=$('l-e'+n);l.classList.remove('ok','bad');if(v===null){miss++;continue}
+  const ok=typeof v==='number'&&v<=base+3;l.classList.add(ok?'ok':'bad');if(v==='open')open.push(n);else if(!ok)bad.push(n)}
+ say(open.length||bad.length?(open.length?'Aberta: linha '+open.join(', ')+'. ':'')+(bad.length?'Alta demais: linha '+bad.join(', ')+'. ':'')+'Pressione firme e repita uma vez; se repetir, mande no chat.':miss===rows.length?'':miss?'Até aqui, todas chegam. Faltam '+miss+'.':'Todas as linhas chegam de ponta a ponta.',open.length||bad.length)};
+const ids=['leads',...rows.map(n=>'e'+n),'notes'];
+const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+for(const i of ids)$(i).addEventListener('input',()=>{save();draw()});
+$('copy').onclick=async()=>{
+ const out=['MR 780, interposer fora do amp, sem energia, sem Pico, 200 Ω, ponta a ponta'];
+ if($('leads').value.trim())out.push('Pontas encostadas: '+$('leads').value.trim());
+ const p=rows.filter(n=>$('e'+n).value.trim()).map(n=>'linha '+n+'='+$('e'+n).value.trim());if(p.length)out.push(p.join('; '));
+ if($('notes').value.trim())out.push('Notas: '+$('notes').value.trim());
+ const t=out.join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+draw();
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

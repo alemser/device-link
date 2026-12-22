@@ -10,6 +10,8 @@ Pins: A, B, C (the VFD's data) on GP2, GP3, GP4; LIGA on GP5; IR on GP6; the Pic
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see the README)
 """
 
+import hold                             # noqa: F401  first: the interposer's output pins low (hold.py)
+
 import time
 import asyncio
 
