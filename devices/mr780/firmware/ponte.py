@@ -2,7 +2,8 @@
 
 Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys by wire (control.py, ir.py), on/standby from the LIGA
 wire (power.py), the rest of /state from the display (display.py, screen.py) and the wake for a linked device's play
-(wake.py). Nothing is written to the display: writer.py only makes dry runs, with U1's S held at 0 (hold.py).
+(wake.py). The display is written to through the interposer only when the Pico has something of its own on it
+(glass.py: the owner's names, the welcome, a brightness, a test text); otherwise it is the main board's.
 
 The Pico sits on the interposer board (docs/interposer.md, "Pin map"): the VFD's data, clock and chip select on
 GP2, GP3, GP4; LIGA on GP5; IR on GP6 (sent by ir.py, heard by heard.py); the writer's pins GP7-GP9, S on GP10 and
@@ -47,6 +48,8 @@ class State:
              "updated_at": time.ticks_ms(), "version": self.version}
         if self.board:
             d["temperature_c"] = self.board.temperature_c
+        if glass is not None:
+            d["glass"] = glass.shown()  # what the tube shows while the Pico holds it (glass.py); lcd is the amp's
         if wake is not None and wake.task is not None:
             d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
         if wake is not None and wake.cut:
@@ -97,6 +100,8 @@ def settings_changed(cfg):
     """The owner renamed something (settings.py): /device's select carries the names."""
     device.names = cfg["inputs"]
     forget_description()
+    if glass is not None:
+        glass.names, glass.welcome = cfg["inputs"], cfg["welcome"]
 
 
 settings = Settings(on_change=settings_changed)
@@ -110,6 +115,7 @@ from wake import Wake                   # noqa: E402
 wake = Wake(settings, Amp(), request, lambda: net.name, on_change=state_changed)
 net.on_announce = wake.heard            # a linked device says it started playing (the base's wifi.py)
 pub = None
+glass = None                            # glass.Glass, in main()
 wifi_ok = False
 
 
@@ -143,7 +149,15 @@ def _board():
 
 def _writer():
     from writer import Writer
-    return Writer(state.display.screen if state.display else None, state.power, on_change=state_changed)
+    return Writer(state.display.screen if state.display else None)
+
+
+def _glass(writer):
+    from glass import Glass
+    g = Glass(writer, state.display.screen, state.power, on_change=state_changed)
+    g.names, g.welcome = settings.cfg["inputs"], settings.cfg["welcome"]
+    state.display.on_frame = g.on_frame
+    return g
 
 
 def _panel():
@@ -211,17 +225,21 @@ async def main():
         if diag:
             heard.on_heard = diag.heard
             diag.listener = heard
-    dry = start("writer", _writer)      # the display writer's dry runs (writer.py): S stays at 0
-    if dry:
-        routes["/writer"] = dry.handle
+    global glass
+    dry = start("writer", _writer) if state.display and state.power else None     # writer.py: frames, read back
+    glass = start("glass", lambda: _glass(dry)) if dry else None        # glass.py: when the display gets them
+    if glass:
+        routes["/writer"] = glass.handle
+        if diag:
+            glass.on_event = diag.log
     keys = start("panel", _panel)       # the panel's keys the remote lacks (panel.py), outside the contract for now
     if keys:
         routes["/panel"] = keys.handle
         from panel import PROVEN
         control.panel = keys
         device.panel_keys = PROVEN
-    if dry:
-        control.writer = dry            # DIM: the brightness, written by the Pico (writer.py)
+    if glass:
+        control.writer = glass          # DIM: the brightness, written by the Pico (glass.py)
         device.panel_keys = tuple(device.panel_keys) + ("dim",)
     forget_description()
     pub = Publisher(state, routes=routes)
@@ -229,7 +247,7 @@ async def main():
     await asyncio.sleep(0.1)            # Wi-Fi comes up before the server opens its socket
     await pub.serve()
     asyncio.create_task(confirm_update())
-    for part in (state.power, state.display, state.board, diag, heard):
+    for part in (state.power, state.display, state.board, diag, heard, glass):
         if part:
             asyncio.create_task(part.task())
     asyncio.create_task(journal.task(state))

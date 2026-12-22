@@ -1,0 +1,393 @@
+"""The display, taken from the main board while the Pico has something of its own to show on it: the owner's name for
+the input on line 1, the welcome during the warm-up, a test text, a brightness (docs/interposer.md).
+
+THE KEEPER. U1's S (GP10) belongs to a PIO state machine, not to the program:
+
+  - it switches S only in the gap after a screen: the main board's chip select (GP4) seen low, then high, and still
+    high 300 to 400 µs later (a screen's two lines are 13 µs apart, the gap after them 19.8 ms);
+  - it holds S high for a lease, in ms, that the program renews; a lease of 0 gives the display back now;
+  - when the lease runs out it gives the display back by itself, in a gap too.
+
+So a program that hangs, crashes or sits in a slow network write loses the display within LEASE_MS, in a gap, and
+the amp's own text comes back. Only the watchdog's reset (S released, 47 kΩ to ground) can leave it outside a gap.
+With the bus stopped low (standby) S stays as it is until chip select rises again: at the next power-on, 0.8 s
+before the first frame (captures, 2026-12-02), so the tube's start-up frames always reach it from the main board.
+
+THE MIRROR. While the display is taken, the main board's frames reach nothing, so the Pico passes on what they say:
+line 1 as the owner named it (rewrite()), line 2 as it is, each only when it changes (the tube keeps what it was
+sent), and DIM's brightness frames. Any other frame (seen only at power-on so far) gives the display back at once:
+the Pico doesn't pass on what it doesn't know. Each send is read back from the writer's own pins; a mismatch gives
+the display back and stops the mirror until the Pico restarts.
+
+Every send starts in the gap after one of the main board's screens (writer.find_gap, interrupts off for that wait
+and the start only), as the first shows did. Sent at any time, the names came with a screen of wrong characters
+(2026-12-22) though every read-back matched: the main board's clock or data still reaches the tube while it
+sends (inferred, not measured), and its pulses spoil a frame of the Pico's sent at the same time.
+
+THE START. The display is taken only after LINES_ON line frames since the amp was last seen on: never while the
+tube gets its start-up frames (6c, 70 and two of 18 bytes, before the first screen; docs/protocol.md), which the
+Pico doesn't know how to pass on.
+
+The display is taken only when it needs to be (a renamed input, the welcome, a test, a brightness) and given back
+RELEASE_AFTER_MS after it stops needing it, so turning SOURCE past a renamed input doesn't make it flap.
+
+    GET  /writer                        the state
+    /state "glass"                      the two lines on the tube while the Pico holds it, else null (the app draws
+                                        them in place of "lcd", which stays the main board's text)
+    POST /writer?show=1&l1=..&l2=..&ms= two lines of the Pico's own for ms (500 to 10000)
+    POST /writer?bright=0x70            the brightness
+    POST /writer?dry=1[&l1=..&l2=..]    a dry run (writer.py), only while the display is the main board's
+    POST /writer?mirror=0 | mirror=1    stop or start the names and the welcome (until the Pico restarts)
+"""
+
+import time
+
+from screen import BRIGHTNESS_COMMAND, BRIGHTNESS_LEVELS, COLUMNS, input_shown, line_of
+
+KEEPER_SM_ID = 10               # PIO2, state machine 2 (the read-back has 0, heard.py 1)
+KEEPER_FREQ = 10_000            # 100 µs a cycle
+CS_MAIN_PIN = 4
+S_PIN = 10
+LEASE_MS = 400
+LOOP_MS = 50
+TAKE_WAIT_MS = 150              # a gap comes every 26 ms
+RELEASE_AFTER_MS = 1500
+SHOW_MS = (500, 10_000)
+BRIEF_MS = 80                   # a brightness on its own: the display taken for this long
+TUNERS = ("fm", "dab")          # their line 1 is the station: left alone
+WELCOME_SHOWN = "MAGNAT  MR780"
+LINES_ON = 10                   # screens' lines seen since the amp came on: its start-up frames are behind
+
+
+def centred(text, width=COLUMNS):
+    """As the app centres a name (android/mr780, Own.kt centred()): the spare column goes to the right."""
+    text = text[:width]
+    left = (width - len(text)) // 2
+    return (" " * left + text + " " * width)[:width]
+
+
+def rewrite(text, names, welcome):
+    """Line 1 as the owner wants it: the input's name, inside < > while the selector is open, or the welcome in place
+    of MAGNAT MR780. Anything else comes back as it is."""
+    t = text.strip()
+    if welcome and t == WELCOME_SHOWN:
+        return centred(welcome)
+    iid = input_shown(text)
+    if iid is None or iid in TUNERS or not names.get(iid):
+        return text
+    name = names[iid]
+    if t.startswith("<") and t.endswith(">"):
+        return "<" + centred(name, COLUMNS - 2) + ">"
+    return centred(name)
+
+
+def _keeper():
+    import rp2
+
+    # Labels: "idle" is the first instruction; nothing runs past the last one (a jmp).
+    @rp2.asm_pio(out_init=rp2.PIO.OUT_LOW)
+    def _keep():
+        wrap_target()
+        label("idle")
+        pull(block)                 # a lease: take the display
+        mov(x, osr)
+        jmp(not_x, "idle")          # a 0 while the display is the main board's: nothing to give back
+        mov(isr, invert(null))      # what S becomes at the next gap: 1
+        label("gap")
+        wait(0, gpio, 4)            # chip select low: a line is being sent (or the bus is stopped)
+        wait(1, gpio, 4)[3]         # it rose; 300 to 400 µs later...
+        jmp(pin, "switch")          # ...still high: the gap after a screen
+        jmp("gap")                  # low again: it was the 13 µs between the two lines
+        label("switch")
+        mov(pins, isr)
+        mov(y, isr)
+        jmp(not_y, "idle")          # given back: wait for the next lease
+        label("hold")
+        pull(noblock)               # a renewal, or the count so far
+        mov(x, osr)
+        jmp(x_dec, "hold")[7]       # 10 cycles: 1 ms
+        mov(isr, null)              # the lease is over: S becomes 0 at the next gap
+        jmp("gap")
+        wrap()
+
+    return _keep
+
+
+class Glass:
+    def __init__(self, writer, screen, power, on_change=None):
+        import asyncio
+        import rp2
+        from machine import Pin
+        import hold
+        self.w, self.screen, self.power = writer, screen, power
+        self.on_change = on_change      # the state changed (a brightness set here)
+        self.on_event = None            # the diagnosis recorder's log
+        self.names, self.welcome = {}, ""
+        self.s = hold.held[S_PIN - 7]
+        self.sm = rp2.StateMachine(KEEPER_SM_ID, _keeper(), freq=KEEPER_FREQ, out_base=self.s,
+                                   jmp_pin=Pin(CS_MAIN_PIN))
+        self.sm.active(1)
+        self.lock = asyncio.Lock()
+        self.pending = False            # a lease is in the keeper: it takes the display at the next gap
+        self.taken = False
+        self.sent = [None, None]        # what the display was last sent while taken
+        self.other = []                 # DIM's frames from the main board, to pass on
+        self.unknown = False            # a frame the Pico doesn't pass on came while taken
+        self.override = None            # [lines, until ms]: a test text
+        self.need_ms = None
+        self.lines_on = 0               # line frames since the amp was last seen on (THE START)
+        self.mirror = True
+        self.stopped = None             # why the mirror stopped for good (a read-back mismatch)
+        self.find_gap = self._find_gap
+        self.counts = {"takes": 0, "gave_back": 0, "lapsed": 0, "no_gap": 0, "sends": 0, "unknown": 0}
+
+    # -- the keeper ------------------------------------------------------------------------------------------------
+
+    def _put(self, ms):
+        if self.sm.tx_fifo() < 4:
+            self.sm.put(ms)
+
+    async def _take(self, lease):
+        import asyncio
+        self.w._rest(True)
+        self._put(lease)
+        self.pending = True
+        waited = 0
+        while not self.s.value() and waited < TAKE_WAIT_MS:
+            await asyncio.sleep_ms(5)
+            waited += 5
+        if not self.s.value():
+            self.counts["no_gap"] += 1
+            return False                # still pending: the keeper takes it at a later gap and gives it back
+        self.pending, self.taken, self.sent, self.other, self.unknown = False, True, [None, None], [], False
+        self.counts["takes"] += 1
+        return True
+
+    async def _give_back(self, why):
+        import asyncio
+        if self.taken or self.pending:
+            self._put(0)
+        waited = 0
+        while self.s.value() and waited < TAKE_WAIT_MS:
+            await asyncio.sleep_ms(5)
+            waited += 5
+        self.taken = self.pending = False
+        self.counts["gave_back"] += 1
+        self._changed()
+        self._event({"e": "glass", "gave_back": why, "s": self.s.value()})
+
+    def shown(self):
+        """The two lines on the tube while the Pico holds it, or None."""
+        if self.taken and None not in self.sent:
+            return list(self.sent)
+        return None
+
+    def _changed(self):
+        if self.on_change:
+            try:
+                self.on_change()
+            except Exception:
+                pass
+
+    def _event(self, e):
+        if self.on_event:
+            try:
+                self.on_event(e)
+            except Exception:
+                pass
+
+    def _find_gap(self):
+        import machine
+        from writer import CS_MAIN_BIT, SIO_GPIO_IN, find_gap
+        return find_gap(lambda: machine.mem32[SIO_GPIO_IN] & CS_MAIN_BIT, time.ticks_us, time.ticks_diff)
+
+    async def _send_checked(self, frames):
+        """Sends in the gap after a screen and reads back. False on a mismatch, None when no gap came."""
+        import asyncio
+        import machine
+        from writer import send_ms
+        self.w.drain()
+        irq = machine.disable_irq()
+        try:
+            gap = self.find_gap()
+            if gap:
+                self.w._send(frames)
+        finally:
+            machine.enable_irq(irq)
+        if not gap:
+            self.counts["no_gap"] += 1
+            return None
+        await asyncio.sleep_ms(send_ms(frames) + 3)
+        got = self.w._read_back()
+        self.counts["sends"] += 1
+        return got == list(frames)
+
+    # -- what the display should show ------------------------------------------------------------------------------
+
+    def on_frame(self, frame):
+        """Every frame the reader takes from the main board (display.py)."""
+        if line_of(frame) is not None:
+            if self.power is not None and self.power.state == "on":
+                self.lines_on += 1
+            return
+        if not self.taken:
+            return
+        if len(frame) == 2 and frame[0] == BRIGHTNESS_COMMAND:
+            if len(self.other) < 4:
+                self.other.append(bytes(frame))
+        else:
+            self.unknown = True
+            self.counts["unknown"] += 1
+
+    def _on(self):
+        if self.power is None or self.power.state != "on":
+            self.lines_on = 0
+            return False
+        return self.screen is not None and self.lines_on >= LINES_ON
+
+    def wanted(self, now):
+        """The two lines the display should show now, and whether that needs the display."""
+        main = self.screen.lines
+        if self.override is not None:
+            if time.ticks_diff(now, self.override[1]) < 0:
+                return list(self.override[0]), True
+            self.override = None
+        if not self.mirror or self.stopped:
+            return list(main), False
+        first = rewrite(main[0], self.names, self.welcome)
+        return [first, main[1]], first != main[0]
+
+    async def step(self):
+        from writer import frame
+        now = time.ticks_ms()
+        lines, needed = self.wanted(now)
+        on = self._on()
+        if needed and on:
+            self.need_ms = now
+        if not self.taken:
+            if self.pending and self.s.value():
+                self.pending, self.taken, self.sent = False, True, [None, None]     # a late take
+            elif needed and on and not self.pending:
+                if await self._take(LEASE_MS):
+                    self._event({"e": "glass", "took": lines[0]})
+            if not self.taken:
+                return
+        if not self.s.value():          # the lease ran out before a renewal: the keeper gave it back
+            self.taken = False
+            self.counts["lapsed"] += 1
+            self._changed()
+            self._event({"e": "glass", "lapsed": True})
+            return
+        if self.unknown:
+            return await self._give_back("a frame it doesn't pass on")
+        if not on:
+            return await self._give_back("the amp is not on")
+        if not needed and (self.need_ms is None or time.ticks_diff(now, self.need_ms) > RELEASE_AFTER_MS):
+            return await self._give_back("nothing to show")
+        self._put(LEASE_MS)
+        if self.w.sending():
+            return
+        frames = self.other + [frame(i, lines[i]) for i in (0, 1) if lines[i] != self.sent[i]]
+        self.other = []
+        if not frames:
+            return
+        ok = await self._send_checked(frames)
+        if ok is None:
+            self.other = frames[:len(frames) - sum(1 for i in (0, 1) if lines[i] != self.sent[i])] + self.other
+            return
+        if ok:
+            if lines != self.sent:
+                self.sent = lines
+                self._changed()
+        else:
+            self.stopped = "read back wrong"
+            self._event({"e": "glass", "stopped": self.stopped})
+            await self._give_back(self.stopped)
+
+    async def task(self):
+        import asyncio
+        while True:
+            await asyncio.sleep_ms(LOOP_MS)
+            async with self.lock:
+                try:
+                    await self.step()
+                except Exception as e:
+                    print("glass:", repr(e))
+                    try:
+                        await self._give_back("error: " + repr(e))
+                    except Exception:
+                        pass
+
+    # -- requests --------------------------------------------------------------------------------------------------
+
+    async def show(self, lines, ms):
+        """A test text: lines of the Pico's own for ms."""
+        import asyncio
+        from writer import frame
+        for i, text in enumerate(lines):
+            frame(i, text)              # refuses what the display can't take, before anything changes
+        if not self._on():
+            raise ValueError("the amp is not on, or the reader has not seen its screens yet")
+        ms = max(SHOW_MS[0], min(SHOW_MS[1], ms))
+        lines = [t + " " * (COLUMNS - len(t)) for t in lines]
+        self.override = [lines, time.ticks_add(time.ticks_ms(), ms)]
+        for _ in range(10):             # answers once the display has it
+            await asyncio.sleep_ms(LOOP_MS)
+            if self.taken and self.sent == lines:
+                return {"lines": lines, "ms": ms, "shown": True}
+        return {"lines": lines, "ms": ms, "shown": False, "counts": self.counts}
+
+    async def brightness(self, level):
+        """DIM's frame with this level (writer.brightness_frame)."""
+        from writer import brightness_frame
+        f = brightness_frame(level)
+        if not self._on():
+            raise ValueError("the amp is not on, or the reader has not seen its screens yet")
+        async with self.lock:
+            if self.taken:
+                ok = await self._send_checked([f])
+            elif self.pending:
+                raise ValueError("busy")
+            else:
+                if not await self._take(BRIEF_MS):
+                    return {"level": level, "read_back_ok": None, "error": "no gap between screens"}
+                ok = await self._send_checked([f])
+                await self._give_back("brightness set")
+        if ok and self.screen is not None:
+            self.screen.brightness = BRIGHTNESS_LEVELS.get(level, "custom")
+            if self.on_change:
+                self.on_change()
+        return {"level": level, "read_back_ok": ok}
+
+    def state(self):
+        return {"s": self.s.value(), "taken": self.taken, "pending": self.pending, "mirror": self.mirror,
+                "stopped": self.stopped, "sent": self.sent, "names": self.names, "welcome": self.welcome,
+                "counts": self.counts}
+
+    async def handle(self, req, writer):
+        from web import discard, reply_json
+        await discard(req)
+        q = req.query
+        if req.method == "GET":
+            return await reply_json(writer, self.state())
+        if req.method != "POST":
+            return await reply_json(writer, {"error": "GET or POST"}, "405 Method Not Allowed")
+        try:
+            if "bright" in q:
+                return await reply_json(writer, await self.brightness(int(q["bright"], 0)))
+            if q.get("show") == "1":
+                return await reply_json(writer, await self.show([q.get("l1", ""), q.get("l2", "")],
+                                                                int(q.get("ms", 3000))))
+            if q.get("mirror") in ("0", "1"):
+                self.mirror = q["mirror"] == "1"
+                return await reply_json(writer, self.state())
+            if q.get("dry") == "1":
+                async with self.lock:
+                    if self.taken or self.pending or self.s.value():
+                        raise ValueError("the display is the Pico's now: a dry run only while it is the amp's")
+                    shown = self.screen.lines if self.screen else ["", ""]
+                    return await reply_json(writer, await self.w.dry_run([q.get("l1", shown[0]),
+                                                                          q.get("l2", shown[1])]))
+        except ValueError as e:
+            return await reply_json(writer, {"error": str(e)}, "409 Conflict")
+        await reply_json(writer, {"error": "show=1, bright=, mirror= or dry=1"}, "400 Bad Request")

@@ -31,7 +31,14 @@ data class AmpState(
     val temperatureC: Double? = null,
     /** `low`, `medium` or `high`: the display's brightness, as DIM last set it. */
     val brightness: String? = null,
+    /**
+     * What the display shows while the interposer's Pico holds it (devices/mr780/firmware/glass.py): the owner's
+     * names and welcome in place of the amp's own. Null while the display shows the amp's own text, [lcd].
+     */
+    val glass: List<String>? = null,
 ) {
+    /** The two lines on the display as the owner sees them. */
+    val shown get() = glass ?: lcd
     val on get() = power == "on"
     val standby get() = power == "standby"
     val warmingUp get() = on && warmupS != null

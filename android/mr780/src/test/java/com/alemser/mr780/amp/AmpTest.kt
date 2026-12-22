@@ -58,6 +58,16 @@ class AmpTest {
         assertNull(s.direct)
         assertEquals(28.5, s.temperatureC)
         assertEquals(2, s.lcd.size)
+        assertNull(s.glass)
+        assertEquals(s.lcd, s.shown)
+    }
+
+    @Test
+    fun `the display as the owner sees it, with the interposer's names`() {
+        val s = state("""{"power": "on", "lcd": ["       CD       ", "   Volume  -30dB"],
+            "glass": [" Yamaha CD-S300 ", "   Volume  -30dB"]}""")
+        assertEquals(" Yamaha CD-S300 ", s.shown[0])
+        assertEquals("       CD       ", s.lcd[0])
     }
 
     @Test

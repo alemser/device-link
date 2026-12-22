@@ -23,10 +23,15 @@ class Display:
         self.framer = Framer(FRAME_BYTES)   # a line closes on its last byte, not 20 ms to 1 s later at the next one
         self.sniffer = Sniffer(SM_ID, RING_BITS, cs=2, data=0)
         self.on_change = on_change
+        self.on_frame = None            # glass.py: every frame, to pass on what the display must still get
 
     def _feed(self, word, now_ms):
         frame = self.framer.feed(word)
-        return frame is not None and self.screen.apply(frame)
+        if frame is None:
+            return False
+        if self.on_frame:
+            self.on_frame(frame)
+        return self.screen.apply(frame)
 
     async def task(self):
         await self.sniffer.follow(self._feed, self.on_change, POLL_MS)

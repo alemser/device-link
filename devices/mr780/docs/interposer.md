@@ -20,6 +20,11 @@ on the glass (the writer passing the main board's screens through, requirement 9
 and the app's DIM key does that (`/device` group `panel`: `direct`, `dim`; `/state` `brightness`). MONO: not wanted
 by the owner (2026-12-22), never to be pressed.
 
+**The owner's names are on the display** (2026-12-22, firmware `ff62097f`, `glass.py`): while a renamed input is shown
+the Pico holds the display and passes the main board's screens on with line 1 renamed; the welcome replaces
+`MAGNAT MR780` during the warm-up (not seen yet: no welcome set). Every send must start in the gap after one of the
+main board's screens: sent at any time they came with wrong characters (`measurements.md`).
+
 The list below is the status of 2026-12-21, kept for the history of the rework:
 
 - Rev 2.2 was fabricated with three design errors (line 4 used as U1's supply, lines 17 and 5 tied to ground). Its
@@ -48,7 +53,7 @@ reading that settles it.
 | U1 still works after 2026-12-14 | **Yes** (measured 2026-12-22: the display shows the main board's screens with the board in, and every screen passes through U1) | — | — |
 | Read the screens, IR, temperature, line 18, VOLUME | **Done through this board** on 2026-12-14 | > 90 % | — |
 | Read SOURCE | **Done** 2026-12-22 (`board.Gated`, requirement 8): `GET /board` `source`, 1 / 1 at rest. Not yet seen turning | high | The owner turns SOURCE; the recorder's `src` events |
-| **Write to the VFD** | **Works** (2026-12-22): three shows of 5 s, S switched in the gap after a screen and back, the owner saw all three; the main board's text back each time | — | Still to see: hundreds of switches with no stray character |
+| **Write to the VFD** | **Works** (2026-12-22): three shows of 5 s, S switched in the gap after a screen and back, the owner saw all three; the main board's text back each time. Then the owner's names held on the display, clean once every send started in a gap | — | Still to see: hours of use with no stray character |
 | Press DIRECT | **Works** (2026-12-22): two pulses of 150 ms, the display showed `Direct off` then `Direct on` | — | — |
 | Press ON/STBY, DIM, MONO, ◄◄, ►► | **DIM: no** (one pulse 2026-12-22, no brightness frame, owner saw no change). The pressers pull to ground; these buttons return through line 5, which is ground on neither board. MONO not tried, likely the same. ON/STBY, ◄◄, ►► are on the remote | DIM < 10 %, MONO 10–30 % | Each button's second leg against line 5 and against M, unplugged |
 
@@ -195,7 +200,10 @@ same ten readings with the board in and compares each one to the reference, so n
    so; a pulse ends by driving 0.
 8. **GP18 and GP19 (100 kΩ in series) read with the input buffer on only for the read** (E9). GP17 (4.7 kΩ) and
    GP2–GP6 (1 kΩ or less) are read normally; GP26–GP28 are ADC inputs.
-9. The writer passes the main board's DIM, brightness and volume frames on while S is on the Pico.
+9. The writer passes the main board's DIM, brightness and volume frames on while S is on the Pico. **Done**
+   (`glass.py`): line frames as they change, DIM's brightness frames; any other frame gives the display back.
+10. Every frame of the Pico's starts in the gap after a main-board screen (2026-12-22: sent at any time, the tube
+    showed wrong characters).
 
 ### What the firmware uses of the board (2026-12-14)
 
@@ -208,8 +216,8 @@ same ten readings with the board in and compares each one to the reference, so n
 | Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing until seen right in both states |
 | GP7–GP16 held low from the start (rule 7) | `hold.py`, imported first by `ponte.py` (on the Pico since 2026-12-22) | The owner keeps the pressers fitted (2026-12-22): with line 5 not ground their model is more in doubt, so nothing drives them; held low, E9 can't turn one on |
 | The six pressers (GP11–GP16) | none | Not written. The buttons' lines have never been measured powered (the "3 to 10.5 V" once written here was a misreading of the November resistances, 3.00 to 10.4 kΩ) |
-| U1's I1 inputs, the writer (GP7–GP9) | `writer.py` | **Dry runs only** (2026-12-22): `POST /writer?dry=1` sends two line frames on GP7–GP9 with the main board's timing and reads them back from the same pins with the reader's PIO program. S is never touched, so nothing reaches the display. 12 of 12 passed on the Pico in the amp |
-| U1's S (GP10) | `writer.py` (`show`) | High only inside a show: switched in the gap after a screen (chip select risen 300 µs ago), interrupts off for that wait only; back in the same kind of gap; a one-shot timer puts it to 0 three seconds after the show should have ended. Not yet: a PIO-counted limit that a hung program can't outlast (the watchdog covers it, after up to 25 s) |
+| U1's I1 inputs, the writer (GP7–GP9) | `writer.py` | Frames with the main board's timing, read back from the same pins; dry runs (`POST /writer?dry=1`) only while the display is the main board's |
+| U1's S (GP10) | `glass.py` (the keeper, PIO2 SM 2) | A PIO program owns S: it switches only in the gap after a screen, holds it for a 400 ms lease the program renews every 50 ms, and gives the display back by itself, in a gap, when the lease runs out. Taken only while there is something of the Pico's to show (a renamed input, the welcome, `POST /writer?show=1`, a brightness), and only after 10 screen lines since the amp came on (its start-up frames). `POST /writer?mirror=0` gives it back until the Pico restarts |
 | The pressers (GP13, GP15, GP16: MONO, DIM, DIRECT) | `panel.py` | `POST /panel?key=…`: a 150 ms pulse that always ends at 0, one at a time, amp on only; the display read back. Only DIRECT is proven and offered in `/device` (group `panel`). ON/STBY, ◄◄, ►► left to the remote |
 | SOURCE's two lines (GP18, GP19) | `board.py` (`Gated`) | Read with the pad's input buffer on only for the read (requirement 8): `GET /board` `source`; the recorder's `src` |
 | The remote's line, heard (GP6, input) | `heard.py` | `GET /heard`: the NEC codes the amp's receiver hears, the bridge's own marked. To learn the remote's other keys |
