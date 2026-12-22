@@ -15,6 +15,7 @@ The selector's timing on this amp:
 import json
 
 import device
+from flash import at
 
 ARM_SETTLE_MS = 1500
 STEP_MS = 600
@@ -81,7 +82,7 @@ class Selector:
 
     def _load(self):
         try:
-            with open(self.path) as f:
+            with open(at(self.path)) as f:
                 value = json.load(f).get("input")
             return value if value in IDS else None
         except (OSError, ValueError):
@@ -92,7 +93,7 @@ class Selector:
             return
         self.current = value
         try:
-            with open(self.path, "w") as f:
+            with open(at(self.path), "w") as f:
                 json.dump({"input": value}, f)
         except OSError:
             pass

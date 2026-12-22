@@ -15,6 +15,10 @@ project and can only be replaced over USB (ota.py refuses it).
     Next boot still on "trial" (hung, crashed or the timer ran out): go back.
     "rollback" (asked for by the page or by send.py): go back too.
 Going back = copying back the old/ folder (the whole previous version, kept by ota.py).
+
+Two rules about the flash (flash.py tells why; this file can't import it): every path is absolute (_at()), and the
+trial's timer reads no file: it asks `told`, which ota.py fills in memory. Only with an ota.py from before
+2026-12-22, which doesn't, is the file read, by an absolute path.
 """
 
 import os
@@ -27,32 +31,39 @@ MARKER = "update.json"
 OLD = "old"
 TRIAL_S = 180               # time for the new version to prove healthy (see escuta.py)
 _timer = None
+ROOT = "/" if sys.implementation.name == "micropython" else ""     # on the computer: the current folder
+told = {}                   # what the program tells this file, in memory: ota.py sets told["confirmed"]
+
+
+def _at(path):
+    """path on the flash, absolute."""
+    return path if path.startswith("/") else ROOT + path
 
 
 def _marker():
     try:
-        with open(MARKER) as f:
+        with open(_at(MARKER)) as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
 
 
 def _save(m):
-    with open(MARKER, "w") as f:
+    with open(_at(MARKER), "w") as f:
         json.dump(m, f)
 
 
 def _restore():
     """Puts back the version kept in old/. Safe to repeat (if the power goes midway)."""
-    listed = os.listdir(OLD)
+    listed = os.listdir(_at(OLD))
     old = [n for n in listed if n.endswith(".py")]
     if ".complete" in listed:           # old/ known whole (ota.py): only then may files go
-        for name in os.listdir():
+        for name in os.listdir(_at("") or "."):
             if name.endswith(".py") and name != "main.py" and name not in old:
-                os.remove(name)             # a file that only existed in the new version
+                os.remove(_at(name))          # a file that only existed in the new version
     buf = bytearray(1024)
     for name in old:
-        with open(OLD + "/" + name, "rb") as src, open(name, "wb") as dst:
+        with open(_at(OLD + "/" + name), "rb") as src, open(_at(name), "wb") as dst:
             while True:
                 n = src.readinto(buf)
                 if not n:
@@ -78,11 +89,21 @@ def _check_update():
         _save(m)
         print("update: new version on trial, %d s to confirm" % TRIAL_S)
 
-        def deadline(t):
-            if (_marker() or {}).get("state") == "trial":
-                machine.reset()             # didn't confirm: the next boot goes back
         _timer = machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT,
-                               callback=deadline)
+                               callback=_trial_over)
+
+
+def _trial_over(t):
+    """The trial's timer: a version that didn't confirm restarts, and the next boot goes back."""
+    if not confirmed():
+        machine.reset()
+
+
+def confirmed():
+    """In memory when the program tells (told); the file only with an older ota.py."""
+    if "confirmed" in told:
+        return told["confirmed"]
+    return (_marker() or {}).get("state") != "trial"
 
 
 try:

@@ -224,9 +224,36 @@ with the meters off): a save of the settings had come out under that name. Micro
 so `main.py` died at `import time`, on its first lines, at every boot: before the Wi-Fi, before counting the boot,
 before going back. Running `import main` by hand showed `ValueError: incompatible .mpy file`.
 
-How a save came out as `time.mpy` is **not known**. Inferred: memory damaged while the meters' timer ran with
-interrupts off ("time.mpy" is the name MicroPython builds when it looks for the module `time`). Every file the
-Pico held is kept on the computer (`diag-logs/pico-lost-2026-12-22/`, not in git: it has the Wi-Fi password).
+**How a save came out as `time.mpy` (found 2026-12-22, late; reproduced on the computer with MicroPython 1.29.0's
+own file system code, `firmware-base/repro_flash_names.py`):**
+
+- MicroPython runs a timer's callback in the middle of the program's file operations too: on the Pico, after every
+  block of flash it reads, erases or programs (measured in its source, `ports/rp2/rp2_flash.c`).
+- It builds every relative path ("settings.json.tmp") in **one buffer the whole file system shares**, and littlefs
+  works from a pointer into it (`extmod/vfs_lfsx.c`, `make_path()`).
+- An `import time` statement looks for `time.py` and `time.mpy` on the flash **every time it runs**, even with the
+  module long loaded (`py/builtinimport.c`: in 1.29 `time`, `machine`, `os`, `json`, `socket` are "extensible", looked
+  up on the file system first). That look-up writes "time.mpy" into the shared buffer.
+- The meters' timer (`glass._fire`, about 20 times a second) called `writer._send()`, which had `import time` inside
+  it. So while the meters ran, any file the program wrote could have its name swapped mid-operation. The app turned
+  the meters off, the settings were saved, and the new file was created as `time.mpy`. Measured on the copy of the
+  flash: `time.mpy` holds the settings with the meters **off**, `settings.json` still the ones with them **on**.
+
+The reproduction fires a callback once at each of the 1641 flash accesses of one save: with `import time` in the
+callback, 42 of them end wrong, 19 with exactly these two files; with a callback that touches no file, none; with
+absolute paths in the program, none. It also leaves names that are **listed but can't be found** (the directory is
+sorted, and a name filed in the wrong place hides others): what `new/` showed that night, ENOENT on every PUT.
+
+The meters brought it out (commit 6502d7a, 19:28), but the same fault was in every bridge since 2026-12-16: the
+watchdog's timer (`wifi._look`) ran `from machine import mem32` four seconds into any stall of the loop, and applying
+an update is one (the files are copied in one go). Inferred, not measured: that is what refused two updates with
+ENOENT that afternoon (`measurements.md`, 15:22 and 15:37).
+
+**Two rules since, each enough by itself (`firmware/flash.py`):** nothing a timer runs touches the file system, no
+import statement included (`tools/test_timers.py` follows every callback through the code; the tests watch the
+meters' timer as it fires); and every path the program gives the file system is absolute (`at()`), which MicroPython
+hands to littlefs as it is. Every file the Pico held is kept on the computer (`diag-logs/pico-lost-2026-12-22/`, not
+in git: it has the Wi-Fi password).
 
 **Recovered over USB (2026-12-22, ~21:30):** the Pico out of its socket, on the computer only; `time.mpy` moved to
 `stray/`; the whole `firmware/` copied (every file's hash checked), the meters off in the settings, `update.json`

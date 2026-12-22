@@ -14,6 +14,8 @@ While it runs, /state carries "wake": {"for": "CDS300-D85E", "step": "power" | "
 kept in wake.txt: found at start, the bridge restarted mid-wake, and /state carries "wake_cut" until the next one.
 """
 
+from flash import at
+
 try:
     import asyncio
 except ImportError:             # pragma: no cover
@@ -46,9 +48,9 @@ def _mark(step):
     try:
         if step is None:
             import os
-            os.remove(MARK)
+            os.remove(at(MARK))
         else:
-            with open(MARK, "w") as f:
+            with open(at(MARK), "w") as f:
                 f.write(step)
     except OSError:
         pass
@@ -57,7 +59,7 @@ def _mark(step):
 def _cut():
     """The step a wake was in when the bridge last restarted, or None."""
     try:
-        with open(MARK) as f:
+        with open(at(MARK)) as f:
             return f.read().strip() or None
     except OSError:
         return None

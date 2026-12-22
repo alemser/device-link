@@ -22,6 +22,7 @@ Texts are what the VFD can draw: ASCII 32 to 126, at most 16 characters (docs/pr
 import json
 
 import device
+from flash import at
 
 VU_MODELS = ("a1", "a3", "b1")  # meter.MODELS, without importing the meters here
 # The inputs a turntable can play into besides PHONO, which always counts: the analogue line inputs (a turntable with
@@ -154,7 +155,7 @@ def load():
     """The saved settings; a missing or broken file, or a value no longer valid, gives the defaults for it."""
     cfg = default()
     try:
-        with open(FILE) as f:
+        with open(at(FILE)) as f:
             saved = json.load(f)
     except (OSError, ValueError):
         return cfg
@@ -172,9 +173,9 @@ def load():
 def save(cfg):
     """Written to a temporary file and renamed over the real one: a mains cut mid-save keeps the last good one."""
     import os
-    with open(FILE + ".tmp", "w") as f:
+    with open(at(FILE + ".tmp"), "w") as f:
         json.dump(cfg, f)
-    os.rename(FILE + ".tmp", FILE)
+    os.rename(at(FILE + ".tmp"), at(FILE))
 
 
 def name(cfg, iid, original):

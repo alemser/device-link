@@ -12,6 +12,7 @@ Not wired into ponte.py yet; update() is to be called every TICK_MS by the state
 
 import json
 import os
+from flash import at
 
 FILE = "stylus.json"
 TICK_MS = 500
@@ -22,7 +23,7 @@ MAX_HOURS = 100000                  # set() refuses more: a typing slip, not a s
 def _load(path):
     """(down_ms, total_ms) from the file; zeros when it is missing or unreadable (a first start, a cut mid-write)."""
     try:
-        with open(path) as f:
+        with open(at(path)) as f:
             d = json.load(f)
         return max(0, int(d["down_ms"])), max(0, int(d["total_ms"]))
     except (OSError, ValueError, KeyError, TypeError):
@@ -32,9 +33,9 @@ def _load(path):
 def _save(path, down_ms, total_ms):
     """Written beside the file and renamed over it: a power cut leaves the old file or the new one, never half."""
     tmp = path + ".new"
-    with open(tmp, "w") as f:
+    with open(at(tmp), "w") as f:
         json.dump({"down_ms": down_ms, "total_ms": total_ms}, f)
-    os.rename(tmp, path)
+    os.rename(at(tmp), at(path))
 
 
 class Stylus:

@@ -297,6 +297,9 @@ IRQ = []
 TIMERS = []
 
 
+FIRED = [0]
+
+
 class FakeTimer:
     """machine.Timer: one-shot, fired by fire_timers() once the test's clock passes it."""
     ONE_SHOT = 0
@@ -314,14 +317,28 @@ class FakeTimer:
 
 
 def fire_timers():
+    """Fires the timers that are due, as the Pico does: in the middle of whatever the program is doing, a file
+    operation included. So nothing a callback runs may touch the file system, and an import statement does (it looks
+    for the module's file on the flash every time it runs): the settings were once saved as "time.mpy" that way
+    (flash.py). Every callback fired by these tests is watched for it."""
+    import builtins
     for tm in TIMERS:
         if tm.due is not None and NOW[0] >= tm.due:
             tm.due = None
-            tm.callback(tm)
+            touched, real_import, real_open = [], builtins.__import__, builtins.open
+            builtins.__import__ = lambda name, *a, **kw: touched.append("import " + name) or real_import(name, *a, **kw)
+            builtins.open = lambda *a, **kw: touched.append("open%r" % (a,)) or real_open(*a, **kw)
+            try:
+                tm.callback(tm)
+            finally:
+                builtins.__import__, builtins.open = real_import, real_open
+            assert not touched, "the meters' timer touched the file system: %s" % touched
+            FIRED[0] += 1
 
 
 sys.modules["machine"] = types.SimpleNamespace(Pin=lambda n: ("pin", n), disable_irq=lambda: IRQ.append("off") or 7,
                                                enable_irq=lambda v: IRQ.append(("on", v)), Timer=FakeTimer)
+glass.machine = sys.modules["machine"]      # bound as glass.py loads, on the Pico: its timer imports nothing
 keeper = FakeKeeper(out_base=S, freq=10_000)
 
 import screen   # noqa: E402
@@ -731,4 +748,5 @@ p = open(os.path.join(FW, "ponte.py")).read()
 assert "g.quiet(glass_mod.BOOT_QUIET_MS)" in p, "no meters while the Wi-Fi joins after a start"
 assert 'd["glass"] = glass.shown()' in p
 assert "state.display.on_frame = g.on_frame" in p and 'routes["/writer"] = glass.handle' in p
+assert FIRED[0] > 20, FIRED     # the meters' timer really ran under the watch above
 print("all good")

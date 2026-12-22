@@ -11,6 +11,7 @@ on littlefs): a mains cut mid-save leaves the last good journal.
 """
 
 import json
+from flash import at
 
 FILE = "journal.json"
 TICK_S = 10
@@ -34,7 +35,7 @@ class Journal:
     def _load(self):
         data = empty()
         try:
-            with open(self.path) as f:
+            with open(at(self.path)) as f:
                 saved = json.load(f)
             for k in KEYS:
                 if isinstance(saved.get(k), int) and saved[k] >= 0:
@@ -50,9 +51,9 @@ class Journal:
         import os
         tmp = self.path + ".tmp"
         try:
-            with open(tmp, "w") as f:
+            with open(at(tmp), "w") as f:
                 json.dump(self.data, f)
-            os.rename(tmp, self.path)
+            os.rename(at(tmp), at(self.path))
             self.unsaved_s = 0
         except OSError as e:
             print("journal:", repr(e))

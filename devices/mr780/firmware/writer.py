@@ -18,6 +18,9 @@ the low and is read on the rising edge, LSB first; 19 µs high between bytes (a 
 rises about 6.5 µs after the last rising edge; 12 to 14 µs high between the two lines of a screen.
 """
 
+import time
+
+from clocked_bus import Framer
 from screen import BRIGHTNESS_COMMAND, BRIGHTNESS_LEVELS, COLUMNS, FRAME_BYTES, LINE_COMMANDS
 
 SM_ID = 1                       # PIO0, state machine 1 (the IR sender has PIO0's 0)
@@ -181,7 +184,6 @@ class Writer:
         self.sm.exec("mov(pindirs, invert(null))")
 
     def sending(self):
-        import time
         if self._busy_until is not None and time.ticks_diff(self._busy_until, time.ticks_ms()) > 0:
             return True
         self._busy_until = None
@@ -197,13 +199,14 @@ class Writer:
         return self._array("I", words(frames))
 
     def _send(self, frames, prepared=None):
-        import time
+        # Runs in the meters' timer (glass._fire): no import here, nor in anything it calls. An import statement
+        # looks on the flash every time it runs, and from a timer that renames whatever file the program was
+        # writing (flash.py; the settings saved as "time.mpy", 2026-12-22). tools/test_timers.py checks it.
         self._busy_until = time.ticks_add(time.ticks_ms(), send_ms(frames))
         self._words = prepared if prepared is not None else self._array("I", words(frames))
         self.dma.config(read=self._words, write=self._fifo, count=len(self._words), ctrl=self._ctrl, trigger=True)
 
     def _read_back(self):
-        from clocked_bus import Framer
         framer, got = Framer(), []         # a frame ends at the next chip select fall or at the end of the read
         for w in self.back.read():
             f = framer.feed(w)
