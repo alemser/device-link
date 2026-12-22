@@ -15,7 +15,9 @@ before the first frame (captures, 2026-12-02), so the tube's start-up frames alw
 
 THE MIRROR. While the display is taken, the main board's frames reach nothing, so the Pico passes on what they say:
 line 1 as the owner named it (rewrite()), line 2 as it is, each only when it changes (the tube keeps what it was
-sent), and DIM's brightness frames. Any other frame (seen only at power-on so far) gives the display back at once:
+sent), and DIM's brightness frames. Line 2 left blank by the amp on an input with a turntable (PHONO, and those the
+owner chose) shows the stylus's wear instead, while the Oceano board has one (stylus.py, stylus_line()); whatever
+the amp puts there (the volume, Mute On) still wins. Any other frame (seen only at power-on so far) gives the display back at once:
 the Pico doesn't pass on what it doesn't know. Each send is read back from the writer's own pins; a mismatch gives
 the display back and stops the mirror until the Pico restarts.
 
@@ -28,7 +30,7 @@ THE START. The display is taken only after LINES_ON line frames since the amp wa
 tube gets its start-up frames (6c, 70 and two of 18 bytes, before the first screen; docs/protocol.md), which the
 Pico doesn't know how to pass on.
 
-The display is taken only when it needs to be (a renamed input, the welcome, a test, a brightness) and given back
+The display is taken only when it needs to be (a renamed input, the welcome, the stylus, a test, a brightness) and given back
 RELEASE_AFTER_MS after it stops needing it, so turning SOURCE past a renamed input doesn't make it flap.
 
     GET  /writer                        the state
@@ -94,6 +96,17 @@ def rewrite(text, names, welcome):
     return centred(name)
 
 
+def stylus_line(main, turntables, text):
+    """Line 2 with the stylus's wear (text, from stylus.py) when line 1 names an input with a turntable and the amp
+    left line 2 blank; otherwise line 2 as the amp has it."""
+    if text is None or main[1].strip():
+        return main[1]
+    iid = input_shown(main[0])
+    if iid != "phono" and iid not in turntables:
+        return main[1]
+    return (text + " " * COLUMNS)[:COLUMNS]
+
+
 def _keeper():
     import rp2
 
@@ -136,6 +149,8 @@ class Glass:
         self.on_change = on_change      # the state changed (a brightness set here)
         self.on_event = None            # the diagnosis recorder's log
         self.names, self.welcome = {}, ""
+        self.stylus = None              # stylus.Stylus: the wear, from the Oceano board
+        self.turntables = ()            # the inputs besides PHONO with a turntable (settings.py "turntables")
         self.s = hold.held[S_PIN - 7]
         self.sm = rp2.StateMachine(KEEPER_SM_ID, _keeper(), freq=KEEPER_FREQ, out_base=self.s,
                                    jmp_pin=Pin(CS_MAIN_PIN))
@@ -334,7 +349,8 @@ class Glass:
         if not self.mirror or self.stopped:
             return list(main), False
         first = rewrite(main[0], self.names, self.welcome)
-        return [first, main[1]], first != main[0]
+        second = stylus_line(main, self.turntables, self.stylus.text(now) if self.stylus is not None else None)
+        return [first, second], first != main[0] or second != main[1]
 
     async def step(self):
         from writer import frame
@@ -613,6 +629,8 @@ class Glass:
         return {"s": self.s.value(), "taken": self.taken, "pending": self.pending, "mirror": self.mirror,
                 "stopped": self.stopped, "sent": self.sent, "vu": self.vu,
                 "levels": self.levels.status(time.ticks_ms()) if self.levels is not None else None, "last_demo": getattr(self, "last_demo", None), "names": self.names, "welcome": self.welcome,
+                "stylus": self.stylus.status(time.ticks_ms()) if self.stylus is not None else None,
+                "turntables": self.turntables,
                 "counts": self.counts}
 
     async def handle(self, req, writer):

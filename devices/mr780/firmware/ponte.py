@@ -3,7 +3,8 @@
 Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys by wire (control.py, ir.py), on/standby from the LIGA
 wire (power.py), the rest of /state from the display (display.py, screen.py) and the wake for a linked device's play
 (wake.py). The display is written to through the interposer only when the Pico has something of its own on it
-(glass.py: the owner's names, the welcome, a brightness, a test text); otherwise it is the main board's.
+(glass.py: the owner's names, the welcome, the stylus's wear from the Oceano board (stylus.py), a brightness, a test
+text); otherwise it is the main board's.
 
 The Pico sits on the interposer board (docs/interposer.md, "Pin map"): the VFD's data, clock and chip select on
 GP2, GP3, GP4; LIGA on GP5; IR on GP6 (sent by ir.py, heard by heard.py); the writer's pins GP7-GP9, S on GP10 and
@@ -107,6 +108,7 @@ def settings_changed(cfg):
         glass.names, glass.welcome = cfg["inputs"], cfg["welcome"]
         glass.vu = cfg["vu"]
         glass.levels.want(cfg["vu"]["on"])
+        glass.turntables = tuple(cfg["turntables"])
 
 
 settings = Settings(on_change=settings_changed)
@@ -186,6 +188,9 @@ def _glass(writer):
     g.vu = settings.cfg["vu"]
     g.levels = Levels(Live(), _broadcast)
     g.levels.want(g.vu["on"])
+    from stylus import Stylus
+    g.stylus = Stylus(_broadcast)       # the wear on line 2 of the inputs with a turntable
+    g.turntables = tuple(settings.cfg["turntables"])
     g.quiet(glass_mod.BOOT_QUIET_MS)    # no meters while the Wi-Fi joins and an update confirms
     state.display.on_frame = g.on_frame
     state.display.on_line_again = g.on_line_again
@@ -289,6 +294,7 @@ async def main():
             asyncio.create_task(timed(name, part.task()))
     if glass:
         asyncio.create_task(timed("levels", glass.levels.task()))
+        asyncio.create_task(timed("stylus", glass.stylus.task()))
     asyncio.create_task(timed("journal", journal.task(state)))
     asyncio.create_task(timed("night", night.task(state)))
     while True:

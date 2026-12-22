@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -60,10 +61,18 @@ class Owner(val routes: OwnRoutes, private val scope: CoroutineScope) {
         }
     }
 
-    /** [input]'s name and linked device together: "" clears either. */
-    fun input(input: String, name: String, link: String) = change(buildJsonObject {
+    /**
+     * [input]'s name and linked device together: "" clears either. [turntable], when given, adds the input to or takes
+     * it off the inputs that show the stylus's wear.
+     */
+    fun input(input: String, name: String, link: String, turntable: Boolean? = null) = change(buildJsonObject {
         put("inputs", buildJsonObject { put(input, JsonPrimitive(name)) })
         put("links", buildJsonObject { put(input, JsonPrimitive(link)) })
+        val current = settings?.turntables.orEmpty()
+        if (turntable != null && turntable != (input in current)) {
+            val chosen = if (turntable) current + input else current - input
+            put("turntables", JsonArray(chosen.map { JsonPrimitive(it) }))
+        }
     })
 
     /** What a linked device starting to play does: turn the amp on, and put it on that device's input. */

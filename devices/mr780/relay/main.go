@@ -15,6 +15,8 @@
 //	                flags: bit 0 music playing, bit 1 the gate was read, bit 2 the bands are there
 //
 // Without a valid request, the relay sends nothing and does not read the PCM.
+//
+// It also answers "MRS1", the stylus's wear from groove-catalog, on the same port (stylus.go).
 package main
 
 import (
@@ -193,7 +195,7 @@ func (r *relay) watchGate(path string, every time.Duration) {
 	}
 }
 
-func (r *relay) serveSubscriptions(conn *net.UDPConn) {
+func (r *relay) serveSubscriptions(conn *net.UDPConn, st *stylus) {
 	buf := make([]byte, 64)
 	for {
 		n, addr, err := conn.ReadFromUDP(buf)
@@ -202,10 +204,13 @@ func (r *relay) serveSubscriptions(conn *net.UDPConn) {
 			time.Sleep(time.Second)
 			continue
 		}
-		if n == len(subscribeMsg) && string(buf[:n]) == string(subscribeMsg) {
+		switch string(buf[:n]) {
+		case string(subscribeMsg):
 			if !r.subscribe(addr, time.Now()) {
 				log.Printf("subscriber %s refused: %d already", addr, maxSubs)
 			}
+		case string(stylusMsg):
+			conn.WriteToUDP(st.asked(time.Now()), addr)
 		}
 	}
 }
@@ -289,6 +294,7 @@ func main() {
 	chunk := flag.Int("chunk-frames", 2048, "frames in one PCM chunk (the detector's buffer_frames)")
 	rate := flag.Float64("rate", 44100, "the PCM's sample rate")
 	gate := flag.String("gate", "/tmp/groove-gate.json", "groove-detector gate file")
+	catalog := flag.String("catalog", "http://127.0.0.1:7073", "groove-catalog (the stylus's wear)")
 	flag.Parse()
 
 	if *chunk < 256 || *chunk&(*chunk-1) != 0 {
@@ -302,11 +308,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("mr780-vu-relay on udp %s, vu %s, pcm %s (%d frames), gate %s", *listen, *vuSock, *pcmSock, *chunk, *gate)
+	log.Printf("mr780-vu-relay on udp %s, vu %s, pcm %s (%d frames), gate %s, catalog %s",
+		*listen, *vuSock, *pcmSock, *chunk, *gate, *catalog)
 
 	r := newRelay()
 	go r.watchGate(*gate, 500*time.Millisecond)
-	go r.serveSubscriptions(conn)
+	st := newStylus(*catalog)
+	go st.refresh()
+	go r.serveSubscriptions(conn, st)
 	go r.pumpBands(*pcmSock, *chunk, *rate)
 	r.pumpVU(*vuSock, conn)
 }

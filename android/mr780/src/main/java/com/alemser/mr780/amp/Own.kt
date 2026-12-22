@@ -46,7 +46,18 @@ data class AmpSettings(
     @SerialName("on_play") val onPlay: OnPlay = OnPlay(),
     /** The meters on the display while music plays (devices/mr780/firmware/glass.py, meter.py). */
     val vu: Vu = Vu(),
+    /**
+     * The inputs besides PHONO with a turntable behind them: line 2 of the display shows the stylus's wear there too,
+     * from the Oceano board (devices/mr780/firmware/stylus.py). Only [TURNTABLE_INPUTS].
+     */
+    val turntables: List<String> = emptyList(),
 )
+
+/** The inputs a turntable can play into besides PHONO (settings.py TURNTABLE_INPUTS): the analogue line inputs. */
+val TURNTABLE_INPUTS = listOf("cd", "dvd", "aux1", "aux2", "tape", "line_in")
+
+/** Whether line 2 shows the stylus's wear on [input]: PHONO always, and the inputs the owner chose. */
+fun hasTurntable(settings: AmpSettings?, input: String) = input == "phono" || settings?.turntables?.contains(input) == true
 
 /** The meters: on or off, and which model (a1, a3, b1: MeterLook.kt). */
 @Serializable
