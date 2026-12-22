@@ -38,11 +38,18 @@ RELEASE_AFTER_MS after it stops needing it, so turning SOURCE past a renamed inp
     POST /writer?bright=0x70            the brightness
     POST /writer?dry=1[&l1=..&l2=..]    a dry run (writer.py), only while the display is the main board's
     POST /writer?mirror=0 | mirror=1    stop or start the names and the welcome (until the Pico restarts)
+    POST /writer?raw=9000..,2000..&ms=  a test of the tube's commands: up to 8 frames in hex, sent once as they
+                                        are, one per gap (writer.raw_frame: line and custom-character writes only), the
+                                        display held ms (500 to 10000), then the amp's text back. Custom
+                                        characters stay in the tube until the amp's next power-on
+    POST /writer?demo=a1,a3,b1&ms=   the meters (meter.py) on simulated music, each model for ms (500 to
+                                        10000), one after the other; then the amp's text back. They use the
+                                        custom characters too
 """
 
 import time
 
-from screen import BRIGHTNESS_COMMAND, BRIGHTNESS_LEVELS, COLUMNS, input_shown, line_of
+from screen import BRIGHTNESS_COMMAND, BRIGHTNESS_LEVELS, COLUMNS, input_shown, line_of, scrolled
 
 KEEPER_SM_ID = 10               # PIO2, state machine 2 (the read-back has 0, heard.py 1)
 KEEPER_FREQ = 10_000            # 100 µs a cycle
@@ -56,6 +63,10 @@ SHOW_MS = (500, 10_000)
 BRIEF_MS = 80                   # a brightness on its own: the display taken for this long
 TUNERS = ("fm", "dab")          # their line 1 is the station: left alone
 WELCOME_SHOWN = "MAGNAT  MR780"
+AMP_HOLD_MS = 3000              # the amp's own screen stays this long after it changed, before the meters again
+METERS_LOOP_MS = 10             # glass.task's turn while the meters run (the timer does their work)
+SEARCH_AT_MS = 40               # the meters' timer looks for the gap after next from here: any time before the
+                                # screen ahead of it ends (~50 ms) catches it
 LINES_ON = 10                   # screens' lines seen since the amp came on: its start-up frames are behind
 
 
@@ -134,10 +145,19 @@ class Glass:
         self.other = []                 # DIM's frames from the main board, to pass on
         self.unknown = False            # a frame the Pico doesn't pass on came while taken
         self.override = None            # [lines, until ms]: a test text
+        self.raw = None                 # [frames, until ms, how many sent]: a test of the tube's commands
+        self.demo = None                # the meters on simulated music (meter.py): see demo()
+        self.gap_ms = None              # ticks_ms when the last send found its gap
         self.need_ms = None
         self.lines_on = 0               # line frames since the amp was last seen on (THE START)
         self.mirror = True
         self.stopped = None             # why the mirror stopped for good (a read-back mismatch)
+        self._cs_read = None
+        self._timer = None              # the meters' timer (_arm, _fire)
+        self.vu = {"on": False, "model": "a1"}     # the owner's settings (settings.py "vu")
+        self.levels = None              # levels.Levels: the music's levels, from the board
+        self.amp_until = None           # the amp changed its screen: its own text until then
+        self.prev_main = None
         self.find_gap = self._find_gap
         self.counts = {"takes": 0, "gave_back": 0, "lapsed": 0, "no_gap": 0, "sends": 0, "unknown": 0}
 
@@ -196,36 +216,61 @@ class Glass:
             except Exception:
                 pass
 
-    def _find_gap(self):
-        import machine
-        from writer import CS_MAIN_BIT, SIO_GPIO_IN, find_gap
-        return find_gap(lambda: machine.mem32[SIO_GPIO_IN] & CS_MAIN_BIT, time.ticks_us, time.ticks_diff)
+    @property
+    def _cs(self):
+        """A function that reads the main board's chip select (GP4), read only. Made once: with the imports inside
+        each read, a read took ~6 ms and the search for a gap missed whole screens (2026-12-22)."""
+        if self._cs_read is None:
+            import machine
+            from writer import CS_MAIN_BIT, SIO_GPIO_IN
+            self._cs_read = lambda: machine.mem32[SIO_GPIO_IN] & CS_MAIN_BIT
+        return self._cs_read
 
-    async def _send_checked(self, frames):
-        """Sends in the gap after a screen and reads back. False on a mismatch, None when no gap came."""
-        import asyncio
+    def _find_gap(self):
+        from writer import find_gap
+        return find_gap(self._cs, time.ticks_us, time.ticks_diff)
+
+    def _gap_send(self, frames, prepared=None):
+        """Starts sending in the gap after a screen (interrupts off for the wait and the start only). False when no
+        gap came."""
         import machine
-        from writer import send_ms
         self.w.drain()
         irq = machine.disable_irq()
         try:
             gap = self.find_gap()
             if gap:
-                self.w._send(frames)
+                self.gap_ms = time.ticks_ms()
+                if frames:
+                    self.w._send(frames, prepared)
         finally:
             machine.enable_irq(irq)
         if not gap:
             self.counts["no_gap"] += 1
-            return None
-        await asyncio.sleep_ms(send_ms(frames) + 3)
+        return gap
+
+    def _checked(self, frames):
         got = self.w._read_back()
         self.counts["sends"] += 1
         return got == list(frames)
 
+    async def _send_checked(self, frames):
+        """Sends in the gap after a screen and reads back. False on a mismatch, None when no gap came."""
+        import asyncio
+        from writer import send_ms
+        if not self._gap_send(frames):
+            return None
+        await asyncio.sleep_ms(send_ms(frames) + 3)
+        return self._checked(frames)
+
     # -- what the display should show ------------------------------------------------------------------------------
 
+    def on_line_again(self):
+        """A line frame the same as that line's last (display.py doesn't hand those to on_frame)."""
+        if self.power is not None and self.power.state == "on":
+            self.lines_on += 1
+
     def on_frame(self, frame):
-        """Every frame the reader takes from the main board (display.py)."""
+        """Every frame the reader takes from the main board (display.py), but a line's repeats."""
         if line_of(frame) is not None:
             if self.power is not None and self.power.state == "on":
                 self.lines_on += 1
@@ -248,6 +293,28 @@ class Glass:
     def wanted(self, now):
         """The two lines the display should show now, and whether that needs the display."""
         main = self.screen.lines
+        self._watch_amp(main, now)
+        d = self.demo
+        if d is not None:
+            if d["live"]:
+                if self._live_ok(now) and d["models"][0] == self.vu["model"]:
+                    return list(main), True
+                self._stop_meters()
+            elif not self._over(d):
+                return list(main), True
+            else:
+                self.last_demo = {k: d.get(k) for k in ("models", "ms", "updates", "packets", "draw_us", "wait_us",
+                                                        "iv")}
+                self._event({"e": "glass", "demo": d["updates"]})
+                self._stop_meters()
+        elif self.raw is None and self.override is None and self._live_ok(now):
+            self._meters([self.vu["model"]], None, self.levels.live)
+            self._event({"e": "glass", "vu": self.vu["model"]})
+            return list(main), True
+        if self.raw is not None:
+            if time.ticks_diff(now, self.raw[1]) < 0:
+                return list(main), True
+            self.raw, self.need_ms, self.sent = None, None, [None, None]     # then the amp's text, or its own
         if self.override is not None:
             if time.ticks_diff(now, self.override[1]) < 0:
                 return list(self.override[0]), True
@@ -287,6 +354,21 @@ class Glass:
         self._put(LEASE_MS)
         if self.w.sending():
             return
+        if self.demo is not None:
+            return await self._demo_step(now)
+        if self.raw is not None:
+            # One frame per gap: sent one after the other, 12 µs apart, the tube lost bits of the frame after a
+            # custom-character write (2026-12-22: line 2's codes came four bits off).
+            if self.raw[2] < len(self.raw[0]):
+                ok = await self._send_checked([self.raw[0][self.raw[2]]])
+                if ok is not None:
+                    self.raw[2] += 1
+                    self.sent = [None, None]
+                    if self.raw[2] == len(self.raw[0]) or not ok:
+                        self._event({"e": "glass", "raw": self.raw[2], "ok": ok})
+                    if not ok:
+                        self.raw[2] = len(self.raw[0])
+            return
         frames = self.other + [frame(i, lines[i]) for i in (0, 1) if lines[i] != self.sent[i]]
         self.other = []
         if not frames:
@@ -307,7 +389,7 @@ class Glass:
     async def task(self):
         import asyncio
         while True:
-            await asyncio.sleep_ms(LOOP_MS)
+            await asyncio.sleep_ms(METERS_LOOP_MS if self.demo is not None else LOOP_MS)
             async with self.lock:
                 try:
                     await self.step()
@@ -337,6 +419,156 @@ class Glass:
                 return {"lines": lines, "ms": ms, "shown": True}
         return {"lines": lines, "ms": ms, "shown": False, "counts": self.counts}
 
+    def _watch_amp(self, main, now):
+        """The amp changed its screen (an input, the volume, a menu): its own text for AMP_HOLD_MS. A title scrolling
+        on line 2 is not a change."""
+        prev = self.prev_main
+        if prev is not None and (main[0] != prev[0] or (main[1] != prev[1] and not scrolled(prev[1], main[1]))):
+            self.amp_until = time.ticks_add(now, AMP_HOLD_MS)
+        if prev is None or main[0] != prev[0] or main[1] != prev[1]:
+            self.prev_main = [main[0], main[1]]
+
+    def _live_ok(self, now):
+        """The meters on the music that plays: on in the settings, music with levels coming, the amp on and not just
+        changed its screen."""
+        return (self.vu["on"] and self.levels is not None and self.levels.playing(now) and self.stopped is None
+                and (self.amp_until is None or time.ticks_diff(now, self.amp_until) >= 0) and self._on())
+
+    def meters_shown(self):
+        """The model on the display now, or None (the app's display page)."""
+        d = self.demo
+        return d["model"] if d is not None and self.taken else None
+
+    def _over(self, d):
+        return d["ms"] is not None and time.ticks_diff(time.ticks_ms(), d["start"]) >= d["ms"] * len(d["models"])
+
+    def _meters(self, models, ms, source):
+        """The meters: models in turn, ms each (None: one, until stopped), drawn from source (meter.Sim, meter.Live)."""
+        self.demo = {"models": models, "ms": ms, "live": ms is None, "start": time.ticks_ms(), "queue": [],
+                     "sim": source, "model": None, "last": None, "st": None, "updates": 0, "packets": 0,
+                     "draw_us": 0, "wait_us": 0}
+
+    def _stop_meters(self):
+        self._disarm()
+        self.demo, self.need_ms, self.sent = None, None, [None, None]
+
+    def demo_start(self, models, ms):
+        """The meters on simulated music (POST /writer?demo=): each model for ms, in turn."""
+        import meter
+        models = [m.strip() for m in models.split(",") if m.strip()]
+        if not 1 <= len(models) <= len(meter.MODELS) or any(m not in meter.MODELS for m in models):
+            raise ValueError("models: one or more of " + ", ".join(meter.MODELS))
+        if not self._on():
+            raise ValueError("the amp is not on, or the reader has not seen its screens yet")
+        ms = max(SHOW_MS[0], min(SHOW_MS[1], ms))
+        if self.demo is not None:
+            self._stop_meters()
+        self._meters(models, ms, meter.Sim())
+        self.last_demo = None
+        return {"models": models, "ms": ms}
+
+    async def _demo_step(self, now):
+        """The meters, one update every other gap (~52 ms, ~19 a second; the levels come ~21 times a second).
+
+        The work is the timer's (_fire): it breaks into whichever task is running at its next instruction, so the
+        other tasks' turns can't make it late. This task starts it, and gives the display back if a read-back was
+        wrong."""
+        d = self.demo
+        st = d["st"]
+        if st == "bad":
+            self.demo = None
+            self._event({"e": "glass", "demo": "read back wrong"})
+            return await self._give_back("read back wrong")
+        if st == "armed" or self._over(d):
+            return
+        self._arm(1)                    # the first time, or again after a search that found no gap
+
+    def _arm(self, ms):
+        import machine
+        self.demo["st"] = "armed"
+        if self._timer is None:
+            self._timer = machine.Timer()
+        self._timer.init(mode=machine.Timer.ONE_SHOT, period=ms, callback=self._fire)
+
+    def _disarm(self):
+        if self._timer is not None:
+            self._timer.deinit()
+
+    def _fire(self, _timer=None):
+        """The meters' timer (a soft one: between two instructions of whatever runs). The next packet in the next gap,
+        read back once out, then the update after it drawn and the timer set for the gap after next."""
+        from writer import BYTE_US
+        d = self.demo
+        if d is None or d["st"] != "armed":
+            return
+        if self._over(d):
+            d["st"] = None
+            return
+        if not d["queue"]:
+            d["queue"] = self._demo_draw(d)
+        if not d["queue"]:              # nothing changed on the display: look again a screen later
+            self._timer.init(mode=self._timer.ONE_SHOT, period=26, callback=self._fire)
+            return
+        frames, prepared = d["queue"][0]
+        t0 = time.ticks_us()
+        before = self.gap_ms
+        if not self._gap_send(frames, prepared):
+            d["st"] = "no gap"          # the task sets the timer again
+            return
+        d["wait_us"] += time.ticks_diff(time.ticks_us(), t0)
+        if before is not None:
+            iv = d.setdefault("iv", {})
+            k = str((time.ticks_diff(self.gap_ms, before) + 13) // 26 * 26)
+            iv[k] = iv.get(k, 0) + 1
+        time.sleep_us(sum(len(f) * BYTE_US + 40 for f in frames) + 150)       # the frames out
+        ok = self._checked(frames)
+        d["packets"] += 1
+        d["queue"].pop(0)
+        if not ok:
+            d["st"] = "bad"
+            return
+        self.sent = [None, None]
+        if not d["queue"]:
+            d["queue"] = self._demo_draw(d)
+        since = time.ticks_diff(time.ticks_ms(), self.gap_ms)
+        self._timer.init(mode=self._timer.ONE_SHOT, period=max(1, SEARCH_AT_MS - since), callback=self._fire)
+
+    def _demo_draw(self, d):
+        """The packets of the meters' next update: the model's characters when it starts, else the text if it
+        changed (none if not)."""
+        import meter
+        t1 = time.ticks_us()
+        elapsed = time.ticks_diff(time.ticks_ms(), d["start"])
+        model = d["models"][0] if d["ms"] is None else d["models"][min(len(d["models"]) - 1, elapsed // d["ms"])]
+        if model != d["model"]:
+            d["model"], d["last"] = model, None
+            out = meter.glyph_packets(model)
+        else:
+            d["sim"].step(elapsed)
+            codes = meter.RENDER[model](d["sim"])
+            d["updates"] += 1
+            out = []
+            if codes != d["last"]:
+                out, d["last"] = [meter.text_packet(codes)], codes
+        out = [(p, self.w.prepare(p)) for p in out]
+        d["draw_us"] += time.ticks_diff(time.ticks_us(), t1)
+        return out
+
+    def show_raw(self, text, ms):
+        """A test of the tube's commands (POST /writer?raw=): frames in hex, comma-separated."""
+        import binascii
+        from writer import GAP_MS, RAW_MAX, raw_frame, send_ms
+        frames = [raw_frame(binascii.unhexlify(part.strip())) for part in text.split(",") if part.strip()]
+        if not 1 <= len(frames) <= RAW_MAX:
+            raise ValueError("1 to %d frames" % RAW_MAX)
+        if any(send_ms([f]) > GAP_MS for f in frames):
+            raise ValueError("a frame longer than fits between two screens (%d ms)" % GAP_MS)
+        if not self._on():
+            raise ValueError("the amp is not on, or the reader has not seen its screens yet")
+        ms = max(SHOW_MS[0], min(SHOW_MS[1], ms))
+        self.raw = [frames, time.ticks_add(time.ticks_ms(), ms), 0]
+        return {"frames": [binascii.hexlify(f).decode() for f in frames], "ms": ms}
+
     async def brightness(self, level):
         """DIM's frame with this level (writer.brightness_frame)."""
         from writer import brightness_frame
@@ -361,7 +593,8 @@ class Glass:
 
     def state(self):
         return {"s": self.s.value(), "taken": self.taken, "pending": self.pending, "mirror": self.mirror,
-                "stopped": self.stopped, "sent": self.sent, "names": self.names, "welcome": self.welcome,
+                "stopped": self.stopped, "sent": self.sent, "vu": self.vu,
+                "levels": self.levels.status(time.ticks_ms()) if self.levels is not None else None, "last_demo": getattr(self, "last_demo", None), "names": self.names, "welcome": self.welcome,
                 "counts": self.counts}
 
     async def handle(self, req, writer):
@@ -375,6 +608,10 @@ class Glass:
         try:
             if "bright" in q:
                 return await reply_json(writer, await self.brightness(int(q["bright"], 0)))
+            if "demo" in q:
+                return await reply_json(writer, self.demo_start(q["demo"], int(q.get("ms", 8000))))
+            if "raw" in q:
+                return await reply_json(writer, self.show_raw(q["raw"], int(q.get("ms", 5000))))
             if q.get("show") == "1":
                 return await reply_json(writer, await self.show([q.get("l1", ""), q.get("l2", "")],
                                                                 int(q.get("ms", 3000))))

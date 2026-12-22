@@ -20,6 +20,7 @@ import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.OnPlay
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpSettings
+import com.alemser.mr780.amp.Vu
 import com.alemser.mr780.amp.Journal
 import com.alemser.mr780.amp.OwnRoutes
 import com.alemser.mr780.amp.Owner
@@ -128,6 +129,9 @@ class PicturesTest {
 
     @Test
     fun display() = picture("display", "board", PLAYING, Page.DISPLAY)
+
+    @Test
+    fun displayMeters() = picture("display-meters", "board", PLAYING, Page.DISPLAY, OWNED.copy(vu = Vu(on = true, model = "b1")))
 
     @Test
     fun hot() = picture("panel-hot", "board", HOT)

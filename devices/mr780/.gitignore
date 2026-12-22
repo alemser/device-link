@@ -16,3 +16,4 @@ firmware/secrets.py
 
 # The Pico's diagnosis record (tools/diag_pull.py): track titles, local only
 diag-logs/
+relay/bin/

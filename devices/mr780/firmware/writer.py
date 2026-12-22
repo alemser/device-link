@@ -43,6 +43,24 @@ def frame(line, text):
     return bytes([COMMAND_OF[line], 0] + codes)
 
 
+# What a test may send as it is (glass.py, POST /writer?raw=): a line's characters (any code, 0 to 255) and the
+# custom characters, 0x20 and 0xA0 with their address in the low bits (the OKI ML9203/ML9204 command table,
+# docs/history/fault-finding-2026-12.md; inferred). Never the brightness, standby, digit count or any other command.
+RAW_COMMANDS = (0x10, 0x90, 0x20, 0xA0)
+RAW_MAX = 8
+GAP_MS = 17                     # what fits in one gap after a screen (19.8 ms, less the wait and a margin)
+
+
+def raw_frame(data):
+    """`data` as a frame for the tube, if its command is one a test may send; else ValueError."""
+    data = bytes(data)
+    if not 2 <= len(data) <= FRAME_BYTES:
+        raise ValueError("a frame is 2 to %d bytes" % FRAME_BYTES)
+    if data[0] & 0xF0 not in RAW_COMMANDS:
+        raise ValueError("only a line's characters (0x10, 0x90) or custom characters (0x20, 0xA0)")
+    return data
+
+
 def words(frames):
     """What the PIO takes for these frames: for each, its number of bytes less one, then its bytes."""
     out = []
@@ -53,8 +71,8 @@ def words(frames):
 
 
 def find_gap(read_cs, ticks_us, ticks_diff):
-    """Waits for the main board's chip select to RISE and stay high QUIET_US: then the gap after a screen has at least
-    19 ms left. True, or False after FIND_GAP_US (the bus at rest, in standby or tuning: no screen to time against).
+    """Waits for the main board's chip select to RISE and stay high QUIET_US: then the gap after a screen has started
+    (a screen every ~26 ms). read_cs must be quick: at ~6 ms a read (imports inside it) whole screens went unseen. True, or False after FIND_GAP_US (the bus at rest, in standby or tuning: no screen to time against).
     A chip select already high when the wait starts doesn't count: the gap may be about to end."""
     start = ticks_us()
     seen_low, high_since = False, None
@@ -173,10 +191,14 @@ class Writer:
         for _ in self.back.read():
             pass
 
-    def _send(self, frames):
+    def prepare(self, frames):
+        """The frames' words for the PIO, made ahead of the gap (_send takes them)."""
+        return self._array("I", words(frames))
+
+    def _send(self, frames, prepared=None):
         import time
         self._busy_until = time.ticks_add(time.ticks_ms(), send_ms(frames))
-        self._words = self._array("I", words(frames))
+        self._words = prepared if prepared is not None else self._array("I", words(frames))
         self.dma.config(read=self._words, write=self._fifo, count=len(self._words), ctrl=self._ctrl, trigger=True)
 
     def _read_back(self):

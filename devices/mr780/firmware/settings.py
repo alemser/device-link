@@ -5,8 +5,10 @@ the DeviceLink contract). In the Pico's settings.json:
      "links":   {"cd": "CDS300-1A2B"},          # the DeviceLink bridge that plays into the input (its discovery name)
      "welcome": "Hello Alessandro",             # line 1 during the warm-up (with the board)
      "temperature": {"warn_c": 55, "hot_c": 65},   # the board's sensor: when the app warns, and when it alarms
-     "on_play": {"power": true, "input": true}}    # a linked device starts playing with the amp in standby: turn the
+     "on_play": {"power": true, "input": true},    # a linked device starts playing with the amp in standby: turn the
                                                    # amp on, and put it on that device's input (wake.py); off by default
+     "vu": {"on": true, "model": "b1"}}            # the meters on the display while music plays (glass.py, meter.py):
+                                                   # a1, a3 or b1; off by default
 
     GET   /settings     the whole object, every key present
     PATCH /settings     only what changes, same shape; "" clears a name, a link or the welcome. Answers the whole
@@ -18,6 +20,8 @@ Texts are what the VFD can draw: ASCII 32 to 126, at most 16 characters (docs/pr
 import json
 
 import device
+
+VU_MODELS = ("a1", "a3", "b1")  # meter.MODELS, without importing the meters here
 
 FILE = "settings.json"
 COLUMNS = 16
@@ -35,7 +39,7 @@ class Invalid(ValueError):
 
 def default():
     return {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": WARN_C, "hot_c": HOT_C},
-            "on_play": {"power": False, "input": False}}
+            "on_play": {"power": False, "input": False}, "vu": {"on": False, "model": "a1"}}
 
 
 def _text(value, what):
@@ -112,6 +116,19 @@ def patch(cfg, changes):
                 if v is not True and v is not False:
                     raise Invalid("on_play.%s is true or false" % k)
                 new["on_play"][k] = v
+        elif key == "vu":
+            if not isinstance(value, dict):
+                raise Invalid("vu must be an object")
+            for k, v in value.items():
+                if k == "on":
+                    if v is not True and v is not False:
+                        raise Invalid("vu.on is true or false")
+                elif k == "model":
+                    if v not in VU_MODELS:
+                        raise Invalid("vu.model is one of " + ", ".join(VU_MODELS))
+                else:
+                    raise Invalid("no vu setting %s" % k)
+                new["vu"][k] = v
         else:
             raise Invalid("no setting %s" % key)
     t = new["temperature"]
@@ -130,7 +147,7 @@ def load():
         return cfg
     if not isinstance(saved, dict):
         return cfg
-    for key in ("inputs", "links", "welcome", "temperature", "on_play"):
+    for key in ("inputs", "links", "welcome", "temperature", "on_play", "vu"):
         if key in saved:
             try:
                 cfg = patch(cfg, {key: saved[key]})

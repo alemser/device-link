@@ -44,7 +44,13 @@ data class AmpSettings(
     val temperature: Limits = Limits(),
     /** What a linked device starting to play does to an amp in standby (devices/mr780/firmware/wake.py). */
     @SerialName("on_play") val onPlay: OnPlay = OnPlay(),
+    /** The meters on the display while music plays (devices/mr780/firmware/glass.py, meter.py). */
+    val vu: Vu = Vu(),
 )
+
+/** The meters: on or off, and which model (a1, a3, b1: MeterLook.kt). */
+@Serializable
+data class Vu(val on: Boolean = false, val model: String = "a1")
 
 @Serializable
 data class Journal(

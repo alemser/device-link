@@ -15,10 +15,17 @@ import com.alemser.amplink.core.Font5x7
  * The amp's display, dot by dot: a vacuum fluorescent display of 2 lines × 16 characters, each character 5 × 7 dots
  * (devices/mr780/docs/research.md). Lit dots are white and glow; the unlit ones stay faintly visible behind the
  * glass, as on the amp. [rows] draws only the top lines (a name on its own). [level] is the brightness DIM sets, 0 to 1; [powered] false is the display in standby: no
- * dot lit, the grid barely there.
+ * dot lit, the grid barely there. [custom]: each line's own characters, codes 0 to 7 (the meters, MeterLook.kt).
  */
 @Composable
-fun Vfd(lines: List<String>, modifier: Modifier = Modifier, powered: Boolean = true, level: Float = 1f, rows: Int = VFD_LINES) {
+fun Vfd(
+    lines: List<String>,
+    modifier: Modifier = Modifier,
+    powered: Boolean = true,
+    level: Float = 1f,
+    rows: Int = VFD_LINES,
+    custom: List<List<IntArray>?>? = null,
+) {
     val text = remember(lines, rows) { List(rows) { lines.getOrElse(it) { "" }.padEnd(VFD_COLUMNS).take(VFD_COLUMNS) } }
     Canvas(modifier.fillMaxWidth().aspectRatio(WIDTH_PITCHES / heightPitches(rows))) {
         val pitch = size.width / WIDTH_PITCHES
@@ -26,7 +33,8 @@ fun Vfd(lines: List<String>, modifier: Modifier = Modifier, powered: Boolean = t
         val unlit = ArrayList<Offset>()
         for (line in 0 until rows) {
             for (column in 0 until VFD_COLUMNS) {
-                val glyph = Font5x7.columns(text[line][column])
+                val code = text[line][column].code
+                val glyph = custom?.getOrNull(line)?.takeIf { code < CUSTOM_CODES }?.get(code) ?: Font5x7.columns(text[line][column])
                 val left = column * (Font5x7.WIDTH + CHAR_GAP) * pitch
                 val top = line * (Font5x7.HEIGHT + LINE_GAP) * pitch
                 for (x in 0 until Font5x7.WIDTH) {
@@ -47,6 +55,8 @@ fun Vfd(lines: List<String>, modifier: Modifier = Modifier, powered: Boolean = t
 }
 
 const val VFD_COLUMNS = 16
+/** The display's custom characters, per line: codes 0 to 7 (devices/mr780/docs/protocol.md). */
+private const val CUSTOM_CODES = 8
 const val VFD_LINES = 2
 
 /** The gaps between characters and between the two lines, in dot pitches: as the glass looks, not measured. */

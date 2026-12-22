@@ -125,3 +125,14 @@ class Screen:
 
     def debug(self):
         return {"lines": self.lines, "brightness": self.brightness, "frames": self.frames, "other": self.other}
+
+
+SCROLL_MAX = 10                 # a title moves several characters between two looks a second apart
+
+
+def scrolled(old, new):
+    """True when new is old moved 1 to SCROLL_MAX characters to the left: a long title scrolling, not a change.
+    (At least 6 characters must overlap, so "Volume -36dB" to "-35dB" is never taken for a scroll.)"""
+    if not old or len(old) != len(new):
+        return False
+    return any(old[k:] == new[:-k] for k in range(1, min(SCROLL_MAX, len(old) - 5) + 1))
