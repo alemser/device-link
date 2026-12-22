@@ -107,6 +107,9 @@ The steps, in order:
 
 ## Sending and releasing
 
+The whole procedure, its failures and how to get a Pico back are in the `pico-update` skill: load it before any
+`send.py`. In short:
+
 ```sh
 python3 devices/<dev>/tools/test_*.py                     # every test, from the repo root
 python3 devices/<dev>/tools/send.py                       # to the Pico over Wi-Fi; it confirms or rolls back
