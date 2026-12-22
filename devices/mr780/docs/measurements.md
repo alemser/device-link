@@ -271,7 +271,9 @@ Kept so they are not taken as new findings. Each was repeated and corrected the 
 
 - Line 4 at joint I since the repair, standby and on (0.02 V and 4.7 to 4.8 V expected).
 - **Line 5 on the display board's side**: is it ground there? Unplugged, original flat loose from CN8 only, 200 Ω,
-  contact 5 against joint M.
+  contact 5 against joint M. Page: `connection-test-guide/` (with a reference set taken first on the amp as it is).
+- R150's two ends against I and G, joint 19 against M with everything connected (expected 10 to 15 Ω through R46 and
+  the winding, inferred), and M against PHONO GROUND: the reference for the interposer's connection test.
 - The second leg of DIM, MONO, ◄◄ and ►► against line 5 and against M.
 - The buttons' and knobs' lines with the amp on, other than VOLUME.
 - `D5V`, `VCC`, ±12 V, `ACC` at CN5 with the amp on; how much current line 18 can give beyond the Pico it fed.

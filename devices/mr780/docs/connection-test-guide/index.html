@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780: linha 5 e teste das conexões</title>
+<meta name="claude:search" content="Guia de bancada em português para um amplificador desligado: uma leitura de referência com o flat original, a medição que diz se a linha 5 é terra no lado do display, e o mesmo teste repetido depois com a placa intermediária no lugar. Cartões com fotos marcadas, valores esperados, campos para anotar e um botão para copiar as leituras para o chat.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--warn:light-dark(#9a5b00,#ffb347);--glow:#62f0d2;--tube:#0a1514}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+p,ul,ol{margin:0;max-width:68ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
+.in,main{max-width:1080px;margin:auto;display:grid;gap:18px}
+.top p{color:#b9cbc7}.top b{color:#fff}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.seg{border-top:10px solid #667875;padding:10px 6px 0 0;font-size:15px;line-height:1.3}
+.seg b{display:block;font-size:17px}.seg i{font-style:normal;color:#b9cbc7}
+.seg.now{border-color:var(--glow)}
+section{padding:clamp(28px,4vw,48px) 16px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.col{display:grid;gap:14px}
+figure{margin:0;display:grid;gap:8px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph s{position:absolute;transform:translate(-50%,-50%);background:#000;color:#ffd23e;font:600 15px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;text-decoration:none;white-space:nowrap}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px;max-width:80ch}.stop b{color:var(--red)}
+.info{background:var(--field);padding:14px 18px;border-radius:6px;max-width:80ch}
+input,textarea{font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:5px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:90px}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 120px;gap:12px;align-items:center;background:var(--field);padding:10px 12px;border-radius:6px;border-left:5px solid transparent}
+.row .n{font:700 22px "Barlow Condensed",sans-serif;color:var(--soft)}
+.row small{display:block;font-size:15px;color:var(--soft)}
+.row em{display:block;font-style:normal;font-size:15px;font-weight:600}
+.row.ok{border-left-color:var(--ok)}.row.ok em{color:var(--ok)}
+.row.bad{border-left-color:var(--red)}.row.bad em{color:var(--red)}
+.row.odd{border-left-color:var(--warn)}.row.odd em{color:var(--warn)}
+.say{font-weight:600;padding:12px 16px;border-radius:6px;background:var(--field);border-left:5px solid var(--ok);max-width:80ch}
+.say.bad{border-left-color:var(--red)}.say.odd{border-left-color:var(--warn)}.say:empty{display:none}
+.bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
+button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
+#fb{display:none;max-width:600px;min-height:120px}
+svg text{font:600 13px Barlow,sans-serif;fill:currentColor}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.path{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:1.6em minmax(0,1fr) 92px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<h1>Linha 5 e teste das conexões</h1>
+<p>Tudo com o <b>amp fora da tomada</b> e na escala <b>200 Ω</b>, sem soldar nada. Hoje são os passos 0 a 3: eles medem o amp como ele está e respondem se a linha 5 é terra do lado do display. O passo 4 é para depois, com o interposer pronto, e compara cada leitura com a referência de hoje.</p>
+<div class="path">
+<div class="seg now"><b>0. Segurança</b><i>tomada fora, capacitores descarregados</i></div>
+<div class="seg now"><b>1. Referência</b><i>flat original como está, 10 leituras</i></div>
+<div class="seg now"><b>2. Linha 5</b><i>flat solto só do CN8</i></div>
+<div class="seg now"><b>3. Recolocar</b><i>repetir 1 a 4</i></div>
+</div>
+<p><b>Regras:</b> nenhum fio ou ponte entre pontos. Não se mede nenhuma perna de conector. As pontas do multímetro só tocam nos pontos das fotos. Se uma leitura sair do esperado, repita uma vez. Se repetir, pare e mande no chat.</p>
+</div></div>
+
+<main>
+<section>
+<h2>Como ler o multímetro</h2>
+<ul>
+<li><b>1</b> sozinho na tela quer dizer <b>acima da escala</b> (circuito aberto). Não é "um ohm". Anote <b>1</b>.</li>
+<li>"<b>Perto das pontas</b>" quer dizer até 3 acima do valor das pontas encostadas uma na outra (por exemplo, pontas 00.7: até 03.7).</li>
+<li>"<b>Sobe e chega a 1</b>": a tela começa baixa e vai subindo até o 1. São capacitores carregando, não é curto. Espere até 30 s e anote o valor final. Se ficar parado num número baixo, anote esse número.</li>
+<li>Se a escala de 200 Ω travar no 1, desligue o multímetro e ligue de novo.</li>
+</ul>
+<label class="row" for="L"><span class="n">·</span><span>Pontas encostadas uma na outra, 200 Ω<small>Anote o número (perto de 00.7)</small></span><input id="L" inputmode="decimal" autocomplete="off"></label>
+</section>
+
+<section>
+<h2>Passo 0. Segurança</h2>
+<div class="two">
+<div class="col">
+<ol>
+<li>Amp <b>fora da tomada há pelo menos 10 minutos</b>. Sem caixas, sem fones, nada ligado nas entradas.</li>
+<li>Escala <b>20 V DC</b>, ponta preta em <b>M</b>, vermelha em <b>F</b>, depois em <b>G</b> (foto ao lado). Os dois precisam estar <b>abaixo de 1 V</b>. Com o amp ligado, F fica em uns 35 V.</li>
+<li>Se a tela mostrar 1 (acima da escala) ou mais de 1 V: espere mais 10 minutos e meça de novo. Só passe às leituras de resistência com os dois abaixo de 1 V.</li>
+</ol>
+<label class="row" for="v0f"><span class="n">0a</span><span>F contra M, 20 V DC<em>abaixo de 1 V</em></span><input id="v0f" inputmode="decimal" autocomplete="off"></label>
+<label class="row" for="v0g"><span class="n">0b</span><span>G contra M, 20 V DC<em>abaixo de 1 V</em></span><input id="v0g" inputmode="decimal" autocomplete="off"></label>
+</div>
+<figure><div class="ph"><img src="tube-row.png" alt="Fileira de soldas do tubo no verso da placa do display, com letras de A a M; F, G, I e M marcadas">
+<u style="left:30.9%;top:49.3%"></u><u style="left:37.1%;top:49.3%"></u><u style="left:57.5%;top:49.3%"></u><u style="left:94.4%;top:49.8%"></u></div>
+<figcaption>Verso da placa do display, a fileira do tubo. Os pontos usados aqui: <b>F</b>, <b>G</b> (linha 18, os 5 V do standby), <b>I</b> (linha 4) e <b>M</b> (terra).</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Passo 1. Referência: o amp como está</h2>
+<p><b>Não mexa em nada:</b> o flat original continua encaixado no CN8 e no display, e todos os cabos ficam no lugar. Estas leituras mostram como o amp consertado responde. No passo 4, a mesma lista é medida com o interposer no lugar e o valor de cada leitura tem que repetir.</p>
+<div class="two">
+<figure><div class="ph"><img src="q11-sisters.jpg" alt="Placa principal perto do CN8: fileira de transistores Q11 a Q15 e o resistor R150 embaixo, com suas duas pontas marcadas a e b">
+<u style="left:50%;top:79.3%"></u><s style="left:42%;top:84.5%">a</s>
+<u style="left:59.6%;top:79.3%"></u><s style="left:67%;top:84.5%">b</s></div>
+<figcaption>Placa principal, ao lado do conector do flat. <b>R150</b> (marcado 103) é o resistor de baixo, logo abaixo do Q11. Meça nas duas pontas de solda, <b>a</b> e <b>b</b>. Uma é a linha 4 e a outra os 5 V. Qual é qual não está anotado: as leituras 1 a 4 mostram isso.</figcaption></figure>
+<div class="col">
+<figure><div class="ph"><img src="q11-where.jpg" alt="Placa principal inteira; quadro vermelho no canto do Q11, ao lado do conector do flat"></div>
+<figcaption>Onde fica (placa fora do amp nesta foto).</figcaption></figure>
+<figure><div class="ph"><img src="joint19.jpg" alt="Verso da placa do display: solda M e solda 19 do C21 circuladas"></div>
+<figcaption>No verso da placa do display, abaixo do fim da fileira: a solda <b>19</b> (perna do C21) é a entrada da linha 17, o ACC. <b>M</b> é a mesma M da fileira.</figcaption></figure>
+</div>
+</div>
+<div class="rows" id="ref"></div>
+<p class="say" id="t-ref"></p>
+</section>
+
+<section>
+<h2>Passo 2. A linha 5 no lado do display</h2>
+<div class="two">
+<div class="col">
+<p><b>A pergunta:</b> a linha 5 vai para o terra na placa do display? Na placa principal sozinha ela não vai (21/12). Em novembro, com tudo ligado, ela bipava com o terra. Por isso o mais provável (inferido) é que o terra dela venha do lado do display. A resposta decide se o interposer pode manter a linha 5 no terra dele, ou se ela precisa do mesmo conserto da linha 17.</p>
+<h3>Montar</h3>
+<ol>
+<li>Se o <b>CN8</b> tiver trava, abra. Puxe o flat original para fora, reto. <b>Só no CN8.</b> A outra ponta continua encaixada no display.</li>
+<li>Deixe a ponta solta com os contatos de metal para cima, sem encostar em nada metálico.</li>
+</ol>
+<h3>Achar os contatos</h3>
+<p>O "1" impresso no flat faz parte do "VW-1": não marca o contato 1. Conte pelas bordas, como no desenho.</p>
+<ol>
+<li>Ponta preta em <b>G</b>. Passe a vermelha pelos contatos perto de uma borda e depois da outra. O que <b>bipa com G</b> é o <b>18</b>, e deve ser o <b>4º</b> a partir da borda dele.</li>
+<li>Os três da ponta do 18 conferem a contagem: <b>21</b> (o da borda), <b>20</b> e <b>19</b>.</li>
+<li>Na <b>outra borda</b>: o 1º é o 1, então o <b>4º é o 4</b>, o <b>5º é o 5</b> e o <b>6º é o 6</b>.</li>
+<li>Encoste a ponta <b>no meio de um contato só</b>, de leve, com a ponta inclinada. Os contatos ficam a 1 mm um do outro: uma ponta encostando em dois de uma vez já enganou uma leitura antes.</li>
+</ol>
+</div>
+<figure>
+<svg viewBox="0 0 520 210" role="img" aria-label="Ponta solta do flat com 21 contatos: na borda direita 21, 20, 19 e 18; na borda esquerda 1 a 6" style="width:100%;height:auto">
+<rect x="8" y="20" width="504" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+<g id="strips"></g>
+<text x="8" y="196">borda do 1</text><text x="512" y="196" text-anchor="end">borda do 21</text>
+</svg>
+<figcaption>A ponta solta, vista do lado dos contatos. Do seu lado pode aparecer espelhada: o que vale é a borda. <b>Amarelo</b>: bipa com G. <b>Verde</b>: bipa com M. <b>Azul</b>: cerca de 33 até I. <b>Vermelho</b>: a leitura que decide.</figcaption>
+</figure>
+</div>
+<div class="rows" id="l5"></div>
+<p class="say" id="t-l5"></p>
+<div class="info"><b>O que cada resposta quer dizer</b>
+<ul>
+<li><b>5 perto das pontas</b> (e 6 não): a linha 5 é terra no lado do display, como no amp original. O interposer pode manter a linha 5 no terra dele, e <b>nenhuma outra perna é levantada</b>. Fica certo também o modelo dos apertadores: os botões voltam para o terra.</li>
+<li><b>5 dá 1</b>, com 19 e 20 bipando no mesmo momento: a linha 5 não é terra. O conserto previsto é o mesmo da linha 17: levantar a perna 5 do J1 e a perna 17 do J2 e ligar as duas por um fio. Mande as leituras antes de mexer na placa.</li>
+<li><b>Qualquer valor entre os dois</b> (por exemplo 40, 150): pare e mande no chat.</li>
+</ul></div>
+</section>
+
+<section>
+<h2>Passo 3. Recolocar o flat e conferir</h2>
+<ol>
+<li>Encaixe a ponta solta no <b>CN8</b> do mesmo jeito que estava: os contatos virados para o mesmo lado, reto, até o fundo. Se tiver trava, feche.</li>
+<li>Repita as leituras 1 a 4 do passo 1. Elas têm que dar <b>o mesmo valor</b>. Isso prova que o flat entrou certo nas duas bordas.</li>
+<li>Na próxima vez que ligar o amp, confira que o display acende como antes. Se não acender, desligue da tomada e mande no chat.</li>
+</ol>
+<div class="rows" id="rep"></div>
+<p class="say" id="t-rep"></p>
+</section>
+
+<section>
+<h2>Passo 4. Depois: com o interposer no lugar</h2>
+<div class="stop"><b>Não é para hoje.</b> Só depois de: (1) decidida a linha 5 e, se for o caso, feito o conserto dela; (2) a placa terminada e isolada; (3) o teste de aceitação na bancada (guia do conserto, passo 5) inteiro certo. Se a linha 5 for levantada, no 5.2 desse guia a posição 5 passa a dar <b>1</b>, e não perto das pontas.</div>
+<div class="two">
+<div class="col">
+<h3>Montar</h3>
+<ul>
+<li>Amp fora da tomada há 10 minutos. Refaça o passo 0.</li>
+<li><b>Pico fora do soquete.</b> Nada no USB.</li>
+<li>Os dois flats encaixados como vão ficar: CN8 → J1 e J2 → display. A placa fica apoiada num <b>papelão seco</b>, sem encostar em metal: as soldas de trás estão nuas.</li>
+<li>Pontas encostadas de novo (a anotação abaixo).</li>
+<li>Se esta página estiver em outro aparelho, os campos do passo 1 aparecem vazios: copie neles os valores que você mandou no chat. Sem eles não há comparação.</li>
+</ul>
+<p>As leituras 1 a 10 são as mesmas do passo 1, nos mesmos pontos. A página compara cada uma com a referência. Uma leitura de passagem pode ficar até <b>4 acima</b> da referência, porque o interposer põe mais um flat e dois conectores no caminho. Uma leitura que deu 1 na referência tem que dar 1 de novo.</p>
+<p>A 11 e a 12 usam o furo quadrado <b>GND</b> do interposer (foto).</p>
+</div>
+<figure><div class="ph"><img src="placa-pronta.jpg" alt="O interposer pronto, com o furo quadrado GND marcado no canto de cima à direita">
+<u style="left:79.8%;top:11.6%"></u><s style="left:86%;top:5%">GND</s></div>
+<figcaption>O furo quadrado <b>GND</b>, no canto de cima à direita.</figcaption></figure>
+</div>
+<label class="row" for="L2"><span class="n">·</span><span>Pontas encostadas, no dia do passo 4</span><input id="L2" inputmode="decimal" autocomplete="off"></label>
+<div class="rows" id="run"></div>
+<p class="say" id="t-run"></p>
+<p class="note">O que este teste não cobre: as linhas 1 a 3 passam pelo U1, que está sem energia, e não têm passagem de ponta a ponta. As linhas 6 a 16 e a 21 não têm ponto acessível nos dois lados. O alinhamento delas é deduzido das linhas 4, 17 e 18, que ficam perto das duas bordas do flat. Quem prova que cada linha do interposer não encosta nas vizinhas é o teste de aceitação da bancada.</p>
+</section>
+
+<section>
+<h2>Notas</h2>
+<label for="notes" class="note">O que mais viu (um valor que oscilou, um contato difícil, etc.)</label>
+<textarea id="notes"></textarea>
+</section>
+</main>
+
+<div class="bar"><button id="copy">Copiar leituras para o chat</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Leituras para copiar"></textarea></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='mr780-line5-connection';
+const REF=[
+ {k:1,t:'R150 ponta a ↔ I',e:'Uma das pontas (a ou b) dá cerca de 33 (28 a 45); a outra 1. Inferido: o resistor de 32 Ω antes de I'},
+ {k:2,t:'R150 ponta b ↔ I',e:'Veja a 1'},
+ {k:3,t:'R150 ponta a ↔ G',e:'Uma das pontas bipa (perto das pontas): a que deu 1 até I. A outra 1'},
+ {k:4,t:'R150 ponta b ↔ G',e:'Veja a 3'},
+ {k:5,t:'19 ↔ M (linha 17 contra o terra)',e:'Cerca de 10 a 15 (o R46 de 10 Ω e o enrolamento), ou 1. Inferido. Perto das pontas não'},
+ {k:6,t:'19 ↔ G (linha 17 contra a 18)',e:'Sobe e chega a 1, ou 1 direto'},
+ {k:7,t:'G ↔ M (linha 18 contra o terra)',e:'Sobe e chega a 1. Espere até 30 s'},
+ {k:8,t:'I ↔ M (linha 4 contra o terra)',e:'1 (pode passar por números antes)'},
+ {k:9,t:'I ↔ G (linha 4 contra a 18)',e:'1'},
+ {k:10,t:'M ↔ PHONO GROUND (painel de trás)',e:'Baixo: até uns 6 acima das pontas (o terra passa por dois caminhos de cerca de 2)'}];
+const L5=[
+ {k:'p18',t:'Contato que bipa com G: qual posição a partir da borda dele?',e:'4'},
+ {k:'c21',t:'Contato 21 (o da borda) ↔ M',e:'1'},
+ {k:'c20',t:'Contato 20 ↔ M',e:'Perto das pontas'},
+ {k:'c19',t:'Contato 19 ↔ M',e:'Perto das pontas'},
+ {k:'c4',t:'Contato 4 (4º da outra borda) ↔ I',e:'Cerca de 33 (28 a 45)'},
+ {k:'c5',t:'Contato 5 (5º da outra borda) ↔ M',e:'A leitura que decide'},
+ {k:'c6',t:'Contato 6 ↔ M',e:'Controle: não pode dar perto das pontas'},
+ {k:'c5b',t:'Contato 19 ↔ M de novo, e logo depois o 5 ↔ M: anote o do 5',e:'Igual à leitura do 5'}];
+const RUN=REF.concat([{k:11,t:'GND do interposer ↔ M',e:'Perto das pontas'},{k:12,t:'GND do interposer ↔ PHONO GROUND',e:'Baixo: até uns 6 acima das pontas'}]);
+const row=(p,o)=>`<label class="row" id="w-${p}${o.k}" for="${p}${o.k}"><span class="n">${typeof o.k==='number'?o.k:''}</span><span>${o.t}<small>${o.e}</small><em></em></span><input id="${p}${o.k}" inputmode="decimal" autocomplete="off"></label>`;
+$('ref').innerHTML=REF.map(o=>row('r',o)).join('');
+$('l5').innerHTML=L5.map(o=>row('',o)).join('');
+$('rep').innerHTML=REF.slice(0,4).map(o=>row('q',o)).join('');
+$('run').innerHTML=RUN.map(o=>row('s',o)).join('');
+const strips=[];for(let n=1;n<=21;n++){const x=20+(n-1)*23.5,c={18:'#ffd23e',19:'#2fbf71',20:'#2fbf71',4:'#3ba7ff',5:'#ff3b30'}[n]||'#9aa5a3';strips.push(`<rect x="${x}" y="30" width="14" height="100" rx="2" fill="${c}"/><text x="${x+7}" y="160" text-anchor="middle">${n}</text>`)}
+$('strips').innerHTML=strips.join('');
+
+const ids=[...document.querySelectorAll('input,textarea')].map(e=>e.id).filter(i=>i&&i!=='fb');
+const val=i=>($(i)?.value||'').trim();
+const num=v=>{v=v.toLowerCase().replace(',','.');if(!v)return null;if(/^-?1\.?$/.test(v)||/^(ol|aberto)$/.test(v))return'open';if(/^bip/.test(v))return 0;const n=parseFloat(v);return isNaN(n)?'odd':n};
+const leads=i=>{const n=num(val(i));return typeof n==='number'&&n<5?n:0.7};
+const low=(n,L)=>typeof n==='number'&&n<=L+3;
+const mark=(id,cls,msg)=>{const w=$('w-'+id);if(!w)return;w.classList.remove('ok','bad','odd');if(cls)w.classList.add(cls);w.querySelector('em').textContent=msg||''};
+const say=(id,cls,msg)=>{const e=$(id);e.className='say'+(cls?' '+cls:'');e.textContent=msg||''};
+
+function refCheck(p,L){
+ const r={};for(const o of REF)r[o.k]=num(val(p+o.k));
+ const out=[];
+ const mid=n=>typeof n==='number'&&n>=28&&n<=45;
+ for(const o of REF)mark(p+o.k,'','');
+ if(r[1]!=null&&r[2]!=null){const ok=(mid(r[1])&&r[2]==='open')||(mid(r[2])&&r[1]==='open');mark(p+1,ok?'ok':'odd',ok?'Como esperado':'Diferente do inferido');mark(p+2,ok?'ok':'odd',ok?'Como esperado':'Diferente do inferido');if(!ok)out.push('1–2')}
+ if(r[3]!=null&&r[4]!=null){let ok=(low(r[3],L)&&r[4]==='open')||(low(r[4],L)&&r[3]==='open');if(ok&&r[1]!=null&&r[2]!=null)ok=(mid(r[1])&&r[3]==='open')||(mid(r[2])&&r[4]==='open');mark(p+3,ok?'ok':'odd',ok?'Como esperado':'Diferente do inferido');mark(p+4,ok?'ok':'odd',ok?'Como esperado':'Diferente do inferido');if(!ok)out.push('3–4')}
+ if(r[5]!=null){const bad=low(r[5],L),ok=r[5]==='open'||(typeof r[5]==='number'&&r[5]>=8&&r[5]<=16);mark(p+5,bad?'bad':ok?'ok':'odd',bad?'Linha 17 no terra: repita':ok?'Como esperado':'Diferente do inferido');if(!ok)out.push('5')}
+ for(const k of[6,7,8,9]){if(r[k]==null)continue;const ok=r[k]==='open',bad=low(r[k],L);mark(p+k,ok?'ok':bad?'bad':'odd',ok?'Como esperado':bad?'Baixo: repita':'Anote e mande');if(!ok)out.push(String(k))}
+ if(r[10]!=null){const ok=typeof r[10]==='number'&&r[10]<=L+6;mark(p+10,ok?'ok':'odd',ok?'Como esperado':'Repita');if(!ok)out.push('10')}
+ return{r,out,missing:REF.filter(o=>r[o.k]==null).length};
+}
+
+function cmp(a,b,L){
+ if(a==null||b==null)return null;
+ if(a==='open')return b==='open';
+ if(typeof a==='number')return typeof b==='number'&&b>=a-2&&b<=a+4;
+ return false;
+}
+
+function draw(){
+ const L=leads('L'),L2=leads('L2');
+ const R=refCheck('r',L);
+ say('t-ref',R.out.length?'odd':'',R.missing===REF.length?'':R.out.length?`Diferente do inferido em ${R.out.join(', ')}. O amp está funcionando, então o valor medido é o verdadeiro. Repita essas uma vez e mande no chat antes do passo 4.`:R.missing?`Até aqui, como esperado. Faltam ${R.missing}.`:'Referência completa e como esperado.');
+
+ const v={};for(const o of L5)v[o.k]=o.k==='p18'?val('p18'):num(val(o.k));
+ const mid=n=>typeof n==='number'&&n>=28&&n<=45;
+ const ctl={p18:v.p18===''?null:v.p18.replace(/[^0-9]/g,'')==='4',c21:v.c21==null?null:v.c21==='open',c20:v.c20==null?null:low(v.c20,L),c19:v.c19==null?null:low(v.c19,L),c4:v.c4==null?null:mid(v.c4)};
+ for(const k in ctl)mark(k,ctl[k]==null?'':ctl[k]?'ok':'bad',ctl[k]==null?'':ctl[k]?'Confere':'Não confere');
+ mark('c6',v.c6==null?'':low(v.c6,L)?'bad':'ok',v.c6==null?'':low(v.c6,L)?'Baixo: o 5 fica sem resposta':'Ok, não é terra');
+ const c5=v.c5,c5b=v.c5b,cls5=n=>n==null?null:low(n,L)?'gnd':n==='open'?'open':'mid';
+ mark('c5',c5==null?'':cls5(c5)==='mid'?'odd':'ok',c5==null?'':{gnd:'Terra',open:'Não é terra',mid:'Valor intermediário'}[cls5(c5)]);
+ mark('c5b',c5b==null?'':cls5(c5b)===cls5(c5)?'ok':'odd',c5b==null?'':cls5(c5b)===cls5(c5)?'Repetiu':'Não repetiu');
+ const cv=Object.values(ctl),bad=cv.some(x=>x===false),miss=cv.some(x=>x==null)||c5==null||c5b==null||v.c6==null;
+ let m='',k='';
+ if(bad){m='A contagem ou o contato não confere (veja as marcadas). Não conclua nada sobre o 5. Recomece pelo contato que bipa com G.';k='bad'}
+ else if(v.c6!=null&&low(v.c6,L)){m='O contato 6 também deu baixo: não dá para saber se o 5 é terra ou se a ponta encostou em dois contatos. Pare e mande no chat.';k='bad'}
+ else if(!miss&&cls5(c5)!==cls5(c5b)){m='As duas leituras do 5 não repetiram. Pare e mande no chat.';k='odd'}
+ else if(!miss&&cls5(c5)==='gnd'){m='A linha 5 é terra no lado do display. Nenhuma perna a mais é levantada. Mande as leituras.';k=''}
+ else if(!miss&&cls5(c5)==='open'){m='A linha 5 não é terra no lado do display. O conserto previsto é o mesmo da linha 17. Mande as leituras antes de mexer na placa.';k='odd'}
+ else if(!miss){m='O 5 deu um valor intermediário. Pare e mande no chat.';k='odd'}
+ else if(Object.values(v).some(x=>x!=null&&x!=='')){m='Até aqui, sem conclusão. Complete as leituras.';k=''}
+ say('t-l5',k,m);
+
+ let qd=0,qb=[];for(const o of REF.slice(0,4)){const a=R.r[o.k],b=num(val('q'+o.k));const c=cmp(a,b,L);mark('q'+o.k,c==null?'':c?'ok':'bad',c==null?(b!=null&&a==null?'Falta a referência':''):c?'Igual à referência':'Diferente da referência');if(c!=null)qd++;if(c===false)qb.push(o.k)}
+ say('t-rep',qb.length?'bad':'',qb.length?`Diferente da referência em ${qb.join(', ')}: o flat pode não ter entrado certo. Tire, encaixe de novo e repita. Não ligue o amp antes de dar igual.`:qd===4?'Igual à referência: o flat voltou certo.':'');
+
+ let sd=0,sb=[],stop=false;
+ for(const o of RUN){const b=num(val('s'+o.k));let c=null,msg='';
+  if(o.k>10){if(b!=null){c=typeof b==='number'&&b<=L2+(o.k===12?6:3);msg=c?'Como esperado':'Não é terra: pare'}}
+  else{const a=R.r[o.k];c=cmp(a,b,L2);if(c!=null)msg=c?'Igual à referência':'Diferente da referência';else if(b!=null&&a==null)msg='Falta a referência'}
+  if(o.k===5&&b!=null&&low(b,L2)){c=false;msg='Linha 17 no terra: PARE';stop=true}
+  if(o.k===7&&b!=null&&low(b,L2)){c=false;msg='Linha 18 no terra: PARE';stop=true}
+  mark('s'+o.k,c==null?'':c?'ok':'bad',msg);if(c!=null)sd++;if(c===false)sb.push(o.k)}
+ const noref=RUN.some(o=>o.k<=10&&num(val('s'+o.k))!=null&&R.r[o.k]==null);
+ say('t-run',stop||sb.length?'bad':noref?'odd':'',stop?'PARE. Não ligue o amp. Tire o interposer e mande as leituras.':noref?'Falta a referência do passo 1 neste aparelho: sem ela não há comparação. Preencha o passo 1 com os valores anotados no chat.':sb.length?`Diferente em ${sb.join(', ')}. Repita essas. Se repetir, o interposer não fica: mande no chat.`:sd===RUN.length?'Tudo igual à referência. Mande as leituras: a ligação com a placa vem depois, com o seu sinal.':sd?`Até aqui, igual. Faltam ${RUN.length-sd}.`:'');
+}
+
+const LAB={L:'Pontas',L2:'Pontas (passo 4)',v0f:'0a F–M V',v0g:'0b G–M V',notes:'Notas'};
+REF.forEach(o=>{LAB['r'+o.k]='R'+o.k;LAB['q'+o.k]='Rep'+o.k});
+RUN.forEach(o=>LAB['s'+o.k]='P4.'+o.k);
+L5.forEach(o=>LAB[o.k]={p18:'Posição do 18',c21:'21–M',c20:'20–M',c19:'19–M',c4:'4–I',c5:'5–M',c6:'6–M',c5b:'5–M de novo'}[o.k]);
+const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+for(const i of ids)$(i).addEventListener('input',()=>{save();draw()});
+$('copy').onclick=async()=>{
+ const g=(t,list)=>{const p=list.filter(i=>val(i)).map(i=>LAB[i]+'='+val(i));return p.length?t+': '+p.join('; '):''};
+ const out=['MR 780, linha 5 e conexões',
+  g('Geral',['L','v0f','v0g']),
+  g('Referência',REF.map(o=>'r'+o.k)),
+  g('Linha 5',L5.map(o=>o.k)),
+  g('Recolocado',REF.slice(0,4).map(o=>'q'+o.k)),
+  g('Com o interposer',['L2'].concat(RUN.map(o=>'s'+o.k))),
+  val('notes')?'Notas: '+val('notes'):''].filter(Boolean);
+ const t=out.join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}
+};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+draw();
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
