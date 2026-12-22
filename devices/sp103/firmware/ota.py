@@ -11,6 +11,10 @@ Shared base (firmware-base/): change it there and copy it with copy_base.py --al
 
 After apply the new version is on trial (update.json). The bridge calls confirm() once it proves healthy; if it
 doesn't, main.py restores old/.
+
+new/ and old/ mend themselves (_folder()): before they are written, a file is tried in them, and one that takes no
+file (a file of that name, a damaged entry) is moved to stray/, or removed, and made again. On 2026-12-22 the MR 780's
+new/ was listed but took no file (ENOENT on every PUT), and only USB could have mended it.
 """
 
 import gc
@@ -28,6 +32,8 @@ OLD = "old"
 NEW = "new"
 LOCKED = ("main.py", "secrets.py")   # USB only: the gatekeeper and the secrets
 DELETE = ".del"                 # new/<name>.py.del = delete <name>.py at apply
+STRAY = "stray"                 # where a broken new/ or old/ goes (main.py's name)
+PROBE = ".probe"
 
 
 def _marker():
@@ -89,11 +95,56 @@ def _copy(src, dst):
             b.write(buf[:n])
 
 
-def _clear(folder):
-    for name in _ls(folder):
-        os.remove(_path(folder, name))
+def _takes_files(folder):
+    """True when a file can be written in folder and removed again."""
+    try:
+        open(_path(folder, PROBE), "wb").close()
+        os.remove(_path(folder, PROBE))
+        return True
+    except OSError:
+        return False
+
+
+def _set_aside(name):
+    """Moves name to stray/ (kept: it may tell what went wrong); removed if that fails."""
+    try:
+        os.mkdir(STRAY)
+    except OSError:
+        pass
+    n = 0
+    while "%s.%d" % (name, n) in _ls(STRAY):
+        n += 1
+    try:
+        os.rename(name, _path(STRAY, "%s.%d" % (name, n)))
+        return
+    except OSError:
+        pass
+    for drop in (os.remove, os.rmdir):
+        try:
+            drop(name)
+            return
+        except OSError:
+            pass
+
+
+def _folder(folder):
+    """folder as a directory that takes files, made again if it doesn't. Raises OSError if even that fails."""
     if folder not in os.listdir():
         os.mkdir(folder)
+    if _takes_files(folder):
+        return
+    print("update: %s/ takes no file: set aside and made again" % folder)
+    _set_aside(folder)
+    if folder not in os.listdir():
+        os.mkdir(folder)
+    if not _takes_files(folder):
+        raise OSError("%s/ takes no file, even made again: the flash needs a look over USB" % folder)
+
+
+def _clear(folder):
+    _folder(folder)
+    for name in _ls(folder):
+        os.remove(_path(folder, name))
 
 
 def _program(folder=""):
@@ -159,8 +210,7 @@ async def _stage(req, name):
     if not _valid_name(name):
         await discard(req)
         raise ValueError("%s cannot be updated over Wi-Fi" % name)
-    if NEW not in os.listdir():
-        os.mkdir(NEW)
+    _folder(NEW)
     path = _path(NEW, name)
     left = req.length
     with open(path, "wb") as f:
@@ -193,8 +243,7 @@ def _stage_delete(name):
         raise ValueError("%s cannot be deleted over Wi-Fi" % name)
     if name not in _program():
         raise ValueError("%s is not on the Pico" % name)
-    if NEW not in os.listdir():
-        os.mkdir(NEW)
+    _folder(NEW)
     open(_path(NEW, name + DELETE), "wb").close()
 
 
