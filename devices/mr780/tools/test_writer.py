@@ -226,28 +226,17 @@ for level in (True, False):
     assert not writer.find_gap(lambda: level, ticks, lambda a, b: a - b)
     assert writer.FIND_GAP_US <= clock[0] <= writer.FIND_GAP_US + 40
 
-# SAFETY: writer.py makes no Pin and releases none; it takes hold.py's objects: the three writer pins, and S, which
-# only _switch sets to 1, and only in a gap; everything else may only put it back to 0.
+# SAFETY: writer.py makes no Pin and releases none; it takes hold.py's three writer pins and never S (glass.py's
+# keeper owns S); the pins rest at the bus's rest after a dry run.
 import hold     # noqa: E402
 src = open(os.path.join(FW, "writer.py")).read()
 code = re.sub(r'"""[\s\S]*?"""', "", "\n".join(l.split("  #")[0] for l in src.splitlines()))
-assert "Pin(" not in code and "Pin.IN" not in code and ".init(" not in code
-assert "S_PIN" not in code and "PRESSER" not in code
-assert re.findall(r"hold\.held\[(\d)\]", code) == ["0", "1", "2", "3"]
-sets = re.findall(r"self\.s\.value\(([^)]+)\)", code)
-assert sorted(sets) == ["0", "0", "to"], sets
-switch = code.split("def _switch")[1].split("\n    def ")[0]
-assert "find_gap" in switch and switch.index("find_gap") < switch.index("self.s.value(to)")
-assert "disable_irq" in switch and "enable_irq(irq)" in switch.split("finally")[1]
-assert re.findall(r"self\._switch\((\d)\)", code) == ["1", "0"]
-assert re.findall(r"mem32\[([^\]]+)\]", code) == ["SIO_GPIO_IN"], "mem32 only read, the input register"
-dry = code.split("async def dry_run")[1].split("\n    def ")[0].split("\n    async def ")[0]
-assert "self.s" not in dry and "_switch" not in dry, "a dry run never touches S"
-show = code.split("async def _take")[1].split("\n    async def ")[0]
-assert show.index("self._rest(True)") < show.index("self._switch(1)") < show.index("self._send(frames)")
-assert show.index("self._switch(0)") < show.index("self._rest(False)"), "pins to 0 only once S is back"
-assert writer.SHOW_MS == (500, 10_000) and writer.CS_MAIN_BIT == 1 << 4
-assert "self._take(" in code.split("async def show")[1].split("async def _take")[0]
+assert "Pin(" not in code and "Pin.IN" not in code and ".init(" not in code and "mem32" not in code
+assert "disable_irq" not in code, "glass.py times the sends"
+assert "S_PIN" not in code and "PRESSER" not in code and not re.search(r"self\.s\b", code)
+assert re.findall(r"hold\.held\[(\d)\]", code) == ["0", "1", "2"]
+dry = code.split("async def dry_run")[1]
+assert "self._rest(True)" in dry.split("finally")[1], "pins back at the bus's rest"
 # Brightness: DIM's own frame, read back by the reader as DIM's levels
 assert writer.brightness_frame(0x70) == b"\x50\x70"
 for level, name in ((0x20, "low"), (0x70, "medium"), (0xFF, "high")):

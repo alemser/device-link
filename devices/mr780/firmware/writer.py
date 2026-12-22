@@ -1,28 +1,16 @@
 """The display writer: makes the frames the main board sends to the VFD, with the main board's own timing, on the
-interposer's writer pins, reads them back from those same pins, and (show) gives them to the display for a while.
+interposer's writer pins, and reads them back from those same pins. glass.py decides when the display gets them.
 
   GP7  data          -> U1's I1 for line 1
   GP8  clock         -> U1's I1 for line 2
   GP9  chip select   -> U1's I1 for line 3
 
-U1 (74HCT157) passes its I1 inputs to the display only while its S input (GP10) is high. A dry run never touches
-S. A show (docs/interposer.md, "Firmware requirements"):
-
-  1. only with the amp on, past the warm-up, and the reader seeing screens (requirement 4);
-  2. the writer's pins go to the bus's rest first (chip select and clock 1, data 0), the same levels the main board's
-     lines have between screens, so the switch itself gives the display no edge;
-  3. S goes high only in the ~19.8 ms gap after a screen: QUIET_US after the main board's chip select has risen
-     (requirement 2), interrupts off for that wait only (FIND_GAP_US at most);
-  4. the two frames are sent and read back; a mismatch ends the show at once;
-  5. S goes back to 0 in the same kind of gap; the main board's next screen restores its own text within 26 ms;
-  6. a one-shot timer puts S back to 0 GUARD_MS after the show should have ended, and the watchdog resets a hung
-     Pico (requirement 3).
-
-While S is high the main board's frames reach nothing: a DIM press or a volume change in that time is not shown
-until S is back (requirement 9 is not written: shows are short).
+U1 (74HCT157) passes its I1 inputs to the display only while its S input (GP10) is high; glass.py's keeper owns S.
+Between frames the three pins rest as the main board's lines rest between screens (chip select and clock 1, data 0),
+so S can switch with no edge reaching the display.
 
 SAFETY: the three pins are the Pin objects hold.py made (outputs since the first second, RP2350 erratum E9); they
-are never released to inputs. Outside a dry run they rest at 0.
+are never released to inputs.
 
 The timing, measured on the main board's frames (captures/on-idle-2026-11-23, 2 MHz; docs/protocol.md):
 chip select falls 13 µs before the first clock fall; clock low 14 µs, high 6 µs; the data changes in the middle of
@@ -40,8 +28,6 @@ SIO_GPIO_IN = 0xD0000004        # RP2350: every pin's input level, one bit each
 CS_MAIN_BIT = 1 << 4            # GP4: the main board's chip select, as the display reader sees it (line 3)
 QUIET_US = 300                  # chip select high this long after a rise: the gap after a screen (13 µs inside one)
 FIND_GAP_US = 80_000            # three screens
-SHOW_MS = (500, 10_000)
-GUARD_MS = 3000
 COMMAND_OF = {line: command for command, line in LINE_COMMANDS.items()}
 
 
@@ -143,7 +129,7 @@ def _program():
 
 
 class Writer:
-    def __init__(self, screen=None, power=None, on_change=None):
+    def __init__(self, screen=None):
         import rp2
         from array import array
         import hold
@@ -151,14 +137,9 @@ class Writer:
         from pio_ring import PioRing, PIO_BASE, TXF0, DREQ_PIO_TX0
         data, clock, select = hold.held[0], hold.held[1], hold.held[2]
         self.screen = screen            # screen.Screen: what the amp shows, the default text of a dry run
-        self.power = power              # power.Power: a show only with the amp on
-        self.on_change = on_change      # the state changed (the brightness the Pico set)
-        self.s = hold.held[3]           # GP10, U1's S: 0 = the display gets the main board
-        self._guard = None
-        self.shows = 0
-        self.last_show = None
+        self._busy_until = None         # ticks_ms when the frames being sent are out
         self.sm = rp2.StateMachine(SM_ID, _program(), freq=1_000_000, out_base=data, set_base=clock)
-        self._rest(False)
+        self._rest(True)
         self.sm.active(1)
         pio, sm = divmod(SM_ID, 4)
         self._fifo = PIO_BASE[pio] + TXF0 + 4 * sm
@@ -180,7 +161,21 @@ class Writer:
         self.sm.exec("set(pindirs, 3)")
         self.sm.exec("mov(pindirs, invert(null))")
 
+    def sending(self):
+        import time
+        if self._busy_until is not None and time.ticks_diff(self._busy_until, time.ticks_ms()) > 0:
+            return True
+        self._busy_until = None
+        return False
+
+    def drain(self):
+        """Forgets what the read-back holds, before a send that will be checked."""
+        for _ in self.back.read():
+            pass
+
     def _send(self, frames):
+        import time
+        self._busy_until = time.ticks_add(time.ticks_ms(), send_ms(frames))
         self._words = self._array("I", words(frames))
         self.dma.config(read=self._words, write=self._fifo, count=len(self._words), ctrl=self._ctrl, trigger=True)
 
@@ -197,7 +192,8 @@ class Writer:
         return got
 
     async def dry_run(self, lines):
-        """Sends the two lines on the writer pins with S left at 0 and compares what the pins carried."""
+        """Sends the two lines on the writer pins and compares what the pins carried. Only while S is at 0 (glass.py
+        checks): then nothing reaches the display."""
         import asyncio
         frames = [frame(i, text) for i, text in enumerate(lines)]
         self.busy = True
@@ -210,7 +206,7 @@ class Writer:
             await asyncio.sleep_ms(send_ms(frames) + 5)
             got = self._read_back()
         finally:
-            self._rest(False)
+            self._rest(True)
             self.busy = False
         self.runs += 1
         ok = got == frames
@@ -218,136 +214,3 @@ class Writer:
         self.last = {"ok": ok, "lines": list(lines), "sent": [f.hex() for f in frames],
                      "read_back": [f.hex() for f in got]}
         return self.last
-
-    def _may_show(self):
-        """None, or why a show can't start now."""
-        if self.busy:
-            return "busy"
-        if not self.power or self.power.state != "on":
-            return "the amp is not on"
-        scr = self.screen
-        if scr is None or not scr.seen or scr.frames < 10:
-            return "the reader has not seen the main board's screens yet"
-        if scr.warmup_s is not None:
-            return "the valves are warming up"
-        return None
-
-    def _switch(self, to):
-        """S to `to` inside the gap after a screen. False when no gap came (S left as it was)."""
-        import machine
-        import time
-        from machine import mem32
-        irq = machine.disable_irq()
-        try:
-            if not find_gap(lambda: mem32[SIO_GPIO_IN] & CS_MAIN_BIT, time.ticks_us, time.ticks_diff):
-                return False
-            self.s.value(to)
-            return True
-        finally:
-            machine.enable_irq(irq)
-
-    def _arm_guard(self, ms):
-        from machine import Timer
-        self._guard = Timer(mode=Timer.ONE_SHOT, period=ms, callback=lambda t: self.s.value(0))
-
-    def _disarm_guard(self):
-        if self._guard is not None:
-            self._guard.deinit()
-            self._guard = None
-
-    async def show(self, lines, ms):
-        """Gives the display these two lines for `ms`, then gives it back to the main board."""
-        frames = [frame(i, text) for i, text in enumerate(lines)]
-        ms = max(SHOW_MS[0], min(SHOW_MS[1], ms))
-        return await self._take(frames, ms, {"lines": list(lines), "ms": ms})
-
-    async def brightness(self, level):
-        """The display's brightness, as DIM sets it (0x20 low, 0x70 medium, 0xFF high, or any level between): one
-        brightness frame, then the display goes straight back to the main board. It stays until DIM is pressed or
-        the amp sends its own (at power-on)."""
-        r = await self._take([brightness_frame(level)], 0, {"level": level})
-        if r.get("switched") and r.get("read_back_ok") and self.screen is not None:
-            self.screen.brightness = BRIGHTNESS_LEVELS.get(level, "custom")
-            if self.on_change:
-                self.on_change()
-        return r
-
-    async def _take(self, frames, ms, r):
-        """The display for these frames and `ms` more, then back to the main board."""
-        import asyncio
-        import time
-        why = self._may_show()
-        if why:
-            raise ValueError(why)
-        self.busy = True
-        r.update({"switched": False, "read_back_ok": None, "back": None})
-        try:
-            self._rest(True)
-            await asyncio.sleep_ms(2)
-            for _ in self.back.read():
-                pass
-            if not self._switch(1):
-                r["error"] = "no gap between screens found: nothing switched"
-                return r
-            t0 = time.ticks_ms()
-            r["switched"] = True
-            self._arm_guard(ms + GUARD_MS)
-            self._send(frames)
-            await asyncio.sleep_ms(send_ms(frames) + 5)
-            got = self._read_back()
-            r["read_back_ok"] = got == frames
-            if r["read_back_ok"]:
-                await asyncio.sleep_ms(max(0, ms - time.ticks_diff(time.ticks_ms(), t0)))
-            r["held_ms"] = time.ticks_diff(time.ticks_ms(), t0)
-        finally:
-            if self.s.value():
-                for _ in range(5):
-                    if self._switch(0):
-                        r["back"] = "in a gap"
-                        break
-                    await asyncio.sleep_ms(20)
-                else:
-                    self.s.value(0)     # the bus stopped while shown (standby, tuning): no screen to cut into
-                    r["back"] = "forced, the bus had stopped"
-            self._disarm_guard()
-            self._rest(False)
-            self.busy = False
-        self.shows += 1
-        self.last_show = r
-        return r
-
-    async def handle(self, req, writer):
-        """GET /writer: the state. POST /writer?dry=1[&l1=..&l2=..]: one dry run, by default with the two lines
-        the amp is showing. POST /writer?show=1&l1=..&l2=..[&ms=3000]: the two lines on the display for ms.
-        POST /writer?bright=0x70: the display's brightness."""
-        from web import discard, reply_json
-        await discard(req)
-        if req.method == "POST":
-            q = req.query
-            if "bright" in q:
-                try:
-                    level = int(q["bright"], 0)
-                    return await reply_json(writer, await self.brightness(level))
-                except ValueError as e:
-                    return await reply_json(writer, {"error": str(e)}, "409 Conflict")
-            if q.get("show") == "1":
-                try:
-                    result = await self.show([q.get("l1", ""), q.get("l2", "")], int(q.get("ms", 3000)))
-                except ValueError as e:
-                    return await reply_json(writer, {"error": str(e)}, "409 Conflict")
-                return await reply_json(writer, result)
-            if q.get("dry") != "1":
-                return await reply_json(writer, {"error": "dry=1 or show=1"}, "400 Bad Request")
-            if self.busy:
-                return await reply_json(writer, {"error": "busy"}, "409 Conflict")
-            shown = self.screen.lines if self.screen else ["", ""]
-            try:
-                result = await self.dry_run([q.get("l1", shown[0]), q.get("l2", shown[1])])
-            except ValueError as e:
-                return await reply_json(writer, {"error": str(e)}, "400 Bad Request")
-            return await reply_json(writer, result)
-        if req.method != "GET":
-            return await reply_json(writer, {"error": "GET or POST"}, "405 Method Not Allowed")
-        await reply_json(writer, {"s": self.s.value(), "may_show": self._may_show() or "yes", "runs": self.runs,
-                                  "passed": self.passed, "last": self.last, "shows": self.shows,
-                                  "last_show": self.last_show})

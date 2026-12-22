@@ -329,6 +329,20 @@ Brightness written by the Pico, firmware `46953087`, 15:50:03 to 15:50:21, the o
 owner saw the brightness change at every step and end at high, as before.** Then, firmware `d841a3e6`, the app's DIM
 key through `/control` three times (15:52:25 to 15:52:33): low, medium, high in `/state`.
 
+The owner's names on the display (`glass.py`), evening, amp on, the owner turning SOURCE and watching. Firmware
+`48d0c89f`: the display held by a PIO keeper (S switched only in the gap after a screen, a 400 ms lease renewed every
+50 ms), line 1 replaced by the owner's name, each frame sent whenever it changed. **The owner saw `Yamaha CD-S300`, and
+the other names, but with many wrong characters on the screen, on every renamed input.** 30 sends, every read-back
+right, no frame of the main board's unknown to the Pico. Inferred, not measured: while S is the Pico's, the main
+board's clock or data still reaches the tube (through U1 or by coupling on the flats), so its pulses spoil a frame
+of the Pico's sent at the same time; the main board's pulses alone write nothing, since the tube's chip select is the
+Pico's. The three shows earlier the same day had started each send in the gap after a screen.
+
+Firmware `ff62097f`: every send starts in that gap (interrupts off for the wait and the start only), as the shows
+did. **The owner: clean, no wrong character on any input.** 31 sends, 5 takes, 3 give-backs, every read-back right.
+One lapse right after the restart: the program renewed the lease late once, the keeper gave the display back by
+itself, and the Pico took it again.
+
 One update was refused by the Pico with `ENOENT` in the middle of the file swap (15:22, right after those faulty dry
 runs). Going back to the kept version and sending again worked. Cause not known; the Pico's files matched the repo
 afterwards (hashes). It happened again at 15:37 (after the shows): the new files were in place, the marker said

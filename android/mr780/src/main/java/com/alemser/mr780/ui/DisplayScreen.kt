@@ -59,7 +59,7 @@ fun DisplayScreen(
     ) {
         Title("Display")
         Glass(Modifier.fillMaxWidth()) {
-            Vfd(state?.lcd.orEmpty(), Modifier.padding(horizontal = 12.dp, vertical = 22.dp), powered = state?.on == true,
+            Vfd(state?.shown.orEmpty(), Modifier.padding(horizontal = 12.dp, vertical = 22.dp), powered = state?.on == true,
                 level = vfdLevel(state?.brightness))
         }
         if (amp.has(DIM)) {

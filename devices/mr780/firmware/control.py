@@ -38,7 +38,7 @@ class Control:
         self.remote = remote
         self.selector = selector        # inputs.Selector: the select_<id> keys and the input tracking
         self.panel = None               # panel.Panel, set by ponte.py: the panel keys the remote lacks
-        self.writer = None              # writer.Writer, set by ponte.py: DIM, as the display's brightness
+        self.writer = None              # glass.Glass, set by ponte.py: DIM, as the display's brightness
 
     def press_key(self, key):
         """One remote key from the bridge itself (the sleep timer, night.py): the error text, or None once sent."""
