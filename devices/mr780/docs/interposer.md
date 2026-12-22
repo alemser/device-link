@@ -122,6 +122,10 @@ that, flat contacts and connector included.
 
 ## What is left, in order
 
+Steps 1 and 4 are on the bench page `connection-test-guide/` (https://claude.ai/artifact/9EsW9vX67YkV22QMqYPuTz).
+That page also takes a reference first: ten readings on the amp as it is, with the original flat. Step 4 repeats the
+same ten readings with the board in and compares each one to the reference, so no expected value has to be guessed.
+
 1. **Line 5 on the display side** (on the amp, not the board). Unplugged, original flat loose from CN8 only, 200 Ω:
    contact 5 of the free end against joint M (count from contact 18, which beeps with joint G; 19 and 20 beep with M).
    - About the leads' value: line 5 is ground on the display side, as in the original amp. The board may keep it on
@@ -132,11 +136,22 @@ that, flat contacts and connector included.
    outside the main board made line 5 beep with the chassis in November.
 2. **Finish the board**: the wire tip under D1, the yellow loop, every bare end insulated.
 3. **Acceptance test on the bench** (`interposer-fix-guide/`, step 5): 5.2, 5.3, 5.4, no Pico, no power.
-4. **Connection test in the amp, unplugged, without the Pico**: both flats seated as they will stay. Every line end to
-   end through both flats; line 17 to ground `1`, and to 16 and 18 `1`; line 18 to ground `1` after the capacitors
-   charge; line 4 to ground about 10 kΩ, as with the original flat, and to 18 `1`. Probe points: the board's test
-   points and Q drains, display joints G, I, M, the main board's Q11–Q14 lone legs. No connector leg is probed. Any
-   change to a flat afterwards voids it. (A Pico in the socket adds paths through its pins; it stays out.)
+4. **Connection test in the amp, unplugged, without the Pico**: both flats seated as they will stay, the board on dry
+   cardboard. The same ten readings as the reference, on 200 Ω:
+   - R150's two ends against I and against G (line 4 and, inferred, line 18 end to end);
+   - joint 19 against M and against G (line 17 to ground, and line 17 to line 18);
+   - G against M, I against M, I against G;
+   - M against PHONO GROUND.
+
+   Then the board's GND pad against M and against PHONO GROUND. A through-path may read up to 4 above the reference,
+   and an open path must stay `1`.
+
+   Line 17 against ground is **not** expected to read `1` with everything connected: R46 (10 Ω) and the winding are
+   behind it (inferred), and in November it beeped with the chassis. What matters is that it matches the reference
+   and doesn't drop to the leads' value.
+
+   Not covered: lines 1–3 go through U1, which is unpowered, and lines 6–16 and 21 have no point on both sides; the
+   bench acceptance test covers them. No connector leg is probed. Any change to a flat afterwards voids the test.
 5. **U1**, either on the bench (the Pico on USB sets fixed levels on lines 1–3, read at J2 with the meter) or at the
    first power-up. Never by feeding line 18 in the amp: that rail feeds the microcontroller, the tube's logic and
    the IR receiver.
