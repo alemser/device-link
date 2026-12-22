@@ -13,3 +13,6 @@ docs/manual/
 
 # Wi-Fi name and password: only on the computer and the Pico, never on GitHub
 firmware/secrets.py
+
+# The Pico's diagnosis record (tools/diag_pull.py): track titles, local only
+diag-logs/
