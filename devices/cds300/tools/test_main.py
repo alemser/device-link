@@ -87,6 +87,19 @@ write("old/secrets.py", "stale")
 write("update.json", json.dumps({"state": "ok", "version": "v2"}))
 
 g = load()
+assert sys.path, "main.py puts sys.path back after its own imports"
+# Files that would stand in for a built-in module (2026-12-22: the settings written as "time.mpy" killed every boot):
+# moved aside at the start, the program's own files left alone
+write("time.mpy", '{"vu": {"on": false}}')
+write("asyncio.py", "x")
+write("timer.py", "mine")
+g["_stray"]()
+assert sorted(os.listdir("stray")) == ["asyncio.py", "time.mpy"] and read("stray/time.mpy").startswith('{"vu"')
+assert not os.path.exists("time.mpy") and read("timer.py") == "mine"
+os.remove("timer.py")
+src = SOURCE.split("def _read")[0]
+assert src.index("sys.path[:] = [p for p in _PATH") < src.index("\nimport time") < src.index("sys.path[:] = _PATH"), \
+    "the built-ins imported with the flash off sys.path"
 # A confirmed version that crashes at every boot: 1, 2 crash; the 3rd goes back to old/
 assert boot(g, True) == "reset" and json.load(open("health.json")) == {"boots": 1}
 assert boot(g, True) == "reset" and read("ponte.py") == "new"

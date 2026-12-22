@@ -217,16 +217,28 @@ finished. The Oceano's log shows the Pico's last answer at 20:08. From then on i
 not after the owner switched the amp off at its rear switch, and not after 10 minutes unplugged. Nothing else changed:
 the amp played on normally, showing its own input names.
 
-**Why the Pico didn't come back (inferred, from main.py as it was):** a version only went back to the one before
-while it was on trial. `58a8e122` was confirmed, so if the fifth update left the files broken without reaching
-"trial", or the files were damaged, every boot crashed and nothing went back. Not known until it is read over USB:
-what is on the Pico's flash, and `crash.txt`.
+**Why the Pico didn't come back (measured over USB, the same evening):** the fifth update had been applied
+(`update.json`: version `4e7f7639` on trial, "boots": 0), but no boot of it was ever recorded, and there was no
+`crash.txt`. On the root of the flash was a file `time.mpy` of 282 bytes holding **the settings** (`settings.json`
+with the meters off): a save of the settings had come out under that name. MicroPython took it for the `time` module,
+so `main.py` died at `import time`, on its first lines, at every boot: before the Wi-Fi, before counting the boot,
+before going back. Running `import main` by hand showed `ValueError: incompatible .mpy file`.
+
+How a save came out as `time.mpy` is **not known**. Inferred: memory damaged while the meters' timer ran with
+interrupts off ("time.mpy" is the name MicroPython builds when it looks for the module `time`). Every file the
+Pico held is kept on the computer (`diag-logs/pico-lost-2026-12-22/`, not in git: it has the Wi-Fi password).
+
+**Recovered over USB (2026-12-22, ~21:30):** the Pico out of its socket, on the computer only; `time.mpy` moved to
+`stray/`; the whole `firmware/` copied (every file's hash checked), the meters off in the settings, `update.json`
+"ok". `import main` ran it: on the Wi-Fi at once, version `4533a3d2`.
 
 **Fixed in the firmware (2026-12-22):**
 
 - the meters' wait for the gap runs with interrupts on (requirement 11), gives up after 30 ms, and starts a few ms
   before the gap instead of 12;
 - no meters at start-up or during an update (requirement 12);
+- `main.py` imports its built-ins with the flash off `sys.path`, so no file can stand in for them, and moves any
+  `.mpy` or built-in-named file to `stray/` at every start;
 - `main.py` (shared base) counts boots that never get healthy, whatever the version: the 3rd goes back to `old/`,
   the 6th starts a rescue that only joins the Wi-Fi and takes files (`tools/send.py --rescue`). This `main.py`
   reaches the Pico only over USB, so it goes on in the recovery below.
