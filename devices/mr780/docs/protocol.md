@@ -17,6 +17,12 @@ the chip select and C the data, and in one taken through the interposer A is the
 
 Measured timing (2 MHz capture): clock high 6–6.5 µs, low 13–14 µs (about 51 kHz); one byte every ~173 µs.
 
+In detail (`captures/on-idle-2026-11-23`, measured again on 2026-12-22 for `firmware/writer.py`): chip select falls
+13 µs before the first clock fall, with the clock high and the data at 0; the data changes 6 to 8 µs after each clock
+fall, in the middle of the low; between two bytes the clock stays high for 19 µs (33 µs from rising edge to rising
+edge, against 20 µs inside a byte); chip select rises 6.5 µs after the last rising edge; a line's transfer lasts
+3127 µs; the two lines are 12 to 14 µs apart.
+
 ## A screen
 
 The main board sends the whole screen about every **26 ms**, whether or not it changed, as two transfers:
@@ -43,8 +49,13 @@ that starts while A is low begins mid-transfer: skip to the next falling edge of
 
 One other command has been seen: **brightness**, a 2-byte frame `0x50` then the level, sent only when DIM changes it
 (2026-11-23, one press at a time from the lowest: `50 70` medium, `50 ff` highest, `50 20` lowest). The reader keeps
-it for `GET /display` only. Custom characters have not been seen. `GET /display` lists any other frame that isn't a
-line write.
+it for `GET /display` only. `GET /display` lists any other frame that isn't a line write.
+
+**At power-on** (2026-12-22, the first time the Pico was running when the amp left standby), four frames that are not
+line writes, once each: `6c`, `70`, and two of 18 bytes, `a0 00 20 00 20 00 20 10 08 10 10 08 08 14 2a 14 22 22` and
+`20 00 00 00 00 00 00 00 10 08 10 10 08 08 14 2a 14 22 7f`. What each does is not known; the two long ones look
+like character patterns (inferred). A writer must not take the display before they have gone by, and never sends
+them itself.
 
 ## Screens seen
 

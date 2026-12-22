@@ -2,10 +2,12 @@
 
 Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys by wire (control.py, ir.py), on/standby from the LIGA
 wire (power.py), the rest of /state from the display (display.py, screen.py) and the wake for a linked device's play
-(wake.py). Nothing is ever written to the display.
+(wake.py). Nothing is written to the display: writer.py only makes dry runs, with U1's S held at 0 (hold.py).
 
-Pins: A, B, C (the VFD's data) on GP2, GP3, GP4; LIGA on GP5; IR on GP6; the Pico powered on VSYS from the 5V wire
-(flat pin 18).
+The Pico sits on the interposer board (docs/interposer.md, "Pin map"): the VFD's data, clock and chip select on
+GP2, GP3, GP4; LIGA on GP5; IR on GP6 (sent by ir.py, heard by heard.py); the writer's pins GP7-GP9, S on GP10 and
+the pressers GP11-GP16 held at 0; line 6 on GP17; SOURCE on GP18, GP19; the sensor on GP20, GP21; line 18 and VOLUME
+on GP26-GP28. Powered on VSYS from flat line 18.
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see the README)
 """
@@ -41,7 +43,7 @@ class State:
              "warmup_s": scr.warmup_s if scr else None, "volume_db": scr.volume_db if scr else None,
              "muted": scr.muted if scr else None, "direct": scr.direct if scr else None,
              "input": sel.name() if sel else None, "input_id": sel.current if sel else None,
-             "lcd": list(scr.lines) if scr and scr.seen else [],
+             "lcd": list(scr.lines) if scr and scr.seen else [], "brightness": scr.brightness if scr else None,
              "updated_at": time.ticks_ms(), "version": self.version}
         if self.board:
             d["temperature_c"] = self.board.temperature_c
@@ -139,6 +141,21 @@ def _board():
     return Board(on_change=state_changed)
 
 
+def _writer():
+    from writer import Writer
+    return Writer(state.display.screen if state.display else None, state.power, on_change=state_changed)
+
+
+def _panel():
+    from panel import Panel
+    return Panel(state.power, state.display.screen if state.display else None)
+
+
+def _heard():
+    from heard import Listener
+    return Listener(control.remote)
+
+
 def _diag():
     from diag import Diag               # imported here: a failure stays inside start() and the bridge stays up
     return Diag(state, net, control.remote)
@@ -188,12 +205,31 @@ async def main():
     diag = start("diag", _diag)         # the diagnosis recorder (diag.py): read only, on flash
     if diag:
         routes["/diag"] = diag.handle
+    heard = start("heard", _heard)      # the remote's line, listened to (heard.py)
+    if heard:
+        routes["/heard"] = heard.handle
+        if diag:
+            heard.on_heard = diag.heard
+            diag.listener = heard
+    dry = start("writer", _writer)      # the display writer's dry runs (writer.py): S stays at 0
+    if dry:
+        routes["/writer"] = dry.handle
+    keys = start("panel", _panel)       # the panel's keys the remote lacks (panel.py), outside the contract for now
+    if keys:
+        routes["/panel"] = keys.handle
+        from panel import PROVEN
+        control.panel = keys
+        device.panel_keys = PROVEN
+    if dry:
+        control.writer = dry            # DIM: the brightness, written by the Pico (writer.py)
+        device.panel_keys = tuple(device.panel_keys) + ("dim",)
+    forget_description()
     pub = Publisher(state, routes=routes)
     asyncio.create_task(net.task(wifi_result))
     await asyncio.sleep(0.1)            # Wi-Fi comes up before the server opens its socket
     await pub.serve()
     asyncio.create_task(confirm_update())
-    for part in (state.power, state.display, state.board, diag):
+    for part in (state.power, state.display, state.board, diag, heard):
         if part:
             asyncio.create_task(part.task())
     asyncio.create_task(journal.task(state))

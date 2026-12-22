@@ -94,6 +94,9 @@ The steps, in order:
   not known, never "off".
 - **Shared base:** change `firmware-base/`, run its tests, then `python3 firmware-base/copy_base.py --all`. Never
   edit a copy (`--check` before a commit).
+- **A PIO program ends at the instruction before `wrap()`.** Never jump to a label placed after the last
+  instruction: the state machine runs on into whatever sits next in the PIO's memory, with this program's pins (the
+  MR 780's writer ran the IR sender's code and released two pins, 2026-12-22). A test interpreter must fail on it.
 - **Never write the flash from a timer or interrupt.** Keep a note in RAM or registers and write it from the loop.
   A write from a timer probably corrupted the SP103's file system.
 - **lwIP:** `backlog.py` reads offsets of MicroPython 1.29.0. A new MicroPython means rechecking them

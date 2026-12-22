@@ -27,6 +27,8 @@ assert code[0].startswith("import hold"), code[:3]
 
 # nothing else in the firmware touches the presser or writer pins
 import re   # noqa: E402
+# hold.held is the pins in order: writer.py and panel.py index it by GP number - 7
+assert hold.PINS == tuple(range(7, 17))
 for name in os.listdir(FW):
     if not name.endswith(".py") or name == "hold.py": continue
     src = open(os.path.join(FW, name)).read()

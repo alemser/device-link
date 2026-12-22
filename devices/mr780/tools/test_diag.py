@@ -18,8 +18,18 @@ sys.path.insert(0, FW)
 # MicroPython's ticks, for CPython
 time.ticks_ms = lambda: int(time.monotonic() * 1000)
 time.ticks_diff = lambda a, b: a - b
+time.ticks_add = lambda a, b: a + b
 
+import board  # noqa: E402
 import diag   # noqa: E402
+
+# By the clock: turns that take 11 ms each still give one "second" a second, and a late turn is not carried over
+every, due = diag.Every(1000, 0), []
+for ms in range(0, 10_000, 11):
+    if every.due(ms):
+        due.append(ms)
+assert len(due) == 9 and all(0 <= ms - 1000 * (i + 1) < 11 for i, ms in enumerate(due)), due
+assert not every.due(9_990) and every.due(14_500) and not every.due(14_990) and every.due(15_000)
 
 # The encoder: each Gray-code step one way is +1, the other way -1; both bits at once is a skip.
 for seq, sign in (((0, 1, 3, 2, 0), 1), ((0, 2, 3, 1, 0), -1)):
@@ -78,8 +88,8 @@ code = "\n".join(l for l in src.splitlines() if not l.strip().startswith("#"))
 code = re.sub(r'"""[\s\S]*?"""', "", code)
 assert "Pin.OUT" not in code and "PULL" not in code and "irq(" not in code
 assert not re.search(r"\.value\(\s*[^)\s]", code), "a pin's value written"
-assert re.findall(r"Pin\(([^)]*)\)", code) == ["n, Pin.IN, pull=None"], re.findall(r"Pin\(([^)]*)\)", code)
-assert diag.SRC_PINS == (18, 19)     # lines 15, 16 through 100 kΩ (docs/interposer.md, the pin table)
+assert "Pin" not in code             # every pin comes from the module that owns it
+assert board.SOURCE_PINS == (18, 19) # lines 15, 16 through 100 kΩ (docs/interposer.md, the pin table)
 assert "mem32" not in code and "settime" not in code   # no register written; the Pico's clock is never set
 
 # ponte.py starts it, importing it inside start() so a failure cannot take the bridge down
