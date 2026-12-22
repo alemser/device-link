@@ -7,8 +7,10 @@ the DeviceLink contract). In the Pico's settings.json:
      "temperature": {"warn_c": 55, "hot_c": 65},   # the board's sensor: when the app warns, and when it alarms
      "on_play": {"power": true, "input": true},    # a linked device starts playing with the amp in standby: turn the
                                                    # amp on, and put it on that device's input (wake.py); off by default
-     "vu": {"on": true, "model": "b1"}}            # the meters on the display while music plays (glass.py, meter.py):
+     "vu": {"on": true, "model": "b1"},            # the meters on the display while music plays (glass.py, meter.py):
                                                    # a1, a3 or b1; off by default
+     "turntables": ["aux1"]}                       # inputs besides PHONO with a turntable behind them: line 2 shows
+                                                   # the stylus's wear there too (stylus.py); only TURNTABLE_INPUTS
 
     GET   /settings     the whole object, every key present
     PATCH /settings     only what changes, same shape; "" clears a name, a link or the welcome. Answers the whole
@@ -22,6 +24,9 @@ import json
 import device
 
 VU_MODELS = ("a1", "a3", "b1")  # meter.MODELS, without importing the meters here
+# The inputs a turntable can play into besides PHONO, which always counts: the analogue line inputs (a turntable with
+# its own phono stage). USB, Bluetooth, the tuners and the digital inputs never have one.
+TURNTABLE_INPUTS = ("cd", "dvd", "aux1", "aux2", "tape", "line_in")
 
 FILE = "settings.json"
 COLUMNS = 16
@@ -39,7 +44,8 @@ class Invalid(ValueError):
 
 def default():
     return {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": WARN_C, "hot_c": HOT_C},
-            "on_play": {"power": False, "input": False}, "vu": {"on": False, "model": "a1"}}
+            "on_play": {"power": False, "input": False}, "vu": {"on": False, "model": "a1"},
+            "turntables": []}
 
 
 def _text(value, what):
@@ -129,6 +135,13 @@ def patch(cfg, changes):
                 else:
                     raise Invalid("no vu setting %s" % k)
                 new["vu"][k] = v
+        elif key == "turntables":
+            if not isinstance(value, list):
+                raise Invalid("turntables must be a list of inputs")
+            for iid in value:
+                if iid not in TURNTABLE_INPUTS:
+                    raise Invalid("%s can't have a turntable: one of %s" % (iid, ", ".join(TURNTABLE_INPUTS)))
+            new["turntables"] = [i for i in TURNTABLE_INPUTS if i in value]
         else:
             raise Invalid("no setting %s" % key)
     t = new["temperature"]
@@ -147,7 +160,7 @@ def load():
         return cfg
     if not isinstance(saved, dict):
         return cfg
-    for key in ("inputs", "links", "welcome", "temperature", "on_play", "vu"):
+    for key in ("inputs", "links", "welcome", "temperature", "on_play", "vu", "turntables"):
         if key in saved:
             try:
                 cfg = patch(cfg, {key: saved[key]})

@@ -83,6 +83,7 @@ every phone sees the same and the amp keeps to it with no phone around:
 | [`docs/measurements.md`](docs/measurements.md) | **Every reading on the amp**, by place, with its date, conditions and whether it still holds |
 | [`docs/interposer.md`](docs/interposer.md) | **Everything about the interposer board**: its purposes, the board as reworked, its readings, what is left, the design as made and its history |
 | [`docs/interposer-rev3.md`](docs/interposer-rev3.md) | The rev 3 design (not ordered): what changed from rev 2.2 and why, the safety rule it is built on, pin map, firmware changes, checks |
+| [`docs/stylus.md`](docs/stylus.md) | The stylus's wear on line 2 of the display, on PHONO and the inputs with a turntable, from the Oceano board |
 | [`docs/history/`](docs/history/README.md) | Superseded pages and the two bench logs in the order they were taken |
 | [`docs/protocol.md`](docs/protocol.md) | What the main board sends to the display, decoded from the captures, and the screens seen |
 | [`docs/history/brief-2026-10.md`](docs/history/brief-2026-10.md) | The brief of 2026-10-28 to 30: first photos, flat cable measurements and the phase decisions. It does not describe the current state |

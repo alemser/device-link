@@ -28,7 +28,16 @@ def refused(changes, cfg=None):
 base = settings.default()
 assert base == {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": 55.0, "hot_c": 65.0},
                 "on_play": {"power": False, "input": False},    # the amp never turns itself on until the owner says so
-                "vu": {"on": False, "model": "a1"}}             # the meters off until the owner turns them on
+                "vu": {"on": False, "model": "a1"},             # the meters off until the owner turns them on
+                "turntables": []}                               # PHONO only, until the owner adds an input
+
+# The inputs besides PHONO with a turntable: only analogue line inputs, kept in the knob's order, the list replaced
+cfg = patch(base, {"turntables": ["aux2", "cd", "aux2"]})
+assert cfg["turntables"] == ["cd", "aux2"] and base["turntables"] == []
+assert patch(cfg, {"turntables": []})["turntables"] == []
+for never in ("phono", "usb_audio", "bluetooth", "fm", "dab", "opt1", "coax2", "nope"):
+    assert "can't have a turntable" in refused({"turntables": [never]}), never
+assert "must be a list" in refused({"turntables": "aux1"})
 
 # The meters on the display: on or off, and which model; each on its own.
 cfg = patch(base, {"vu": {"on": True}})

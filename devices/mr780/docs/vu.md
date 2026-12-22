@@ -34,6 +34,8 @@ groove-detector ── /tmp/groove-vu.sock (L, R, ~21.5/s) ──┐
                 ── /tmp/groove-pcm.sock (only while asked)┘        16 bands by FFT
 ```
 
+The same relay answers the Pico's requests for the stylus's wear, on the same port (`stylus.md`).
+
 ## Protocol, UDP port 7092
 
 | Direction | Bytes | |

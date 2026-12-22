@@ -18,6 +18,7 @@ import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.OnPlay
+import com.alemser.amplink.core.SelectOption
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpSettings
 import com.alemser.mr780.amp.Vu
@@ -136,6 +137,23 @@ class PicturesTest {
     @Test
     fun hot() = picture("panel-hot", "board", HOT)
 
+    /** PHONO, with the Pico holding the display: the owner's name on line 1, the stylus's wear on line 2. */
+    @Test
+    fun stylus() = picture("panel-stylus", "board", STYLUS)
+
+    /** An input opened, with the turntable switch at its foot. */
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-420dpi")
+    fun stylusEditor() {
+        compose.setContent {
+            Mr780Theme {
+                val owner = Owner(OwnRoutes("127.0.0.1:9"), rememberCoroutineScope()).also { it.preset(OWNED) }
+                InputEditor(SelectOption("aux1", "AUX 1", "select_aux1"), owner, NEIGHBOURS, onClose = {})
+            }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/input-turntable.png")
+    }
+
     private companion object {
         val OWNED = AmpSettings(
             inputs = mapOf("cd" to "Yamaha CD-S300", "phono" to "Rega Planar 3", "tape" to "Technics RS-B"),
@@ -158,6 +176,10 @@ class PicturesTest {
         })
         const val HOT = """{"power": "on", "warmup_s": null, "volume_db": -20.0, "muted": false, "direct": false,
             "input": "PHONO", "input_id": "phono", "lcd": [" Rega Planar 3  ", "                "], "temperature_c": 66.25,
+            "brightness": "high"}"""
+        const val STYLUS = """{"power": "on", "warmup_s": null, "volume_db": -36.0, "muted": false, "direct": false,
+            "input": "Rega Planar 3", "input_id": "phono", "lcd": ["     PHONO      ", "                "],
+            "glass": ["  Rega Planar 3 ", "Stylus  136h 14%"], "meters": null, "temperature_c": 41.375,
             "brightness": "high"}"""
         const val PLAYING = """{"power": "on", "warmup_s": null, "volume_db": -36.0, "muted": false, "direct": true,
             "input": "CD", "input_id": "cd", "lcd": ["       CD       ", "                "], "temperature_c": 41.375,

@@ -25,6 +25,17 @@ class OwnTest {
     }
 
     @Test
+    fun `the stylus's wear shows on PHONO and on the inputs the owner chose`() {
+        val s = Wire.decodeFromString<AmpSettings>("""{"turntables": ["aux1"]}""")
+        assertEquals(listOf("aux1"), s.turntables)
+        assertTrue(hasTurntable(s, "phono") && hasTurntable(s, "aux1"))
+        assertFalse(hasTurntable(s, "aux2") || hasTurntable(s, "usb_audio"))
+        assertTrue(hasTurntable(null, "phono"))
+        assertEquals(emptyList<String>(), Wire.decodeFromString<AmpSettings>("{}").turntables)
+        assertFalse("phono" in TURNTABLE_INPUTS || "fm" in TURNTABLE_INPUTS || "opt1" in TURNTABLE_INPUTS)
+    }
+
+    @Test
     fun `the standby supply reads as the board sends it, against its low mark`() {
         val s = Wire.decodeFromString<Supply>("""{"rail_v": 4.77, "rail_min_v": 4.76, "rail_max_v": 4.84,
             "temperature_c": 21.125, "volume_v": [0.3, 0.26], "sensor": "ok"}""")       // GET /board, 2026-12-14
