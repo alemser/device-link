@@ -204,6 +204,42 @@ same ten readings with the board in and compares each one to the reference, so n
    (`glass.py`): line frames as they change, DIM's brightness frames; any other frame gives the display back.
 10. Every frame of the Pico's starts in the gap after a main-board screen (2026-12-22: sent at any time, the tube
     showed wrong characters).
+11. **The wait for that gap runs with interrupts ON.** They go off only to start the frames, after checking the gap
+    is still there (`glass._gap_send`). With them off for the whole wait (up to 80 ms when no screen came), the
+    meters starved the Wi-Fi: updates failed, and the Pico was lost (below).
+12. No meters for 90 s after the Pico starts, nor for a minute after any request to `/update`.
+
+## The Pico lost, 2026-12-22
+
+**What happened (measured):** with the live meters running, four updates over Wi-Fi in a row lost their answers.
+Firmware `58a8e122` was confirmed with the meters off. A fifth update, sent with the meters on at about 20:08, never
+finished. The Oceano's log shows the Pico's last answer at 20:08. From then on it was on no address of the network,
+not after the owner switched the amp off at its rear switch, and not after 10 minutes unplugged. Nothing else changed:
+the amp played on normally, showing its own input names.
+
+**Why the Pico didn't come back (inferred, from main.py as it was):** a version only went back to the one before
+while it was on trial. `58a8e122` was confirmed, so if the fifth update left the files broken without reaching
+"trial", or the files were damaged, every boot crashed and nothing went back. Not known until it is read over USB:
+what is on the Pico's flash, and `crash.txt`.
+
+**Fixed in the firmware (2026-12-22):**
+
+- the meters' wait for the gap runs with interrupts on (requirement 11), gives up after 30 ms, and starts a few ms
+  before the gap instead of 12;
+- no meters at start-up or during an update (requirement 12);
+- `main.py` (shared base) counts boots that never get healthy, whatever the version: the 3rd goes back to `old/`,
+  the 6th starts a rescue that only joins the Wi-Fi and takes files (`tools/send.py --rescue`). This `main.py`
+  reaches the Pico only over USB, so it goes on in the recovery below.
+
+**Recovery, at the bench (the owner's decision when):**
+
+1. Amp in standby and unplugged. The Pico's VSYS is fed by the amp: **never connect its USB while that wire is on**.
+2. Open the amp and disconnect the Pico's 5 V (VSYS) from the amp, or take the board out.
+3. Pico on the computer by USB only. Read `crash.txt`, `update.json`, `health.json` and the file list
+   (`.venv/bin/mpremote fs ls`); keep a copy of the flash's files before changing anything.
+4. Copy `firmware/main.py` and the whole `firmware/` folder over USB; check `wifi.json` is still there.
+5. Off USB, VSYS back on, amp closed; the Pico should be on the network within a minute (`tools/send.py --status`).
+6. The meters stay off (`vu.on` false in the settings) until the owner has watched a full start with them on.
 
 ### What the firmware uses of the board (2026-12-14)
 

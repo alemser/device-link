@@ -514,4 +514,37 @@ assert wifi.unpack_stall(wifi.pack_stall("<generator object 'a_very_long_name' a
 assert wifi.unpack_stall([0x12345678, 1, 2, 3]) is None                                 # power-on garbage
 del sys.modules["machine"]
 
+# main.py's count of boots that never got healthy: cleared after a minute on the network, or 10 minutes running
+health = os.path.join(tempfile.mkdtemp(), "health.json")
+
+
+class Sta:
+    up = False
+
+    def isconnected(self):
+        return self.up
+
+
+me = types.SimpleNamespace(healthy=False, _connected_at=None, sta=Sta())
+clock.now = 10.0
+with open(health, "w") as f:
+    json.dump({"boots": 4}, f)
+wifi.Wifi._note_health(me, health)
+me.sta.up = True
+clock.now = 20.0
+wifi.Wifi._note_health(me, health)
+clock.now = 79.0
+wifi.Wifi._note_health(me, health)
+assert not me.healthy and json.load(open(health)) == {"boots": 4}, "59 s on the network: not yet"
+clock.now = 80.5
+wifi.Wifi._note_health(me, health)
+assert me.healthy and json.load(open(health)) == {"boots": 0}
+me = types.SimpleNamespace(healthy=False, _connected_at=None, sta=Sta())
+clock.now = 599.0
+wifi.Wifi._note_health(me, health)
+assert not me.healthy
+clock.now = 600.0
+wifi.Wifi._note_health(me, health)
+assert me.healthy, "10 minutes running, no network: healthy all the same (the router may be off)"
+
 print("all good")

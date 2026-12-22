@@ -9,6 +9,8 @@ This file belongs to the shared base (firmware-base/): change it there and copy 
     python3 tools/send.py --status           # only shows the Pico's version and state
     python3 tools/send.py --rollback         # goes back to the previous version (kept on the Pico)
     python3 tools/send.py --publish          # publishes firmware/ as a GitHub release, for the device's app
+    python3 tools/send.py --rescue --host IP # a Pico in main.py's rescue (boot after boot it never came up):
+                                               # writes every file of firmware/, then restarts it into the program
 
 Options: --host and --force (send even unchanged files). The bridge's name comes from NAME in firmware/device.py (e.g.
 "mr780"): the default host is <name>.local, or the <NAME>_HOST variable. If the host doesn't answer, the Pico is found
@@ -241,6 +243,25 @@ def discover(model=NAME, tries=3, listen_s=0.7):
     return None
 
 
+def rescue(host):
+    """main.py's rescue (GET/PUT /rescue): every file of firmware/, written as it is, then /rescue/done. The whole
+    folder, since the Pico's own files may be anything by then."""
+    st = request(host, "GET", "/rescue", timeout=15)
+    if not st.get("rescue"):
+        sys.exit("%s is not in rescue: use send.py without --rescue" % host)
+    print("In rescue after %s boots. Files on the Pico: %s" % (st["boots"], ", ".join(st["files"])))
+    if st.get("crash"):
+        print("The last crash:\n" + st["crash"])
+    for name, data in local_files([]).items():
+        got = request(host, "PUT", "/rescue/" + name, data, timeout=30)
+        if got.get("bytes") != len(data):
+            sys.exit("%s arrived incomplete (%s of %d bytes); nothing restarted, run again" % (
+                name, got.get("bytes"), len(data)))
+        print("  %-20s %6d bytes  ok" % (name, len(data)))
+    request(host, "POST", "/rescue/done", b"", timeout=15)
+    print("Restarting into the program: python3 tools/send.py --status in a minute.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("files", nargs="*", help="files from firmware/ (default: every .py)")
@@ -249,9 +270,13 @@ def main():
     ap.add_argument("--rollback", dest="rollback", action="store_true",
                     help="go back to the previous version")
     ap.add_argument("--force", dest="force", action="store_true", help="send even unchanged files")
+    ap.add_argument("--rescue", action="store_true",
+                    help="a Pico in main.py's rescue: send every file of firmware/ and restart it into the program")
     ap.add_argument("--publish", action="store_true",
                     help="publish firmware/ as a GitHub release (where device.FIRMWARE says), for the device's app")
     args = ap.parse_args()
+    if args.rescue:
+        return rescue(args.host)
     if args.publish:
         import device       # not "from device import FIRMWARE": that would make FIRMWARE local to all of main()
         return publish(device.FIRMWARE)

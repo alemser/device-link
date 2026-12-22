@@ -63,11 +63,7 @@ fun DisplayScreen(
     ) {
         Title("Display")
         Glass(Modifier.fillMaxWidth()) {
-            Vfd(state?.shown.orEmpty(), Modifier.padding(horizontal = 12.dp, vertical = 22.dp), powered = state?.on == true,
-                level = vfdLevel(state?.brightness))
-        }
-        state?.meters?.let { model ->
-            Text("The meters are on the glass now (${METER_NAMES[model]?.first ?: model}).", style = body(Panel.PrintDim, 12))
+            Tube(state, Modifier.padding(horizontal = 12.dp, vertical = 22.dp))
         }
         if (amp.has(DIM)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

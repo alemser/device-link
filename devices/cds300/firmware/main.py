@@ -5,9 +5,10 @@ This file belongs to the shared base (firmware-base/): change it there and copy 
 The program is the bridge (each project's ponte.py). To stop it and get back to the computer, use mpremote: it
 interrupts the program (Ctrl-C) before each command.
 
-Updates over Wi-Fi (ota.py, tools/send.py, the device's app): this file is the "gatekeeper" that restores the
-previous version if the new one fails. So it uses NO other file of the project and can only be replaced over USB
-(ota.py refuses it).
+This file is the "gatekeeper": whatever happens to the program, the Pico must come back on the network, where it can
+be mended. So it uses NO other file of the project and can only be replaced over USB (ota.py refuses it).
+
+Updates over Wi-Fi (ota.py, tools/send.py, the device's app):
 
     update.json = {"state": "trial", "boots": 0}   a new version, still on trial
     1st boot of the new version: boots becomes 1 and a timer gives the program TRIAL_S seconds to call
@@ -15,6 +16,24 @@ previous version if the new one fails. So it uses NO other file of the project a
     Next boot still on "trial" (hung, crashed or the timer ran out): go back.
     "rollback" (asked for by send.py or the app): go back too.
 Going back = copying back the old/ folder (the whole previous version, kept by ota.py).
+
+Boots that never got healthy, whatever the version (health.json; 2026-12-22: a confirmed version stopped coming back
+and nothing here went back, since it was no longer on trial):
+
+    every boot counts one; wifi.py clears the count once the Pico has been on the home network for a minute, or has
+    run for 10 minutes (the router may be off: that is no fault of the program's)
+    LOOP_ROLLBACK boots in a row: go back to old/, as a failed trial does
+    LOOP_RESCUE boots in a row: the rescue (below) instead of the program
+    and a program that hangs before the watchdog runs restarts after BOOT_DEADLINE_S, so a hang counts too; the
+    owner switching the device off and on counts as well
+
+The rescue: only this file runs. It joins the home network (wifi.json, else secrets.py) and answers, on port 80:
+
+    GET  /rescue               {"rescue": true, "boots", "files": [...], "crash": the last traceback}
+    PUT  /rescue/<name>.py     writes the file (never main.py or secrets.py)
+    POST /rescue/done          clears the count and restarts into the program
+After RESCUE_S without a request it restarts into the program anyway, with the count cleared.
+tools/send.py --rescue sends the whole firmware/ folder this way.
 """
 
 import os
@@ -25,20 +44,27 @@ import machine
 
 MARKER = "update.json"
 OLD = "old"
-TRIAL_S = 180               # time for the new version to prove healthy (see ponte.py)
-_timer = None
+HEALTH = "health.json"          # wifi.py writes {"boots": 0} here once the Pico is healthy (the same name)
+CRASH = "crash.txt"
+LOCKED = ("main.py", "secrets.py")
+TRIAL_S = 180                   # time for the new version to prove healthy (see ponte.py)
+LOOP_ROLLBACK = 3
+LOOP_RESCUE = 6
+BOOT_DEADLINE_S = 720           # longer than wifi.py's 10 minutes: a program that runs is never cut short
+RESCUE_S = 1800
+_timers = []                    # kept here so the garbage collector doesn't free them
 
 
-def _marker():
+def _read(path):
     try:
-        with open(MARKER) as f:
+        with open(path) as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
 
 
-def _save(m):
-    with open(MARKER, "w") as f:
+def _save(path, m):
+    with open(path, "w") as f:
         json.dump(m, f)
 
 
@@ -46,10 +72,12 @@ def _restore():
     """Puts back the version kept in old/. Safe to repeat (if the power goes midway)."""
     old = os.listdir(OLD)
     for name in os.listdir():
-        if name.endswith(".py") and name != "main.py" and name not in old:
+        if name.endswith(".py") and name not in LOCKED and name not in old:
             os.remove(name)                 # a file that only existed in the new version
     buf = bytearray(1024)
     for name in old:
+        if name in LOCKED:
+            continue
         with open(OLD + "/" + name, "rb") as src, open(name, "wb") as dst:
             while True:
                 n = src.readinto(buf)
@@ -58,43 +86,200 @@ def _restore():
                 dst.write(buf[:n])
 
 
+def _has_old():
+    try:
+        return len(os.listdir(OLD)) > 0
+    except OSError:
+        return False
+
+
 def _check_update():
-    global _timer                           # kept here so the garbage collector doesn't free it
-    m = _marker()
+    m = _read(MARKER)
     if not m:
         return
-    if m["state"] == "rollback" or (m["state"] == "trial" and m.get("boots", 0) >= 1):
+    if m.get("state") == "rollback" or (m.get("state") == "trial" and m.get("boots", 0) >= 1):
         why = "requested" if m["state"] == "rollback" else "the new version did not confirm"
         print("update: going back to the previous version (%s)" % why)
         _restore()
-        _save({"state": "rolled_back", "why": why, "version": m.get("version")})
-    elif m["state"] == "trial":
+        _save(MARKER, {"state": "rolled_back", "why": why, "version": m.get("version")})
+    elif m.get("state") == "trial":
         m["boots"] = 1
-        _save(m)
+        _save(MARKER, m)
         print("update: new version on trial, %d s to confirm" % TRIAL_S)
 
         def deadline(t):
-            if (_marker() or {}).get("state") == "trial":
+            if (_read(MARKER) or {}).get("state") == "trial":
                 machine.reset()             # didn't confirm: the next boot goes back
-        _timer = machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT,
-                               callback=deadline)
+        _timers.append(machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT, callback=deadline))
 
 
-try:
-    _check_update()
-except Exception as e:
-    sys.print_exception(e)          # no old/ or a flash problem: carry on with what there is
+def _count_boot():
+    """This boot, counted: the boots in a row that never got healthy, this one included."""
+    h = _read(HEALTH) or {}
+    boots = h.get("boots", 0) + 1
+    _save(HEALTH, {"boots": boots})
+    return boots
 
-try:
-    import ponte                    # noqa: F401  (the program runs when imported)
-except Exception as e:
-    # Any error: show it and try again in 30 s.
-    # On a version on trial, this restart makes _check_update() go back to the previous one.
-    sys.print_exception(e)
-    try:                            # kept for /wifi's health ("last_crash"): nobody watches this output in the unit
-        with open("crash.txt", "w") as f:
-            sys.print_exception(e, f)
-    except Exception:
-        pass
-    time.sleep(30)                  # with the watchdog running (wifi.py) the Pico restarts sooner, by itself
+
+def _boot_loop(boots):
+    """Too many boots in a row that never got healthy: go back to old/ once, on the LOOP_ROLLBACK-th."""
+    if boots == LOOP_ROLLBACK and _has_old():
+        print("health: %d boots without coming up, going back to the previous version" % boots)
+        _restore()
+        m = _read(MARKER) or {}
+        _save(MARKER, {"state": "rolled_back", "why": "boot loop", "version": m.get("version")})
+
+
+def _deadline():
+    """A program that hangs before its watchdog runs restarts too, so the hang counts as a boot."""
+    def check(t):
+        if (_read(HEALTH) or {}).get("boots", 0) > 0:
+            machine.reset()
+    _timers.append(machine.Timer(period=BOOT_DEADLINE_S * 1000, mode=machine.Timer.ONE_SHOT, callback=check))
+
+
+# -- the rescue: only this file, the home network and four routes ----------------------------------------------------
+
+def _network():
+    net = _read("wifi.json")
+    if net and net.get("ssid"):
+        return net["ssid"], net.get("psk", "")
+    try:
+        import secrets
+        return secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", "")
+    except (ImportError, AttributeError):
+        return None, None
+
+
+def _join(ssid, psk):
+    import network
+    sta = network.WLAN(network.STA_IF)
+    sta.active(True)
+    while not sta.isconnected():
+        sta.connect(ssid, psk) if psk else sta.connect(ssid)
+        t0 = time.time()
+        while not sta.isconnected() and time.time() - t0 < 20:
+            time.sleep(0.5)
+    return sta.ifconfig()[0]
+
+
+def _valid(name):
+    return (name.endswith(".py") and name not in LOCKED and 3 < len(name) < 40
+            and all(c.isalpha() or c.isdigit() or c in "_." for c in name))
+
+
+def _answer(conn, status, body):
+    data = json.dumps(body).encode()
+    conn.send(("HTTP/1.0 %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+               % (status, len(data))).encode())
+    conn.send(data)
+
+
+def _serve(conn, boots):
+    """One request. True when the program should start again."""
+    f = conn.makefile("rb")
+    line = f.readline().decode().split()
+    if len(line) < 2:
+        return False
+    method, path = line[0], line[1]
+    length = 0
+    while True:
+        h = f.readline()
+        if not h or h in (b"\r\n", b"\n"):
+            break
+        k, _, v = h.decode().partition(":")
+        if k.strip().lower() == "content-length":
+            length = int(v.strip())
+    if method == "GET" and path == "/rescue":
+        try:
+            with open(CRASH) as c:
+                crash = c.read()
+        except OSError:
+            crash = None
+        _answer(conn, "200 OK", {"rescue": True, "boots": boots, "files": sorted(os.listdir()), "crash": crash})
+    elif method == "PUT" and path.startswith("/rescue/") and _valid(path[8:]):
+        left = length
+        with open(path[8:], "wb") as out:
+            while left > 0:
+                chunk = f.read(min(1024, left))
+                if not chunk:
+                    break
+                out.write(chunk)
+                left -= len(chunk)
+        _answer(conn, "200 OK" if left == 0 else "400 Bad Request", {"name": path[8:], "bytes": length - left})
+    elif method == "POST" and path == "/rescue/done":
+        _save(HEALTH, {"boots": 0})
+        _answer(conn, "200 OK", {"restarting": True})
+        return True
+    else:
+        _answer(conn, "404 Not Found", {"error": "the Pico is in rescue: GET /rescue"})
+    return False
+
+
+def _rescue(boots):
+    import socket
+    print("health: %d boots without coming up: rescue, the program does not start" % boots)
+    ssid, psk = _network()
+    if not ssid:
+        print("rescue: no network saved")
+        time.sleep(RESCUE_S)
+    else:
+        print("rescue: http://%s/rescue" % _join(ssid, psk))
+        s = socket.socket()
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(("0.0.0.0", 80))
+        s.listen(2)
+        s.settimeout(5)
+        last = time.time()
+        while time.time() - last < RESCUE_S:
+            try:
+                conn, _ = s.accept()
+            except OSError:
+                continue
+            last = time.time()
+            try:
+                conn.settimeout(10)
+                done = _serve(conn, boots)
+            except Exception as e:
+                sys.print_exception(e)
+                done = False
+            finally:
+                conn.close()
+            if done:
+                break
+    _save(HEALTH, {"boots": 0})
+    time.sleep(1)
     machine.reset()
+
+
+def run():
+    try:
+        _check_update()
+    except Exception as e:
+        sys.print_exception(e)          # no old/ or a flash problem: carry on with what there is
+    boots = 1
+    try:
+        boots = _count_boot()
+        _boot_loop(boots)
+    except Exception as e:
+        sys.print_exception(e)
+    if boots >= LOOP_RESCUE:
+        _rescue(boots)
+    _deadline()
+    try:
+        import ponte                    # noqa: F401  (the program runs when imported)
+    except Exception as e:
+        # Any error: show it and try again in 30 s. The restart counts as a boot (health.json), and on a version on
+        # trial it makes _check_update() go back to the previous one.
+        sys.print_exception(e)
+        try:                            # kept for /wifi's health ("last_crash") and the rescue
+            with open(CRASH, "w") as f:
+                sys.print_exception(e, f)
+        except Exception:
+            pass
+        time.sleep(30)                  # with the watchdog running (wifi.py) the Pico restarts sooner, by itself
+        machine.reset()
+
+
+if not globals().get("__test__"):      # tools/test_main.py runs the pieces on the computer
+    run()

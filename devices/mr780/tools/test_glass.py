@@ -369,7 +369,8 @@ g.names = {"cd": "Yamaha CD-S300", "aux1": "Rega Planar 2", "fm": "Radio"}
 events = []
 g.on_event = events.append
 GAP = [True]
-g.find_gap = lambda: (IRQ.append("gap"), GAP[0])[1]
+g.find_gap = lambda *limit: (IRQ.append("gap"), GAP[0])[1]
+g.in_gap = lambda: True
 
 
 def main(l1, l2="                "):
@@ -406,7 +407,7 @@ async def run():
     n = len(w.sent)
     await steps(3)
     assert len(w.sent) == n, "nothing new, nothing sent"
-    assert IRQ[-3:] == ["off", "gap", ("on", 7)] or IRQ[-4:-1] == ["off", "gap", ("on", 7)]
+    assert IRQ[-3:] == ["gap", "off", ("on", 7)] or IRQ[-4:-1] == ["gap", "off", ("on", 7)]
     # no gap (the bus paused): nothing sent, the same frames tried at the next step
     GAP[0] = False
     main("       CD       ", "   Volume  -29dB")
@@ -623,6 +624,14 @@ async def run():
     g.vu = {"on": True, "model": "a1"}               # another model: the meters start again with it
     await ticks(30)
     assert g.demo is not None and g.demo["models"] == ["a1"]
+    g.quiet(500)                                       # an update coming in: the meters leave, then come back
+    await ticks(2)
+    assert g.demo is None
+    for _ in bounded(2000):
+        if g.demo is not None:
+            break
+        await ticks(1)
+    assert NOW[0] >= g.quiet_until, "back once the update's minute is over"
     lv.music = False
     await ticks(2)
     assert g.demo is None, "the music stopped"
@@ -664,12 +673,20 @@ code = re.sub(r'"""[\s\S]*?"""', "", "\n".join(l.split("  #")[0] for l in src.sp
 assert not re.search(r"\.value\(\s*[^)\s]", code), "a pin's value written"
 assert re.findall(r"mem32\[([^\]]+)\]", code) == ["SIO_GPIO_IN"] and "Pin.OUT" not in code
 send = code.split("def _gap_send")[1].split("\n    async def ")[0].split("\n    def ")[0]
-assert send.index("disable_irq") < send.index("self.find_gap()") < send.index("self.w._send(") < \
-    send.index("finally") < send.index("enable_irq(irq)")
+# the wait for the gap with interrupts ON (off for it, the Wi-Fi starved and the Pico was lost, 2026-12-22); off only
+# to start the frames, after checking the gap is still there
+assert send.index("self.find_gap(") < send.index("disable_irq") < send.index("self.in_gap()") < \
+    send.index("self.w._send(") < send.index("finally") < send.index("enable_irq(irq)")
 assert code.count("disable_irq") == 1 and code.count("self.w._send(") == 1
 assert re.findall(r"Pin\(([^)]*)\)", code) == ["CS_MAIN_PIN"] and glass.CS_MAIN_PIN == 4 and glass.S_PIN == 10
 assert glass.KEEPER_SM_ID == 10 and glass.LEASE_MS <= 500
+# The gap gone by the time the interrupts are off (one took a moment): nothing sent, counted as late
+n, late = len(w.sent), g.counts["late"]
+g.in_gap = lambda: False
+assert g._gap_send([b"\x90\x00"]) is False and len(w.sent) == n and g.counts["late"] == late + 1
+g.in_gap = lambda: True
 p = open(os.path.join(FW, "ponte.py")).read()
+assert "g.quiet(glass_mod.BOOT_QUIET_MS)" in p, "no meters while the Wi-Fi joins after a start"
 assert 'd["glass"] = glass.shown()' in p
 assert "state.display.on_frame = g.on_frame" in p and 'routes["/writer"] = glass.handle' in p
 print("all good")

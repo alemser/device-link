@@ -51,6 +51,8 @@ class State:
         if glass is not None:
             d["glass"] = glass.shown()  # what the tube shows while the Pico holds it (glass.py); lcd is the amp's
             d["meters"] = glass.meters_shown()     # the meters' model while they are on the tube, else null
+            # the board the levels come from, while the meters are on the tube: the app asks it for them too
+            d["levels_from"] = glass.levels.ip if d["meters"] else None
         if wake is not None and wake.task is not None:
             d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
         if wake is not None and wake.cut:
@@ -155,6 +157,16 @@ def _writer():
     return Writer(state.display.screen if state.display else None)
 
 
+def _quiet_first(glass, handle):
+    """/update, with the live meters off the tube for a minute from any change to it: an update needs the Pico's
+    time (glass.quiet)."""
+    async def quiet_then(req, writer):
+        if req.method != "GET":
+            glass.quiet()
+        return await handle(req, writer)
+    return quiet_then
+
+
 def _broadcast():
     """The home network's broadcast address, for asking which board has the music's levels (levels.py)."""
     try:
@@ -165,6 +177,7 @@ def _broadcast():
 
 
 def _glass(writer):
+    import glass as glass_mod
     from glass import Glass
     from levels import Levels
     from meter import Live
@@ -173,6 +186,7 @@ def _glass(writer):
     g.vu = settings.cfg["vu"]
     g.levels = Levels(Live(), _broadcast)
     g.levels.want(g.vu["on"])
+    g.quiet(glass_mod.BOOT_QUIET_MS)    # no meters while the Wi-Fi joins and an update confirms
     state.display.on_frame = g.on_frame
     state.display.on_line_again = g.on_line_again
     return g
@@ -248,6 +262,7 @@ async def main():
     glass = start("glass", lambda: _glass(dry)) if dry else None        # glass.py: when the display gets them
     if glass:
         routes["/writer"] = glass.handle
+        routes["/update"] = _quiet_first(glass, ota.handle)
         if diag:
             glass.on_event = diag.log
     keys = start("panel", _panel)       # the panel's keys the remote lacks (panel.py), outside the contract for now

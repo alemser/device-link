@@ -28,7 +28,8 @@ ONLY = {"firmware/clocked_bus.py": ("cds300", "mr780"),
         "firmware/hold.py": ("cds300", "kx393"),    # the sources that can be held (docs/contract-v2.md, Hold)
         "tools/test_hold.py": ("cds300", "kx393"),
         "firmware/client.py": ("mr780", "sp103"),   # the bridges that ask other bridges (the amps' wake.py)
-        "tools/test_client.py": ("mr780", "sp103")}
+        "tools/test_client.py": ("mr780", "sp103"),
+        "tools/test_main.py": ("cds300", "kx393", "mr780", "sl3")}   # the SP103 keeps a main.py of its own
 
 
 def base_files():

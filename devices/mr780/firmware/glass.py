@@ -65,8 +65,10 @@ TUNERS = ("fm", "dab")          # their line 1 is the station: left alone
 WELCOME_SHOWN = "MAGNAT  MR780"
 AMP_HOLD_MS = 3000              # the amp's own screen stays this long after it changed, before the meters again
 METERS_LOOP_MS = 10             # glass.task's turn while the meters run (the timer does their work)
-SEARCH_AT_MS = 40               # the meters' timer looks for the gap after next from here: any time before the
-                                # screen ahead of it ends (~50 ms) catches it
+SEARCH_AT_MS = 47               # the meters' timer looks for the gap after next from here: any time before the
+                                # screen ahead of it ends (~52 ms) catches it; late, the wait (CPU held) is short
+METERS_FIND_US = 30_000         # the meters give up on a gap after this (a screen and a bit): the next try is later
+BOOT_QUIET_MS = 90_000          # no meters this long after the Pico starts: the Wi-Fi joins and an update confirms
 LINES_ON = 10                   # screens' lines seen since the amp came on: its start-up frames are behind
 
 
@@ -157,9 +159,11 @@ class Glass:
         self.vu = {"on": False, "model": "a1"}     # the owner's settings (settings.py "vu")
         self.levels = None              # levels.Levels: the music's levels, from the board
         self.amp_until = None           # the amp changed its screen: its own text until then
+        self.quiet_until = None         # an update is coming in: no meters until then, the Pico's time is for it
         self.prev_main = None
         self.find_gap = self._find_gap
-        self.counts = {"takes": 0, "gave_back": 0, "lapsed": 0, "no_gap": 0, "sends": 0, "unknown": 0}
+        self.in_gap = lambda: self._cs() != 0   # the chip select high: between screens
+        self.counts = {"takes": 0, "gave_back": 0, "lapsed": 0, "no_gap": 0, "late": 0, "sends": 0, "unknown": 0}
 
     # -- the keeper ------------------------------------------------------------------------------------------------
 
@@ -226,26 +230,34 @@ class Glass:
             self._cs_read = lambda: machine.mem32[SIO_GPIO_IN] & CS_MAIN_BIT
         return self._cs_read
 
-    def _find_gap(self):
-        from writer import find_gap
-        return find_gap(self._cs, time.ticks_us, time.ticks_diff)
+    def _find_gap(self, limit_us=None):
+        from writer import find_gap, FIND_GAP_US
+        return find_gap(self._cs, time.ticks_us, time.ticks_diff, limit_us or FIND_GAP_US)
 
-    def _gap_send(self, frames, prepared=None):
-        """Starts sending in the gap after a screen (interrupts off for the wait and the start only). False when no
-        gap came."""
+    def _gap_send(self, frames, prepared=None, limit_us=None):
+        """Starts sending in the gap after a screen. The wait runs with interrupts ON: with them off for it (up to
+        80 ms when no screen came) the Wi-Fi starved, updates failed and on 2026-12-22 the Pico was lost. They go off
+        only to start the frames, and only if the chip select is still high: still in that gap (an interrupt between
+        the two may have taken a moment; the gap is 19.8 ms). False when no gap came, or it was missed."""
         import machine
         self.w.drain()
+        gap = self.find_gap(limit_us) if limit_us else self.find_gap()
+        if not gap:
+            self.counts["no_gap"] += 1
+            return False
+        if not frames:
+            self.gap_ms = time.ticks_ms()
+            return True
         irq = machine.disable_irq()
         try:
-            gap = self.find_gap()
+            gap = self.in_gap()
             if gap:
                 self.gap_ms = time.ticks_ms()
-                if frames:
-                    self.w._send(frames, prepared)
+                self.w._send(frames, prepared)
         finally:
             machine.enable_irq(irq)
         if not gap:
-            self.counts["no_gap"] += 1
+            self.counts["late"] += 1
         return gap
 
     def _checked(self, frames):
@@ -432,7 +444,13 @@ class Glass:
         """The meters on the music that plays: on in the settings, music with levels coming, the amp on and not just
         changed its screen."""
         return (self.vu["on"] and self.levels is not None and self.levels.playing(now) and self.stopped is None
-                and (self.amp_until is None or time.ticks_diff(now, self.amp_until) >= 0) and self._on())
+                and (self.amp_until is None or time.ticks_diff(now, self.amp_until) >= 0)
+                and (self.quiet_until is None or time.ticks_diff(now, self.quiet_until) >= 0) and self._on())
+
+    def quiet(self, ms=60000):
+        """No live meters for [ms]: an update is coming in. The meters' timer takes most of the Pico; with them on,
+        an update over Wi-Fi lost its answers and failed (2026-12-22)."""
+        self.quiet_until = time.ticks_add(time.ticks_ms(), ms)
 
     def meters_shown(self):
         """The model on the display now, or None (the app's display page)."""
@@ -512,7 +530,7 @@ class Glass:
         frames, prepared = d["queue"][0]
         t0 = time.ticks_us()
         before = self.gap_ms
-        if not self._gap_send(frames, prepared):
+        if not self._gap_send(frames, prepared, METERS_FIND_US):
             d["st"] = "no gap"          # the task sets the timer again
             return
         d["wait_us"] += time.ticks_diff(time.ticks_us(), t0)
