@@ -22,6 +22,8 @@ amp's circuit is in `circuit.md`.
 - The owner's condition (2026-12-18): about €150 spent; nothing more is invested unless writing to the display is
   still possible, nothing goes back in before the amp works fully, and every change must be provably harmless to
   the amp.
+- A new board, rev 3, is designed (2026-12-22) and not ordered: `interposer-rev3.md`. It fixes the three errors by
+  design, drops the pressers and the taps, and is smaller with four M3 holes.
 - First, the amp is used for a few days as repaired. The six-wire bridge for state and control (decided 2026-12-21)
   may go in before the board; it uses no line 4.
 
@@ -63,7 +65,7 @@ with the board grounding line 5 (whether by the panel key or the remote is not r
 | **U1 off line 4** | U1 pin 16 lifted off its pad | Done, measured |
 | **U1 fed from line 18** | D1's anode (the C3 end; TP9's pad came off while soldering) → orange wire → 47 Ω (read 46.9) → yellow wire looped over J1 → capacitor node → orange wire under tape → U1 pin 16 | Done, measured |
 | **U1's decoupling** | A 0.1 µF 50 V electrolytic, not the 100 nF ceramic designed, about 4 cm from U1 on two wires to pins 16 and 15. Polarity checked by eye only | Done. Move it to U1, or use a 100 nF ceramic, if writing glitches |
-| **Line 5 off ground** | J1 leg 5 and J2 leg 17, the same way as line 17 | **To decide**: needed only if line 5 is not ground on the display side ("What is left", step 1) |
+| **Line 5 off ground** | J1 leg 5 and J2 leg 17, the same way as line 17 | Done 12-22 on the finished board: line 5 is not ground on the display side either (`measurements.md`). Checked through the J1 flat: owner reports every reading as expected |
 | Insulation | The wire tip under D1 trimmed and covered; the yellow loop taped; every bare end covered (nail polish on pads) | **To finish** |
 
 So **U1 is powered from the standby 5 V and stays on in standby**, like the tube's own logic (joint G is line 18).
@@ -194,6 +196,7 @@ same ten readings with the board in and compares each one to the reference, so n
 | Line 18 (GP26) | `board.py` | Read every 2 s: `GET /board` |
 | VOLUME's two lines (GP27, GP28) | `board.py` | Read on `GET /board` only. Each line swings ~0.3 to ~3.2 V as the knob turns (2026-12-14) |
 | Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing until seen right in both states |
+| GP7–GP16 held low from the start (rule 7) | `hold.py`, imported first by `ponte.py` (2026-12-22, not sent to the Pico yet) | The owner keeps the pressers fitted (2026-12-22): with line 5 not ground their model is more in doubt, so nothing drives them; held low, E9 can't turn one on |
 | The six pressers (GP11–GP16) | none | Not written. The buttons' lines have never been measured powered (the "3 to 10.5 V" once written here was a misreading of the November resistances, 3.00 to 10.4 kΩ) |
 | U1, the writer (GP7–GP10) | none | Not written |
 | SOURCE's two lines (GP18, GP19) | none | Requirement 8 not written |

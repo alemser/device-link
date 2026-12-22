@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780: o interposer deixa as caixas mudas. Qual linha?</title>
+<meta name="claude:search" content="Guia de bancada, em português: medir sem energia, na placa interposer rev 2.2 fora do amp, cada linha do flat contra o terra e contra a vizinha na escala 2M, para achar a peça que deixa as caixas do MR 780 mudas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--ok:light-dark(#00705f,#4fe3c6);--glow:#62f0d2;--tube:#0a1514}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:32px}h3{font-size:22px}
+p,ul,ol{margin:0;max-width:66ch}ul,ol{padding-left:1.3em}li+li{margin-top:6px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(26px,5vw,52px) max(5vw,16px)}
+.top p{color:#b9cbc7}
+.in,main{max-width:1080px;margin:auto;display:grid;gap:20px}
+section{padding:clamp(28px,4vw,48px) 16px;border-bottom:1px solid var(--line);display:grid;gap:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.col{display:grid;gap:16px}
+figure{margin:0;display:grid;gap:8px}
+.ph{position:relative;line-height:0}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border:3px solid #ffd23e;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph u.k{border-color:#fff;background:#000a}
+.ph s{position:absolute;transform:translate(0,-50%);background:#000;color:#ffd23e;font:600 13px/1 Barlow,sans-serif;padding:4px 6px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.ph s.k{color:#fff}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px}.stop b{color:var(--red)}
+.say{font-weight:600;color:var(--ok)}.say.bad{color:var(--red)}.say:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start}
+.grid label{display:grid;gap:2px;background:var(--field);padding:6px 8px;border-radius:6px;font-size:15px}
+.grid label b{font-weight:600}.grid label small{color:var(--soft);font-size:13px}
+.grid label.bad{outline:2px solid var(--red)}.grid label.ok{outline:2px solid var(--ok)}
+input,textarea{font:500 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:5px;min-height:40px;padding:6px 8px;width:100%}
+textarea{min-height:90px}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+table{border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.bar{position:fixed;inset:auto 0 0;background:var(--tube);color:#e9f5f2;padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;z-index:3}
+button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:5px;background:var(--glow);color:#06201b;cursor:pointer}
+#fb{display:none;max-width:520px;min-height:60px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<h1>O interposer deixa as caixas mudas: qual linha?</h1>
+<p>Com o flat original o amp toca normal. Com o interposer (sem Pico), as caixas ficam mudas e o fone toca. Alguma linha que passa pela placa está diferente de um flat. Estas leituras procuram uma peça da placa <b>vazando para o terra</b> ou <b>unindo duas linhas</b>. É tudo <b>sem energia</b>, com a placa <b>fora do amp</b>.</p>
+<p>O teste de aceitação de 22/12 usou a escala 200 Ω, que só enxerga ligações abaixo de 200 Ω. Um transistor danificado pode vazar com alguns kΩ e passar despercebido. Por isso agora a escala é a <b>2M</b>.</p>
+</div></div>
+
+<main>
+<section>
+<h2>Como montar</h2>
+<div class="two">
+<div class="col">
+<ul>
+<li>Placa <b>fora do amp</b>, <b>sem o Pico</b> no soquete. Nada no <b>J2</b>.</li>
+<li>Um flat encaixado no <b>J1</b>, com a outra ponta <b>solta</b>, como no teste de aceitação. Numere as posições como antes: o contato que bipa com a ponta do <b>D1</b> (fio laranja) é a posição <b>18</b>. A posição <b>19</b> bipa com o terra.</li>
+<li>Terra: o furinho marcado <b>11</b> ao lado dos resistores (o TP11). Prenda a <b>ponta preta</b> nele com uma garra jacaré, se tiver.</li>
+<li>Escala <b>2M</b>. Pontas encostadas devem dar <b>0.00</b>. Anote o que aparecer na tela, do jeito que aparece: <b>1</b>, <b>0.00</b>, <b>0.30</b>…</li>
+</ul>
+<div class="stop"><b>Sempre a ponta vermelha na linha e a preta no terra</b> (na parte C, a vermelha no número <b>menor</b>). Cada transistor tem um diodo interno. Com as pontas trocadas, ele conduz e dá uma leitura baixa que não quer dizer defeito.</div>
+<p class="note">Se o número subir devagar até chegar ao 1, é um capacitor carregando. Espere parar e anote o final (normalmente 1).</p>
+</div>
+<figure><div class="ph"><img src="placa-pronta.jpg" alt="A placa interposer vista de cima, com o terra TP11, o TP10 e os resistores R27 a R32 marcados">
+<u class="k" style="left:45%;top:88.4%"></u><s class="k" style="left:47.4%;top:91.3%">preta: 11 (terra)</s>
+<u style="left:45%;top:85.2%"></u><s style="left:47.4%;top:83.4%">10: linha 21</s>
+<u style="left:40.2%;top:58.9%"></u><s style="left:15%;top:58.9%">R27: linha 7</s>
+<u style="left:40.2%;top:64.8%"></u><s style="left:15%;top:64.8%">R28: linha 8</s>
+<u style="left:40.2%;top:70.9%"></u><s style="left:15%;top:70.9%">R29: linha 9</s>
+<u style="left:40.2%;top:77.1%"></u><s style="left:15%;top:77.1%">R30: linha 10</s>
+<u style="left:40.2%;top:83.1%"></u><s style="left:15%;top:83.1%">R31: linha 11</s>
+<u style="left:40.2%;top:89.3%"></u><s style="left:15%;top:89.3%">R32: linha 12</s>
+</div>
+<figcaption>Foto de 20/12. Os círculos amarelos estão na ilha <b>de baixo</b> de cada resistor R27 a R32 (o lado da linha), e no furinho 10. O círculo branco é o terra, o furinho 11. O R32 fica debaixo do fio laranja: afaste o fio com cuidado, sem puxar, ou pule essa leitura (a linha 12 também aparece na parte A).</figcaption></figure>
+</div>
+</section>
+
+<section>
+<div class="two">
+<div class="col">
+<h2>A. Cada posição do flat do J1 contra o terra</h2>
+<p>Vermelha na posição do flat, preta no 11. As posições 1 a 3 ficam de fora: passam pelo seletor U1, e o display funciona.</p>
+<table>
+<tr><th>Posições</th><th>Esperado em 2M</th><th>Por quê</th></tr>
+<tr><td>5, 6, 7–12, 15, 16, 17, 21</td><td><b>1</b></td><td>Nada da placa liga essas linhas ao terra sem o Pico</td></tr>
+<tr><td>13, 14</td><td><b>0.30</b> (0.25 a 0.35)</td><td>Os divisores do volume, 200k + 100k, de propósito</td></tr>
+<tr><td>19, 20</td><td><b>0.00</b></td><td>São o terra (é o controle)</td></tr>
+<tr><td>4, 18</td><td>anote</td><td>Têm capacitores e o U1; o valor exato não é conhecido</td></tr>
+</table>
+<p class="say" id="t-a"></p>
+</div>
+<div class="grid" id="g-a"></div>
+</div>
+</section>
+
+<section>
+<div class="two">
+<div class="col">
+<h2>B. Direto na placa: R27 a R32 e o furinho 10</h2>
+<p>Vermelha na ilha <b>de baixo</b> do resistor (círculo amarelo da foto), preta no 11. Confere as linhas dos transistores sem contar posições no flat. Esperado: <b>1</b> em todas.</p>
+<p class="say" id="t-b"></p>
+</div>
+<div class="grid" id="g-b"></div>
+</div>
+</section>
+
+<section>
+<div class="two">
+<div class="col">
+<h2>C. Vizinhas no flat do J1</h2>
+<p>Cada posição contra a seguinte, <b>vermelha na de número menor</b>. Esperado: <b>1</b> em todas, menos <b>13–14</b>, que dá uns <b>0.60</b> (os dois divisores do volume em série pelo terra).</p>
+<p class="say" id="t-c"></p>
+</div>
+<div class="grid" id="g-c"></div>
+</div>
+</section>
+
+<section>
+<h2>Notas</h2>
+<textarea id="notes" aria-label="Notas"></textarea>
+<p class="note">Se tudo der como o esperado, a peça não está vazando, e o próximo suspeito é uma linha <b>interrompida</b> (o 5.3, ponta a ponta, nunca foi medido). Isso precisa de um segundo flat no J2; vemos no chat.</p>
+</section>
+</main>
+
+<div class="bar"><button id="copy">Copiar leituras para o chat</button><span id="st" role="status"></span><textarea id="fb" readonly aria-label="Leituras para copiar"></textarea></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='mr780-interposer-lines-to-ground';
+const P={13:'r3',14:'r3',19:'low',20:'low',4:'note',18:'note'};
+const G={
+ a:{rows:[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],lab:n=>'Pos. '+n,exp:n=>P[n]||'open',title:'A, J1 contra o terra (2M)'},
+ b:{rows:['R27','R28','R29','R30','R31','R32','TP10'],lab:n=>n==='TP10'?'Furo 10':n,exp:()=>'open',title:'B, na placa contra o terra (2M)'},
+ c:{rows:[4,5,6,7,8,9,10,11,12,13,14,15,16,17,20],lab:n=>n+'–'+(n+1),exp:n=>n===13?'r6':'open',title:'C, vizinhas no J1 (2M)'}};
+const HINT={open:'1',low:'0.00',r3:'0.30',r6:'0.60',note:'anote'};
+for(const k in G){const box=$('g-'+k);for(const n of G[k].rows){const l=document.createElement('label');l.id='l-'+k+n;l.innerHTML='<b>'+G[k].lab(n)+'</b><small>'+HINT[G[k].exp(n)]+'</small><input id="'+k+n+'" autocomplete="off" inputmode="decimal">';box.append(l)}}
+const cls=v=>{v=(v||'').trim().toLowerCase().replace(',','.');if(!v)return'';if(/^-?1\.?$/.test(v)||/^(ol|aberto)$/.test(v))return'open';const n=parseFloat(v);if(isNaN(n))return'odd';if(n<0.01)return'low';if(n>=0.25&&n<=0.35)return'r3';if(n>=0.5&&n<=0.7)return'r6';return'mid'};
+const say=(i,t,bad)=>{const e=$(i);e.textContent=t;e.classList.toggle('bad',!!bad)};
+const draw=()=>{for(const k in G){const bad=[];let miss=0,need=0;
+ for(const n of G[k].rows){const e=G[k].exp(n),c=cls($(k+n).value),l=$('l-'+k+n);l.classList.remove('ok','bad');if(e==='note')continue;need++;if(!c){miss++;continue}const ok=c===e;l.classList.add(ok?'ok':'bad');if(!ok)bad.push(G[k].lab(n))}
+ say('t-'+k,bad.length?'Fora do esperado: '+bad.join(', ')+'. Confira as pontas (vermelha na linha) e repita uma vez; se repetir, mande no chat.':miss===need?'':miss?'Até aqui, como esperado. Faltam '+miss+'.':'Tudo como esperado.',bad.length)}};
+const ids=[...Object.keys(G).flatMap(k=>G[k].rows.map(n=>k+n)),'notes'];
+const state=()=>Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const load=o=>{for(const i of ids)if(typeof o?.[i]==='string')$(i).value=o[i]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}};
+for(const i of ids)$(i).addEventListener('input',()=>{save();draw()});
+$('copy').onclick=async()=>{
+ const out=['MR 780, interposer fora do amp, sem energia, sem Pico, escala 2M'];
+ for(const k in G){const p=G[k].rows.filter(n=>$(k+n).value.trim()).map(n=>G[k].lab(n).replace('Pos. ','')+'='+$(k+n).value.trim());if(p.length)out.push(G[k].title+': '+p.join('; '))}
+ if($('notes').value.trim())out.push('Notas: '+$('notes').value.trim());
+ const t=out.join('\n');
+ try{await navigator.clipboard.writeText(t);$('st').textContent='Copiado. Cole no chat.'}catch{$('fb').style.display='block';$('fb').value=t;$('fb').select();$('st').textContent='Selecione e copie este texto.'}};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+draw();
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+const start=d=>{if(d&&Object.keys(d).length){load(d);draw()}};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

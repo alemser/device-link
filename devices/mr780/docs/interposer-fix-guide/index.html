@@ -268,7 +268,7 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 <div class="two">
 <div class="col">
 <h3>5.2 Cada posição do flat do J1 contra o terra</h3>
-<p>Só o flat do J1. Ponta <b>vermelha na posição</b>, <b>preta no GND</b>. Esperado: posições <b>5, 19 e 20</b> perto das pontas; <b>todas as outras 1</b>. O 18 pode subir devagar antes de chegar ao 1: são os capacitores dele carregando, espere parar.</p>
+<p>Só o flat do J1. Ponta <b>vermelha na posição</b>, <b>preta no GND</b>. Esperado: só as posições <b>19 e 20</b> perto das pontas; <b>todas as outras 1</b>, inclusive a <b>5</b> (desde 22/12 a linha 5 tem o mesmo conserto da 17 e não toca mais no terra). O 18 pode subir devagar antes de chegar ao 1: são os capacitores dele carregando, espere parar.</p>
 <p class="say" id="t-g"></p>
 </div>
 <div class="grid" id="g-g"></div>
@@ -343,7 +343,7 @@ button.q{background:none;color:#e9f5f2;border:1px solid #667875}
 {
 const $=i=>document.getElementById(i),KEY='mr780-interposer-fix';
 const R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
-const G={g:{rows:R(1,21),lab:n=>'J1 '+n,exp:n=>[5,19,20].includes(n)?'low':'open',hint:n=>[5,19,20].includes(n)?'baixo':'1',title:'J1 contra o terra'},
+const G={g:{rows:R(1,21),lab:n=>'J1 '+n,exp:n=>[19,20].includes(n)?'low':'open',hint:n=>[19,20].includes(n)?'baixo':'1',title:'J1 contra o terra'},
  e:{rows:R(4,21),lab:n=>'J1 '+n+' ↔ J2 '+(22-n),exp:()=>'low',hint:()=>'baixo',title:'Ponta a ponta'},
  v:{rows:R(1,20),lab:n=>n+'–'+(n+1),exp:n=>n===19?'low':'open',hint:n=>n===19?'baixo':'1',title:'Vizinhas no J1'}};
 for(const k in G){const box=$('g-'+k);for(const n of G[k].rows){const l=document.createElement('label');l.id='l-'+k+n;l.innerHTML='<b>'+G[k].lab(n)+'</b><small>'+G[k].hint(n)+'</small><input id="'+k+n+'" autocomplete="off" inputmode="decimal">';box.append(l)}}

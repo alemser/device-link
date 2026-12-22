@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR 780 · interposer: as pernas da linha 5</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1212);--ink:light-dark(#111a1a,#e6efed);--soft:light-dark(#4c5b5a,#a3b3b0);--line:light-dark(#cfd8d6,#2c3a38);--field:light-dark(#f1f5f4,#151e1d);--red:light-dark(#bf2418,#ff7a6b);--tube:#0a1514}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,6vw,46px)}h2{font-size:28px}
+.top{background:var(--tube);color:#e9f5f2;padding:clamp(24px,5vw,44px) max(5vw,16px)}
+.top p{max-width:70ch;margin:10px 0 0}
+section{padding:clamp(24px,4vw,40px) 16px;border-bottom:1px solid var(--line);display:grid;gap:16px;max-width:1000px;margin:0 auto}
+p,ol,ul{margin:0;max-width:72ch}li+li{margin-top:6px}
+.ph{position:relative;line-height:0;max-width:760px}.ph img{width:100%;height:auto;border-radius:6px}
+.ph u{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 2px #000}
+.ph s{position:absolute;transform:translate(-50%,-50%);background:#000;font:600 14px/1 Barlow,sans-serif;padding:5px 7px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.ph .new{border:4px solid #ff4d3d}.ph s.new{color:#ff9a8e}
+.ph .done{border:3px dashed #4fe3c6}.ph s.done{color:#7ff0d6}
+figcaption,.note{font-size:15px;color:var(--soft)}
+.key{display:flex;gap:20px;flex-wrap:wrap;font-size:15px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
+.key .k1::before{border:3px solid #ff4d3d}.key .k2::before{border:3px dashed #4fe3c6}
+.stop{background:light-dark(#fdeae7,#33130f);padding:14px 18px;border-radius:6px;max-width:80ch}.stop b{color:var(--red)}
+svg text{font:600 14px Barlow,sans-serif;fill:currentColor}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>Interposer rev 2.2: as pernas da linha 5</h1>
+<p>Igual ao que você já fez na linha 17, agora na linha 5. Levante <b>a perna 5 do J1</b> e <b>a perna 17 do J2</b> e ligue as duas com um fio isolado. A placa fica na bancada, fora do amp e sem o Pico.</p>
+</div>
+
+<section>
+<h2>Onde ficam</h2>
+<div class="key"><span class="k1">Levantar agora (linha 5)</span><span class="k2">Já levantadas (linha 17, feito em 18/12)</span></div>
+<figure style="margin:0"><div class="ph"><img src="conectores.jpg" alt="Interposer com J1 embaixo e J2 à direita; marcadas a perna 5 do J1 e a perna 17 do J2 a levantar, e as pernas 17 do J1 e 5 do J2 já levantadas">
+<u class="new" style="left:16.4%;top:84.7%"></u><s class="new" style="left:16.4%;top:77.5%">J1 perna 5</s>
+<u class="new" style="left:65.5%;top:36.3%"></u><s class="new" style="left:52%;top:36.3%">J2 perna 17</s>
+<u class="done" style="left:48.5%;top:84.7%"></u><s class="done" style="left:48.5%;top:91.5%">J1 perna 17 (feita)</s>
+<u class="done" style="left:65.5%;top:60.2%"></u><s class="done" style="left:52%;top:60.2%">J2 perna 5 (feita)</s>
+</div>
+<figcaption>Foto de antes do conserto da linha 17, por isso as pernas aparecem todas no lugar. Na sua placa, as duas marcadas em verde já estão levantadas e com fio.</figcaption></figure>
+
+<ul>
+<li><b>J1</b> (conector de baixo na foto): o triângulo impresso fica à <b>esquerda</b>, ao lado da perna 1. A <b>perna 5 é a 5ª a contar da esquerda</b>.</li>
+<li><b>J2</b> (conector da direita): o triângulo fica <b>embaixo</b>, ao lado da perna 1. A <b>perna 17 é a 5ª a contar de cima</b>.</li>
+<li>Para conferir a contagem, a perna 17 do J1 e a perna 5 do J2, que já estão levantadas, ficam na mesma distância da outra ponta: <b>5ª da direita</b> no J1 e <b>5ª de baixo</b> no J2.</li>
+</ul>
+</section>
+
+<section>
+<h2>O desenho</h2>
+<svg viewBox="0 0 640 300" role="img" aria-label="J1 com pernas 1 a 21 da esquerda para a direita e J2 com pernas 1 a 21 de baixo para cima; fio vermelho da perna 5 do J1 à perna 17 do J2, novo; fio verde da perna 17 do J1 à perna 5 do J2, já feito" style="width:100%;max-width:640px;height:auto">
+<g id="j1"></g><g id="j2"></g>
+<rect x="38" y="246" width="430" height="26" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+<text x="250" y="292" text-anchor="middle">J1 (vai para o CN8)</text>
+<rect x="566" y="16" width="22" height="228" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+<text x="600" y="130" transform="rotate(90 600 130)" text-anchor="middle">J2 (vai para o display)</text>
+<path d="M135 240 C 150 140, 420 70, 548 66" fill="none" stroke="#ff4d3d" stroke-width="4"/>
+<path d="M375 240 C 400 190, 470 170, 548 191" fill="none" stroke="#4fe3c6" stroke-width="4" stroke-dasharray="7 5"/>
+<text x="300" y="62" style="fill:#ff4d3d">linha 5: fio novo</text>
+<text x="420" y="215" style="fill:#4fe3c6">linha 17: já feito</text>
+</svg>
+<p class="note">Fora de escala. Os dois fios não se encostam em nada além das próprias pernas.</p>
+</section>
+
+<section>
+<h2>Como fazer</h2>
+<div class="stop"><b>Placa fora do amp, sem o Pico, sem nada no USB.</b></div>
+<ol>
+<li>Levante a <b>perna 5 do J1</b> do mesmo jeito que levantou a 17: ponta do ferro no pad, puxe a perna para cima com a pinça, só o bastante para ela não tocar no pad.</li>
+<li>Faça o mesmo com a <b>perna 17 do J2</b>.</li>
+<li>Cubra com esmalte os dois pads que ficaram descobertos. Eles estão ligados ao terra da placa.</li>
+<li>Estanhe as pontas de um fio isolado curto. Solde uma ponta na perna 5 levantada do J1 e a outra na perna 17 levantada do J2, encostando o fio por cima da perna.</li>
+<li>Passe o fio rente à placa, longe das pernas vizinhas e do fio da linha 17, e cubra as duas soldas com esmalte.</li>
+</ol>
+</section>
+
+<section>
+<h2>Conferir (escala 200 Ω, pontas encostadas primeiro)</h2>
+<ol>
+<li>Perna 5 do J1 até perna 17 do J2, pelo fio: o mesmo das pontas encostadas, perto de <b>00.8</b>.</li>
+<li>Perna 5 do J1 contra a perna 20 do J1 (terra): <b>1</b>. Perna 17 do J2 contra a perna 20 do J1: <b>1</b>.</li>
+<li>Vizinhas: perna 5 do J1 contra as pernas 4 e 6 do J1: <b>1</b>. Perna 17 do J2 contra as pernas 16 e 18 do J2: <b>1</b>.</li>
+<li>Os dois fios entre si: perna 5 do J1 contra perna 17 do J1: <b>1</b>.</li>
+</ol>
+<p>Mande as leituras no chat. Depois vem o teste de aceitação do guia do conserto (passo 5), onde a posição 5 passa a dar <b>1</b> contra o terra.</p>
+</section>
+<script>
+{
+const ns='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const j1=document.getElementById('j1'),j2=document.getElementById('j2');
+const col=n=>n===5?'#ff4d3d':n===17?'#4fe3c6':'currentColor';
+for(let n=1;n<=21;n++){const x=55+(n-1)*19.8;
+ j1.appendChild(mk('rect',{x:x-4,y:n===5||n===17?226:240,width:8,height:n===5||n===17?24:12,fill:col(n),'fill-opacity':n===5||n===17?1:.45}));
+ if(n===1||n===5||n===17||n===21){const t=mk('text',{x,y:n===5||n===17?222:236,'text-anchor':'middle'});t.textContent=n;j1.appendChild(t)}}
+for(let n=1;n<=21;n++){const y=232-(n-1)*10.5,h=n===17||n===5;
+ j2.appendChild(mk('rect',{x:h?548:556,y:y-3,width:h?14:8,height:6,fill:n===17?'#ff4d3d':n===5?'#4fe3c6':'currentColor','fill-opacity':h?1:.45}));
+ if(n===1||n===5||n===17||n===21){const t=mk('text',{x:536,y:y+5,'text-anchor':'end'});t.textContent=n;j2.appendChild(t)}}
+}
+</script>
+</body>
+</html>

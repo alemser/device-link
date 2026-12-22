@@ -238,6 +238,108 @@ to CN5 `D5V`, or to U3's legs (12-15).
 | REC OUT into another amp, original flat | loud and clear | 12-16 |
 | Headphones, any volume, Bluetooth input, original flat | silent | 12-16, Fault |
 | Speakers with the interposer in | faint: −44 dB barely audible, 0 dB hardly louder | 12-14 and 12-15, Fault |
+| Headphones, no speakers connected, original flat and interposer alike | left only; right comes and goes when an adapter plug is wiggled | 12-22, Fault |
+| DC at the speaker terminals, on, no speakers, original flat | 0.00 and 0.00 V | 12-22 |
+| Speakers, interposer in (rev 2.2 after the line 5 fix, Pico out), not muted | **silent, both** | 12-22, Fault |
+| Headphones with both speakers connected, same | both channels, clean | 12-22 |
+| Headphones, speakers taken off one by one, same | right speaker off: the right earphone crackles, comes and goes; then left speaker off too: right earphone silent. Speakers back on: right back | 12-22 |
+| Speakers, original flat back in place of the interposer | **both, loud** | 12-22, Now |
+| Headphones with the speakers connected, original flat | both channels; the speakers cut, as they should | 12-22, Now |
+
+With the original flat everything plays; with the interposer in (rev 2.2, no Pico) the speakers are silent and the
+headphones play. ~~The interposer is the cause of the speaker fault~~ (withdrawn the same day: with the interposer
+in, the speaker terminals carry the signal, see below) (12-14 faint, 12-22 silent; two separate fittings).
+Inferred: one of the lines it carries makes the amp act as if the headphones were in. Which line: not known.
+Headphones with **no** speakers on the original flat were not retried after the plug change.
+
+Rev 2.2 on the bench after this (12-22): out of the amp, unpowered, no Pico, a flat in J1 only, 2M range, red on the
+line, black on TP11 (page `interposer-fix-guide/linhas-terra.html`). Every reading as the netlist expects:
+
+| Reading | Value |
+|---|---|
+| J1 positions to ground | 4–12, 15–17, 21 `1`; 13 and 14 **.296**; 18 **.028**; 19 and 20 **0** |
+| R27–R32 line-side pad, TP10 (line 21), to ground | all `1` |
+| J1 neighbours, red on the lower number | 4–5 to 12–13, 14–15 to 17–18, 20–21 `1`; 13–14 **.593** |
+
+No part of the board leaks to ground and no two lines are joined (above about 2 MΩ).
+
+End to end, same conditions, a second flat in J2, 200 Ω, leads 00.8 (page `interposer-fix-guide/ponta-a-ponta.html`):
+lines 4 to 21, J1 k to J2 22−k, **all 01.1** (acceptance 5.3 done). A first `1` on line 7 was a slip, withdrawn by
+the owner at once. So in DC the board is a flat on lines 4–21, apart from the parts it adds on purpose: U1 on lines
+1–3 (one way, main board to display), C1 (100 nF) and R12 on line 4, 300 kΩ on lines 13 and 14, and C2, R42/R43, D1
+and U1's supply on line 18.
+
+Interposer back in (rev 2.2, no Pico), amp on, 12-22, owner's observations and one reading:
+
+| Reading | Value |
+|---|---|
+| Headphones in | `PHONES` on the display; relay clicks |
+| Headphones out | relay clicks |
+| One channel's speaker terminals, no speakers, 50 Hz tone over Bluetooth, about −20 dB, 200 V AC | **01.1**; **0** with the headphones in |
+| The other channel, same | **01.1**; **0** with the headphones in |
+| Headphones, no speakers connected, same | **both channels** (earlier the same day: left only) |
+| Same, the good plug (not the adapter) turned and pushed sideways in the jack | no dropout |
+
+So with the interposer in, the signal reaches the speaker terminals and the headphones cut it: the headphone
+detection and the speaker relay work. The earlier "speakers silent" is not explained by the board in these readings.
+Inferred: something that shows only under a speaker's load (relay contacts, terminals, speaker cables). The meter
+draws almost no current and cannot see a poor contact. The headphones' right channel came and went on the same day
+with nothing changed on the board: an intermittent contact, not the interposer (inferred). Where: not known.
+
+## Connection test reference (12-22)
+
+Unplugged, F and G to M both 00.1 V (20 V DC). 200 Ω, leads 00.7. Page: `connection-test-guide/`.
+
+With everything connected, original flat seated:
+
+| Reading | Value |
+|---|---|
+| R150 end a to I / end b to I | 34.4 / `1` |
+| R150 end a to G / end b to G | `1` / **23.9** (the page inferred a beep; read once, not repeated) |
+| Joint 19 to M (line 17 to ground) | 13 |
+| Joint 19 to G, G to M, I to M, I to G | `1`, `1`, `1`, `1` |
+| M to PHONO GROUND | 02.2 |
+
+Original flat loose from CN8 only, its free end against the display board's joints:
+
+| Reading | Value |
+|---|---|
+| Contact beeping with G | 18, 4th from its edge |
+| Contact 21 / 20 / 19 to M | `1` / 01.1 / 01.1 |
+| Contact 4 to I | 32.8 |
+| **Contact 5 to M** | **`1`**, twice; the second time right after 19 to M read 01.1 |
+| Contact 6 to M | `1` |
+
+**Line 5 is not ground on the display side** (measured, with the probe-contact control). With the main board's side
+also open (12-21), nothing on the amp grounds line 5. The rev 2.2 board still ties line 5 to its ground, so it needs
+the same fix as line 17 (J1 leg 5 and J2 leg 17 lifted, joined by an insulated wire) before it goes in.
+
+Line 5 fix done the same day on the finished board. Unplugged, Pico out, 200 Ω, through the J1 flat's free end (count
+checked by positions 19 and 20 beeping with the GND hole, 18 and 21 not): J1 leg 5 to J2 leg 17 beeps; position 5
+against 4, 6, GND and 17 all `1`. The owner reported them as all as expected, without the figures.
+
+Acceptance test (`interposer-fix-guide/`, step 5), same day, board insulated (polish, then tape; back covered), J1 flat
+only, unplugged, Pico out, 200 Ω: 5.2 (every J1 position to GND: only 19 and 20 low, 5 now `1`) and 5.4 (neighbours:
+all `1` but 19–20) as expected, owner's report without figures. 5.3 (end to end) not done: the J2 flat stays in the
+display. Lines 5 and 17 were checked leg to leg; lines 4, 17, 18 and ground get end to end in the connection test,
+step 4; **lines 6–16 and 21 end to end: not measured.**
+
+Connection test (`connection-test-guide/`), 12-22, unplugged, F and G to M 00.1 V, 200 Ω:
+
+| Reading | Reference, original flat | Flat reseated | Interposer in (both flats, Pico out) |
+|---|---|---|---|
+| Leads | 00.7 | | 00.8 |
+| 1 R150 a to I / 2 b to I | 34.4 / `1` | 32.7 / `1` | 32.8 / `1` |
+| 3 R150 a to G / 4 b to G | `1` / 23.9 | `1` / 22.55 | `1` / 22.4 |
+| 5 Joint 19 to M (line 17) | 13 | | 12.2 |
+| 6–9 19–G, G–M, I–M, I–G | `1` | | `1` |
+| 10 M to PHONO GROUND | 02.2 | | 01.0 |
+| 11 Interposer GND to M | | | 00.8 |
+| 12 Interposer GND to PHONO GROUND | | | 00.8 |
+
+Every reading with the interposer in matches the reference: no line on ground that was not before (5 and 7 not low),
+line 17 still reaches R46 and the winding. Reading 10 is lower with the board in (a second ground path through the
+board's GND, inferred).
 
 ## Wi-Fi
 
@@ -270,10 +372,6 @@ Kept so they are not taken as new findings. Each was repeated and corrected the 
 ## Not measured yet
 
 - Line 4 at joint I since the repair, standby and on (0.02 V and 4.7 to 4.8 V expected).
-- **Line 5 on the display board's side**: is it ground there? Unplugged, original flat loose from CN8 only, 200 Ω,
-  contact 5 against joint M. Page: `connection-test-guide/` (with a reference set taken first on the amp as it is).
-- R150's two ends against I and G, joint 19 against M with everything connected (expected 10 to 15 Ω through R46 and
-  the winding, inferred), and M against PHONO GROUND: the reference for the interposer's connection test.
 - The second leg of DIM, MONO, ◄◄ and ►► against line 5 and against M.
 - The buttons' and knobs' lines with the amp on, other than VOLUME.
 - `D5V`, `VCC`, ±12 V, `ACC` at CN5 with the amp on; how much current line 18 can give beyond the Pico it fed.
