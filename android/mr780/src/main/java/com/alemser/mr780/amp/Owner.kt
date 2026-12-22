@@ -76,6 +76,14 @@ class Owner(val routes: OwnRoutes, private val scope: CoroutineScope) {
 
     fun welcome(text: String) = change(buildJsonObject { put("welcome", JsonPrimitive(text)) })
 
+    /** The meters on the display: on or off, or another model. */
+    fun vu(on: Boolean? = null, model: String? = null) = change(buildJsonObject {
+        put("vu", buildJsonObject {
+            on?.let { put("on", JsonPrimitive(it)) }
+            model?.let { put("model", JsonPrimitive(it)) }
+        })
+    })
+
     fun limits(limits: Limits) = change(buildJsonObject {
         put("temperature", buildJsonObject {
             put("warn_c", JsonPrimitive(limits.warnC))

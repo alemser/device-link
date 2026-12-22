@@ -27,7 +27,17 @@ def refused(changes, cfg=None):
 
 base = settings.default()
 assert base == {"inputs": {}, "links": {}, "welcome": "", "temperature": {"warn_c": 55.0, "hot_c": 65.0},
-                "on_play": {"power": False, "input": False}}    # the amp never turns itself on until the owner says so
+                "on_play": {"power": False, "input": False},    # the amp never turns itself on until the owner says so
+                "vu": {"on": False, "model": "a1"}}             # the meters off until the owner turns them on
+
+# The meters on the display: on or off, and which model; each on its own.
+cfg = patch(base, {"vu": {"on": True}})
+assert cfg["vu"] == {"on": True, "model": "a1"} and base["vu"]["on"] is False
+assert patch(cfg, {"vu": {"model": "b1"}})["vu"] == {"on": True, "model": "b1"}
+assert "true or false" in refused({"vu": {"on": "yes"}})
+assert "one of a1, a3, b1" in refused({"vu": {"model": "b3"}})
+assert "no vu setting" in refused({"vu": {"layout": "a1"}})
+assert "must be an object" in refused({"vu": True})
 
 # What the amp does when a linked device starts playing (wake.py): each switch on its own.
 cfg = patch(base, {"on_play": {"power": True}})

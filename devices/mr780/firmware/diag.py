@@ -35,6 +35,8 @@ import json
 import os
 import time
 
+from screen import scrolled
+
 DIR = "diaglog"                 # NOT "diag": a folder named like a module hides diag.py from import (2026-12-22)
 ON_FILE = DIR + "/off"          # present = recording stopped by the owner
 FILE_BYTES = 64 * 1024
@@ -75,17 +77,6 @@ def level(volts):
     if volts <= LOW_V:
         return 0
     return None
-
-
-SCROLL_MAX = 10                 # a title moves several characters between two looks a second apart
-
-
-def scrolled(old, new):
-    """True when new is old moved 1 to SCROLL_MAX characters to the left: a long title scrolling, not a change.
-    (At least 6 characters must overlap, so "Volume -36dB" to "-35dB" is never taken for a scroll.)"""
-    if not old or len(old) != len(new):
-        return False
-    return any(old[k:] == new[:-k] for k in range(1, min(SCROLL_MAX, len(old) - 5) + 1))
 
 
 class Every:

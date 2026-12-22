@@ -24,7 +24,7 @@ from control import Control
 from ir import Remote
 from settings import Settings
 from web import Publisher, forget_description
-from wifi import Wifi
+from wifi import Wifi, broadcast_of
 
 
 class State:
@@ -50,6 +50,7 @@ class State:
             d["temperature_c"] = self.board.temperature_c
         if glass is not None:
             d["glass"] = glass.shown()  # what the tube shows while the Pico holds it (glass.py); lcd is the amp's
+            d["meters"] = glass.meters_shown()     # the meters' model while they are on the tube, else null
         if wake is not None and wake.task is not None:
             d["wake"] = wake.state()    # turning on for a linked device that started playing (wake.py)
         if wake is not None and wake.cut:
@@ -102,6 +103,8 @@ def settings_changed(cfg):
     forget_description()
     if glass is not None:
         glass.names, glass.welcome = cfg["inputs"], cfg["welcome"]
+        glass.vu = cfg["vu"]
+        glass.levels.want(cfg["vu"]["on"])
 
 
 settings = Settings(on_change=settings_changed)
@@ -152,11 +155,26 @@ def _writer():
     return Writer(state.display.screen if state.display else None)
 
 
+def _broadcast():
+    """The home network's broadcast address, for asking which board has the music's levels (levels.py)."""
+    try:
+        ip, mask = net.sta.ifconfig()[:2]
+    except (AttributeError, OSError):   # no Wi-Fi yet
+        return "255.255.255.255"
+    return broadcast_of(ip, mask)
+
+
 def _glass(writer):
     from glass import Glass
+    from levels import Levels
+    from meter import Live
     g = Glass(writer, state.display.screen, state.power, on_change=state_changed)
     g.names, g.welcome = settings.cfg["inputs"], settings.cfg["welcome"]
+    g.vu = settings.cfg["vu"]
+    g.levels = Levels(Live(), _broadcast)
+    g.levels.want(g.vu["on"])
     state.display.on_frame = g.on_frame
+    state.display.on_line_again = g.on_line_again
     return g
 
 
@@ -242,16 +260,22 @@ async def main():
         control.writer = glass          # DIM: the brightness, written by the Pico (glass.py)
         device.panel_keys = tuple(device.panel_keys) + ("dim",)
     forget_description()
+    import tasktime
+    from tasktime import timed
+    routes["/tasks"] = tasktime.handle
     pub = Publisher(state, routes=routes)
-    asyncio.create_task(net.task(wifi_result))
+    asyncio.create_task(timed("wifi", net.task(wifi_result)))
     await asyncio.sleep(0.1)            # Wi-Fi comes up before the server opens its socket
     await pub.serve()
-    asyncio.create_task(confirm_update())
-    for part in (state.power, state.display, state.board, diag, heard, glass):
+    asyncio.create_task(timed("confirm", confirm_update()))
+    for name, part in (("power", state.power), ("display", state.display), ("board", state.board), ("diag", diag),
+                       ("heard", heard), ("glass", glass)):
         if part:
-            asyncio.create_task(part.task())
-    asyncio.create_task(journal.task(state))
-    asyncio.create_task(night.task(state))
+            asyncio.create_task(timed(name, part.task()))
+    if glass:
+        asyncio.create_task(timed("levels", glass.levels.task()))
+    asyncio.create_task(timed("journal", journal.task(state)))
+    asyncio.create_task(timed("night", night.task(state)))
     while True:
         await asyncio.sleep(60)
 

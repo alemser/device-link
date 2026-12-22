@@ -221,6 +221,16 @@ NOW = [0]
 time.ticks_ms = lambda: NOW[0]
 time.ticks_diff = lambda a, b: a - b
 time.ticks_add = lambda a, b: a + b
+time.ticks_us = lambda: NOW[0] * 1000
+
+
+def _sleep_block(ms):
+    NOW[0] += ms
+    keeper.tick()
+
+
+time.sleep_ms = _sleep_block
+time.sleep_us = lambda us: _sleep_block(-(-int(us) // 1000))
 
 
 _yield = asyncio.sleep
@@ -284,8 +294,34 @@ hold.held = [Gate() for _ in range(3)] + [S] + [Gate() for _ in range(6)]
 sys.modules["hold"] = hold
 sys.modules["rp2"].StateMachine = lambda *a, **kw: keeper
 IRQ = []
+TIMERS = []
+
+
+class FakeTimer:
+    """machine.Timer: one-shot, fired by fire_timers() once the test's clock passes it."""
+    ONE_SHOT = 0
+
+    def __init__(self):
+        self.due = None
+        TIMERS.append(self)
+
+    def init(self, mode, period, callback):
+        assert mode == self.ONE_SHOT and period >= 1
+        self.due, self.callback = NOW[0] + period, callback
+
+    def deinit(self):
+        self.due = None
+
+
+def fire_timers():
+    for tm in TIMERS:
+        if tm.due is not None and NOW[0] >= tm.due:
+            tm.due = None
+            tm.callback(tm)
+
+
 sys.modules["machine"] = types.SimpleNamespace(Pin=lambda n: ("pin", n), disable_irq=lambda: IRQ.append("off") or 7,
-                                               enable_irq=lambda v: IRQ.append(("on", v)))
+                                               enable_irq=lambda v: IRQ.append(("on", v)), Timer=FakeTimer)
 keeper = FakeKeeper(out_base=S, freq=10_000)
 
 import screen   # noqa: E402
@@ -305,8 +341,12 @@ class FakeWriter:
     def sending(self):
         return False
 
-    def _send(self, frames):
+    def prepare(self, frames):
+        return ("words", [bytes(f) for f in frames])
+
+    def _send(self, frames, prepared=None):
         assert S.v == 1, "sent only while the display is taken"
+        assert prepared is None or prepared == ("words", [bytes(f) for f in frames]), "the words of these frames"
         self.sent.append([bytes(f) for f in frames])
 
     def _read_back(self):
@@ -475,12 +515,123 @@ async def run():
     r = await g.brightness(0x20)
     assert r == {"level": 0x20, "read_back_ok": True} and w.sent[-1] == [b"\x50\x20"] and not g.taken and S.v == 0
     assert scr.brightness == "low"
+    # a test of the tube's commands: line and custom-character writes only, sent once, then the amp's text back
+    for bad in ("50ff", "f0", "6c", "70", "90", "90" + "00" * 18, "zz"):
+        try:
+            g.show_raw(bad, 1000)
+            raise AssertionError(bad)
+        except AssertionError:
+            raise
+        except Exception:
+            pass
+    try:
+        g.show_raw(",".join(["9000"] * 9), 1000)
+        raise AssertionError("nine frames")
+    except ValueError:
+        pass
+    main("    BLUETOOTH   ", "AlePhone        ")
+    n = len(w.sent)
+    r = g.show_raw("2000" + "7f" * 5 + ", a0007f, 90000f0e0d0c0b0a09080706050403020100", 1000)
+    assert r["ms"] == 1000 and len(r["frames"]) == 3
+    await steps(5)
+    assert g.taken and len(w.sent) == n + 3, "one frame per gap"
+    assert w.sent[-3] == [bytes([0x20, 0] + [0x7F] * 5)] and w.sent[-2] == [bytes([0xA0, 0, 0x7F])]
+    assert w.sent[-1][0][2:] == bytes(range(15, -1, -1))
+    for _ in bounded():
+        if not g.taken:
+            break
+        await steps()
+    assert len(w.sent) == n + 3 and g.raw is None, "sent once; then the display back to the amp"
+    # the meters on simulated music: one packet per gap, then the display back to the amp
+    for bad in ("zz", "a1,zz", ""):
+        try:
+            g.demo_start(bad, 1000)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    n = len(w.sent)
+    assert g.demo_start("a1,b1", 600) == {"models": ["a1", "b1"], "ms": 600}
+    for _ in bounded(2000):
+        if g.demo is None and not g.taken:
+            break
+        await g.step()
+        await asyncio.sleep_ms(1)
+        fire_timers()
+    sends = w.sent[n:]
+    assert len(sends) > 20 and all({f[0] for f in packet} in ({0xA0}, {0x20}, {0x90, 0x10}) for packet in sends)
+    assert any(f[0] == 0x90 and f[-1] == ord("L") for packet in sends for f in packet), "a1: L in the first cell"
+    assert g.demo is None and S.v == 0
     for bad in ("x" * 17, "café"):
         try:
             await g.show([bad, ""], 1000)
             raise AssertionError(bad)
         except ValueError:
             pass
+    # The meters on the music that plays (settings "vu", levels.py): on with music, off for 3 s when the amp
+    # changes its screen (a scrolling title is no change), off when the music stops or the owner turns them off.
+    import meter
+
+    class FakeLevels:
+        def __init__(self):
+            self.live, self.music = meter.Live(), False
+
+        def playing(self, now):
+            return self.music
+
+        def status(self, now):
+            return {}
+
+    lv = FakeLevels()
+    g.levels = lv
+
+    async def ticks(n):
+        for _ in range(n):
+            await g.step()
+            await asyncio.sleep_ms(5)
+            fire_timers()
+
+    main("    BLUETOOTH   ", "AlePhone        ")
+    await ticks(40)
+    assert g.demo is None, "the VU off in the settings: no meters, music or not"
+    g.vu = {"on": True, "model": "b1"}
+    await ticks(40)
+    assert g.demo is None, "no music: no meters"
+    lv.music = True
+    lv.live.frame(-60, -80, [500] * 16)
+    n = len(w.sent)
+    await ticks(60)
+    assert g.demo is not None and g.demo["live"] and g.taken and g.meters_shown() == "b1"
+    kinds = [{f[0] for f in pk} for pk in w.sent[n:]]
+    assert kinds[:3] == [{0xA0}, {0x20}, {0x90, 0x10}], kinds     # the characters, then the text
+    assert len(kinds) == 3, "the same levels: the same text, not sent again"
+    lv.live.frame(-20, -30, [900] * 16)
+    await ticks(30)
+    assert len(w.sent) - n > 3, "new levels: new text"
+    main("    BLUETOOTH   ", "lePhone        A")      # the title scrolls: still the meters
+    await ticks(5)
+    assert g.demo is not None
+    main("    BLUETOOTH   ", "   Volume  -36dB")      # the volume: the amp's screen
+    await ticks(2)
+    assert g.demo is None and g.meters_shown() is None
+    await ticks(20)
+    assert g.demo is None and not g.taken and S.v == 0, "the display back to the amp: it writes its lines itself"
+    for _ in bounded(2000):
+        if g.demo is not None:
+            break
+        await ticks(1)
+    assert g.amp_until is not None and NOW[0] >= g.amp_until, "back after 3 s"
+    g.vu = {"on": True, "model": "a1"}               # another model: the meters start again with it
+    await ticks(30)
+    assert g.demo is not None and g.demo["models"] == ["a1"]
+    lv.music = False
+    await ticks(2)
+    assert g.demo is None, "the music stopped"
+    for _ in bounded(2000):
+        if not g.taken:
+            break
+        await ticks(1)
+    assert not g.taken and S.v == 0, "the display back to the amp"
+    g.vu = {"on": False, "model": "a1"}
 
 
 REPLIES = []
@@ -512,7 +663,7 @@ src = open(os.path.join(FW, "glass.py")).read()
 code = re.sub(r'"""[\s\S]*?"""', "", "\n".join(l.split("  #")[0] for l in src.splitlines()))
 assert not re.search(r"\.value\(\s*[^)\s]", code), "a pin's value written"
 assert re.findall(r"mem32\[([^\]]+)\]", code) == ["SIO_GPIO_IN"] and "Pin.OUT" not in code
-send = code.split("async def _send_checked")[1].split("\n    async def ")[0].split("\n    def ")[0]
+send = code.split("def _gap_send")[1].split("\n    async def ")[0].split("\n    def ")[0]
 assert send.index("disable_irq") < send.index("self.find_gap()") < send.index("self.w._send(") < \
     send.index("finally") < send.index("enable_irq(irq)")
 assert code.count("disable_irq") == 1 and code.count("self.w._send(") == 1
