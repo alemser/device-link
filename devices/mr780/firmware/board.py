@@ -1,9 +1,10 @@
 """What only the interposer board lets the bridge read (docs/interposer.md): the temperature inside the amp (U2, an
-LM75B on I2C), the standby 5 V that feeds the Pico (flat line 18, on an ADC pin through 20k/10k) and the VOLUME
-knob's two lines (ADC, through 200k/100k).
+LM75B on I2C), the standby 5 V that feeds the Pico (flat line 18, on an ADC pin through 20k/10k), the VOLUME
+knob's two lines (ADC, through 200k/100k) and the SOURCE knob's two lines (GP18, GP19, through 100 kΩ).
 
 SAFETY: reading only. The sensor lives on the Pico's own 3.3 V; the three ADC pins sit behind dividers of 30 kΩ or
-more and are never outputs. Nothing here reaches a line of the amp.
+more and are never outputs; the SOURCE pins are inputs with no pull, their buffer on only while read. Nothing here
+reaches a line of the amp.
 
 The temperature goes into /state as temperature_c, in steps of SHOW_C so the sensor's last bit does not send an
 event every poll, and into GET /temperature as the last day, one reading every EVERY_S (kept in memory: a restart
@@ -22,6 +23,33 @@ POLL_MS = 2000
 STEP_C = 0.125                  # the LM75B's resolution
 SHOW_C = 0.5                    # /state follows the sensor in half degrees
 EVERY_S, KEPT = 300, 288        # GET /temperature: one reading every 5 minutes, a day of them
+
+SOURCE_PINS = (18, 19)          # lines 15 and 16, the SOURCE knob, each through 100 kΩ
+_PADS_BANK0 = 0x40038000        # RP2350: a pad's register is at 4 + 4 * its number; + 0x2000 sets bits, + 0x3000 clears
+_PAD_IE = 1 << 6                # the pad's input buffer
+
+
+class Gated:
+    """Inputs read with the pad's input buffer on only for the read (RP2350 erratum E9): behind 100 kΩ a pad whose
+    buffer stays on can hold itself near 2.2 V and read 1 whatever the line does. Never outputs, no pull."""
+
+    def __init__(self, numbers):
+        from machine import Pin, mem32
+        self._mem = mem32
+        self.pins = [Pin(n, Pin.IN, pull=None) for n in numbers]
+        self.pads = [_PADS_BANK0 + 4 + 4 * n for n in numbers]
+        for pad in self.pads:
+            mem32[pad + 0x3000] = _PAD_IE
+
+    def read(self):
+        """Each line's level, 0 or 1."""
+        mem, out = self._mem, []
+        for pin, pad in zip(self.pins, self.pads):
+            mem[pad + 0x2000] = _PAD_IE
+            out.append(pin.value())
+            mem[pad + 0x3000] = _PAD_IE
+        return out
+
 
 def celsius(data):
     """The LM75B's temperature register (two bytes, the high one first: 11 bits, two's complement, 0.125 °C each)."""
@@ -68,6 +96,7 @@ class Board:
         self.i2c = I2C(I2C_ID, sda=Pin(SDA_PIN), scl=Pin(SCL_PIN), freq=100000)
         self.rail = ADC(RAIL_PIN)
         self.volume = [ADC(n) for n in VOLUME_PINS]
+        self.source = Gated(SOURCE_PINS)
         self.on_change = on_change
         self.reading = None             # the sensor's last answer, °C
         self.temperature_c = None       # as /state shows it; null until the sensor has answered
@@ -117,5 +146,5 @@ class Board:
             return await reply_json(writer, {
                 "sensor": self.sensor, "temperature_c": self.reading,
                 "rail_v": self.rail_v, "rail_min_v": self.rail_min, "rail_max_v": self.rail_max,
-                "volume_v": [line_volts(a.read_u16()) for a in self.volume]})
+                "volume_v": [line_volts(a.read_u16()) for a in self.volume], "source": self.source.read()})
         await not_found(writer)

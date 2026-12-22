@@ -49,6 +49,7 @@ TEMPERATURE = {"id": "temperature_c", "type": "number", "unit": "°C", "label": 
 temperature = False             # ponte.py sets it: the interposer board's sensor is there (board.py)
 net = None                      # ponte.py sets it: the discovery name comes from the chip ("MR780-D85E")
 names = {}                      # ponte.py sets it: the owner's input names (settings.py), by id
+panel_keys = ()                 # ponte.py sets it: the panel keys the interposer presses and that were seen working
 
 
 def _select():
@@ -70,6 +71,8 @@ def _group(group, content):
 
 def describe(version, name):
     controls = [_group(g, c) for g, c in CONTROLS]
+    if panel_keys:
+        controls.append({"group": "panel", "keys": list(panel_keys)})
     return {"api": API, "kind": KIND, "model": MODEL, "name": name, "bridge_version": version,
             "firmware": FIRMWARE, "features": list(FEATURES),
             "state": list(STATE) + ([TEMPERATURE] if temperature else []), "controls": controls}

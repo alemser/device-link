@@ -58,7 +58,7 @@ class I2C:
     answer = b"\x19\x00"
 
     def __init__(self, bus, sda, scl, freq):
-        assert (bus, sda, scl) == (0, 20, 21), (bus, sda, scl)     # GP20 and GP21 are I2C0's on the RP2350
+        assert (bus, sda.n, scl.n) == (0, 20, 21), (bus, sda.n, scl.n)     # GP20 and GP21 are I2C0's on the RP2350
 
     def readfrom_mem(self, addr, reg, n):
         assert (addr, reg, n) == (0x48, 0, 2)
@@ -77,7 +77,38 @@ class ADC:
         return round(ADC.volts[self.pin] / 3.3 * 65535)
 
 
-sys.modules["machine"] = types.SimpleNamespace(I2C=I2C, ADC=ADC, Pin=lambda n: n)
+class Pads:
+    """The pads' registers: which input buffers are on, through the set and clear aliases only."""
+    on = set()
+    most = 0
+
+    def __setitem__(self, addr, bits):
+        assert bits == 1 << 6, hex(bits)                    # only the input-buffer bit is ever touched
+        alias, pad = addr & 0x3000, addr & ~0x3000
+        n = (pad - 0x40038000 - 4) // 4
+        assert n in board.SOURCE_PINS and alias in (0x2000, 0x3000), hex(addr)
+        (Pads.on.add if alias == 0x2000 else Pads.on.discard)(n)
+        Pads.most = max(Pads.most, len(Pads.on))
+
+
+class Pin:
+    IN = "in"
+    levels = {18: 1, 19: 0}
+    made = []
+
+    def __init__(self, n, mode=None, pull="not given"):
+        self.n = n
+        if mode is not None:
+            assert mode == Pin.IN and pull is None, (n, mode, pull)     # an input with no pull, nothing else
+            Pin.made.append(n)
+
+    def value(self, *args):
+        assert not args, "a pin's value written"
+        assert self.n in Pads.on, "read with the input buffer off"
+        return Pin.levels[self.n]
+
+
+sys.modules["machine"] = types.SimpleNamespace(I2C=I2C, ADC=ADC, Pin=Pin, mem32=Pads())
 
 
 class Writer:
@@ -101,6 +132,11 @@ async def run():
     changes = []
     b = board.Board(on_change=lambda: changes.append(b.temperature_c))
     assert b.temperature_c is None
+    # SOURCE's two lines: inputs with no pull, the buffer off except during the read, one pin at a time (E9).
+    assert Pin.made == [18, 19] and Pads.on == set()
+    assert b.source.read() == [1, 0] and Pads.on == set() and Pads.most == 1
+    Pin.levels[19] = 1
+    assert b.source.read() == [1, 1] and Pads.on == set()
     real_sleep, slept = asyncio.sleep, []
 
     async def sleep_ms(ms):
@@ -139,7 +175,7 @@ async def run():
     assert sent[-1][1]["every_s"] == 300 and sent[-1][1]["c"][0] == 25.0, sent[-1]
     await b.handle(req(method="GET", path="/board"), Writer())
     assert sent[-1] == ("200 OK", {"sensor": "ok", "temperature_c": 46.0, "rail_v": 4.5, "rail_min_v": 4.5,
-                                   "rail_max_v": 4.8, "volume_v": [3.0, 1.5]}), sent[-1]
+                                   "rail_max_v": 4.8, "volume_v": [3.0, 1.5], "source": [1, 1]}), sent[-1]
     await b.handle(req(method="POST", path="/board"), Writer())
     assert sent[-1][0] == "404 Not Found"
 

@@ -12,9 +12,10 @@ What it records (one JSON line each; "u" = ms since the Pico started, "b" = whic
     lcd      the display's text changed (line 2's scrolling titles left out); bright: the DIM level changed
     bus      the display's lines went silent with the amp on, and came back
     ir       the bridge itself sent a remote key (so the owner's presses can be told from the app's)
+    remote   the amp's receiver heard a key that the bridge did not send: the owner's remote (heard.py)
     wifi     the Pico's Wi-Fi went down or came back
     min      once a minute: line 18 (min, mean, max), the knob lines (min, max), the temperatures, Wi-Fi signal,
-             free memory, display frames, the levels of lines 4, 6, 15, 16
+             free memory, display frames, the levels of lines 4, 6, 15, 16, noise bursts on the remote's line
 
 What it cannot see: the buttons on lines 7-12 (the board has no reader on them), the sound itself.
 
@@ -23,8 +24,8 @@ What it cannot see: the buttons on lines 7-12 (the board has no reader on them),
     POST /diag?on=0 | on=1           stop or start recording (kept across restarts)
     POST /diag?clear=1               delete the files
 
-SAFETY: reading only. GP18 and GP19 become inputs with no pull (lines 15 and 16 come through 100 kΩ); every other
-pin is read through the object its own module made. Nothing here drives a pin.
+SAFETY: reading only. Every pin is read through the object its own module made (lines 15 and 16 through
+board.Gated). Nothing here drives a pin.
 
 Flash: written every FLUSH_S, in files of FILE_BYTES, never more than MAX_BYTES in all and never leaving less than
 RESERVE_BYTES free; the oldest file goes first.
@@ -44,7 +45,6 @@ BUFFER_MAX = 12 * 1024          # unwritten text kept at most; above it, lines a
 CHUNK = 4096
 
 FAST_MS = 10                    # the knobs, lines 4 and 6, line 18
-SRC_PINS = (18, 19)             # lines 15, 16 through 100 kΩ
 LOW_V, HIGH_V = 1.0, 2.2        # a knob line's volts: under LOW_V low, over HIGH_V high, else "mid"
 MID_MS = 60
 TURN_QUIET_MS = 400             # a turn is reported once its lines have been still this long
@@ -86,6 +86,20 @@ def scrolled(old, new):
     if not old or len(old) != len(new):
         return False
     return any(old[k:] == new[:-k] for k in range(1, min(SCROLL_MAX, len(old) - 5) + 1))
+
+
+class Every:
+    """True once each period_ms, by the clock; a late turn does not make the next one late."""
+
+    def __init__(self, period_ms, now_ms):
+        self.period, self.last = period_ms, now_ms
+
+    def due(self, now_ms):
+        behind = time.ticks_diff(now_ms, self.last)
+        if behind < self.period:
+            return False
+        self.last = time.ticks_add(now_ms, -(behind % self.period))
+        return True
 
 
 class Turn:
@@ -196,9 +210,7 @@ class Store:
 
 class Diag:
     def __init__(self, state, net, remote=None):
-        from machine import Pin
         self.state, self.net = state, net
-        self.src_pins = [Pin(n, Pin.IN, pull=None) for n in SRC_PINS]
         self.store = Store()
         self.on = ON_FILE[len(DIR) + 1:] not in os.listdir(DIR)
         self.boot = self._boot_number()
@@ -215,6 +227,8 @@ class Diag:
         self.frames, self.frames_ms, self.silent = None, None, False
         self.wifi = None
         self.epoch_at_boot = None
+        self.listener = None            # heard.Listener, set by ponte.py: its noise count goes in the summary
+        self.noise = 0
         self._minute()
         if remote is not None:
             self._watch_ir(remote)
@@ -276,6 +290,20 @@ class Diag:
         from board import line_volts
         return line_volts(board.rail.read_u16())
 
+    def _source(self):
+        board = self.state.board
+        return board.source.read() if board else None
+
+    def heard(self, what):
+        """A code on the remote's line (heard.Listener): recorded unless the bridge sent it itself."""
+        if what.get("own"):
+            return
+        e = {"e": "remote"}
+        for k in ("key", "address", "address2", "command", "ok", "runs"):
+            if k in what:
+                e[k] = what[k]
+        self.log(e)
+
     def _mid(self, name, held, now):
         """A line between low and high: reported once it has stayed there MID_MS."""
         if not held:
@@ -311,7 +339,9 @@ class Diag:
             m = self.m
             m["v13"] = [min(m["v13"][0], v[0]), max(m["v13"][1], v[0])]
             m["v14"] = [min(m["v14"][0], v[1]), max(m["v14"][1], v[1])]
-        self.src.feed(self.src_pins[0].value() << 1 | self.src_pins[1].value(), now)
+        s = self._source()
+        if s is not None:
+            self.src.feed(s[0] << 1 | s[1], now)
         for turn in (self.vol, self.src):
             e = turn.done(now)
             if e:
@@ -330,17 +360,23 @@ class Diag:
                     self.log({"e": "dip", "low_v": self.dip[1], "ms": time.ticks_diff(now, self.dip[0])})
                     self.dip = None
 
+    def texts(self):
+        """Every FAST_MS: the display's two lines. A text shown for less than a second is recorded too."""
+        disp = self.state.display
+        if not disp:
+            return
+        for i, text in enumerate(disp.screen.lines):
+            old = self.lcd[i]
+            if text != old:
+                self.lcd[i] = text
+                if not (i == 1 and scrolled(old, text)):
+                    self.log({"e": "lcd", "line": i + 1, "text": text})
+
     def slow(self, now):
-        """Every second: the display, the bus, the Wi-Fi."""
+        """Every second: the display's brightness, the bus, the Wi-Fi."""
         disp = self.state.display
         if disp:
             scr = disp.screen
-            for i, text in enumerate(scr.lines):
-                old = self.lcd[i]
-                if text != old:
-                    self.lcd[i] = text
-                    if not (i == 1 and scrolled(old, text)):
-                        self.log({"e": "lcd", "line": i + 1, "text": text})
             if scr.brightness != self.bright:
                 if self.bright is not None:
                     self.log({"e": "bright", "to": scr.brightness})
@@ -385,6 +421,9 @@ class Diag:
             e["frames"] = self.frames - self.m_frames
         if self.lost:
             e["lost"] = self.lost
+        if self.listener and self.listener.noise != self.noise:
+            e["ir_noise"] = self.listener.noise - self.noise
+            self.noise = self.listener.noise
         self.log(e)
         self._minute()
 
@@ -417,17 +456,20 @@ class Diag:
                   "files": len(self.store.names()), "free": self.store._free()})
         self.flush()
         asyncio.create_task(self._clock())
-        tick = 0
+        # By the clock, not by counting turns: a turn takes longer than FAST_MS, and counted seconds came out 1.1 s
+        # long (the warm-up's countdown lost one number in nine, 2026-12-22).
+        start = time.ticks_ms()
+        slow_at, summary_at, flush_at = Every(1000, start), Every(SUMMARY_S * 1000, start), Every(FLUSH_S * 1000, start)
         while True:
             now = time.ticks_ms()
             try:
                 self.fast(now)
-                tick += 1
-                if tick % (1000 // FAST_MS) == 0:
+                self.texts()
+                if slow_at.due(now):
                     self.slow(now)
-                if tick % (SUMMARY_S * 1000 // FAST_MS) == 0:
+                if summary_at.due(now):
                     self.summary()
-                if tick % (FLUSH_S * 1000 // FAST_MS) == 0:
+                if flush_at.due(now):
                     self.flush()
             except Exception as e:
                 print("diag:", repr(e))
@@ -439,7 +481,7 @@ class Diag:
         """Every line the bridge can read, read now."""
         power = self.state.power
         return {"liga": power.line.value() if power else None, "flag": power.flag.value() if power else None,
-                "v13_v14": self._knob_volts(), "l15_l16": [p.value() for p in self.src_pins], "l18_v": self._rail(),
+                "v13_v14": self._knob_volts(), "l15_l16": self._source(), "l18_v": self._rail(),
                 "lcd": list(self.lcd), "bright": self.bright, "frames": self.frames, "pico_c": pico_celsius()}
 
     async def handle(self, req, writer):

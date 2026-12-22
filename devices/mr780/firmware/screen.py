@@ -86,7 +86,8 @@ class Screen:
         self.volume_db = None           # the last volume the display showed
         self.muted = None
         self.direct = None
-        self.brightness = None          # for GET /display; None until DIM is pressed (sent only when it changes)
+        self.brightness = None          # low, medium, high (or "custom", a level the Pico set); None until DIM is
+                                        # pressed or the Pico sets it (the amp sends it only when it changes)
         self.warmup_s = None
         self.frames = 0
         self.other = {}                 # frames that aren't a line write, as hex -> times seen (OTHER_KEPT at most)

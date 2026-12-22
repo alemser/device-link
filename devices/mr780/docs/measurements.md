@@ -290,6 +290,51 @@ Diagnosis recorder (`firmware/diag.py`, read with `tools/diag_pull.py`) running 
 standby → on recorded on lines 4 and 6, the warm-up on the display, line 18 **4.77 V**, lines 13/14 0.31 / 0.26 V at
 rest (they rest low or high depending on the detent), lines 15/16 1 / 1.
 
+Firmware `d67dbb87`, same evening, amp on and playing Bluetooth, all read over Wi-Fi, nothing probed:
+
+| Reading | Value |
+|---|---|
+| `POST /writer?dry=1`, twelve times, three texts: the frames on GP7–GP9 read back from the same pins | **12 of 12 identical** to what was sent; S at 0 throughout |
+| `GET /display` during and after | the main board's screen, undisturbed (`BLUETOOTH`, the phone's name) |
+| `GET /board` | line 18 **4.77 V** (4.68 to 4.77), lines 13/14 3.16 / 3.15 V, SOURCE lines 15/16 **1 / 1**, 33.1 °C |
+| `GET /heard` after the app's presses | the bridge's own codes heard on line 21 and decoded right: `40/1A`, `40/1E` |
+| The recorder, by the clock now | a summary every 60 s (66 s before); the warm-up's numbers are no longer skipped (not yet seen through a new power-on) |
+
+The first version of the writer (`62ad51d3`, about 20 minutes) had a fault of mine: its PIO program jumped to a label
+after its last instruction and ran on into the IR sender's program, which released GP8 and GP9 to inputs (rule 7).
+S stayed at 0 and the display kept showing the main board's screens (frames counted throughout), so the amp saw
+nothing of it (inferred from the netlist: GP8 and GP9 reach only U1's I1 inputs through 4.7 kΩ). Fixed in
+`d67dbb87`; the test's interpreter now refuses a program that runs past its end.
+
+The first writes, same evening, firmware `fe9888b1`, amp on, Bluetooth playing, the owner watching the display:
+
+| Reading | Value |
+|---|---|
+| Three shows, `DeviceLink` / `escrita 1`, `2`, `3`, 5 s each, 20 s apart (15:34:53 to 15:35:39) | **the owner saw all three**; each switched in a gap, read back right, held 5000 to 5015 ms, back in a gap |
+| The display after each | the main board's text again (`BLUETOOTH` and the track) |
+| A first try with 18 characters | refused by the bridge before switching (16 at most): nothing shown |
+
+DIRECT through its presser, firmware `55e8b0e9`, 15:39:28 and 15:39:39: each 150 ms pulse showed on line 2 as
+**`Direct off`**, then **`Direct on`** (the amp was in DIRECT before and was left so). The Bluetooth link had dropped
+between 15:36:55 and 15:38:29, before both presses and with no write in between (`Pairing` on line 2); the owner had
+disconnected the phone.
+
+DIM through its presser, firmware `b01d48c2`, 15:46:05, amp on, the owner watching: one 150 ms pulse on line 11.
+**No effect**: no brightness frame on the bus (the reader sees one on every panel DIM press), line 2 unchanged, and the
+owner saw the same brightness. MONO not tried. Inferred: DIM's button does not close line 11 to ground; it returns
+through line 5 (open on both boards), so a presser to ground is not a press for it, and likely not for MONO either.
+
+Brightness written by the Pico, firmware `46953087`, 15:50:03 to 15:50:21, the owner watching: `50 70`, `50 20`,
+`50 40` (a level DIM doesn't have) and `50 ff`, 5 s apart, each switched in and out in a gap and read back right. **The
+owner saw the brightness change at every step and end at high, as before.** Then, firmware `d841a3e6`, the app's DIM
+key through `/control` three times (15:52:25 to 15:52:33): low, medium, high in `/state`.
+
+One update was refused by the Pico with `ENOENT` in the middle of the file swap (15:22, right after those faulty dry
+runs). Going back to the kept version and sending again worked. Cause not known; the Pico's files matched the repo
+afterwards (hashes). It happened again at 15:37 (after the shows): the new files were in place, the marker said
+"trial", and the Pico had not restarted. Rollback and resend worked again. Both times it was the first update after
+a version had run for some minutes; every update sent right after a restart went through.
+
 So with the interposer in, the signal reaches the speaker terminals and the headphones cut it: the headphone
 detection and the speaker relay work. The earlier "speakers silent" is not explained by the board in these readings.
 Inferred: something that shows only under a speaker's load (relay contacts, terminals, speaker cables). The meter

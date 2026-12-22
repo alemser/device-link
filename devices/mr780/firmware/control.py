@@ -37,6 +37,8 @@ class Control:
         self.state = state
         self.remote = remote
         self.selector = selector        # inputs.Selector: the select_<id> keys and the input tracking
+        self.panel = None               # panel.Panel, set by ponte.py: the panel keys the remote lacks
+        self.writer = None              # writer.Writer, set by ponte.py: DIM, as the display's brightness
 
     def press_key(self, key):
         """One remote key from the bridge itself (the sleep timer, night.py): the error text, or None once sent."""
@@ -55,6 +57,20 @@ class Control:
         """A remote key, or select_<id> for the input select (inputs.py)."""
         if key and key.startswith("select_") and self.selector is not None:
             return await self.selector.select(key[len("select_"):])
+        if key == "dim" and self.writer is not None and key in device.panel_keys:
+            from writer import next_level
+            scr = self.writer.screen
+            try:
+                r = await self.writer.brightness(next_level(scr.brightness if scr else None))
+            except ValueError as e:
+                return str(e)
+            return None if r.get("read_back_ok") else r.get("error", "the display did not take it")
+        if self.panel is not None and key in device.panel_keys:
+            try:
+                await self.panel.press(key)
+            except ValueError as e:
+                return str(e)
+            return None
         return self._press(key)
 
     def _press_code(self, query):
