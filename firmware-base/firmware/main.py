@@ -36,13 +36,25 @@ After RESCUE_S without a request it restarts into the program anyway, with the c
 tools/send.py --rescue sends the whole firmware/ folder this way.
 """
 
-import os
 import sys
-import json
-import time
-import machine
+
+# The built-ins first, whatever is on the flash: on 2026-12-22 a file written as "time.mpy" stood in for the time
+# module, main.py died at "import time" on every boot, before any of the rest below, and the Pico was lost until it
+# was read over USB. With the flash off sys.path for these imports they are always MicroPython's own; _stray() then
+# moves such files aside, so the program's imports are safe too.
+_PATH = sys.path[:]
+sys.path[:] = [p for p in _PATH if p.startswith(".frozen")]
+import os           # noqa: E402
+import json         # noqa: E402
+import time         # noqa: E402
+import machine      # noqa: E402
+sys.path[:] = _PATH
 
 MARKER = "update.json"
+STRAY = "stray"                 # where _stray() moves what must not be on the root
+# The built-in modules the bridges import: a file of the same name on the root would stand in for them.
+BUILTINS = ("array", "asyncio", "binascii", "collections", "errno", "gc", "hashlib", "io", "json", "machine", "math",
+            "micropython", "network", "os", "random", "re", "rp2", "select", "socket", "struct", "sys", "time")
 OLD = "old"
 HEALTH = "health.json"          # wifi.py writes {"boots": 0} here once the Pico is healthy (the same name)
 CRASH = "crash.txt"
@@ -252,7 +264,31 @@ def _rescue(boots):
     machine.reset()
 
 
+def _stray():
+    """Moves aside (to stray/) what must never be on the root: any .mpy (the bridges are .py only) and a file named
+    as a built-in module. Kept, not deleted: it may tell what went wrong."""
+    names = [n for n in os.listdir() if n.endswith(".mpy") or
+             (n.endswith(".py") and n[:-3] in BUILTINS)]
+    if not names:
+        return
+    try:
+        os.mkdir(STRAY)
+    except OSError:
+        pass
+    for name in names:
+        print("main: %s would stand in for a built-in module: moved to %s/" % (name, STRAY))
+        try:
+            os.remove(STRAY + "/" + name)
+        except OSError:
+            pass
+        os.rename(name, STRAY + "/" + name)
+
+
 def run():
+    try:
+        _stray()
+    except Exception as e:
+        sys.print_exception(e)
     try:
         _check_update()
     except Exception as e:
