@@ -72,5 +72,33 @@ ota.compile = no_memory             # shadows the builtin inside ota.py
 check(put("big.py", code) == ("200 OK", {"file": "big.py", "sha256": sha}) and "big.py" in os.listdir("new"),
       "no memory to check the syntax: still staged and answered, not a dropped connection")
 
+ota.compile = compile
+
+
+def post(action):
+    req = types.SimpleNamespace(method="POST", path="/update/" + action, reader=Reader(b""), length=0)
+    asyncio.run(ota.handle(req, None))
+    return answers[-1]
+
+
+# new/ that takes no file (2026-12-22, the MR 780: listed, ENOENT on every PUT): set aside and made again
+small = b"y = 2\n"
+for name in os.listdir("new"):
+    os.remove("new/" + name)
+os.rmdir("new")
+open("new", "w").write("not a folder")                   # a file where the folder should be
+check(post("cancel") == ("200 OK", {"staged": []}) and os.path.isdir("new") and os.listdir("stray") == ["new.0"],
+      "cancel: a file named new set aside in stray/, new/ made again")
+os.rmdir("new")
+open("new", "w").write("again")
+check(put("a.py", small)[0] == "200 OK" and os.listdir("new") == ["a.py"] and sorted(os.listdir("stray")) == ["new.0", "new.1"],
+      "a PUT mends it too, and keeps the earlier one in stray/")
+check(open("stray/new.0").read() == "not a folder", "what was set aside is kept as it was")
+os.remove("new/a.py")
+os.chmod("new", 0o500)                                   # listed as a folder, but takes no file (nor moves, here)
+status, answer = put("b.py", small)
+os.chmod("new", 0o700)
+check(status == "200 OK" and os.listdir("new") == ["b.py"], "a folder that takes no file: set aside, made again")
+
 print("\nall good" if not fails else "\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
