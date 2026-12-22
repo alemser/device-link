@@ -54,7 +54,7 @@ run on the real Pico.
 | `The Pico refused (400): [Errno 2] ENOENT` | `new/` takes no file. Since 9999771 `ota.py` moves a broken `new/` to `stray/` and makes it again; older firmware can't | the Pico's `ota.py` is older: it needs the rescue or USB below, **once** |
 | `... takes no file, even made again: the flash needs a look over USB` | the file system itself refuses | USB, with the Pico out of the device; read before writing anything |
 | `state: rolled_back` | the new version didn't prove healthy | read `why`, `/wifi` `last_crash`, the device's `/diag`; fix, never resend as is |
-| the Pico doesn't answer at all after an update | it crashes before the Wi-Fi (2026-12-22: a file `time.mpy` stood in for the `time` module) | wait: `main.py` goes back to `old/` at the 3rd failed boot and starts the rescue at the 6th; then `send.py --rescue` |
+| the Pico doesn't answer at all after an update | it crashes before the Wi-Fi (2026-12-22: a file `time.mpy` stood in for the `time` module) | wait: `main.py` goes back to `old/` at the 3rd crash or hang in a row and starts the rescue at the 6th boot; then `send.py --rescue` |
 | `Note: the Pico's main.py differs` | `main.py` goes only by USB | plan a USB session; don't work around it |
 
 Do not retry a write that failed for an unknown reason. Find out first: every write to a damaged flash can make it
@@ -62,11 +62,20 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
 
 ## Getting a Pico back
 
-- **Rescue, no USB:** after 6 boots in a row that never got healthy (each less than a minute on the network),
-  `main.py` runs only itself: `GET /rescue` lists the files and the last crash, and `send.py --rescue` writes every
-  file of `firmware/` straight to the root (not through `new/`) and restarts. The owner can bring it on by cutting
-  the supply the Pico lives on 6 times, about 20 s on each time (the table below says which switch). Tell him
-  exactly that, one step at a time, and name the power state. **Not on the SP103** (below).
+- **Rescue, no USB.** After 6 boots in a row that never got healthy (each less than a minute on the network),
+  `main.py` runs only itself. `GET /rescue` lists the files and the last crash. `send.py --rescue` finds the Pico on
+  the network by itself (it has no name there), writes every file of `firmware/` straight to the root (not through
+  `new/`) and restarts.
+  - The owner can bring it on by cutting the supply the Pico lives on 6 times, about 20 s on each time (the table
+    below says which switch). Power cycles never roll back a confirmed version: only crashes and hangs count for
+    that.
+  - Since 0417477 the rescue clears the count as it starts, gives the Wi-Fi 3 min and waits 30 min for files, all
+    under a watchdog. Whatever happens, the next start is the program's.
+  - **Before that main.py, the rescue could stay off the network for ever, and every power-up went back to it:**
+    the MR 780, 2026-12-22, recovered only over USB. Check `main.py` on the Pico is the base's (send.py prints a note
+    if it differs) **before** offering the rescue.
+  - **Never yet tried on a real Pico** (2026-12-22): the first rescue is a test. Say so to the owner.
+  - Tell him exactly what to do, one step at a time, and name the power state. **Not on the SP103** (below).
 - **USB:** the Pico out of its socket and on the computer only (never with VSYS fed). Copy everything off the flash
   first (`diag-logs/<what>-<date>/`, not in git: it holds the Wi-Fi password), then look (`os.listdir()`,
   `os.stat(name)`: mode `0x4000` is a folder and `0x8000` is a file), then mend. Write down what was found in the device's
@@ -88,6 +97,16 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
 against a file that stands in for a module. `send.py --rescue` gets nothing from it, and a Pico that stops coming back
 after a confirmed version needs USB. Bringing its `main.py` up to the base's (keeping its LCD error screen) is
 open: raise it with the owner before relying on the rescue there.
+
+## Still open (review of 2026-12-22)
+
+- `main.py`'s timers (trial deadline, boot deadline) read `update.json`/`health.json` from a timer callback; wifi.py
+  warns that flash access from a callback damaged files in a simulation. Inferred risk: move them to values held in RAM.
+- The rescue writes over the program's files directly; a send broken midway leaves a mix (send.py stops and
+  says so; run it again before the 30 min end).
+- In the rescue no project file runs, so device pins (the MR 780's IR line on GP6) stay at the RP2350's defaults.
+- send.py doesn't refuse an older tree or another branch's: check by hand (Before sending, 2).
+- The watchdog in wifi.py is off when `on_usb()` sees VBUS: check `/wifi` health `watchdog` on each bridge.
 
 ## Changing the update mechanism
 
