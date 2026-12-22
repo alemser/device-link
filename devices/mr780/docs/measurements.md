@@ -279,6 +279,16 @@ Interposer back in (rev 2.2, no Pico), amp on, 12-22, owner's observations and o
 | The other channel, same | **01.1**; **0** with the headphones in |
 | Headphones, no speakers connected, same | **both channels** (earlier the same day: left only) |
 | Same, the good plug (not the adapter) turned and pushed sideways in the jack | no dropout |
+| Volume knob turned, later | headphones right only; the owner found the knob pushed too far onto its shaft, "like a bad contact" |
+
+First time with the Pico in rev 2.2 after the rework (firmware dc1b359d, `hold.py` in), amp on, Bluetooth, 12-22,
+read over Wi-Fi: `/power` LIGA 1, standby flag 0, on; `/board` line 18 **4.76 V** (4.67 to 4.77), lines 13 and 14
+**3.15 / 3.15 V**, LM75B **25.5 °C**; `/display` decodes the screen (`BLUETOOTH`, the track's title scrolling), 2227
+frames.
+
+Diagnosis recorder (`firmware/diag.py`, read with `tools/diag_pull.py`) running in the amp from 12-22 evening (start 3):
+standby → on recorded on lines 4 and 6, the warm-up on the display, line 18 **4.77 V**, lines 13/14 0.31 / 0.26 V at
+rest (they rest low or high depending on the detent), lines 15/16 1 / 1.
 
 So with the interposer in, the signal reaches the speaker terminals and the headphones cut it: the headphone
 detection and the speaker relay work. The earlier "speakers silent" is not explained by the board in these readings.

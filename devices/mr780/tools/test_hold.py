@@ -17,8 +17,9 @@ import hold   # noqa: E402  (no machine module here: nothing is set, only the li
 assert hold.WRITER_PINS == (7, 8, 9)
 assert hold.S_PIN == 10
 assert hold.PRESSER_PINS == (11, 12, 13, 14, 15, 16)
-# never one of the pins the bridge reads: the bus (2-4), LIGA (5), IR (6), line 6 (17), I2C (20, 21), ADC (26-28)
-assert not set(hold.PINS) & {2, 3, 4, 5, 6, 17, 20, 21, 26, 27, 28}
+# never one of the pins the bridge reads: the bus (2-4), LIGA (5), IR (6), line 6 (17), SOURCE (18, 19, diag.py),
+# I2C (20, 21), ADC (26-28)
+assert not set(hold.PINS) & {2, 3, 4, 5, 6, 17, 18, 19, 20, 21, 26, 27, 28}
 
 # ponte.py imports hold before any other module
 code = [l.strip() for l in open(os.path.join(FW, "ponte.py")) if l.strip().startswith(("import ", "from "))]

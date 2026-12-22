@@ -139,6 +139,11 @@ def _board():
     return Board(on_change=state_changed)
 
 
+def _diag():
+    from diag import Diag               # imported here: a failure stays inside start() and the bridge stays up
+    return Diag(state, net, control.remote)
+
+
 def start(what, make):
     """make(), or None if it fails: the bridge must stay reachable for updates regardless."""
     try:
@@ -180,12 +185,15 @@ async def main():
         routes["/power"] = state.power.handle
     if state.board:
         routes["/temperature"] = routes["/board"] = state.board.handle
+    diag = start("diag", _diag)         # the diagnosis recorder (diag.py): read only, on flash
+    if diag:
+        routes["/diag"] = diag.handle
     pub = Publisher(state, routes=routes)
     asyncio.create_task(net.task(wifi_result))
     await asyncio.sleep(0.1)            # Wi-Fi comes up before the server opens its socket
     await pub.serve()
     asyncio.create_task(confirm_update())
-    for part in (state.power, state.display, state.board):
+    for part in (state.power, state.display, state.board, diag):
         if part:
             asyncio.create_task(part.task())
     asyncio.create_task(journal.task(state))
