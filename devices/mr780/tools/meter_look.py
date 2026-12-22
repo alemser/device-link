@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Writes the app's pictures of the meters (android/mr780/.../ui/MeterLook.kt) from firmware/meter.py: each model's
-custom characters, line by line, and one moment of the made-up music drawn with them. The app shows exactly what
-the display would.
+custom characters, line by line, and one moment of the made-up music drawn with them; and the vectors the app's test
+replays (src/test/resources/meter-vectors.json), so its live meters move and draw exactly as the display's.
 
     python3 tools/meter_look.py            # write the file
     python3 tools/meter_look.py --check    # fail if the file is not what meter.py makes (the tests run this)
 """
 
+import json
 import os
 import sys
 
@@ -17,6 +18,7 @@ import meter    # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "..", "android", "mr780", "src", "main", "java", "com", "alemser", "mr780", "ui",
                    "MeterLook.kt")
+VECTORS = os.path.join(HERE, "..", "..", "..", "android", "mr780", "src", "test", "resources", "meter-vectors.json")
 MOMENT_MS = 6140                # a moment of the made-up music with every model's bars well up
 
 
@@ -46,17 +48,36 @@ def kotlin():
     return "\n".join(out) + "\n"
 
 
+def vectors():
+    """The app's meters must move and draw as the Pico's (android/mr780/.../amp/Meters.kt): 4 s of made-up music,
+    each step's levels in and every model's 16 + 16 codes out, for its test to replay."""
+    class Rec(meter.Sim):
+        def follow(self, t_ms, raw_l, raw_r, raw_b):
+            super().follow(t_ms, raw_l, raw_r, raw_b)
+            steps.append({"t": t_ms, "l": raw_l, "r": raw_r, "b": list(raw_b),
+                          "codes": {m: meter.RENDER[m](self) for m in meter.MODELS}})
+    steps = []
+    sim = Rec()
+    t = 0
+    for k in range(160):
+        sim.step(t)
+        t += 21 + (k * 7) % 17       # uneven steps, as the app's frames come
+    return json.dumps({"steps": steps}, separators=(",", ":")) + "\n"
+
+
 def main():
-    text = kotlin()
+    outputs = ((OUT, kotlin()), (VECTORS, vectors()))
     if "--check" in sys.argv:
-        with open(OUT) as f:
-            if f.read() != text:
-                sys.exit("MeterLook.kt is not what meter.py makes: run tools/meter_look.py")
-        print("MeterLook.kt: up to date")
+        for path, text in outputs:
+            with open(path) as f:
+                if f.read() != text:
+                    sys.exit("%s is not what meter.py makes: run tools/meter_look.py" % os.path.basename(path))
+        print("MeterLook.kt and meter-vectors.json: up to date")
         return
-    with open(OUT, "w") as f:
-        f.write(text)
-    print("wrote", os.path.normpath(OUT))
+    for path, text in outputs:
+        with open(path, "w") as f:
+            f.write(text)
+        print("wrote", os.path.normpath(path))
 
 
 if __name__ == "__main__":

@@ -70,15 +70,16 @@ def words(frames):
     return out
 
 
-def find_gap(read_cs, ticks_us, ticks_diff):
+def find_gap(read_cs, ticks_us, ticks_diff, limit_us=FIND_GAP_US):
     """Waits for the main board's chip select to RISE and stay high QUIET_US: then the gap after a screen has started
-    (a screen every ~26 ms). read_cs must be quick: at ~6 ms a read (imports inside it) whole screens went unseen. True, or False after FIND_GAP_US (the bus at rest, in standby or tuning: no screen to time against).
+    (a screen every ~26 ms). read_cs must be quick: at ~6 ms a read (imports inside it) whole screens went unseen. True, or False after limit_us (the bus at rest, in standby or tuning: no screen to time against).
+    Called with interrupts ON: the wait may be a whole screen, and with them off for it the Wi-Fi starved.
     A chip select already high when the wait starts doesn't count: the gap may be about to end."""
     start = ticks_us()
     seen_low, high_since = False, None
     while True:
         now = ticks_us()
-        if ticks_diff(now, start) > FIND_GAP_US:
+        if ticks_diff(now, start) > limit_us:
             return False
         if read_cs():
             if not seen_low:

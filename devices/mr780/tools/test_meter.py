@@ -116,7 +116,7 @@ assert meter.RULER_CODES[0] < 8 and len([g for g in meter.RULER_GLYPHS if any(g)
 
 # glass.py: the route, one packet a gap
 g = open(os.path.join(HERE, "..", "firmware", "glass.py")).read()
-assert '"demo" in q' in g and "self._gap_send(frames, prepared)" in g and "def _fire" in g and "meter.glyph_packets(model)" in g
+assert '"demo" in q' in g and "self._gap_send(frames, prepared, METERS_FIND_US)" in g and "def _fire" in g and "meter.glyph_packets(model)" in g
 look = subprocess.run([sys.executable, os.path.join(HERE, "meter_look.py"), "--check"], capture_output=True, text=True)
 assert look.returncode == 0, "the app's meter pictures (MeterLook.kt) are not what meter.py makes: run tools/meter_look.py"
 print("all good")

@@ -38,6 +38,8 @@ data class AmpState(
     val glass: List<String>? = null,
     /** The meters' model while they are on the display (a1, a3, b1), else null: the glass shows bars, not [lcd]. */
     val meters: String? = null,
+    /** The board the meters' levels come from, while they are on the display: the app asks it for them too. */
+    val levelsFrom: String? = null,
 ) {
     /** The two lines on the display as the owner sees them. */
     val shown get() = glass ?: lcd

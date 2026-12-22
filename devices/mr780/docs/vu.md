@@ -13,6 +13,16 @@ The amp's own screen wins: when it changes (volume, input, DIRECT; a scrolling t
 the tube for 3 s (`glass.py`, `AMP_HOLD_MS`). They also leave when the music stops, when no levels arrive for 1 s,
 and in standby.
 
+The Pico draws the meters from a soft timer, each update in the gap after one of the amp's screens. The wait for that
+gap runs with interrupts on; they go off only to start the frames (2026-12-22: with them off for the wait, the Wi-Fi
+starved and the Pico was lost: `interposer.md`, "The Pico lost"). No meters for 90 s after the Pico starts or for a
+minute after a request to `/update`. **Never send an update with the meters on the glass**: `/update` takes them off
+by itself, but only from the firmware that has this.
+
+The app draws the same meters, live, on its Panel and Display pages while the Pico has them on the glass: it asks the
+same relay for the levels (`levels_from` in `/state`) and moves and draws them with the Pico's own rules
+(`android/mr780/.../ui/Meters.kt`; its test replays the Pico's steps from `tools/meter_look.py`).
+
 ## Where the levels come from
 
 The Oceano board hears the music and already publishes its levels (groove-detector). `relay/` (`mr780-vu-relay`)

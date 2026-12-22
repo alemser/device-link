@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Tests main.py, the gatekeeper, on the computer: boots that never get healthy go back to the previous version on
+the 3rd and start the rescue on the 6th; a healthy boot clears the count; the trial rules still hold; the rescue's
+routes write files, keep main.py and secrets.py, and restart into the program.
+
+    python3 firmware-base/tools/test_main.py
+"""
+
+import io
+import json
+import os
+import sys
+import tempfile
+import time
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOURCE = open(os.path.join(HERE, "..", "firmware", "main.py")).read()
+
+
+class Reset(Exception):
+    pass
+
+
+class FakeTimer:
+    ONE_SHOT = 0
+    made = []
+
+    def __init__(self, period, mode, callback):
+        self.period, self.callback = period, callback
+        FakeTimer.made.append(self)
+
+
+machine = types.ModuleType("machine")
+machine.Timer = FakeTimer
+
+
+def reset():
+    raise Reset()
+
+
+machine.reset = reset
+sys.modules["machine"] = machine
+sys.print_exception = lambda e, f=None: None
+
+
+def load():
+    g = {"__name__": "main", "__test__": True}
+    exec(compile(SOURCE, "main.py", "exec"), g)
+    return g
+
+
+def write(name, text):
+    with open(name, "w") as f:
+        f.write(text)
+
+
+def read(name):
+    with open(name) as f:
+        return f.read()
+
+
+def boot(g, crashes):
+    """One boot: ponte crashes (or not); returns how it ended."""
+    sys.modules.pop("ponte", None)
+    if crashes:
+        ponte = types.ModuleType("ponte")
+        sys.modules["ponte"] = None     # import fails
+    else:
+        sys.modules["ponte"] = types.ModuleType("ponte")
+    rescued = []
+    g["_rescue"] = lambda boots: (rescued.append(boots), reset())
+    g["time"].sleep = lambda s: None
+    try:
+        g["run"]()
+    except Reset:
+        return "rescue" if rescued else "reset"
+    return "running"
+
+
+os.chdir(tempfile.mkdtemp())
+os.mkdir("old")
+write("ponte.py", "new")
+write("old/ponte.py", "old")
+write("secrets.py", "WIFI_SSID = 'home'")
+write("old/secrets.py", "stale")
+write("update.json", json.dumps({"state": "ok", "version": "v2"}))
+
+g = load()
+# A confirmed version that crashes at every boot: 1, 2 crash; the 3rd goes back to old/
+assert boot(g, True) == "reset" and json.load(open("health.json")) == {"boots": 1}
+assert boot(g, True) == "reset" and read("ponte.py") == "new"
+assert boot(g, True) == "reset" and read("ponte.py") == "old", "the 3rd boot in a row goes back"
+assert json.load(open("update.json"))["why"] == "boot loop"
+assert read("secrets.py") == "WIFI_SSID = 'home'", "secrets.py is never restored over"
+assert os.path.exists("crash.txt")
+# The old version crashes too: 4, 5, and the 6th is the rescue, not the program
+assert boot(g, True) == "reset"
+assert boot(g, True) == "reset"
+assert boot(g, True) == "rescue"
+
+# A healthy program clears the count (wifi.py) and nothing is counted against it
+write("health.json", json.dumps({"boots": 0}))
+FakeTimer.made.clear()
+assert boot(g, False) == "running" and json.load(open("health.json")) == {"boots": 1}
+deadline = [t for t in FakeTimer.made if t.period == g["BOOT_DEADLINE_S"] * 1000]
+assert deadline, "a hang before the watchdog restarts too"
+write("health.json", json.dumps({"boots": 0}))
+deadline[0].callback(None)                     # healthy by then: no restart
+write("health.json", json.dumps({"boots": 1}))
+try:
+    deadline[0].callback(None)
+    raise AssertionError("a hang must restart")
+except Reset:
+    pass
+
+# The trial rules still hold: a trial that doesn't confirm goes back on the next boot
+write("health.json", json.dumps({"boots": 0}))
+write("ponte.py", "trial")
+write("update.json", json.dumps({"state": "trial", "boots": 0}))
+assert boot(g, True) == "reset" and json.load(open("update.json"))["boots"] == 1
+assert boot(g, True) == "reset" and read("ponte.py") == "old"
+assert json.load(open("update.json"))["why"] == "the new version did not confirm"
+
+
+# The rescue's routes
+class Conn:
+    def __init__(self, request):
+        self.inbox, self.out = io.BytesIO(request), b""
+
+    def makefile(self, mode):
+        return self.inbox
+
+    def send(self, data):
+        self.out += data
+
+
+def ask(request, boots=6):
+    c = Conn(request)
+    done = g["_serve"](c, boots)
+    head, _, body = c.out.partition(b"\r\n\r\n")
+    return done, head.split(b"\r\n")[0].decode(), json.loads(body)
+
+
+done, status, body = ask(b"GET /rescue HTTP/1.1\r\nHost: x\r\n\r\n")
+assert not done and status.endswith("200 OK") and body["rescue"] and body["boots"] == 6 and "ponte.py" in body["files"]
+assert body["crash"] is not None
+done, status, body = ask(b"PUT /rescue/ponte.py HTTP/1.1\r\nContent-Length: 5\r\n\r\nfixed")
+assert status.endswith("200 OK") and read("ponte.py") == "fixed" and body["bytes"] == 5
+for bad in (b"main.py", b"secrets.py", b"../x.py", b"x.txt"):
+    done, status, _ = ask(b"PUT /rescue/" + bad + b" HTTP/1.1\r\nContent-Length: 1\r\n\r\nx")
+    assert status.endswith("404 Not Found"), bad
+assert read("secrets.py") == "WIFI_SSID = 'home'"
+write("health.json", json.dumps({"boots": 6}))
+done, status, _ = ask(b"POST /rescue/done HTTP/1.1\r\nContent-Length: 0\r\n\r\n")
+assert done and json.load(open("health.json")) == {"boots": 0}
+
+# The rescue itself: joins the saved network, serves until /rescue/done, then restarts with the count cleared
+class Sta:
+    def __init__(self):
+        self.tries = 0
+
+    def active(self, on):
+        pass
+
+    def isconnected(self):
+        return self.tries > 0
+
+    def connect(self, ssid, psk=None):
+        assert ssid == "home" and psk == "pw"
+        self.tries += 1
+
+    def ifconfig(self):
+        return ("192.168.1.30", "255.255.255.0")
+
+
+network = types.ModuleType("network")
+network.STA_IF = 0
+network.WLAN = lambda kind: Sta()
+sys.modules["network"] = network
+requests = [b"GET /rescue HTTP/1.1\r\n\r\n", b"POST /rescue/done HTTP/1.1\r\n\r\n"]
+
+
+class Server:
+    def setsockopt(self, *a):
+        pass
+
+    def bind(self, addr):
+        assert addr == ("0.0.0.0", 80)
+
+    def listen(self, n):
+        pass
+
+    def settimeout(self, s):
+        pass
+
+    def accept(self):
+        if not requests:
+            raise OSError(110)
+        c = Conn(requests.pop(0))
+        c.settimeout = lambda s: None
+        c.close = lambda: None
+        return c, ("192.168.1.2", 5000)
+
+
+fake_socket = types.ModuleType("socket")
+fake_socket.socket = Server
+fake_socket.SOL_SOCKET, fake_socket.SO_REUSEADDR = 1, 2
+sys.modules["socket"] = fake_socket
+write("wifi.json", json.dumps({"ssid": "home", "psk": "pw"}))
+write("health.json", json.dumps({"boots": 6}))
+g = load()
+g["time"].sleep = lambda s: None
+try:
+    g["_rescue"](6)
+    raise AssertionError("the rescue must restart")
+except Reset:
+    pass
+assert requests == [] and json.load(open("health.json")) == {"boots": 0}
+print("all good")

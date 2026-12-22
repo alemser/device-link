@@ -43,6 +43,9 @@ ANNOUNCE_GAP_S = 0.15
 WATCHDOG_MS = 8000              # the RP2350's watchdog counts at most ~8.3 s; the program feeds it every second
 watching = False                # the watchdog is running (/wifi's health says so)
 NET_FILE = "wifi.json"
+HEALTH_FILE = "health.json"     # main.py counts the boots that never got healthy there; cleared here (the same name)
+HEALTHY_CONNECTED_MS = 60_000   # healthy: on the home network this long,
+HEALTHY_UPTIME_MS = 600_000     # or running this long (the router may be off: no fault of the program's)
 DISCOVERY_PORT = 47800
 OPEN_SETUP_AFTER_S = 120    # not connected for this long (with a saved network): open the setup network
 CLOSE_SETUP_AFTER_S = 60    # after connecting
@@ -363,6 +366,8 @@ class Wifi:
         self.full_dbm = RADIO_FULL_DBM  # the chip's transmit power as it started (task() reads it)
         self._radio = None              # a radio trial, while one runs: {"start", "for_ms"}
         self._radio_watched = False
+        self.healthy = False            # main.py's boot count cleared (health.json)
+        self._connected_at = None
 
     def saved(self):
         return _load(self.net_file)
@@ -481,6 +486,7 @@ class Wifi:
                     result = (True, self.sta.ifconfig()[0])
                     self.status = {"state": "connected", "detail": "", "ip": result[1]}
                 self._supervise()
+                self._note_health()
             except Exception as e:      # Wi-Fi chip trouble etc.
                 print("Wi-Fi error:", e)
                 result = (False, str(e))
@@ -491,6 +497,23 @@ class Wifi:
                 if on_first_result:
                     on_first_result(*result)
             await self._wait(2 if 0 < tries < self.quick_tries else self.retry_s)
+
+    def _note_health(self, path=HEALTH_FILE):
+        """Clears main.py's count of boots that never got healthy, once: a minute on the home network, or 10 minutes
+        running. From the loop, never from a timer (a write from a timer can damage the files)."""
+        if self.healthy:
+            return
+        now = time.ticks_ms()
+        if self.sta is not None and self.sta.isconnected():
+            if self._connected_at is None:
+                self._connected_at = now
+        else:
+            self._connected_at = None
+        if ((self._connected_at is not None and time.ticks_diff(now, self._connected_at) >= HEALTHY_CONNECTED_MS)
+                or now >= HEALTHY_UPTIME_MS):
+            with open(path, "w") as f:
+                json.dump({"boots": 0}, f)
+            self.healthy = True
 
     def _supervise(self):
         """Opens the setup network when Wi-Fi is missing, and closes it when no longer needed."""

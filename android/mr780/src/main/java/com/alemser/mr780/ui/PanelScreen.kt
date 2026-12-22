@@ -142,7 +142,7 @@ private fun Window(amp: Amp, state: AmpState?, limits: Limits, onValves: () -> U
     Glass(Modifier.fillMaxWidth().clickable(onClickLabel = "Valves", onClick = onValves)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 12.dp)) {
             // In standby the display has no power; the bridge still holds its last lines, which are not on the glass.
-            Vfd(state?.shown.orEmpty(), powered = state?.on == true, level = vfdLevel(state?.brightness))
+            Tube(state)
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
