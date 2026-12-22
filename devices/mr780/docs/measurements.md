@@ -349,6 +349,10 @@ afterwards (hashes). It happened again at 15:37 (after the shows): the new files
 "trial", and the Pico had not restarted. Rollback and resend worked again. Both times it was the first update after
 a version had run for some minutes; every update sent right after a restart went through.
 
+(2026-12-22, late: a cause that fits was found, see `interposer.md`, "How a save came out as `time.mpy`". The
+watchdog's timer ran an import statement four seconds into the file swap, and that swaps the name of the file being
+written. Inferred for these two; measured for the settings saved as `time.mpy`.)
+
 So with the interposer in, the signal reaches the speaker terminals and the headphones cut it: the headphone
 detection and the speaker relay work. The earlier "speakers silent" is not explained by the board in these readings.
 Inferred: something that shows only under a speaker's load (relay contacts, terminals, speaker cables). The meter

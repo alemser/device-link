@@ -33,6 +33,12 @@ import asyncio
 import socket
 
 import udp
+from flash import at, tell_main
+
+try:                                    # for _look, the timer: it may not import anything (see _look)
+    from machine import mem32
+except ImportError:                     # on the computer (tests)
+    mem32 = None
 
 SETUP_KEY = "amplink-setup"
 SETUP_PREFIX = "DeviceLink-"
@@ -60,7 +66,7 @@ REASONS = {-1: "connection failed", -2: "network not found", -3: "wrong password
 def _load(path=NET_FILE):
     """The saved network: {"ssid", "psk"}, or None."""
     try:
-        with open(path) as f:
+        with open(at(path)) as f:
             net = json.load(f)
         if net.get("ssid"):
             return net
@@ -196,6 +202,7 @@ STALL_FILE = "stall.txt"
 CRASH_FILE = "crash.txt"        # main.py's: the traceback of a program that ended
 SCRATCH = 0x400D800C            # the RP2350 watchdog's scratch registers 0-3: 16 bytes that outlive its reset
 SCRATCH_MARK = 0x5354           # "a stall is noted here"
+tell_main("healthy", False)      # main.py's boot timer asks this, not the flash; True in _note_health()
 beat = 0                        # counted by the loop, each second
 _stall = [0, 0, None, None]     # the beat last seen, for how many seconds, the timer and the watchdog
 
@@ -231,7 +238,7 @@ def _lwip():
 def note(file):
     """What a note left on the flash says ("" when there is none): the last stall or crash, for /wifi's health."""
     try:
-        with open(file) as f:
+        with open(at(file)) as f:
             return f.read(400)
     except Exception:
         return ""
@@ -261,12 +268,11 @@ def unpack_stall(words):
 def _keep_stall():
     """Writes to STALL_FILE the stall that _look left in SCRATCH. Only from the loop, never from a timer."""
     try:
-        from machine import mem32
         text = unpack_stall([mem32[SCRATCH + 4 * i] & 0xFFFFFFFF for i in range(4)])
         if text is None:
             return
         mem32[SCRATCH] = 0              # first: a flash that hangs here must not hang every start
-        with open(STALL_FILE, "w") as f:
+        with open(at(STALL_FILE), "w") as f:
             f.write(text)
     except Exception as e:
         print("watchdog: stall note", repr(e))
@@ -279,7 +285,13 @@ def _look(_timer):
 
     It must not touch the flash: MicroPython runs timer callbacks in the middle of a file operation too, and littlefs
     can't be entered twice. Simulated on the computer, a note written from here during an update damages the files,
-    so the note goes to SCRATCH and the loop writes it out, once it turns again or after the restart."""
+    so the note goes to SCRATCH and the loop writes it out, once it turns again or after the restart.
+
+    An import statement touches the flash too: MicroPython looks for machine.py and machine.mpy there every time
+    `from machine import mem32` runs, and that alone puts "machine.mpy" where the file operation it interrupted
+    keeps its path (flash.py). Until 2026-12-22 that statement was here, and ran 4 s into every stall: an update
+    being applied is one (ota._apply() holds the loop while it copies the files). So mem32 is the module's, bound at
+    the top, and tools/test_timers.py refuses any import, open() or os call in what a timer runs."""
     if beat != _stall[0]:
         _stall[0], _stall[1] = beat, 0
     else:
@@ -294,7 +306,6 @@ def _look(_timer):
     except Exception as e:
         what = repr(e)
     try:
-        from machine import mem32
         for i, word in enumerate(pack_stall(what, time.ticks_ms() // 1000)):
             mem32[SCRATCH + 4 * i] = word
     except Exception:
@@ -373,13 +384,13 @@ class Wifi:
         return _load(self.net_file)
 
     def _save(self, ssid, psk):
-        with open(self.net_file, "w") as f:
+        with open(at(self.net_file), "w") as f:
             json.dump({"ssid": ssid, "psk": psk}, f)
 
     def _forget(self):
         import os
         try:
-            os.remove(self.net_file)
+            os.remove(at(self.net_file))
         except OSError:
             pass
 
@@ -511,7 +522,8 @@ class Wifi:
             self._connected_at = None
         if ((self._connected_at is not None and time.ticks_diff(now, self._connected_at) >= HEALTHY_CONNECTED_MS)
                 or now >= HEALTHY_UPTIME_MS):
-            with open(path, "w") as f:
+            tell_main("healthy", True)  # first: a flash that takes no write must not make main.py's timer restart
+            with open(at(path), "w") as f:      # a bridge that works
                 json.dump({"boots": 0}, f)
             self.healthy = True
 

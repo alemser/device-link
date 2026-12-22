@@ -130,6 +130,49 @@ try:
 except Reset:
     pass
 
+
+# Told in memory by the program (flash.tell_main, from wifi.py and ota.py): the timers read no file at all. A timer
+# runs in the middle of the program's file operations, and a file opened there renamed the file being written
+# (flash.py; tools/test_timers.py checks the code for it).
+def no_file(*a, **kw):
+    raise AssertionError("a timer callback opened a file: %r" % (a,))
+
+
+g["open"] = no_file
+g["told"]["healthy"] = True
+deadline[0].callback(None)                     # healthy, said in memory: no restart, no file
+g["told"]["healthy"] = False
+try:
+    deadline[0].callback(None)
+    raise AssertionError("a hang must restart")
+except Reset:
+    pass
+g["told"]["confirmed"] = True
+g["_trial_over"](None)                         # confirmed, said in memory: it stays
+g["told"]["confirmed"] = False
+try:
+    g["_trial_over"](None)
+    raise AssertionError("a trial that didn't confirm must restart")
+except Reset:
+    pass
+del g["open"]
+g["told"].clear()
+# A program from before 2026-12-22 doesn't tell: the file is read, by an absolute path
+write("update.json", json.dumps({"state": "ok"}))
+g["_trial_over"](None)
+write("update.json", json.dumps({"state": "trial", "boots": 1}))
+try:
+    g["_trial_over"](None)
+    raise AssertionError("a trial that didn't confirm must restart")
+except Reset:
+    pass
+os.remove("update.json")
+g["ROOT"] = "/"
+assert g["_at"]("health.json") == "/health.json" and g["_at"]("/x") == "/x" and g["_at"]("old/a.py") == "/old/a.py"
+g["ROOT"] = ""
+src = SOURCE.split("def _at(")[1]
+assert "open(path" not in src and "os.listdir(" not in src.replace("os.listdir(_at(", ""), "every path through _at()"
+
 # The trial rules still hold: a trial that doesn't confirm goes back on the next boot
 write("health.json", json.dumps({"boots": 0}))
 write("ponte.py", "trial")

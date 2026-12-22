@@ -20,6 +20,7 @@ The VU's source is found by itself (source.py): the "relay" an old names.json ca
 import json
 
 from amp_state import INPUTS, INPUT_IDS, STREAMING_INPUT
+from flash import at
 
 FILE = "names.json"
 MAX_LEN = 16                    # one LCD line
@@ -32,14 +33,14 @@ ON_PLAY = ("power", "input")
 
 def load():
     try:
-        with open(FILE) as f:
+        with open(at(FILE)) as f:
             return validate(json.load(f))
     except (OSError, ValueError):
         return validate({})     # no file (or a broken file): original texts
 
 
 def save(cfg):
-    with open(FILE, "w") as f:
+    with open(at(FILE), "w") as f:
         json.dump(cfg, f)
 
 

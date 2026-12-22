@@ -36,6 +36,7 @@ import os
 import time
 
 from screen import scrolled
+from flash import at
 
 DIR = "diaglog"                 # NOT "diag": a folder named like a module hides diag.py from import (2026-12-22)
 ON_FILE = DIR + "/off"          # present = recording stopped by the owner
@@ -135,7 +136,7 @@ class Store:
     def __init__(self, folder=DIR, file_bytes=FILE_BYTES, max_bytes=MAX_BYTES, reserve=RESERVE_BYTES):
         self.dir, self.file_bytes, self.max_bytes, self.reserve = folder, file_bytes, max_bytes, reserve
         try:
-            os.mkdir(folder)
+            os.mkdir(at(folder))
         except OSError:
             pass
         names = self.names()
@@ -143,11 +144,11 @@ class Store:
         self.dropped = 0
 
     def names(self):
-        return sorted(n for n in os.listdir(self.dir) if n.endswith(".jsonl"))
+        return sorted(n for n in os.listdir(at(self.dir)) if n.endswith(".jsonl"))
 
     def _size(self, name):
         try:
-            return os.stat(self.dir + "/" + name)[6]
+            return os.stat(at(self.dir + "/" + name))[6]
         except OSError:
             return 0
 
@@ -156,7 +157,7 @@ class Store:
 
     def _free(self):
         try:
-            s = os.statvfs(self.dir)
+            s = os.statvfs(at(self.dir))
             return s[0] * s[3]
         except (OSError, AttributeError):
             return 1 << 30
@@ -174,12 +175,12 @@ class Store:
                          or self._free() - len(text) < self.reserve):
             if names[0] == name:
                 break
-            os.remove(self.dir + "/" + names.pop(0))
+            os.remove(at(self.dir + "/" + names.pop(0)))
         if self._free() - len(text) < self.reserve:
             self.dropped += text.count("\n")
             return False
         try:
-            with open(self.dir + "/" + name, "a") as f:
+            with open(at(self.dir + "/" + name), "a") as f:
                 f.write(text)
             return True
         except OSError:
@@ -189,13 +190,13 @@ class Store:
     def read(self, name, offset):
         if name not in self.names():
             return None
-        with open(self.dir + "/" + name) as f:
+        with open(at(self.dir + "/" + name)) as f:
             f.seek(offset)
             return f.read(CHUNK)
 
     def clear(self):
         for n in self.names():
-            os.remove(self.dir + "/" + n)
+            os.remove(at(self.dir + "/" + n))
         self.n = 0
 
 
@@ -203,7 +204,7 @@ class Diag:
     def __init__(self, state, net, remote=None):
         self.state, self.net = state, net
         self.store = Store()
-        self.on = ON_FILE[len(DIR) + 1:] not in os.listdir(DIR)
+        self.on = ON_FILE[len(DIR) + 1:] not in os.listdir(at(DIR))
         self.boot = self._boot_number()
         self.buf = []
         self.buf_len = 0
@@ -246,12 +247,12 @@ class Diag:
     def _boot_number(self):
         path = DIR + "/boots"
         try:
-            with open(path) as f:
+            with open(at(path)) as f:
                 n = int(f.read()) + 1
         except (OSError, ValueError):
             n = 1
         try:
-            with open(path, "w") as f:
+            with open(at(path), "w") as f:
                 f.write(str(n))
         except OSError:
             pass
@@ -488,11 +489,11 @@ class Diag:
                 self.on = q["on"] == "1"
                 if self.on:
                     try:
-                        os.remove(ON_FILE)
+                        os.remove(at(ON_FILE))
                     except OSError:
                         pass
                 else:
-                    with open(ON_FILE, "w") as f:
+                    with open(at(ON_FILE), "w") as f:
                         f.write("off")
             else:
                 return await reply_json(writer, {"error": "on=0, on=1 or clear=1"}, "400 Bad Request")

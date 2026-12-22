@@ -51,6 +51,14 @@ RELEASE_AFTER_MS after it stops needing it, so turning SOURCE past a renamed inp
 
 import time
 
+import meter
+from writer import BYTE_US, CS_MAIN_BIT, FIND_GAP_US, SIO_GPIO_IN, find_gap
+
+try:                                    # what the meters' timer runs imports nothing (see _fire)
+    import machine
+except ImportError:                     # on the computer: the tests give a stand-in (glass.machine)
+    machine = None
+
 from screen import BRIGHTNESS_COMMAND, BRIGHTNESS_LEVELS, COLUMNS, input_shown, line_of, scrolled
 
 KEEPER_SM_ID = 10               # PIO2, state machine 2 (the read-back has 0, heard.py 1)
@@ -240,13 +248,10 @@ class Glass:
         """A function that reads the main board's chip select (GP4), read only. Made once: with the imports inside
         each read, a read took ~6 ms and the search for a gap missed whole screens (2026-12-22)."""
         if self._cs_read is None:
-            import machine
-            from writer import CS_MAIN_BIT, SIO_GPIO_IN
             self._cs_read = lambda: machine.mem32[SIO_GPIO_IN] & CS_MAIN_BIT
         return self._cs_read
 
     def _find_gap(self, limit_us=None):
-        from writer import find_gap, FIND_GAP_US
         return find_gap(self._cs, time.ticks_us, time.ticks_diff, limit_us or FIND_GAP_US)
 
     def _gap_send(self, frames, prepared=None, limit_us=None):
@@ -254,7 +259,6 @@ class Glass:
         80 ms when no screen came) the Wi-Fi starved, updates failed and on 2026-12-22 the Pico was lost. They go off
         only to start the frames, and only if the chip select is still high: still in that gap (an interrupt between
         the two may have taken a moment; the gap is 19.8 ms). False when no gap came, or it was missed."""
-        import machine
         self.w.drain()
         gap = self.find_gap(limit_us) if limit_us else self.find_gap()
         if not gap:
@@ -488,7 +492,6 @@ class Glass:
 
     def demo_start(self, models, ms):
         """The meters on simulated music (POST /writer?demo=): each model for ms, in turn."""
-        import meter
         models = [m.strip() for m in models.split(",") if m.strip()]
         if not 1 <= len(models) <= len(meter.MODELS) or any(m not in meter.MODELS for m in models):
             raise ValueError("models: one or more of " + ", ".join(meter.MODELS))
@@ -518,7 +521,6 @@ class Glass:
         self._arm(1)                    # the first time, or again after a search that found no gap
 
     def _arm(self, ms):
-        import machine
         self.demo["st"] = "armed"
         if self._timer is None:
             self._timer = machine.Timer()
@@ -530,8 +532,14 @@ class Glass:
 
     def _fire(self, _timer=None):
         """The meters' timer (a soft one: between two instructions of whatever runs). The next packet in the next gap,
-        read back once out, then the update after it drawn and the timer set for the gap after next."""
-        from writer import BYTE_US
+        read back once out, then the update after it drawn and the timer set for the gap after next.
+
+        NOTHING here, or in anything it calls, may touch the file system: no import statement, no open(), no os
+        call. MicroPython runs this in the middle of the program's file operations too (after every block of flash
+        read or written), and an `import time` alone (it looks for time.py and time.mpy on the flash, every time)
+        leaves "time.mpy" where the interrupted operation keeps its path. Until 2026-12-22 writer._send() had that
+        statement: the settings were saved as a file named time.mpy and the Pico was lost (flash.py tells it all).
+        tools/test_timers.py checks every function this one reaches."""
         d = self.demo
         if d is None or d["st"] != "armed":
             return
@@ -570,7 +578,6 @@ class Glass:
     def _demo_draw(self, d):
         """The packets of the meters' next update: the model's characters when it starts, else the text if it
         changed (none if not)."""
-        import meter
         t1 = time.ticks_us()
         elapsed = time.ticks_diff(time.ticks_ms(), d["start"])
         model = d["models"][0] if d["ms"] is None else d["models"][min(len(d["models"]) - 1, elapsed // d["ms"])]

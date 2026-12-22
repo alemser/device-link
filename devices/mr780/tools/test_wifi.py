@@ -6,6 +6,7 @@ This file belongs to the shared base (firmware-base/): change it there and copy 
     python3 tools/test_wifi.py
 """
 
+import builtins
 import asyncio
 import json
 import os
@@ -486,6 +487,7 @@ assert wifi.heard(net._sock.sent[0][0])["name"] == "DEMO-D85E" and len({d for d,
 
 mem32 = {wifi.SCRATCH + 4 * i: 0 for i in range(4)}
 sys.modules["machine"] = types.SimpleNamespace(mem32=mem32)
+wifi.mem32 = mem32                                      # bound as the module loads, on the Pico: the timer imports nothing
 stall_file = os.path.join(tempfile.mkdtemp(), "stall.txt")
 wifi.STALL_FILE = stall_file
 
@@ -500,9 +502,17 @@ assert not os.path.exists(stall_file)                   # nothing noted, nothing
 clock.now = 967.0
 wifi.open = NoFlash()
 wifi._stall[:] = [wifi.beat, 0, None, None]
-for _ in range(wifi.STALL_S):
-    wifi._look(None)
+# Nor may it import: on the Pico an import statement looks for the module's file on the flash every time it runs,
+# and from a timer that renames the file the program was writing (flash.py; test_timers.py checks it in the code).
+imported, real_import = [], builtins.__import__
+builtins.__import__ = lambda name, *a, **kw: imported.append(name) or real_import(name, *a, **kw)
+try:
+    for _ in range(wifi.STALL_S):
+        wifi._look(None)
+finally:
+    builtins.__import__ = real_import
 del wifi.open
+assert imported == [], "the timer callback ran an import statement: %s" % imported
 assert mem32[wifi.SCRATCH] >> 16 == wifi.SCRATCH_MARK and not os.path.exists(stall_file)
 wifi._keep_stall()
 assert wifi.note(stall_file).endswith(" at uptime 967 s"), wifi.note(stall_file)
@@ -513,6 +523,7 @@ assert wifi.unpack_stall(wifi.pack_stall("None", 3)) == "None at uptime 3 s"
 assert wifi.unpack_stall(wifi.pack_stall("<generator object 'a_very_long_name' at 2>", 3)) == "a_very_lon at uptime 3 s"
 assert wifi.unpack_stall([0x12345678, 1, 2, 3]) is None                                 # power-on garbage
 del sys.modules["machine"]
+wifi.mem32 = None
 
 # main.py's count of boots that never got healthy: cleared after a minute on the network, or 10 minutes running
 health = os.path.join(tempfile.mkdtemp(), "health.json")
@@ -536,9 +547,25 @@ wifi.Wifi._note_health(me, health)
 clock.now = 79.0
 wifi.Wifi._note_health(me, health)
 assert not me.healthy and json.load(open(health)) == {"boots": 4}, "59 s on the network: not yet"
+import __main__                                         # noqa: E402
+__main__.told = {}                                      # main.py's: its boot timer asks this, not the flash
 clock.now = 80.5
 wifi.Wifi._note_health(me, health)
 assert me.healthy and json.load(open(health)) == {"boots": 0}
+assert __main__.told == {"healthy": True}, "main.py is told in memory that the boot got healthy"
+# A flash that takes no write: main.py is told all the same (its timer must not restart a bridge that works)
+__main__.told = {}
+me = types.SimpleNamespace(healthy=False, _connected_at=1, sta=Sta())
+me.sta.up = True
+try:
+    wifi.Wifi._note_health(me, os.path.join(health, "no", "such", "folder"))
+    raise AssertionError("the write should have failed")
+except OSError:
+    pass
+assert __main__.told == {"healthy": True} and not me.healthy
+del __main__.told
+assert "tell_main(\"healthy\", False)" in open(os.path.join(HERE, "..", "firmware", "wifi.py")).read(), \
+    "the boot starts not healthy, said as wifi.py loads"
 me = types.SimpleNamespace(healthy=False, _connected_at=None, sta=Sta())
 clock.now = 599.0
 wifi.Wifi._note_health(me, health)

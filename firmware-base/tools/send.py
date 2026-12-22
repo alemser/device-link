@@ -73,6 +73,10 @@ def show(st):
     print("Version on the Pico: %s   state: %s%s" % (
         st["version"], st["state"], "  (%s)" % st["why"] if st.get("why") else ""))
     print("Previous version kept: %s" % (st["previous"] or "none"))
+    if st.get("damaged"):
+        print("!! The Pico's flash lists files it can't find: %s" % ", ".join(st["damaged"]))
+        print("!! Its directory is damaged. The bridge runs, but it takes no update: reformat it over USB, with the")
+        print("!! Pico out of the device (.claude/skills/pico-update).")
 
 
 def release_place(firmware):

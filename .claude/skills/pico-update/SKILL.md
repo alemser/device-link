@@ -80,6 +80,13 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
   first (`diag-logs/<what>-<date>/`, not in git: it holds the Wi-Fi password), then look (`os.listdir()`,
   `os.stat(name)`: mode `0x4000` is a folder and `0x8000` is a file), then mend. Write down what was found in the device's
   docs: what was **measured**, and what is only inferred.
+  - `os.stat("/" + name)` on **every** name the root lists. One that raises is listed but can't be found: the
+    directory is damaged (a name was filed in the wrong place and hides others). Don't mend it file by file: copy
+    off what is wanted (`wifi.json`, the owner's files), reformat as MicroPython's own `_boot.py` does
+    (`import vfs, rp2; vfs.umount("/"); vfs.VfsLfs2.mkfs(rp2.Flash(), progsize=256)`, then a reset mounts it), and
+    install everything again.
+  - Before the Pico goes back into its device, try what failed, on the bench: the update that was refused, and the
+    rescue if it is to be relied on (six power cycles, then `send.py --rescue`).
 
 ## Device by device
 
@@ -98,13 +105,38 @@ against a file that stands in for a module. `send.py --rescue` gets nothing from
 after a confirmed version needs USB. Bringing its `main.py` up to the base's (keeping its LCD error screen) is
 open: raise it with the owner before relying on the rescue there.
 
+## What lost the MR 780's Pico (2026-12-22), and the two rules since
+
+A timer callback that touched the file system while the program was writing a file. MicroPython runs callbacks in
+the middle of file operations and builds relative paths in one shared buffer, and an `import` statement inside a
+function looks on the flash every time it runs. The meters' timer reached an `import time`: the settings were saved
+as `time.mpy`, which stood in for the `time` module, and the Pico died at boot. The same fault can leave names the
+flash lists but can't find (`new/` taking no file, ENOENT on every PUT). The whole account, with the reproduction:
+`devices/mr780/docs/interposer.md` and `firmware-base/repro_flash_names.py`.
+
+1. Nothing a timer or interrupt runs touches the file system: no import statement, no `open()`, no `os` call.
+2. Every path is absolute: `at("settings.json")` (`firmware/flash.py`; `_at()` in `main.py`).
+
+`tools/test_timers.py` checks both in each bridge's firmware. If it fails, fix the code, never the test's lists.
+`GET /update` now has `"damaged"`: names listed that can't be found. Not empty: the bridge takes no update (apply is
+refused) and needs a reformat over USB; send.py says so.
+
+Until these fixes have run on a bridge, the old code is there: keep "no meters on the glass" for the MR 780, and
+send to the other bridges only when they are idle (the first send carries the fix; it is the last exposed one).
+
 ## Still open (review of 2026-12-22)
 
-- `main.py`'s timers (trial deadline, boot deadline) read `update.json`/`health.json` from a timer callback; wifi.py
-  warns that flash access from a callback damaged files in a simulation. Inferred risk: move them to values held in RAM.
+- **The rescue has never worked on a real Pico.** The one time it was tried (the MR 780, six power cycles) the Pico
+  left the network and didn't come back; that `main.py` was the old one. Try the new one on a Pico on the bench
+  before offering it to the owner again.
+- A bridge's `main.py` changes only over USB: every Pico still runs its old one, whose two timers read a file. With
+  the program's paths absolute (rule 2) that read can't rename anything; the new `main.py` asks the program in
+  memory instead. Put it on whenever a Pico is out of its device.
 - The rescue writes over the program's files directly; a send broken midway leaves a mix (send.py stops and
   says so; run it again before the 30 min end).
 - In the rescue no project file runs, so device pins (the MR 780's IR line on GP6) stay at the RP2350's defaults.
+- The rescue needs the home network: with `wifi.json` lost it reaches nothing. A network of its own for that case
+  is not built (an open network that accepts program files: the owner's decision).
 - send.py doesn't refuse an older tree or another branch's: check by hand (Before sending, 2).
 - The watchdog in wifi.py is off when `on_usb()` sees VBUS: check `/wifi` health `watchdog` on each bridge.
 
@@ -113,5 +145,6 @@ open: raise it with the owner before relying on the rescue there.
 `ota.py` and `main.py` live in `firmware-base/` and go to every bridge. A change there:
 - has a test in `firmware-base/tools/test_ota.py` or `test_main.py` that reproduces the failure it fixes;
 - assumes the flash can hold anything: a file where a folder should be, a name that shadows a module, an empty file;
+- passes `tools/test_timers.py`, and adds no import inside a function a timer can reach (see the two rules);
 - reaches a Pico whose `ota.py` is broken only by the rescue or USB. Say so to the owner; never claim "it won't
   happen again" when it depends on nobody sending something.

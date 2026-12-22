@@ -39,6 +39,16 @@ The rescue: only this file runs. It joins the home network (wifi.json, else secr
 The count is cleared as the rescue starts, and it runs under a watchdog: whatever happens in it (no network within
 JOIN_S, RESCUE_S without a request, an error, a hang), the next start is the program's.
 tools/send.py --rescue sends the whole firmware/ folder this way.
+
+Two rules about the flash, here and in every file of a bridge (flash.py tells the whole story; this file can't import
+it, it uses no other file):
+
+    Every path is absolute (_at()). MicroPython builds a relative path in one buffer the whole file system shares,
+    and a timer callback that touches the file system in the middle of a file operation (they do run there) leaves
+    its own path in it: on 2026-12-22 the MR 780's settings were written under the name "time.mpy" that way.
+    No timer callback touches the file system. The two timers below ask the program (confirmed(), healthy(): it
+    tells this file through __main__), and read a file only when an older program runs that doesn't tell: then by
+    an absolute path, which leaves the buffer alone.
 """
 
 import sys
@@ -54,6 +64,21 @@ import json         # noqa: E402
 import time         # noqa: E402
 import machine      # noqa: E402
 sys.path[:] = _PATH
+
+ROOT = "/" if sys.implementation.name == "micropython" else ""     # on the computer (tests): the current folder
+
+# What the program tells this file, in memory: ota.confirm() sets told["confirmed"], wifi.py sets told["healthy"]
+# (both through `import __main__`). The timers read these, not the flash.
+told = {}
+
+
+def _at(path):
+    """path on the flash, absolute (see the top of the file)."""
+    return path if path.startswith("/") else ROOT + path
+
+
+def _ls(folder=""):
+    return os.listdir(_at(folder) or ".")       # "." only on the computer
 
 MARKER = "update.json"
 STRAY = "stray"                 # where _stray() moves what must not be on the root
@@ -78,7 +103,7 @@ _timers = []                    # kept here so the garbage collector doesn't fre
 def _read(path):
     """The file's JSON object, or None: missing, broken, or anything but an object (the flash can hold anything)."""
     try:
-        with open(path) as f:
+        with open(_at(path)) as f:
             got = json.load(f)
     except (OSError, ValueError):
         return None
@@ -86,7 +111,7 @@ def _read(path):
 
 
 def _save(path, m):
-    with open(path, "w") as f:
+    with open(_at(path), "w") as f:
         json.dump(m, f)
 
 
@@ -94,17 +119,17 @@ def _restore():
     """Puts back the version kept in old/. Safe to repeat (if the power goes midway). Files only the new version had
     are deleted only when old/ is known whole (COMPLETE, written last by ota.py): a partial old/ must never take the
     program's files away."""
-    listed = os.listdir(OLD)
+    listed = _ls(OLD)
     old = [n for n in listed if n.endswith(".py")]
     if COMPLETE in listed:
-        for name in os.listdir():
+        for name in _ls():
             if name.endswith(".py") and name not in LOCKED and name not in old:
-                os.remove(name)             # a file that only existed in the new version
+                os.remove(_at(name))        # a file that only existed in the new version
     buf = bytearray(1024)
     for name in old:
         if name in LOCKED:
             continue
-        with open(OLD + "/" + name, "rb") as src, open(name, "wb") as dst:
+        with open(_at(OLD + "/" + name), "rb") as src, open(_at(name), "wb") as dst:
             while True:
                 n = src.readinto(buf)
                 if not n:
@@ -114,7 +139,7 @@ def _restore():
 
 def _has_old():
     try:
-        return any(n.endswith(".py") for n in os.listdir(OLD))
+        return any(n.endswith(".py") for n in _ls(OLD))
     except OSError:
         return False
 
@@ -136,10 +161,35 @@ def _check_update():
         _save(MARKER, m)
         print("update: new version on trial, %d s to confirm" % TRIAL_S)
 
-        def deadline(t):
-            if (_read(MARKER) or {}).get("state") == "trial":
-                machine.reset()             # didn't confirm: the next boot goes back
-        _timers.append(machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT, callback=deadline))
+        _timers.append(machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT, callback=_trial_over))
+
+
+def _trial_over(t):
+    """The trial's timer: a version that didn't confirm restarts, and the next boot goes back."""
+    if not confirmed():
+        machine.reset()
+
+
+def _boot_over(t):
+    """The boot's timer: a program that never got healthy restarts, so the hang counts as a boot."""
+    if not healthy():
+        machine.reset()
+
+
+def confirmed():
+    """The version on trial confirmed. In memory when the program tells (ota.py, since 2026-12-22); an older program
+    doesn't, and only then is the file read: by an absolute path (see the top of the file)."""
+    if "confirmed" in told:
+        return told["confirmed"]
+    return (_read(MARKER) or {}).get("state") != "trial"
+
+
+def healthy():
+    """The program got healthy this boot (wifi.py cleared the count). As confirmed(): the file only when an older
+    program runs."""
+    if "healthy" in told:
+        return told["healthy"]
+    return (_read(HEALTH) or {}).get("boots", 0) == 0
 
 
 def _power_on():
@@ -175,10 +225,7 @@ def _boot_loop(faults):
 
 def _deadline():
     """A program that hangs before its watchdog runs restarts too, so the hang counts as a boot."""
-    def check(t):
-        if (_read(HEALTH) or {}).get("boots", 0) > 0:
-            machine.reset()
-    _timers.append(machine.Timer(period=BOOT_DEADLINE_S * 1000, mode=machine.Timer.ONE_SHOT, callback=check))
+    _timers.append(machine.Timer(period=BOOT_DEADLINE_S * 1000, mode=machine.Timer.ONE_SHOT, callback=_boot_over))
 
 
 # -- the rescue: only this file, the home network and four routes ----------------------------------------------------
@@ -262,14 +309,14 @@ def _serve(conn, boots, feed=lambda: None):
             length = int(v.strip())
     if method == "GET" and path == "/rescue":
         try:
-            with open(CRASH) as c:
+            with open(_at(CRASH)) as c:
                 crash = c.read()
         except OSError:
             crash = None
-        _answer(conn, "200 OK", {"rescue": True, "boots": boots, "files": sorted(os.listdir()), "crash": crash})
+        _answer(conn, "200 OK", {"rescue": True, "boots": boots, "files": sorted(_ls()), "crash": crash})
     elif method == "PUT" and path.startswith("/rescue/") and _valid(path[8:]):
         left = length
-        with open(path[8:], "wb") as out:
+        with open(_at(path[8:]), "wb") as out:
             while left > 0:
                 chunk = f.read(min(1024, left))
                 if not chunk:
@@ -348,21 +395,24 @@ def _rescue(boots):
 def _stray():
     """Moves aside (to stray/) what must never be on the root: any .mpy (the bridges are .py only) and a file named
     as a built-in module. Kept, not deleted: it may tell what went wrong."""
-    names = [n for n in os.listdir() if n.endswith(".mpy") or
-             (n.endswith(".py") and n[:-3] in BUILTINS)]
+    names = [n for n in _ls() if n.endswith(".mpy") or n in BUILTINS or
+             (n.endswith(".py") and n[:-3] in BUILTINS)]     # a folder named as a built-in stands in for it too
     if not names:
         return
     try:
-        os.mkdir(STRAY)
+        os.mkdir(_at(STRAY))
     except OSError:
         pass
     for name in names:
         print("main: %s would stand in for a built-in module: moved to %s/" % (name, STRAY))
         try:
-            os.remove(STRAY + "/" + name)
+            os.remove(_at(STRAY + "/" + name))
         except OSError:
             pass
-        os.rename(name, STRAY + "/" + name)
+        try:
+            os.rename(_at(name), _at(STRAY + "/" + name))
+        except OSError as e:            # one that can't be moved must not keep the others where they are
+            print("main: %s stays: %s" % (name, e))
 
 
 def run():
@@ -394,7 +444,7 @@ def run():
         # trial it makes _check_update() go back to the previous one.
         sys.print_exception(e)
         try:                            # kept for /wifi's health ("last_crash") and the rescue
-            with open(CRASH, "w") as f:
+            with open(_at(CRASH), "w") as f:
                 sys.print_exception(e, f)
         except Exception:
             pass

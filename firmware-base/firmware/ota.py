@@ -14,7 +14,11 @@ doesn't, main.py restores old/.
 
 new/ and old/ mend themselves (_folder()): before they are written, a file is tried in them, and one that takes no
 file (a file of that name, a damaged entry) is moved to stray/, or removed, and made again. On 2026-12-22 the MR 780's
-new/ was listed but took no file (ENOENT on every PUT), and only USB could have mended it.
+new/ was listed but took no file (ENOENT on every PUT), and only USB could have mended it. If "new" can't be mended
+(listed, but not found by name: nothing can be done to such an entry), the files are received in the next of
+STAGING that works.
+
+Every path is absolute (flash.py says why): a relative one can be swapped under the file system by a timer callback.
 """
 
 import gc
@@ -25,11 +29,13 @@ import asyncio
 import machine
 from binascii import hexlify
 
+from flash import at, tell_main, unfound
 from web import reply_json, discard
 
 MARKER = "update.json"          # the same names as main.py
 OLD = "old"
-NEW = "new"
+NEW = "new"                     # where an update is received: the first of STAGING that takes files
+STAGING = ("new", "new1", "new2")
 LOCKED = ("main.py", "secrets.py")   # USB only: the gatekeeper and the secrets
 DELETE = ".del"                 # new/<name>.py.del = delete <name>.py at apply
 STRAY = "stray"                 # where a broken new/ or old/ goes (main.py's name)
@@ -38,15 +44,18 @@ COMPLETE = ".complete"          # old/.complete: old/ holds the whole previous v
 
 
 def _marker():
+    """update.json's object; {} when it is missing, broken or anything but an object (the flash can hold anything,
+    and this is read as the module loads: it must never raise)."""
     try:
-        with open(MARKER) as f:
-            return json.load(f)
+        with open(at(MARKER)) as f:
+            m = json.load(f)
     except (OSError, ValueError):
         return {}
+    return m if isinstance(m, dict) else {}
 
 
 def _save(m):
-    with open(MARKER, "w") as f:
+    with open(at(MARKER), "w") as f:
         json.dump(m, f)
 
 
@@ -61,23 +70,28 @@ def confirm():
         m["state"] = "ok"
         _save(m)
         print("update: new version confirmed")
+    tell_main("confirmed", True)
+
+
+tell_main("confirmed", not in_trial())      # main.py's trial timer asks this, not the flash
 
 
 def _ls(folder=""):
     try:
-        return sorted(os.listdir(folder) if folder else os.listdir())    # the computer's Python refuses ""
+        return sorted(os.listdir(at(folder) or "."))     # "." only on the computer (tests)
     except OSError:
         return []
 
 
 def _path(folder, name):
-    return folder + "/" + name if folder else name
+    """The file's absolute path (flash.at)."""
+    return at(folder + "/" + name if folder else name)
 
 
 def _sha(path):
     h = hashlib.sha256()
     buf = bytearray(1024)
-    with open(path, "rb") as f:
+    with open(at(path), "rb") as f:
         while True:
             n = f.readinto(buf)
             if not n:
@@ -88,7 +102,7 @@ def _sha(path):
 
 def _copy(src, dst):
     buf = bytearray(1024)
-    with open(src, "rb") as a, open(dst, "wb") as b:
+    with open(at(src), "rb") as a, open(at(dst), "wb") as b:
         while True:
             n = a.readinto(buf)
             if not n:
@@ -109,43 +123,87 @@ def _takes_files(folder):
 def _set_aside(name):
     """Moves name to stray/ (kept: it may tell what went wrong); removed if that fails."""
     try:
-        os.mkdir(STRAY)
+        os.mkdir(at(STRAY))
     except OSError:
         pass
     n = 0
     while "%s.%d" % (name, n) in _ls(STRAY):
         n += 1
     try:
-        os.rename(name, _path(STRAY, "%s.%d" % (name, n)))
+        os.rename(at(name), _path(STRAY, "%s.%d" % (name, n)))
         return
     except OSError:
         pass
     for drop in (os.remove, os.rmdir):
         try:
-            drop(name)
+            drop(at(name))
             return
         except OSError:
             pass
 
 
+def _mkdir(folder):
+    """Makes folder, whatever the listing says: a name that is listed but can't be found (a damaged directory) is no
+    folder, and making it again works."""
+    try:
+        os.mkdir(at(folder))
+    except OSError:
+        pass                            # there already (or it can't be made: the probe that follows tells)
+
+
 def _folder(folder):
     """folder as a directory that takes files, made again if it doesn't. Raises OSError if even that fails."""
-    if folder not in os.listdir():
-        os.mkdir(folder)
+    _mkdir(folder)
     if _takes_files(folder):
         return
     print("update: %s/ takes no file: set aside and made again" % folder)
     _set_aside(folder)
-    if folder not in os.listdir():
-        os.mkdir(folder)
+    _mkdir(folder)
     if not _takes_files(folder):
         raise OSError("%s/ takes no file, even made again: the flash needs a look over USB" % folder)
 
 
+def _staging():
+    """NEW, set to the first of STAGING that takes files. Raises OSError when none does."""
+    global NEW
+    for folder in STAGING:
+        try:
+            _folder(folder)
+        except OSError as e:
+            print("update:", e)
+            continue
+        NEW = folder
+        return folder
+    raise OSError("no folder on the flash takes an update's files (%s): the flash needs a look over USB"
+                  % ", ".join(STAGING))
+
+
+def _receiving():
+    """The folder for the file arriving now. Picked when the first one comes (_staging()), and kept: an update's
+    files are never split over two folders. If the folder stops taking files midway, the update is refused, with
+    what was received left where it is."""
+    if not _ls(NEW):
+        return _staging()
+    if not _takes_files(NEW):
+        raise OSError("%s/ stopped taking files midway: cancel the update (POST /update/cancel) and send it again"
+                      % NEW)
+    return NEW
+
+
 def _clear(folder):
-    _folder(folder)
-    for name in _ls(folder):
-        os.remove(_path(folder, name))
+    """Empties old/, or (for NEW) every folder an update may have been received in, and picks the one to use."""
+    if folder not in STAGING:
+        _folder(folder)
+    for each in (STAGING if folder in STAGING else (folder,)):
+        for name in _ls(each):
+            try:
+                os.remove(_path(each, name))
+            except OSError as e:
+                if each == folder:
+                    raise
+                print("update: %s/%s stays: %s" % (each, name, e))
+    if folder in STAGING:
+        _staging()
 
 
 def _program(folder=""):
@@ -197,7 +255,8 @@ async def status():
     return {"version": version(files), "state": m.get("state", "ok"), "why": m.get("why"),
             "previous": version(previous) if previous else None, "files": dict(files),
             "staged": _ls(NEW), "enabled": True, "can_delete": True,
-            "tried": m.get("version")}           # the version the last update applied, kept after a rollback too
+            "tried": m.get("version"),           # the version the last update applied, kept after a rollback too
+            "damaged": unfound()}                # names the flash lists but can't find: [] on a sound one (flash.py)
 
 
 def _valid_name(name):
@@ -211,10 +270,10 @@ async def _stage(req, name):
     if not _valid_name(name):
         await discard(req)
         raise ValueError("%s cannot be updated over Wi-Fi" % name)
-    _folder(NEW)
+    _receiving()
     path = _path(NEW, name)
     left = req.length
-    with open(path, "wb") as f:
+    with open(at(path), "wb") as f:
         while left > 0:
             chunk = await req.reader.read(min(1024, left))
             if not chunk:
@@ -222,11 +281,11 @@ async def _stage(req, name):
             f.write(chunk)
             left -= len(chunk)
     if left:
-        os.remove(path)
+        os.remove(at(path))
         raise ValueError("%s arrived incomplete" % name)
     gc.collect()
     try:
-        with open(path) as f:
+        with open(at(path)) as f:
             compile(f.read(), name, "exec")
     except MemoryError:
         # compile() wants the whole text in one piece, and after hours of running a file over ~13 KB may find no hole
@@ -234,7 +293,7 @@ async def _stage(req, name):
         # can't start is undone by main.py.
         print("update: %s received, no memory to check its syntax" % name)
     except SyntaxError as e:
-        os.remove(path)
+        os.remove(at(path))
         raise ValueError("%s: syntax error: %s" % (name, e))
     return _sha(path)
 
@@ -244,7 +303,7 @@ def _stage_delete(name):
         raise ValueError("%s cannot be deleted over Wi-Fi" % name)
     if name not in _program():
         raise ValueError("%s is not on the Pico" % name)
-    _folder(NEW)
+    _receiving()
     open(_path(NEW, name + DELETE), "wb").close()
 
 
@@ -254,12 +313,16 @@ def _apply():
         raise ValueError("nothing to apply: send the files first")
     if in_trial():
         raise ValueError("the last update is still on trial; wait for it to confirm")
+    lost = [n for n in unfound() if n not in STAGING]      # those hold nothing of the program: NEW took the files
+    if lost:                            # going back to old/ could not be trusted either: the bridge stays as it runs
+        raise ValueError("the flash lists files it can't find (%s): its directory is damaged and needs a reformat "
+                         "over USB before any update" % ", ".join(lost[:6]))
     # 1. The whole running version goes to old/ (main.py goes back to it if the new one fails). COMPLETE is written
     #    last: without it main.py never deletes a file on going back (old/ may be partial after a cut here).
     _clear(OLD)
     for name in _ls():
         if name.endswith(".py") and name != "main.py":
-            _copy(name, _path(OLD, name))
+            _copy(at(name), _path(OLD, name))
     open(_path(OLD, COMPLETE), "wb").close()
     # 2. "applying" BEFORE swapping: a boot that finds it (the power went midway) goes back to old/ (main.py). As a
     #    trial with a flag, so a Pico whose main.py predates it (USB only) still treats it as a trial, as before.
@@ -267,10 +330,10 @@ def _apply():
     # 3. Swap (or delete) the files.
     for name in staged:
         target = name[:-len(DELETE)] if name.endswith(DELETE) else name
-        if target in os.listdir():
-            os.remove(target)
+        if target in _ls():
+            os.remove(at(target))
         if target == name:
-            os.rename(_path(NEW, name), name)
+            os.rename(_path(NEW, name), at(name))
         else:
             os.remove(_path(NEW, name))
     # 4. All swapped: on trial from the next boot.
