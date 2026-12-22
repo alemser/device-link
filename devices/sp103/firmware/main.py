@@ -44,10 +44,12 @@ def _save(m):
 
 def _restore():
     """Puts back the version kept in old/. Safe to repeat (if the power goes midway)."""
-    old = os.listdir(OLD)
-    for name in os.listdir():
-        if name.endswith(".py") and name != "main.py" and name not in old:
-            os.remove(name)                 # a file that only existed in the new version
+    listed = os.listdir(OLD)
+    old = [n for n in listed if n.endswith(".py")]
+    if ".complete" in listed:           # old/ known whole (ota.py): only then may files go
+        for name in os.listdir():
+            if name.endswith(".py") and name != "main.py" and name not in old:
+                os.remove(name)             # a file that only existed in the new version
     buf = bytearray(1024)
     for name in old:
         with open(OLD + "/" + name, "rb") as src, open(name, "wb") as dst:
@@ -63,8 +65,11 @@ def _check_update():
     m = _marker()
     if not m:
         return
-    if m["state"] == "rollback" or (m["state"] == "trial" and m.get("boots", 0) >= 1):
-        why = "requested" if m["state"] == "rollback" else "the new version did not confirm"
+    # "applying": ota.py was swapping the files when the power went (the shared ota.py since 2026-12-22)
+    if m["state"] == "rollback" or m.get("applying") or (m["state"] == "trial" and m.get("boots", 0) >= 1):
+        why = ("requested" if m["state"] == "rollback" else
+               "the power went while the update was applied" if m.get("applying") else
+               "the new version did not confirm")
         print("update: going back to the previous version (%s)" % why)
         _restore()
         _save({"state": "rolled_back", "why": why, "version": m.get("version")})

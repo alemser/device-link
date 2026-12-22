@@ -243,10 +243,43 @@ def discover(model=NAME, tries=3, listen_s=0.7):
     return None
 
 
+def find_rescue():
+    """A Pico in rescue on this computer's network (/24): it has no name there and answers no discovery."""
+    import concurrent.futures
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))        # no packet goes out: only picks the interface
+        mine = s.getsockname()[0]
+    finally:
+        s.close()
+    base = mine.rsplit(".", 1)[0]
+
+    def ask(i):
+        try:
+            return request("%s.%d" % (base, i), "GET", "/rescue", timeout=2).get("rescue") and "%s.%d" % (base, i)
+        except Exception:
+            return None
+
+    with concurrent.futures.ThreadPoolExecutor(64) as ex:
+        found = [ip for ip in ex.map(ask, range(1, 255)) if ip]
+    if len(found) > 1:
+        sys.exit("More than one Pico in rescue (%s): give --host" % ", ".join(found))
+    return found[0] if found else None
+
+
 def rescue(host):
     """main.py's rescue (GET/PUT /rescue): every file of firmware/, written as it is, then /rescue/done. The whole
     folder, since the Pico's own files may be anything by then."""
-    st = request(host, "GET", "/rescue", timeout=15)
+    try:
+        st = request(host, "GET", "/rescue", timeout=15)
+    except (OSError, urllib.error.URLError):
+        print("%s doesn't answer: looking for a Pico in rescue on the network..." % host)
+        host = find_rescue()
+        if not host:
+            sys.exit("No Pico in rescue on this network. It waits only 3 min for the Wi-Fi and 30 min for files.")
+        print("Found at %s" % host)
+        st = request(host, "GET", "/rescue", timeout=15)
     if not st.get("rescue"):
         sys.exit("%s is not in rescue: use send.py without --rescue" % host)
     print("In rescue after %s boots. Files on the Pico: %s" % (st["boots"], ", ".join(st["files"])))
