@@ -64,13 +64,30 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
 
 - **Rescue, no USB:** after 6 boots in a row that never got healthy (each less than a minute on the network),
   `main.py` runs only itself: `GET /rescue` lists the files and the last crash, and `send.py --rescue` writes every
-  file of `firmware/` straight to the root (not through `new/`) and restarts. The owner can bring it on by switching
-  the device off and on 6 times, about 20 s each, with the amp left in standby (the Pico lives on the standby supply).
-  Tell him exactly that, one step at a time, and name the power state.
+  file of `firmware/` straight to the root (not through `new/`) and restarts. The owner can bring it on by cutting
+  the supply the Pico lives on 6 times, about 20 s on each time (the table below says which switch). Tell him
+  exactly that, one step at a time, and name the power state. **Not on the SP103** (below).
 - **USB:** the Pico out of its socket and on the computer only (never with VSYS fed). Copy everything off the flash
   first (`diag-logs/<what>-<date>/`, not in git: it holds the Wi-Fi password), then look (`os.listdir()`,
   `os.stat(name)`: mode `0x4000` is a folder and `0x8000` is a file), then mend. Write down what was found in the device's
   docs: what was **measured**, and what is only inferred.
+
+## Device by device
+
+`ota.py` and `send.py` are the shared base on all five. What differs:
+
+| Device | `main.py` | The Pico's supply (cut it for the rescue) | Before sending |
+|---|---|---|---|
+| MR 780 | base: rollback, boot-loop, rescue, stray files | the amp's standby 5 V (flat line 18): the rear switch, amp left in standby | no meters on the glass |
+| KX-393 | base | the deck's `+5V`, there in standby: its mains | no tape playing |
+| CD-S300 | base | `D+5` on `CB301`: the player's mains | no disc playing |
+| SL-3 | base | the turntable's own weak 5 V (`Q1`): its mains | the arm at rest; the plan allows no update unless the deck is idle (rail) |
+| SP103 | **its own** (KEEP in `copy_base.py`): trial rollback only | the display's 5 V, there in standby | idle |
+
+**SP103:** its `main.py` goes back only from a version on trial. It has no boot-loop count, no rescue, and no guard
+against a file that stands in for a module. `send.py --rescue` gets nothing from it, and a Pico that stops coming back
+after a confirmed version needs USB. Bringing its `main.py` up to the base's (keeping its LCD error screen) is
+open: raise it with the owner before relying on the rescue there.
 
 ## Changing the update mechanism
 
