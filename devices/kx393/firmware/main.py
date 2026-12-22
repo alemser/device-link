@@ -20,19 +20,24 @@ Going back = copying back the old/ folder (the whole previous version, kept by o
 Boots that never got healthy, whatever the version (health.json; 2026-12-22: a confirmed version stopped coming back
 and nothing here went back, since it was no longer on trial):
 
-    every boot counts one; wifi.py clears the count once the Pico has been on the home network for a minute, or has
-    run for 10 minutes (the router may be off: that is no fault of the program's)
-    LOOP_ROLLBACK boots in a row: go back to old/, as a failed trial does
-    LOOP_RESCUE boots in a row: the rescue (below) instead of the program
-    and a program that hangs before the watchdog runs restarts after BOOT_DEADLINE_S, so a hang counts too; the
-    owner switching the device off and on counts as well
+    every boot counts one, and a "fault" too unless the power brought it (a crash, a hang, the watchdog); wifi.py
+    clears both once the Pico has been on the home network for a minute, or has run for 10 minutes (the router may
+    be off: that is no fault of the program's)
+    LOOP_ROLLBACK faults in a row: go back to old/, as a failed trial does. Power cycles alone never do: on
+    2026-12-22 the owner's six to start the rescue would have taken a confirmed version back
+    LOOP_RESCUE boots in a row: the rescue (below) instead of the program; the owner switching the device off and on,
+    about 20 s on each time, counts, so he can bring it on
+    and a program that hangs before the watchdog runs restarts after BOOT_DEADLINE_S, so a hang counts too
+
+An update the power cut while it was applied ("applying": true in update.json) goes back to old/ at the next boot.
 
 The rescue: only this file runs. It joins the home network (wifi.json, else secrets.py) and answers, on port 80:
 
     GET  /rescue               {"rescue": true, "boots", "files": [...], "crash": the last traceback}
     PUT  /rescue/<name>.py     writes the file (never main.py or secrets.py)
     POST /rescue/done          clears the count and restarts into the program
-After RESCUE_S without a request it restarts into the program anyway, with the count cleared.
+The count is cleared as the rescue starts, and it runs under a watchdog: whatever happens in it (no network within
+JOIN_S, RESCUE_S without a request, an error, a hang), the next start is the program's.
 tools/send.py --rescue sends the whole firmware/ folder this way.
 """
 
@@ -56,6 +61,8 @@ STRAY = "stray"                 # where _stray() moves what must not be on the r
 BUILTINS = ("array", "asyncio", "binascii", "collections", "errno", "gc", "hashlib", "io", "json", "machine", "math",
             "micropython", "network", "os", "random", "re", "rp2", "select", "socket", "struct", "sys", "time")
 OLD = "old"
+COMPLETE = ".complete"          # old/.complete: ota.py copied the whole running version there (the same name)
+WDT_MS = 8000                   # the rescue's watchdog: a hang anywhere in it restarts the Pico
 HEALTH = "health.json"          # wifi.py writes {"boots": 0} here once the Pico is healthy (the same name)
 CRASH = "crash.txt"
 LOCKED = ("main.py", "secrets.py")
@@ -64,15 +71,18 @@ LOOP_ROLLBACK = 3
 LOOP_RESCUE = 6
 BOOT_DEADLINE_S = 720           # longer than wifi.py's 10 minutes: a program that runs is never cut short
 RESCUE_S = 1800
+JOIN_S = 180                    # the rescue's time to reach the network; then back to the program
 _timers = []                    # kept here so the garbage collector doesn't free them
 
 
 def _read(path):
+    """The file's JSON object, or None: missing, broken, or anything but an object (the flash can hold anything)."""
     try:
         with open(path) as f:
-            return json.load(f)
+            got = json.load(f)
     except (OSError, ValueError):
         return None
+    return got if isinstance(got, dict) else None
 
 
 def _save(path, m):
@@ -81,11 +91,15 @@ def _save(path, m):
 
 
 def _restore():
-    """Puts back the version kept in old/. Safe to repeat (if the power goes midway)."""
-    old = os.listdir(OLD)
-    for name in os.listdir():
-        if name.endswith(".py") and name not in LOCKED and name not in old:
-            os.remove(name)                 # a file that only existed in the new version
+    """Puts back the version kept in old/. Safe to repeat (if the power goes midway). Files only the new version had
+    are deleted only when old/ is known whole (COMPLETE, written last by ota.py): a partial old/ must never take the
+    program's files away."""
+    listed = os.listdir(OLD)
+    old = [n for n in listed if n.endswith(".py")]
+    if COMPLETE in listed:
+        for name in os.listdir():
+            if name.endswith(".py") and name not in LOCKED and name not in old:
+                os.remove(name)             # a file that only existed in the new version
     buf = bytearray(1024)
     for name in old:
         if name in LOCKED:
@@ -100,7 +114,7 @@ def _restore():
 
 def _has_old():
     try:
-        return len(os.listdir(OLD)) > 0
+        return any(n.endswith(".py") for n in os.listdir(OLD))
     except OSError:
         return False
 
@@ -109,8 +123,11 @@ def _check_update():
     m = _read(MARKER)
     if not m:
         return
-    if m.get("state") == "rollback" or (m.get("state") == "trial" and m.get("boots", 0) >= 1):
-        why = "requested" if m["state"] == "rollback" else "the new version did not confirm"
+    state = "applying" if m.get("applying") else m.get("state")
+    if state in ("rollback", "applying") or (state == "trial" and m.get("boots", 0) >= 1):
+        why = (m.get("why") or "requested" if state == "rollback" else
+               "the power went while the update was applied" if state == "applying" else
+               "the new version did not confirm")
         print("update: going back to the previous version (%s)" % why)
         _restore()
         _save(MARKER, {"state": "rolled_back", "why": why, "version": m.get("version")})
@@ -125,20 +142,34 @@ def _check_update():
         _timers.append(machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT, callback=deadline))
 
 
+def _power_on():
+    """This boot came from the power coming on (not a crash, a hang, the watchdog or machine.reset()). Not known:
+    False, so the boot counts as a fault."""
+    try:
+        return machine.reset_cause() == machine.PWRON_RESET
+    except Exception:
+        return False
+
+
 def _count_boot():
-    """This boot, counted: the boots in a row that never got healthy, this one included."""
+    """This boot, counted: (boots, faults) in a row that never got healthy, this one included. Faults leave out the
+    boots the power brought: the owner switching the device off and on is no fault of the version's."""
     h = _read(HEALTH) or {}
     boots = h.get("boots", 0) + 1
-    _save(HEALTH, {"boots": boots})
-    return boots
+    faults = h.get("faults", 0) + (0 if _power_on() else 1)
+    _save(HEALTH, {"boots": boots, "faults": faults})
+    return boots, faults
 
 
-def _boot_loop(boots):
-    """Too many boots in a row that never got healthy: go back to old/ once, on the LOOP_ROLLBACK-th."""
-    if boots == LOOP_ROLLBACK and _has_old():
-        print("health: %d boots without coming up, going back to the previous version" % boots)
-        _restore()
+def _boot_loop(faults):
+    """Too many faults in a row (crashes, hangs) without getting healthy: go back to old/ once, on the
+    LOOP_ROLLBACK-th. Power cycles alone never take a confirmed version back. "rollback" is written first, so a cut
+    midway is finished by the next boot's _check_update()."""
+    if faults == LOOP_ROLLBACK and _has_old():
+        print("health: %d faults without coming up, going back to the previous version" % faults)
         m = _read(MARKER) or {}
+        _save(MARKER, {"state": "rollback", "why": "boot loop", "version": m.get("version")})
+        _restore()
         _save(MARKER, {"state": "rolled_back", "why": "boot loop", "version": m.get("version")})
 
 
@@ -159,20 +190,47 @@ def _network():
     try:
         import secrets
         return secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", "")
-    except (ImportError, AttributeError):
+    except Exception:                   # missing, incomplete, or not even Python
         return None, None
 
 
-def _join(ssid, psk):
+def _nap(s, feed):
+    """time.sleep(s), feeding the rescue's watchdog every half second."""
+    end = time.time() + s
+    while time.time() < end:
+        feed()
+        time.sleep(0.5)
+
+
+def _join(ssid, psk, feed=lambda: None):
+    """The home network's address, or None after JOIN_S. Until 2026-12-22 this tried for ever, connect() after
+    connect() with no disconnect() between, and the MR 780's Pico sat in a rescue that never reached the network,
+    coming back to it at every power-up. Joins as wifi.py does: no power saving (answers at once)."""
     import network
     sta = network.WLAN(network.STA_IF)
     sta.active(True)
-    while not sta.isconnected():
-        sta.connect(ssid, psk) if psk else sta.connect(ssid)
+    try:
+        sta.config(pm=0xA11140)
+    except Exception:
+        pass
+    start = time.time()
+    first = True
+    while not sta.isconnected() and time.time() - start < JOIN_S:
+        if not first:                   # not before the first: with the chip just up, it makes the attempt fail
+            try:
+                sta.disconnect()
+            except Exception:
+                pass
+        first = False
+        try:
+            sta.connect(ssid, psk) if psk else sta.connect(ssid)
+        except Exception as e:
+            sys.print_exception(e)
         t0 = time.time()
-        while not sta.isconnected() and time.time() - t0 < 20:
+        while not sta.isconnected() and time.time() - t0 < 20 and time.time() - start < JOIN_S:
+            feed()
             time.sleep(0.5)
-    return sta.ifconfig()[0]
+    return sta.ifconfig()[0] if sta.isconnected() else None
 
 
 def _valid(name):
@@ -187,7 +245,7 @@ def _answer(conn, status, body):
     conn.send(data)
 
 
-def _serve(conn, boots):
+def _serve(conn, boots, feed=lambda: None):
     """One request. True when the program should start again."""
     f = conn.makefile("rb")
     line = f.readline().decode().split()
@@ -218,6 +276,7 @@ def _serve(conn, boots):
                     break
                 out.write(chunk)
                 left -= len(chunk)
+                feed()
         _answer(conn, "200 OK" if left == 0 else "400 Bad Request", {"name": path[8:], "bytes": length - left})
     elif method == "POST" and path == "/rescue/done":
         _save(HEALTH, {"boots": 0})
@@ -228,30 +287,53 @@ def _serve(conn, boots):
     return False
 
 
+def _watchdog():
+    """The rescue's watchdog, fed by its loops: a hang anywhere in it (the Wi-Fi chip, a socket) restarts the Pico.
+    A () -> None that feeds it; a no-op where there is none."""
+    try:
+        return machine.WDT(timeout=WDT_MS).feed
+    except Exception:
+        return lambda: None
+
+
 def _rescue(boots):
+    """Only this file, for at most JOIN_S to reach the network and RESCUE_S without a request; then the program.
+
+    The count is cleared FIRST: a rescue that fails in any way (an error, a hang, a cut) costs one boot, and the next
+    power-up runs the program. Until 2026-12-22 the count was cleared at its end, so a rescue that never ended came
+    back at every power-up."""
     import socket
+    feed = _watchdog()
+    try:
+        _save(HEALTH, {"boots": 0})
+    except Exception as e:
+        sys.print_exception(e)
     print("health: %d boots without coming up: rescue, the program does not start" % boots)
     ssid, psk = _network()
+    ip = _join(ssid, psk, feed) if ssid else None
     if not ssid:
         print("rescue: no network saved")
-        time.sleep(RESCUE_S)
+        _nap(RESCUE_S, feed)
+    elif ip is None:
+        print("rescue: not on the network after %d s: back to the program" % JOIN_S)
     else:
-        print("rescue: http://%s/rescue" % _join(ssid, psk))
+        print("rescue: http://%s/rescue" % ip)
         s = socket.socket()
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         s.bind(("0.0.0.0", 80))
         s.listen(2)
-        s.settimeout(5)
+        s.settimeout(2)
         last = time.time()
         while time.time() - last < RESCUE_S:
+            feed()
             try:
                 conn, _ = s.accept()
             except OSError:
                 continue
             last = time.time()
             try:
-                conn.settimeout(10)
-                done = _serve(conn, boots)
+                conn.settimeout(3)          # under the watchdog's 8 s between two chunks
+                done = _serve(conn, boots, feed)
             except Exception as e:
                 sys.print_exception(e)
                 done = False
@@ -259,8 +341,7 @@ def _rescue(boots):
                 conn.close()
             if done:
                 break
-    _save(HEALTH, {"boots": 0})
-    time.sleep(1)
+    _nap(1, feed)
     machine.reset()
 
 
@@ -295,12 +376,16 @@ def run():
         sys.print_exception(e)          # no old/ or a flash problem: carry on with what there is
     boots = 1
     try:
-        boots = _count_boot()
-        _boot_loop(boots)
+        boots, faults = _count_boot()
+        _boot_loop(faults)
     except Exception as e:
         sys.print_exception(e)
     if boots >= LOOP_RESCUE:
-        _rescue(boots)
+        try:
+            _rescue(boots)
+        except Exception as e:          # never left standing: an error in the rescue restarts into the program
+            sys.print_exception(e)
+        machine.reset()
     _deadline()
     try:
         import ponte                    # noqa: F401  (the program runs when imported)

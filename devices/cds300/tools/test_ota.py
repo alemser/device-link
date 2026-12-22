@@ -100,5 +100,21 @@ status, answer = put("b.py", small)
 os.chmod("new", 0o700)
 check(status == "200 OK" and os.listdir("new") == ["b.py"], "a folder that takes no file: set aside, made again")
 
+# Apply: old/ copied whole and marked .complete, "applying" while the files are swapped, "trial" only once they all are
+for name in os.listdir("new"):
+    os.remove("new/" + name)
+open("ponte.py", "w").write("running = 1\n")
+saved = []
+real_save = ota._save
+ota._save = lambda m: (saved.append((dict(m), sorted(os.listdir()))), real_save(m))
+check(put("ponte.py", b"running = 2\n")[0] == "200 OK", "the new file staged")
+status, answer = post("apply")
+ota._save = real_save
+check(status == "200 OK" and answer["state"] == "trial" and answer["version"], "applied: on trial, with its version")
+check(os.path.exists("old/.complete") and open("old/ponte.py").read() == "running = 1\n", "old/ whole and marked")
+check([(m["state"], m.get("applying")) for m, _ in saved] == [("trial", True), ("trial", None)],
+      "a trial marked applying before the swap, a plain trial after: %r" % saved)
+check(open("ponte.py").read() == "running = 2\n" and ota._marker()["state"] == "trial", "the new file in place")
+
 print("\nall good" if not fails else "\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

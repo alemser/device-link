@@ -34,6 +34,7 @@ LOCKED = ("main.py", "secrets.py")   # USB only: the gatekeeper and the secrets
 DELETE = ".del"                 # new/<name>.py.del = delete <name>.py at apply
 STRAY = "stray"                 # where a broken new/ or old/ goes (main.py's name)
 PROBE = ".probe"
+COMPLETE = ".complete"          # old/.complete: old/ holds the whole previous version (main.py's name)
 
 
 def _marker():
@@ -64,7 +65,7 @@ def confirm():
 
 def _ls(folder=""):
     try:
-        return sorted(os.listdir(folder))
+        return sorted(os.listdir(folder) if folder else os.listdir())    # the computer's Python refuses ""
     except OSError:
         return []
 
@@ -253,13 +254,16 @@ def _apply():
         raise ValueError("nothing to apply: send the files first")
     if in_trial():
         raise ValueError("the last update is still on trial; wait for it to confirm")
-    # 1. The whole running version goes to old/ (main.py goes back to it if the new one fails).
+    # 1. The whole running version goes to old/ (main.py goes back to it if the new one fails). COMPLETE is written
+    #    last: without it main.py never deletes a file on going back (old/ may be partial after a cut here).
     _clear(OLD)
     for name in _ls():
         if name.endswith(".py") and name != "main.py":
             _copy(name, _path(OLD, name))
-    # 2. Mark "trial" BEFORE swapping: if the power goes midway, main.py goes back.
-    _save({"state": "trial", "boots": 0, "files": staged})
+    open(_path(OLD, COMPLETE), "wb").close()
+    # 2. "applying" BEFORE swapping: a boot that finds it (the power went midway) goes back to old/ (main.py). As a
+    #    trial with a flag, so a Pico whose main.py predates it (USB only) still treats it as a trial, as before.
+    _save({"state": "trial", "boots": 0, "applying": True, "files": staged})
     # 3. Swap (or delete) the files.
     for name in staged:
         target = name[:-len(DELETE)] if name.endswith(DELETE) else name
@@ -269,8 +273,8 @@ def _apply():
             os.rename(_path(NEW, name), name)
         else:
             os.remove(_path(NEW, name))
-    m = _marker()
-    m["version"] = version(_files())
+    # 4. All swapped: on trial from the next boot.
+    m = {"state": "trial", "boots": 0, "files": staged, "version": version(_files())}
     _save(m)
     return m
 

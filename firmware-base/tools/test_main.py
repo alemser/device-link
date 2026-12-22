@@ -40,6 +40,9 @@ def reset():
 
 
 machine.reset = reset
+machine.PWRON_RESET, machine.WDT_RESET = 1, 3
+CAUSE = [3]                         # the last restart's cause: a crash or machine.reset() unless a test says power
+machine.reset_cause = lambda: CAUSE[0]
 sys.modules["machine"] = machine
 sys.print_exception = lambda e, f=None: None
 
@@ -101,7 +104,7 @@ src = SOURCE.split("def _read")[0]
 assert src.index("sys.path[:] = [p for p in _PATH") < src.index("\nimport time") < src.index("sys.path[:] = _PATH"), \
     "the built-ins imported with the flash off sys.path"
 # A confirmed version that crashes at every boot: 1, 2 crash; the 3rd goes back to old/
-assert boot(g, True) == "reset" and json.load(open("health.json")) == {"boots": 1}
+assert boot(g, True) == "reset" and json.load(open("health.json")) == {"boots": 1, "faults": 1}
 assert boot(g, True) == "reset" and read("ponte.py") == "new"
 assert boot(g, True) == "reset" and read("ponte.py") == "old", "the 3rd boot in a row goes back"
 assert json.load(open("update.json"))["why"] == "boot loop"
@@ -115,7 +118,7 @@ assert boot(g, True) == "rescue"
 # A healthy program clears the count (wifi.py) and nothing is counted against it
 write("health.json", json.dumps({"boots": 0}))
 FakeTimer.made.clear()
-assert boot(g, False) == "running" and json.load(open("health.json")) == {"boots": 1}
+assert boot(g, False) == "running" and json.load(open("health.json")) == {"boots": 1, "faults": 1}
 deadline = [t for t in FakeTimer.made if t.period == g["BOOT_DEADLINE_S"] * 1000]
 assert deadline, "a hang before the watchdog restarts too"
 write("health.json", json.dumps({"boots": 0}))
@@ -134,6 +137,53 @@ write("update.json", json.dumps({"state": "trial", "boots": 0}))
 assert boot(g, True) == "reset" and json.load(open("update.json"))["boots"] == 1
 assert boot(g, True) == "reset" and read("ponte.py") == "old"
 assert json.load(open("update.json"))["why"] == "the new version did not confirm"
+
+# Power cycles alone (the owner bringing the rescue on, 2026-12-22): the 6th is the rescue, but a confirmed version
+# is never taken back on the way
+write("health.json", json.dumps({"boots": 0}))
+write("ponte.py", "confirmed")
+write("update.json", json.dumps({"state": "ok", "version": "v3"}))
+CAUSE[0] = machine.PWRON_RESET
+for i in range(5):
+    assert boot(g, False) == "running" and read("ponte.py") == "confirmed", i
+assert json.load(open("health.json")) == {"boots": 5, "faults": 0}
+assert boot(g, False) == "rescue" and read("ponte.py") == "confirmed"
+CAUSE[0] = machine.WDT_RESET
+
+# The power cut while an update was applied: the next boot goes back to old/, never runs the mix
+write("health.json", json.dumps({"boots": 0}))
+write("ponte.py", "half")
+write("update.json", json.dumps({"state": "trial", "boots": 0, "applying": True, "files": ["ponte.py"]}))
+assert boot(g, False) == "running" and read("ponte.py") == "old"
+assert json.load(open("update.json"))["state"] == "rolled_back"
+assert "power went" in json.load(open("update.json"))["why"]
+
+# A boot-loop rollback cut midway: "rollback" was written first, so the next boot finishes it
+write("ponte.py", "broken")
+write("update.json", json.dumps({"state": "rollback", "why": "boot loop", "version": "v4"}))
+write("health.json", json.dumps({"boots": 3, "faults": 3}))
+assert boot(g, False) == "running" and read("ponte.py") == "old"
+assert json.load(open("update.json")) == {"state": "rolled_back", "why": "boot loop", "version": "v4"}
+
+# A partial old/ (no .complete: a cut while ota.py copied it) never deletes the program's files on going back;
+# a whole one (.complete) removes the files only the new version had
+write("extra.py", "only in the new version")
+write("update.json", json.dumps({"state": "rollback"}))
+write("health.json", json.dumps({"boots": 0}))
+boot(g, False)
+assert os.path.exists("extra.py") and read("ponte.py") == "old", "old/ not known whole: nothing deleted"
+write("old/.complete", "")
+write("update.json", json.dumps({"state": "rollback"}))
+boot(g, False)
+assert not os.path.exists("extra.py") and not os.path.exists(".complete"), "old/ whole: the new version's extra goes"
+os.remove("old/.complete")
+
+# Files that hold JSON but not an object, or no JSON at all: read as nothing, never an error
+write("wifi.json", "[1, 2]")
+write("health.json", "\"x\"")
+assert g["_read"]("wifi.json") is None and g["_read"]("health.json") is None
+assert boot(g, False) == "running" and json.load(open("health.json"))["boots"] == 1
+os.remove("wifi.json")
 
 
 # The rescue's routes
@@ -230,4 +280,57 @@ try:
 except Reset:
     pass
 assert requests == [] and json.load(open("health.json")) == {"boots": 0}
+
+# A network it can't reach: gives up after JOIN_S with a disconnect() between attempts (none before the first), and
+# restarts into the program with the count cleared, never held for ever (the MR 780, 2026-12-22)
+class DeafSta(Sta):
+    def __init__(self):
+        Sta.__init__(self)
+        self.calls = []
+
+    def isconnected(self):
+        return False
+
+    def connect(self, ssid, psk=None):
+        self.calls.append("connect")
+
+    def disconnect(self):
+        self.calls.append("disconnect")
+
+
+deaf = DeafSta()
+network.WLAN = lambda kind: deaf
+clock = [0.0]
+real_time = g["time"]
+g["time"] = types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+write("health.json", json.dumps({"boots": 7}))
+requests[:] = [b"GET /rescue HTTP/1.1\r\n\r\n"]
+try:
+    g["_rescue"](7)
+    raise AssertionError("the rescue must restart")
+except Reset:
+    pass
+g["time"] = real_time
+assert g["JOIN_S"] <= clock[0] < g["JOIN_S"] + 30, clock[0]
+assert deaf.calls[0] == "connect" and deaf.calls[1] == "disconnect" and deaf.calls.count("connect") >= 8, deaf.calls
+assert requests, "no server opened without the network"
+assert json.load(open("health.json")) == {"boots": 0}
+
+# An error inside the rescue (here the Wi-Fi chip refusing to start): restarts, with the count already cleared, so the
+# next power-up is the program's and never the rescue again (until 2026-12-22 the count stayed and it came back)
+def broken_wlan(kind):
+    raise OSError(-1)
+
+
+network.WLAN = broken_wlan
+write("wifi.json", json.dumps({"ssid": "home", "psk": "pw"}))
+write("health.json", json.dumps({"boots": 5, "faults": 0}))
+g["time"] = types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+try:
+    g["run"]()
+    raise AssertionError("an error in the rescue must restart")
+except Reset:
+    pass
+g["time"] = real_time
+assert json.load(open("health.json")) == {"boots": 0}, "cleared before the rescue began"
 print("all good")
