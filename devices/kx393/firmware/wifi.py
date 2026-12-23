@@ -68,8 +68,11 @@ def _load(path=NET_FILE):
     try:
         with open(at(path)) as f:
             net = json.load(f)
-        if net.get("ssid"):
-            return net
+        # Only an object with a name: anything else the flash may hold ([], null, a number) is a missing file, and
+        # raised here it stopped the bridge from ever joining a network or opening its setup network.
+        if isinstance(net, dict) and isinstance(net.get("ssid"), str) and net["ssid"]:
+            psk = net.get("psk")
+            return {"ssid": net["ssid"], "psk": psk if isinstance(psk, str) else ""}
     except (OSError, ValueError):
         pass
     try:
@@ -357,6 +360,7 @@ class Wifi:
         self.quick_tries = quick_tries
         self.sta = None
         self.ap = None
+        self._watched = False           # the watchdog's task is started (task())
         self.name = prefix              # "MR780-D85E" once the chip is up: the name in discovery
         self.setup_ssid = SETUP_PREFIX + prefix
         self.status = {"state": "idle", "detail": "", "ip": ""}
@@ -465,18 +469,26 @@ class Wifi:
             result = None
             try:
                 if self.sta is None:
-                    network.hostname(self.hostname)
-                    self.sta = network.WLAN(network.STA_IF)
-                    self.sta.active(True)
-                    self.sta.config(pm=0xA11140)    # no power saving: answers faster
-                    self._read_full()
-                    self.ap = network.WLAN(network.AP_IF)
-                    self.ap.active(False)           # may have been left open from before a soft reset
-                    mac = self.sta.config("mac")
-                    self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
-                    self.setup_ssid = SETUP_PREFIX + self.name
+                    if not self._watched:           # first, and once: a chip that fails to start must not leave
+                        self._watched = True        # the bridge running with no watchdog
+                        asyncio.create_task(watchdog())
+                    try:
+                        network.hostname(self.hostname)
+                        self.sta = network.WLAN(network.STA_IF)
+                        self.sta.active(True)
+                        self.sta.config(pm=0xA11140)    # no power saving: answers faster
+                        self._read_full()
+                        self.ap = network.WLAN(network.AP_IF)
+                        self.ap.active(False)       # may have been left open from before a soft reset
+                        mac = self.sta.config("mac")
+                        self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
+                        self.setup_ssid = SETUP_PREFIX + self.name
+                    except Exception:
+                        # The whole start-up again next round. With sta left set, a call that failed once here
+                        # was never made again: no discovery, and before 2026-12-23 no watchdog either.
+                        self.sta = None
+                        raise
                     asyncio.create_task(self._discovery())
-                    asyncio.create_task(watchdog())
                 if self.pending:
                     ssid, psk = self.pending
                     self.pending = None
@@ -666,13 +678,13 @@ class Wifi:
                            "last_crash": note(CRASH_FILE)}}
 
     async def handle(self, req, writer):
-        from web import reply_json, not_found, discard, MAX_BODY
+        from web import reply_json, not_found, discard, MAX_BODY, BODY_S
         path, method = req.path.rstrip("/"), req.method
         # The body is always read before answering: unread bytes make lwIP send a reset, and the answer is lost.
         if req.length > MAX_BODY:
             await discard(req)
             return await reply_json(writer, {"error": "request too large"}, "400 Bad Request")
-        body = await req.reader.readexactly(req.length) if req.length else b""
+        body = await asyncio.wait_for(req.reader.readexactly(req.length), BODY_S) if req.length else b""
         if path == "/wifi" and method == "GET":
             return await reply_json(writer, self.describe())
         if path == "/wifi/networks" and method == "GET":

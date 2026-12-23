@@ -294,6 +294,33 @@ async def lifecycle():
     web.backlog.watch, web.backlog.leave, web.finish = watch, leave, finish
 
 
+async def silent():
+    """A client that connects and sends nothing, or stops midway through a body, is dropped: lwIP never ends a
+    connection that is only read from, and each one held a connection for good."""
+    class Silent:
+        async def readline(self):
+            await asyncio.sleep(3600)
+
+        async def read(self, n):
+            await asyncio.sleep(3600)
+
+    head, body = web.HEAD_S, web.BODY_S
+    web.HEAD_S = web.BODY_S = 0.05
+    pub = web.Publisher(types.SimpleNamespace(to_dict=lambda: {}))
+    w = Stream()
+    await asyncio.wait_for(pub._client(Silent(), w), 2)
+    assert w.closed and not w.s.got, "no request within HEAD_S: closed, nothing answered"
+    req = web.Request("PUT", "/x", {"content-length": "10"}, Silent())
+    for read in (web.discard(req), web.read_some(req, 10)):
+        try:
+            await asyncio.wait_for(read, 2)
+            raise AssertionError("a body that never comes must time out")
+        except asyncio.TimeoutError:
+            pass
+    web.HEAD_S, web.BODY_S = head, body
+
+
+asyncio.run(silent())
 asyncio.run(lifecycle())
 
 print("all good")

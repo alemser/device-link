@@ -132,4 +132,32 @@ with tempfile.TemporaryDirectory() as d:
     sel.seen("nope")
     assert sel.current == "usb_audio", "an id outside the cycle is ignored"
 
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "input.json")
+    # input.json holding valid JSON of the wrong shape is a missing file: raised, it stopped the bridge at import
+    for bad in ("[]", "null", "7", '"cd"', '{"input": ["cd"]}', '{"input": 3}', "{"):
+        with open(path, "w") as f:
+            f.write(bad)
+        assert inputs.Selector(FakeRemote(Clock()), lambda: None, path=path).current is None, bad
+
+    # A press 6.2 to 12.4 days old: ticks_diff comes out negative, and select() waited days with busy held, every
+    # remote key answering "busy". It counts as no press at all: an arming press, and the steps.
+    clock = Clock()
+    remote = FakeRemote(clock)
+    sel = inputs.Selector(remote, lambda: None, path=path, now=clock.now, sleep=clock.sleep)
+    sel.seen("cd")
+    assert run(sel.select("dvd")) is None and remote.sent
+    sel.seen("dvd")
+    del remote.sent[:]
+    clock.t -= 469_000_000              # what ticks_diff makes of 7 days
+    t0 = clock.t
+    assert run(sel.select("cd")) is None and not sel.busy
+    assert clock.t - t0 < 10_000, "no wait of days"
+    assert len(remote.sent) == 2, "the arming press and one step"
+    # and one the seconds clock says is old, whatever ticks_diff makes of it
+    sel.last_ms, sel.last_s = clock.t - 100, inputs._secs() - inputs.LONG_AGO_S - 1
+    assert sel._since() is None and sel.last_ms is None
+    sel.last_ms, sel.last_s = clock.t - 100, inputs._secs()
+    assert sel._since() == 100
+
 print("all good")

@@ -102,4 +102,69 @@ assert not re.search(r"^    from diag import", p.split("def _diag")[0], re.M)
 # instead of diag.py on the next start, and the bridge restarted in a loop.
 modules = {n[:-3] for n in os.listdir(FW) if n.endswith(".py")}
 assert diag.DIR not in modules and diag.DIR not in ("old", "new"), diag.DIR
+# The time, asked without ever stopping the bridge: no name looked up, the answer polled for between sleeps. Until
+# 2026-12-23 ntptime.time() did both inside one call: 7 to 14 s frozen every 10 minutes with the internet down.
+import asyncio   # noqa: E402
+import types     # noqa: E402
+src = open(os.path.join(FW, "diag.py")).read()
+assert "ntptime" not in src.replace("ntptime.time()", "") and "getaddrinfo" not in src
+pkt = bytearray(48)
+pkt[0] = 0x24                           # version 4, mode 4: a server's answer
+pkt[40:44] = (3_980_000_000).to_bytes(4, "big")
+assert diag.ntp_unix(bytes(pkt)) == 3_980_000_000 - 2_208_988_800
+assert diag.ntp_unix(b"short") is None and diag.ntp_unix(bytes(48)) is None
+assert diag.ntp_unix(bytes([0x23]) + bytes(pkt[1:])) is None, "a client's packet is no answer"
+assert diag.ntp_unix(bytes([0x24]) + bytes(39) + (1000).to_bytes(4, "big") + bytes(4)) == (1 << 32) + 1000 - 2_208_988_800
+
+
+class NtpSock:
+    made = []
+
+    def __init__(self, *a):
+        self.sent, self.inbox, self.closed, self.blocking = [], [], False, True
+        NtpSock.made.append(self)
+
+    def setblocking(self, on):
+        self.blocking = on
+
+    def sendto(self, data, addr):
+        self.sent.append((data, addr))
+        self.inbox = list(NtpSock.answers)
+
+    def recv(self, n):
+        if not self.inbox or self.inbox[0] is None:
+            del self.inbox[:1]
+            raise OSError(11)
+        return self.inbox.pop(0)
+
+    def close(self):
+        self.closed = True
+
+
+real_socket = sys.modules.get("socket")
+sys.modules["socket"] = types.SimpleNamespace(socket=NtpSock, AF_INET=2, SOCK_DGRAM=2)
+NtpSock.answers = [None, bytes(pkt)]    # nothing yet, then the answer
+assert asyncio.run(diag.Diag._ntp(None, "192.168.1.1")) == 3_980_000_000 - 2_208_988_800
+sock = NtpSock.made[-1]
+assert sock.sent == [(b"\x1b" + bytes(47), ("192.168.1.1", 123))] and sock.closed and sock.blocking is False
+NtpSock.answers = []                    # no answer at all: None after NTP_WAIT_MS, and the loop turned all the while
+diag.NTP_WAIT_MS = 300
+turns = [0]
+
+
+async def no_answer():
+    async def turning():
+        while True:
+            turns[0] += 1
+            await asyncio.sleep(0.01)
+    other = asyncio.create_task(turning())
+    got = await diag.Diag._ntp(None, "192.168.1.1")
+    other.cancel()
+    return got
+
+assert asyncio.run(no_answer()) is None and turns[0] > 10 and NtpSock.made[-1].closed
+sys.modules["socket"] = real_socket
+me = types.SimpleNamespace(net=types.SimpleNamespace(sta=types.SimpleNamespace(ifconfig=lambda: ("1.2.3.4", "", "192.168.1.1", ""))))
+assert diag.Diag._ntp_hosts(me)[0] == "192.168.1.1" and all(h[0].isdigit() for h in diag.Diag._ntp_hosts(me))
+
 print("all good")

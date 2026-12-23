@@ -66,7 +66,7 @@ class Levels:
     def playing(self, now):
         """Music playing, with a frame in the last STALE_MS."""
         return self.wanted and self.music and self.heard_at is not None and \
-            time.ticks_diff(now, self.heard_at) < STALE_MS
+            0 <= time.ticks_diff(now, self.heard_at) < STALE_MS      # 0 <=: see the note on times below
 
     def _open(self):
         if self.sock_factory is not None:
@@ -87,9 +87,11 @@ class Levels:
             return False
         if self.sock is None:
             self._open()
-        if self.ip is not None and time.ticks_diff(now, self.heard_at) >= LOST_MS:
+        # Times: ticks_diff is only right for 6.2 days, then it comes out negative for as long. "Not within the
+        # last N ms" is therefore asked as `not 0 <= diff < N`, never as `diff >= N`.
+        if self.ip is not None and not 0 <= time.ticks_diff(now, self.heard_at) < LOST_MS:
             self.ip = None
-        if self.last_sub is None or time.ticks_diff(now, self.last_sub) >= SUBSCRIBE_MS:
+        if self.last_sub is None or not 0 <= time.ticks_diff(now, self.last_sub) < SUBSCRIBE_MS:
             self.last_sub = now
             try:
                 self.sock.sendto(SUBSCRIBE, (self.ip or self.broadcast(), PORT))

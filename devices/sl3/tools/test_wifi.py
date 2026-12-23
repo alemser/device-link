@@ -101,7 +101,10 @@ async def fake_sleep(s):
     clock.now += s
     await asyncio.sleep(0)
 
-wifi.asyncio = types.SimpleNamespace(sleep=fake_sleep, create_task=lambda coro: coro.close())
+async def fake_wait_for(coro, seconds):
+    return await coro
+
+wifi.asyncio = types.SimpleNamespace(sleep=fake_sleep, create_task=lambda coro: coro.close(), wait_for=fake_wait_for)
 
 tmp = tempfile.mkdtemp()
 
@@ -573,5 +576,65 @@ assert not me.healthy
 clock.now = 600.0
 wifi.Wifi._note_health(me, health)
 assert me.healthy, "10 minutes running, no network: healthy all the same (the router may be off)"
+
+# wifi.json holding valid JSON of the wrong shape is a missing file: raised, it stopped the bridge from ever joining a
+# network or opening its setup network (the flash can hold anything)
+shape = os.path.join(tmp, "shape.json")
+for bad in ("[]", "null", "7", '"home"', '{"ssid": 5}', '{"ssid": ""}', "{"):
+    with open(shape, "w") as f:
+        f.write(bad)
+    assert wifi._load(shape) is None, bad
+for text, want in (('{"ssid": "home"}', {"ssid": "home", "psk": ""}),
+                   ('{"ssid": "home", "psk": ["x"]}', {"ssid": "home", "psk": ""}),
+                   ('{"ssid": "home", "psk": "pw", "x": 1}', {"ssid": "home", "psk": "pw"})):
+    with open(shape, "w") as f:
+        f.write(text)
+    assert wifi._load(shape) == want, text
+
+
+# The chip's start-up fails once: the whole of it is tried again on the next round, and the watchdog's task was
+# started before the chip was touched. With sta left set, the block never ran again: no discovery, no watchdog.
+class Stop(BaseException):
+    pass
+
+
+def failing_once(kind):
+    w = FakeWLAN(kind)
+    chips.append(w)
+    if len(chips) == 1:
+        def refuses(on=None):
+            raise OSError("the chip did not start")
+        w.active = refuses
+    return w
+
+
+def spy_task(coro):
+    started.append(coro.__name__)
+    coro.close()
+
+
+async def two_rounds(seconds):
+    rounds.append(1)
+    if len(rounds) == 1:
+        assert me.sta is None and started == ["watchdog"], (me.sta, started)
+    else:
+        raise Stop()
+
+
+chips, started, rounds = [], [], []
+real_network, real_asyncio = wifi.network, wifi.asyncio
+wifi.network = types.SimpleNamespace(hostname=lambda name: None, WLAN=failing_once, STA_IF=0, AP_IF=1)
+wifi.asyncio = types.SimpleNamespace(sleep=fake_sleep, create_task=spy_task, wait_for=fake_wait_for)
+me = wifi.Wifi(model="demo", hostname="demo", prefix="DEMO", net_file=os.path.join(tmp, "nothing.json"))
+me._wait = two_rounds
+me.healthy = True                   # not this test's matter: no health.json written where the test runs
+try:
+    run(me.task())
+    raise AssertionError("task() never ends by itself")
+except Stop:
+    pass
+wifi.network, wifi.asyncio = real_network, real_asyncio
+assert me.sta is not None and me.ap is not None and me.name == "DEMO-D85E"
+assert started == ["watchdog", "_discovery"], started
 
 print("all good")

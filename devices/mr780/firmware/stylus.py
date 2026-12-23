@@ -72,16 +72,18 @@ class Stylus:
         self._poll = udp.poller(self.sock)
 
     def _fresh(self, now):
-        return self.read_at is not None and time.ticks_diff(now, self.read_at) < STALE_MS
+        # Times: ticks_diff is only right for 6.2 days, then it comes out negative for as long. "Within the last
+        # N ms" is therefore asked as `0 <= diff < N`, and "not within" as its opposite, never as `diff >= N`.
+        return self.read_at is not None and 0 <= time.ticks_diff(now, self.read_at) < STALE_MS
 
     def poll(self, now):
         """Asks when it is time and reads the answers, without waiting. True if a reading came."""
         if self.sock is None:
             self._open()
-        if self.ip is not None and time.ticks_diff(now, self.heard_at) >= LOST_MS:
+        if self.ip is not None and not 0 <= time.ticks_diff(now, self.heard_at) < LOST_MS:
             self.ip = None
         every = ASK_MS if self._fresh(now) else SEARCH_MS
-        if self.asked_at is None or time.ticks_diff(now, self.asked_at) >= every:
+        if self.asked_at is None or not 0 <= time.ticks_diff(now, self.asked_at) < every:
             self.asked_at = now
             try:
                 self.sock.sendto(REQUEST, (self.ip or self.broadcast(), PORT))

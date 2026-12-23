@@ -27,6 +27,7 @@ SM_ID = 1                       # PIO0, state machine 1 (the IR sender has PIO0'
 BACK_SM_ID = 8                  # PIO2, state machine 0: the reader of the writer's own pins
 BACK_RING_BITS = 9              # 2^9 bytes = 128 words; a dry run is two frames, 38 words with their markers
 BYTE_US = 173
+BUSY_MAX_MS = 2000              # no send lasts this long (sending())
 SIO_GPIO_IN = 0xD0000004        # RP2350: every pin's input level, one bit each
 CS_MAIN_BIT = 1 << 4            # GP4: the main board's chip select, as the display reader sees it (line 3)
 QUIET_US = 300                  # chip select high this long after a rise: the gap after a screen (13 µs inside one)
@@ -184,7 +185,9 @@ class Writer:
         self.sm.exec("mov(pindirs, invert(null))")
 
     def sending(self):
-        if self._busy_until is not None and time.ticks_diff(self._busy_until, time.ticks_ms()) > 0:
+        # Not just "> 0": a time left standing for 6.2 days comes out as still to come (ticks_diff wraps), and the
+        # display, once taken, was sent nothing. No send lasts BUSY_MAX_MS.
+        if self._busy_until is not None and 0 < time.ticks_diff(self._busy_until, time.ticks_ms()) <= BUSY_MAX_MS:
             return True
         self._busy_until = None
         return False

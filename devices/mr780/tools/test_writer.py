@@ -263,4 +263,17 @@ assert set(re.findall(r"pindirs, (\w+)", code)) == {"3", "invert"}, "pin directi
 assert writer.SM_ID == 1 and writer.BACK_SM_ID == 8                         # not the IR's 0, the capture's 4, the reader's 5
 p = open(os.path.join(FW, "ponte.py")).read()
 assert re.search(r"def _writer\(\):\n\s+from writer import Writer", p) and 'start("writer", _writer)' in p
+# sending(): a time left standing for 6.2 days comes out as still to come (ticks_diff wraps): the display, once taken,
+# was sent nothing. No send lasts BUSY_MAX_MS, so anything further off is a stale time, and forgotten.
+import types   # noqa: E402
+real_time = writer.time
+writer.time = types.SimpleNamespace(ticks_ms=lambda: 1000, ticks_diff=lambda a, b: a - b)
+me = types.SimpleNamespace(_busy_until=1005)
+assert writer.Writer.sending(me), "5 ms to go"
+me._busy_until = 1000 + 469_000_000
+assert not writer.Writer.sending(me) and me._busy_until is None
+me._busy_until = 990
+assert not writer.Writer.sending(me) and me._busy_until is None
+writer.time = real_time
+
 print("all good")

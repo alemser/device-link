@@ -376,4 +376,37 @@ except Reset:
     pass
 g["time"] = real_time
 assert json.load(open("health.json")) == {"boots": 0}, "cleared before the rescue began"
+# A start the update explains counts nothing (2026-12-23). Before, update A crashed (fault 1), the start that went
+# back was fault 2, and a fix sent within the next minute was taken back on its first start, as the 3rd: "boot loop"
+network.WLAN = None
+CAUSE[0] = 3
+for name in ("crash.txt",):
+    if os.path.exists(name):
+        os.remove(name)
+write("old/ponte.py", "good")
+write("ponte.py", "A")
+write("health.json", json.dumps({"boots": 0}))
+write("update.json", json.dumps({"state": "trial", "boots": 0, "version": "A"}))
+assert boot(g, True) == "reset" and json.load(open("health.json")) == {"boots": 0}, "a new version's first start"
+assert boot(g, True) == "reset" and read("ponte.py") == "good", "A crashed on trial: back"
+assert json.load(open("update.json"))["state"] == "rolled_back"
+assert json.load(open("health.json")).get("faults", 0) == 0, "going back is no fault of the version it goes back to"
+write("ponte.py", "fix")
+write("update.json", json.dumps({"state": "trial", "boots": 0, "version": "fix"}))
+assert boot(g, False) == "running" and read("ponte.py") == "fix", "the fix runs: its first start is no 3rd fault"
+assert json.load(open("update.json"))["state"] == "trial"
+# going back (asked for, or a failed trial) clears the faults: they were the gone version's
+write("health.json", json.dumps({"boots": 2, "faults": 2}))
+write("update.json", json.dumps({"state": "rollback"}))
+assert boot(g, False) == "running" and json.load(open("health.json")) == {"boots": 2, "faults": 0}
+# and faults left at LOOP_ROLLBACK never take a new version back on the start the update itself brought
+write("ponte.py", "newer")
+write("health.json", json.dumps({"boots": 3, "faults": 3}))
+write("update.json", json.dumps({"state": "trial", "boots": 0, "version": "newer"}))
+assert boot(g, False) == "running" and read("ponte.py") == "newer"
+# a start nothing explains still counts, as before
+write("update.json", json.dumps({"state": "ok"}))
+write("health.json", json.dumps({"boots": 0}))
+assert boot(g, False) == "running" and json.load(open("health.json")) == {"boots": 1, "faults": 1}
+
 print("all good")

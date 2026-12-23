@@ -22,6 +22,7 @@ STEP_MS = 600
 OPEN_MS = 2000
 CLOSED_MS = 5000
 ARM_IGNORE_MS = 1200
+LONG_AGO_S = 3600               # a press older than this is forgotten (see Selector._since)
 FILE = "input.json"
 IDS = tuple(i for i, _ in device.INPUTS)
 NAMES = dict(device.INPUTS)
@@ -62,6 +63,11 @@ def _diff(a, b):
     return time.ticks_diff(a, b) if hasattr(time, "ticks_diff") else a - b
 
 
+def _secs():
+    import time
+    return time.time()
+
+
 async def _sleep(ms):
     import asyncio
     await asyncio.sleep(ms / 1000)
@@ -76,6 +82,7 @@ class Selector:
         self.sleep = sleep
         self.current = self._load()
         self.last_ms = None             # when the last next/prev press went out
+        self.last_s = None              # the same by the seconds clock, which does not wrap (_since)
         self.last_was_arm = False
         self.busy = False
         self.read = False               # the display has named an input: from then on it is the only source
@@ -83,9 +90,10 @@ class Selector:
     def _load(self):
         try:
             with open(at(self.path)) as f:
-                value = json.load(f).get("input")
-            return value if value in IDS else None
-        except (OSError, ValueError):
+                saved = json.load(f)
+            value = saved.get("input") if isinstance(saved, dict) else None
+            return value if isinstance(value, str) and value in IDS else None
+        except (OSError, ValueError):   # missing, not JSON; any other shape (the flash can hold anything): None
             return None
 
     def _set(self, value):
@@ -103,7 +111,16 @@ class Selector:
         return NAMES.get(self.current)
 
     def _since(self):
-        return None if self.last_ms is None else _diff(self.now(), self.last_ms)
+        """Milliseconds since the last next/prev press; None when there was none, or it was long ago. ticks_diff
+        is only right for 6.2 days: after that it comes out negative, and select() waited days with busy held.
+        So a press older than LONG_AGO_S by the seconds clock, or one that comes out negative, is forgotten."""
+        if self.last_ms is None:
+            return None
+        d = _diff(self.now(), self.last_ms)
+        if d < 0 or (self.last_s is not None and _secs() - self.last_s > LONG_AGO_S):
+            self.last_ms = None
+            return None
+        return d
 
     def seen(self, value):
         """The input the display names (display.py): it replaces whatever the presses made of it."""
@@ -117,13 +134,13 @@ class Selector:
         if not self.read:
             self._set(after_raw(self.current, key, since, self.last_was_arm))
         self.last_was_arm = since is None or since >= CLOSED_MS
-        self.last_ms = self.now()
+        self.last_ms, self.last_s = self.now(), _secs()
 
     async def _press(self, key):
         while self.remote.sending():
             await self.sleep(10)
         self.remote.send(key)
-        self.last_ms = self.now()
+        self.last_ms, self.last_s = self.now(), _secs()
 
     async def select(self, target):
         """Steps the amp to `target`. Returns an error text or None."""
@@ -144,7 +161,7 @@ class Selector:
             if since is not None and OPEN_MS <= since < CLOSED_MS:
                 await self.sleep(CLOSED_MS - since)     # let the selector close, so the next press surely arms
             elif not arm:
-                wait = (ARM_SETTLE_MS if self.last_was_arm else STEP_MS) - since
+                wait = min((ARM_SETTLE_MS if self.last_was_arm else STEP_MS) - since, ARM_SETTLE_MS)
                 if wait > 0:
                     await self.sleep(wait)
             if arm:

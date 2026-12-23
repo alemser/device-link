@@ -55,6 +55,23 @@ DIP_V, DIP_END_V = 4.4, 4.5     # line 18 normally reads 4.67 to 4.77 V through 
 BUS_SILENT_MS = 3000
 SUMMARY_S = 60
 NTP_EVERY_S = 600
+NTP_PORT = 123
+NTP_WAIT_MS = 2000
+# By number, never by name: a name is looked up with the whole bridge stopped (_ntp). Asked after the router.
+NTP_SERVERS = ("162.159.200.1", "216.239.35.0")     # time.cloudflare.com, time.google.com
+
+
+def ntp_unix(data):
+    """Unix seconds from an NTP answer; None when it is not one (too short, not a server's, no time in it)."""
+    if len(data) < 48 or data[0] & 7 != 4:
+        return None
+    secs = (data[40] << 24) | (data[41] << 16) | (data[42] << 8) | data[43]
+    if not secs:
+        return None
+    if secs < 0x80000000:               # NTP's seconds start again in 2036
+        secs += 1 << 32
+    return secs - 2_208_988_800
+
 
 # A two-contact encoder steps through 00 01 11 10 one way and the reverse the other. (prev << 2 | now) -> step.
 _STEP = {0b0001: 1, 0b0111: 1, 0b1110: 1, 0b1000: 1, 0b0010: -1, 0b1011: -1, 0b1101: -1, 0b0100: -1}
@@ -419,21 +436,60 @@ class Diag:
         self.log(e)
         self._minute()
 
+    def _ntp_hosts(self):
+        """Where to ask the time, by number: the router first (many answer NTP), then NTP_SERVERS."""
+        hosts = []
+        try:
+            gateway = self.net.sta.ifconfig()[2]
+            if gateway and gateway != "0.0.0.0":
+                hosts.append(gateway)
+        except Exception:
+            pass
+        return hosts + [h for h in NTP_SERVERS if h not in hosts]
+
+    async def _ntp(self, host):
+        """Unix seconds from one NTP server, or None after NTP_WAIT_MS. No call here waits: until 2026-12-23 this was
+        ntptime.time(), which looks the server's name up and waits for its answer with the whole bridge stopped: 7 to
+        14 s every NTP_EVERY_S with the internet down. So no name, and the answer is polled for between sleeps."""
+        import asyncio
+        import socket
+        import udp
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setblocking(False)
+            poll = udp.poller(sock)
+            sock.sendto(b"\x1b" + bytes(47), (host, NTP_PORT))
+            for _ in range(NTP_WAIT_MS // 100):
+                await asyncio.sleep(0.1)
+                if not udp.ready(poll):
+                    continue
+                try:
+                    data = sock.recv(64)
+                except OSError:
+                    continue
+                return ntp_unix(data)
+        except OSError:
+            pass
+        finally:
+            if sock is not None:
+                sock.close()
+        return None
+
     async def _clock(self):
         """The wall time of this start, from NTP, without setting the Pico's clock."""
         import asyncio
         while self.epoch_at_boot is None:
             if self.wifi:
-                try:
-                    import ntptime
-                    t = ntptime.time()
-                    if t < 1_500_000_000:          # an epoch of 2000
-                        t += 946_684_800
-                    self.epoch_at_boot = t - time.ticks_ms() // 1000
-                    self.log({"e": "clock", "epoch_at_boot": self.epoch_at_boot})
-                    return
-                except Exception:
-                    pass
+                for host in self._ntp_hosts():
+                    try:
+                        t = await self._ntp(host)
+                    except Exception:
+                        t = None
+                    if t is not None:
+                        self.epoch_at_boot = t - time.ticks_ms() // 1000
+                        self.log({"e": "clock", "epoch_at_boot": self.epoch_at_boot})
+                        return
             await asyncio.sleep(NTP_EVERY_S if self.wifi else 10)
 
     async def task(self):
