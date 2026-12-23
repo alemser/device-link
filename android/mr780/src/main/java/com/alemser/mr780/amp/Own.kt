@@ -276,20 +276,38 @@ fun inputsFor(kind: String): List<String> = when (kind) {
     else -> listOf("aux1", "aux2", "line_in", "dvd")
 }
 
+/** Kinds of device that play into no input: another amplifier is never a source for this one. */
+private val NOT_SOURCES = setOf("amplifier")
+
+/**
+ * The devices found that could be offered an input: not linked yet, never the amp itself, never another amplifier.
+ * Holding an input still lists every device on the network (InputEditor): this only decides what is suggested.
+ */
+fun offerable(found: List<FoundBridge>, settings: AmpSettings): List<FoundBridge> {
+    val linked = settings.links.values.toSet()
+    return found.filter { it.model != MODEL && it.kind !in NOT_SOURCES && it.name !in linked }
+}
+
 /**
  * For each device found and not linked yet, the first free input it most likely plays into: the suggestions the
- * Source screen offers in one touch. The amp itself, and inputs already linked, are left out.
+ * Source screen offers in one touch. Inputs already linked are left out, and so are the devices the owner hid
+ * ([hidden], their names): a suggestion that is not wanted does not stay on the page.
  */
-fun suggestions(found: List<FoundBridge>, settings: AmpSettings, inputIds: Set<String>): List<Pair<FoundBridge, String>> {
+fun suggestions(
+    found: List<FoundBridge>, settings: AmpSettings, inputIds: Set<String>, hidden: Set<String> = emptySet(),
+): List<Pair<FoundBridge, String>> {
     val taken = settings.links.keys.toMutableSet()
-    val linked = settings.links.values.toSet()
-    return found.filter { it.model != MODEL && it.name !in linked }.mapNotNull { device ->
+    return offerable(found, settings).filter { it.name !in hidden }.mapNotNull { device ->
         inputsFor(device.kind).firstOrNull { it in inputIds && it !in taken }?.let { input ->
             taken += input
             device to input
         }
     }
 }
+
+/** The devices the owner hid from the suggestions that are on the network now: what "show" brings back. */
+fun hiddenNow(found: List<FoundBridge>, settings: AmpSettings, hidden: Set<String>): List<FoundBridge> =
+    offerable(found, settings).filter { it.name in hidden }
 
 /** The name a linked device gives its input: its full name, made to fit the display. */
 fun nameFor(device: FoundBridge): String = displayText(device.title)
