@@ -95,7 +95,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
     var tab by rememberSaveable { mutableStateOf(Tab.PANEL) }
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
-    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    val updates = remember(client) { updatesFor(client, description.firmware, description.bridgeVersion, scope) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }

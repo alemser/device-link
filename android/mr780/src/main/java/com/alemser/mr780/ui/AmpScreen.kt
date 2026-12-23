@@ -103,7 +103,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
     LaunchedEffect(owner, feed is Feed.Live) { sleep.load() }
-    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    val updates = remember(client) { updatesFor(client, description.firmware, description.bridgeVersion, scope) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }

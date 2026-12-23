@@ -94,7 +94,7 @@ private fun Live(client: BridgeClient, keys: Keys, description: Description, way
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(oceanos, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { oceanos.watch() } }
     val remote = remember(client) { Remote(client, scope, gate = gate, listen = oceanos::heard) }
-    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    val updates = remember(client) { updatesFor(client, description.firmware, description.bridgeVersion, scope) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
     // The amp is looked for as the panel comes on show: the first play doesn't wait for the Wi-Fi's answers, and the

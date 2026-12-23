@@ -29,7 +29,9 @@ MicroPython runs the copy.
    callback in the middle of the program's file operations and builds relative paths in one shared buffer, so the file
    being written can come out under another name.
 2. **Every path is absolute**: `at("settings.json")` (`flash.py`).
-3. A file is written whole under another name and then renamed.
+3. A file the owner would miss is written whole under another name and then renamed: an error half way through a direct
+   write leaves it cut short. A power cut does not (measured 2026-12-23 on MicroPython 1.29.0's littlefs, on the
+   computer: cut at every step of a save, the old file or the new one was there, written directly or not).
 4. A time from `ticks_ms()` is right for 6 days only: clear a deadline once it has passed.
 
 Either of the first two prevents the fault that lost the MR 780's Pico on 2026-12-22

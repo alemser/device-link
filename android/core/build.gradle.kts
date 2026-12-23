@@ -6,7 +6,7 @@ plugins {
 
 /**
  * What the devices' apps share (docs/contract-v2.md): discovery, a bridge's routes, the Wi-Fi setup and the
- * firmware updates. No screens: each app (`app`, `mr780`) brings its own.
+ * updates. No screens: each app brings its own; of Compose only the runtime is here, for the state they watch.
  */
 android {
     namespace = "com.alemser.amplink.core"
@@ -35,6 +35,8 @@ dependencies {
     api(libs.coroutines.android)
     api(libs.okhttp)
     implementation(libs.core.ktx)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
