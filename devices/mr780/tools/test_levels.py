@@ -100,4 +100,14 @@ assert lv.ip is None and s.sent[-1][1] == ("192.168.1.255", 7092)
 # off: closed, nothing more
 lv.want(False)
 assert s.closed and not lv.playing(3092 + levels.LOST_MS) and not lv.poll(99999)
+# After 6.2 days ticks_diff comes out negative: a frame that old is not music playing, and the request goes out again
+old = levels.Levels(meter.Live(), lambda: "192.168.1.255", factory)
+old.want(True)
+old.poll(0)
+old.heard_at, old.music, old.ip = 0, True, "192.168.1.20"
+assert old.playing(500) and not old.playing(-469_000_000)
+n = len(socks[-1].sent)
+old.poll(-469_000_000)
+assert len(socks[-1].sent) == n + 1 and old.ip is None, "asked again, of the whole network"
+
 print("all good")

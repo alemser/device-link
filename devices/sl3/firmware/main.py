@@ -28,6 +28,9 @@ and nothing here went back, since it was no longer on trial):
     LOOP_RESCUE boots in a row: the rescue (below) instead of the program; the owner switching the device off and on,
     about 20 s on each time, counts, so he can bring it on
     and a program that hangs before the watchdog runs restarts after BOOT_DEADLINE_S, so a hang counts too
+    a start the update explains counts nothing: a new version's first start (ota.py restarted the Pico), and the
+    start that goes back to old/, which also clears the faults: they were the gone version's. Until 2026-12-23
+    these counted, and a fix sent soon after a failed update was taken back on its first start ("boot loop")
 
 An update the power cut while it was applied ("applying": true in update.json) goes back to old/ at the next boot.
 
@@ -145,9 +148,11 @@ def _has_old():
 
 
 def _check_update():
+    """Acts on update.json. Returns what this start is when the update explains it: "trial" (a new version's
+    first start) or "back" (this start went back to the previous version); else None."""
     m = _read(MARKER)
     if not m:
-        return
+        return None
     state = "applying" if m.get("applying") else m.get("state")
     if state in ("rollback", "applying") or (state == "trial" and m.get("boots", 0) >= 1):
         why = (m.get("why") or "requested" if state == "rollback" else
@@ -156,12 +161,15 @@ def _check_update():
         print("update: going back to the previous version (%s)" % why)
         _restore()
         _save(MARKER, {"state": "rolled_back", "why": why, "version": m.get("version")})
+        return "back"
     elif m.get("state") == "trial":
         m["boots"] = 1
         _save(MARKER, m)
         print("update: new version on trial, %d s to confirm" % TRIAL_S)
 
         _timers.append(machine.Timer(period=TRIAL_S * 1000, mode=machine.Timer.ONE_SHOT, callback=_trial_over))
+        return "trial"
+    return None
 
 
 def _trial_over(t):
@@ -201,10 +209,17 @@ def _power_on():
         return False
 
 
-def _count_boot():
+def _count_boot(explained=None):
     """This boot, counted: (boots, faults) in a row that never got healthy, this one included. Faults leave out the
-    boots the power brought: the owner switching the device off and on is no fault of the version's."""
+    boots the power brought: the owner switching the device off and on is no fault of the version's.
+    explained (_check_update()): a start the update itself brought counts nothing, and going back clears the
+    faults."""
     h = _read(HEALTH) or {}
+    if explained:
+        boots, faults = h.get("boots", 0), 0 if explained == "back" else h.get("faults", 0)
+        if faults != h.get("faults", 0):
+            _save(HEALTH, {"boots": boots, "faults": faults})
+        return boots, faults
     boots = h.get("boots", 0) + 1
     faults = h.get("faults", 0) + (0 if _power_on() else 1)
     _save(HEALTH, {"boots": boots, "faults": faults})
@@ -420,14 +435,16 @@ def run():
         _stray()
     except Exception as e:
         sys.print_exception(e)
+    explained = None
     try:
-        _check_update()
+        explained = _check_update()
     except Exception as e:
         sys.print_exception(e)          # no old/ or a flash problem: carry on with what there is
     boots = 1
     try:
-        boots, faults = _count_boot()
-        _boot_loop(faults)
+        boots, faults = _count_boot(explained)
+        if not explained:               # only a start that counted a fault can be the LOOP_ROLLBACK-th
+            _boot_loop(faults)
     except Exception as e:
         sys.print_exception(e)
     if boots >= LOOP_RESCUE:

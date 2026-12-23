@@ -74,7 +74,11 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
   - **Before that main.py, the rescue could stay off the network for ever, and every power-up went back to it:**
     the MR 780, 2026-12-22, recovered only over USB. Check `main.py` on the Pico is the base's (send.py prints a note
     if it differs) **before** offering the rescue.
-  - **Never yet tried on a real Pico** (2026-12-22): the first rescue is a test. Say so to the owner.
+  - Worked on a real Pico on 2026-12-23 (the MR 780's, on the bench, USB power): six power cycles, then
+    `send.py --rescue`. Not yet tried inside a device, on the device's own supply.
+  - Three restarts in a row that are not power cycles, each before the bridge was a minute on the network, take a
+    confirmed version back ("boot loop"): `mpremote reset` counts. On the bench, wait a minute between them, or
+    write `{"boots": 0}` to `health.json` first (close the file: an unclosed write is lost at the reset).
   - Tell him exactly what to do, one step at a time, and name the power state. **Not on the SP103** (below).
 - **USB:** the Pico out of its socket and on the computer only (never with VSYS fed). Copy everything off the flash
   first (`diag-logs/<what>-<date>/`, not in git: it holds the Wi-Fi password), then look (`os.listdir()`,
@@ -126,9 +130,8 @@ send to the other bridges only when they are idle (the first send carries the fi
 
 ## Still open (review of 2026-12-22)
 
-- **The rescue has never worked on a real Pico.** The one time it was tried (the MR 780, six power cycles) the Pico
-  left the network and didn't come back; that `main.py` was the old one. Try the new one on a Pico on the bench
-  before offering it to the owner again.
+- The rescue has worked only on the bench, with the new `main.py` (the MR 780's Pico, 2026-12-23). The other bridges
+  still run their old `main.py`: don't offer it there before a USB session.
 - A bridge's `main.py` changes only over USB: every Pico still runs its old one, whose two timers read a file. With
   the program's paths absolute (rule 2) that read can't rename anything; the new `main.py` asks the program in
   memory instead. Put it on whenever a Pico is out of its device.

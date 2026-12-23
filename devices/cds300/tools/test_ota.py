@@ -25,7 +25,10 @@ async def _reply(writer, obj, status="200 OK"):
 async def _discard(req):
     pass
 
-sys.modules["web"] = types.SimpleNamespace(reply_json=_reply, discard=_discard)
+async def _read_some(req, n):
+    return await req.reader.read(n)
+
+sys.modules["web"] = types.SimpleNamespace(reply_json=_reply, discard=_discard, read_some=_read_some)
 
 import ota   # noqa: E402
 
@@ -68,6 +71,23 @@ check(status.startswith("400") and "syntax error" in answer["error"] and os.list
 status, answer = put("cut.py", b"x = 1\n", length=100)
 check(status.startswith("400") and "incomplete" in answer["error"] and os.listdir("new") == ["vu.py"],
       "cut midway: refused and dropped")
+
+
+class Stalls(Reader):
+    """A client that sends part of the file and goes silent: web.read_some gives up."""
+
+    async def read(self, n):
+        if not self.data:
+            raise asyncio.TimeoutError()
+        return await Reader.read(self, n)
+
+
+try:
+    asyncio.run(ota.handle(types.SimpleNamespace(method="PUT", path="/update/half.py", reader=Stalls(b"x = 1\n"),
+                                                 length=100), None))
+except asyncio.TimeoutError:        # MicroPython's is no OSError: it goes up to web.py, which drops the client
+    pass
+check(os.listdir("new") == ["vu.py"], "the client went silent midway: no half file left in new/")
 ota.compile = no_memory             # shadows the builtin inside ota.py
 check(put("big.py", code) == ("200 OK", {"file": "big.py", "sha256": sha}) and "big.py" in os.listdir("new"),
       "no memory to check the syntax: still staged and answered, not a dropped connection")

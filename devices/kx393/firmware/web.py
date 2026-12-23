@@ -25,6 +25,10 @@ from listeners import make_room
 SLOW_WRITE_MS = 1500
 # A client that confirms nothing for this long is dropped. One lost packet is sent again by lwIP after 1.5 to 2.5 s.
 STUCK_S = 5
+HEAD_S = 5                      # a client has this long to send its request line and headers,
+BODY_S = 15                     # and this long for each piece of a body: one that goes silent is dropped. lwIP never
+                                # ends a connection that is only read from, and it has few: each silent client held
+                                # one for good, and the fifth left the bridge answering nobody
 CLOSE_WAIT_MS = 1000            # an answer's connection closes once the client confirmed it all, or after this long
 slow_writes = 0                 # since the Pico started (/wifi's health)
 last_slow = None                # the last of them: {"ms", "at_uptime_s", "to", "listeners"}
@@ -176,12 +180,30 @@ class Request:
             self.bad = "bad Content-Length"
 
 
+async def read_some(req, n):
+    """Up to n bytes of the request's body; asyncio.TimeoutError when the client sends nothing for BODY_S."""
+    return await asyncio.wait_for(req.reader.read(n), BODY_S)
+
+
+async def _head(reader):
+    """The request line and the headers (names in lower case)."""
+    request = await reader.readline()
+    headers = {}
+    while True:
+        line = await reader.readline()
+        if not line or line == b"\r\n":
+            break
+        name, _, value = line.decode().partition(":")
+        headers[name.strip().lower()] = value.strip()
+    return request, headers
+
+
 async def discard(req):
     """Reads and drops the request body: answering without reading it makes lwIP send a reset, and the client never
     sees the answer."""
     left = req.length
     while left > 0:
-        chunk = await req.reader.read(min(1024, left))
+        chunk = await read_some(req, min(1024, left))
         if not chunk:
             break
         left -= len(chunk)
@@ -249,14 +271,7 @@ class Publisher:
         backlog.watch(writer, self.port)
         wait_ms = CLOSE_WAIT_MS
         try:
-            request = await reader.readline()
-            headers = {}
-            while True:
-                line = await reader.readline()
-                if not line or line == b"\r\n":
-                    break
-                name, _, value = line.decode().partition(":")
-                headers[name.strip().lower()] = value.strip()
+            request, headers = await asyncio.wait_for(_head(reader), HEAD_S)
             parts = request.split()
             target = parts[1].decode("utf-8", "replace") if len(parts) > 1 else ""
             req = Request(parts[0].decode("utf-8", "replace") if parts else "", target or "/", headers, reader)

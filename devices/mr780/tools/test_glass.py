@@ -630,6 +630,7 @@ async def run():
     assert g.demo is not None
     main("    BLUETOOTH   ", "   Volume  -36dB")      # the volume: the amp's screen
     await ticks(2)
+    amp_until = g.amp_until
     assert g.demo is None and g.meters_shown() is None
     await ticks(20)
     assert g.demo is None and not g.taken and S.v == 0, "the display back to the amp: it writes its lines itself"
@@ -637,18 +638,20 @@ async def run():
         if g.demo is not None:
             break
         await ticks(1)
-    assert g.amp_until is not None and NOW[0] >= g.amp_until, "back after 3 s"
+    assert amp_until is not None and NOW[0] >= amp_until, "back after 3 s"
+    assert g.amp_until is None, "a time passed is forgotten: left standing, it was \"not yet\" again 6.2 days on"
     g.vu = {"on": True, "model": "a1"}               # another model: the meters start again with it
     await ticks(30)
     assert g.demo is not None and g.demo["models"] == ["a1"]
     g.quiet(500)                                       # an update coming in: the meters leave, then come back
+    quiet_until = g.quiet_until
     await ticks(2)
     assert g.demo is None
     for _ in bounded(2000):
         if g.demo is not None:
             break
         await ticks(1)
-    assert NOW[0] >= g.quiet_until, "back once the update's minute is over"
+    assert NOW[0] >= quiet_until and g.quiet_until is None, "back once the update's minute is over"
     lv.music = False
     await ticks(2)
     assert g.demo is None, "the music stopped"

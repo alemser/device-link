@@ -30,7 +30,7 @@ import machine
 from binascii import hexlify
 
 from flash import at, tell_main, unfound
-from web import reply_json, discard
+from web import reply_json, discard, read_some
 
 MARKER = "update.json"          # the same names as main.py
 OLD = "old"
@@ -273,13 +273,20 @@ async def _stage(req, name):
     _receiving()
     path = _path(NEW, name)
     left = req.length
-    with open(at(path), "wb") as f:
-        while left > 0:
-            chunk = await req.reader.read(min(1024, left))
-            if not chunk:
-                break
-            f.write(chunk)
-            left -= len(chunk)
+    try:
+        with open(at(path), "wb") as f:
+            while left > 0:
+                chunk = await read_some(req, min(1024, left))
+                if not chunk:
+                    break
+                f.write(chunk)
+                left -= len(chunk)
+    except Exception:                   # the client went silent (read_some), the flash refused: no half file stays
+        try:
+            os.remove(at(path))
+        except OSError:
+            pass
+        raise
     if left:
         os.remove(at(path))
         raise ValueError("%s arrived incomplete" % name)
