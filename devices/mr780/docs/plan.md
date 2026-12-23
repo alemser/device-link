@@ -22,6 +22,9 @@ remote. How it got here: `history/plan-2026-11.md`. Before any new connection to
 
 ## Open: the display and the meters
 
+**Closed by the owner on 2026-12-23**: the device is complete as it is. What follows, here and in the
+next section, is known and left undone; none of it is planned.
+
 Found by a review of the firmware on 2026-12-23, **by reading the code; none was reproduced**. They need the amp to be
 tested. Seven others of the same review are fixed (8f3a21a).
 

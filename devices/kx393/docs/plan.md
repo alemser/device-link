@@ -48,6 +48,11 @@ The remote: the deck answers both addresses, 7F and 7A, but **ignores a single f
 
 ## Open
 
+**Closed by the owner on 2026-12-23**: the device is complete as it is. What follows is known and left undone; none of it
+is planned.
+
+- The quiet radio (4 dBm) runs in the deck but is in no firmware release: the newest is `56e00a08`, of 2026-12-16. The
+  app doesn't offer it, since the deck runs a version no release has.
 - `IC14` (the 5 V regulator, 300 mA): feel its heat after an hour with the Pico on. If it runs hot, feed the Pico from
   `VB` (26.6 V) through a small buck converter.
 - Record, rec mute and the rec pause and recording states: with a recordable tape.
@@ -56,8 +61,8 @@ The remote: the deck answers both addresses, 7F and 7A, but **ignores a single f
 
 ## Next time the deck is open
 
-Wanted by the owner, left out of the first four wires. All on `IC12`, soldered underneath as the
-others (`docs/measurements.md`):
+Only if it is opened for another reason. Wanted by the owner, left out of the first four wires. All on `IC12`,
+soldered underneath as the others (`docs/measurements.md`):
 
 | What | Wire | Needs |
 |---|---|---|
