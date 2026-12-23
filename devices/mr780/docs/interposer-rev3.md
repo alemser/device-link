@@ -1,11 +1,27 @@
-# Interposer rev 3 (design, not ordered)
+# Interposer rev 3 (design, never built)
 
-A new board to replace rev 2.2, designed on 2026-12-22. **Designed and checked on the computer only. Nothing is
-ordered.** Ordering is the owner's decision, under the condition of 2026-12-18 (`interposer.md`, "Status").
+A new board to replace rev 2.2, designed on 2026-12-22, now at **rev 3.2** (2026-12-23). The owner will not make
+another board (2026-12-23); the files are here for anyone who wants to build one.
+
+**Before you build it:**
+
+- **It has been checked on the computer only. Nobody has made or fitted one.** Rev 2.2 also passed its checks, and it
+  damaged the amp. Order few, and do every bench check in "Rules for using it" before it goes near an amplifier.
+- **The firmware in this repo is for rev 2.2 and must not run on this board.** The pins differ: it would hold the
+  remote's line at ground through 1 kΩ, so the amp's remote would most likely stop working, and it would drive line 6.
+  "Firmware changes needed" has the list; that work is not done.
+- Everything known about the amp was measured on one MR 780. Another unit may differ.
+- It has no key for DIRECT (below), which rev 2.2 can press.
+
+**Rev 3.2 (2026-12-23), one fault corrected.** The readers R1–R3 (lines 1–3 to the Pico) were 22 kΩ. Erratum E9 of the
+RP2350 needs 8.2 kΩ or less to pull an input low, and the PIO reads these pins all the time, so the firmware can't
+switch their input buffers off between reads as it does for SOURCE. With 22 kΩ, a Pico with the A2 chip could miss
+the lows and read the screens wrong. They are now **4.7 kΩ** (rev 2.2 reads through 1 kΩ and works). Tracks, pads and
+placement are those of rev 3.1; only these three values and the revision text on the back changed.
 
 Files: `hardware/interposer-rev3/`. Rev 2.2, its readings and its history stay in `interposer.md`.
 
-**Rev 3.1 (same day), what the files are now.** The owner wants the fab's cheaper "economic" assembly and nothing
+**Rev 3.1 (2026-12-22).** The owner wants the fab's cheaper "economic" assembly and nothing
 soldered by hand, with only what control, state and writing to the display need:
 
 - The Pico's sockets are **SMD** (HANXIA HX PM2.54-1x8P TP H8.5-ZQ, LCSC C48641756, 8.5 mm high as before), fitted by
@@ -23,10 +39,10 @@ soldered by hand, with only what control, state and writing to the display need:
 | U1 powered from line 4 | U1 from line 18 through 100 Ω, with 100 nF and 1 µF at its pin | Line 4 is a logic line behind R150 (10 kΩ), not a supply (measured 2026-12-18) |
 | Line 17 tied to ground | Line 17 passes straight, nothing else on it, 0.8 mm from ground and from the Pico | Line 17 is `ACC16.5V`, 14 V AC through R46 (measured; the tie burnt R46) |
 | Line 5 tied to ground | Line 5 passes straight, as line 17 | Line 5 is not ground on the main board (measured). Straight is right whatever the display side turns out to be |
-| Six pressers (Q1–Q6, 470 Ω) on lines 7–12 | None | Their model is in doubt (`interposer.md`, "What the board is for"). Control by the remote's line instead |
+| Six pressers (Q1–Q6, 470 Ω) on lines 7–12 | None | Their model was in doubt when this was designed; control by the remote's line instead. Since then DIRECT's presser on rev 2.2 was seen working (2026-12-22), and DIM's did nothing. **So this board can't press DIRECT**; brightness is written to the display |
 | Taps on lines 4, 13–16 and 18 | None | Not needed: "on" comes from line 6 and the screens; VOLUME and SOURCE show on the screen; the Pico measures its own VSYS |
 | IR through 220 Ω | IR through 1 kΩ | Limits what a wrong drive can do on the line |
-| Readers (lines 1–3 to the Pico) through 1 kΩ | Through 22 kΩ | A Pico pin driven low by mistake can't pull a main-board line low |
+| Readers (lines 1–3 to the Pico) through 1 kΩ | Through 4.7 kΩ | Less load on a main-board line if a Pico pin is driven by mistake, and still under erratum E9's 8.2 kΩ |
 | S pulled down by 47 kΩ | 4.7 kΩ (and the writer inputs too) | Erratum E9 (below) |
 | 42 × 76 mm, no holes | **54 × 44 mm, four M3 holes** | 25 % less area; fixed by screws |
 | Two 1 × 20 through-hole sockets | Four 1 × 8 SMD sockets, fitted by the fab | The lines pass under the Pico between pins 9–12 and 29–32, which have no socket and no pad. Nothing to solder by hand |
@@ -52,12 +68,13 @@ With the Pico out, dead, resetting or misbehaving, the amp sees what it sees wit
 - **Lines 1–3** reach the display through U1, a 74HCT157. S is pulled to ground through 1 kΩ + 4.7 kΩ and chooses
   the main board whenever the Pico isn't driving it high: Pico absent, unpowered, in reset, crashed or in BOOTSEL.
   The display then gets the main board's lines through 1 kΩ, U1 and 100 Ω. The Pico reads the main board's side through
-  22 kΩ each.
+  4.7 kΩ each.
 
 **Erratum E9** (RP2350): a pad released to an input can sit near 2.2 V against a weak pull-down. Through 47 kΩ that would
 hold S above the 74HCT157's 2.0 V threshold after a reset, with the display stuck on the Pico. 1 kΩ + 4.7 kΩ = 5.7 kΩ is
 under the 8.2 kΩ that pulls such a pad low. Driven high, S reaches 3.3 × 4.7 / 5.7 = 2.7 V. The writer's three inputs
-to U1 have the same 1 kΩ + 4.7 kΩ.
+to U1 have the same 1 kΩ + 4.7 kΩ. The same limit holds for every pin the Pico reads: lines 1–3 and 6 through 4.7 kΩ, line
+21 through 1 kΩ.
 
 What the board can still do to the amp, and what limits it (inferred, from the netlist):
 
@@ -66,8 +83,8 @@ What the board can still do to the amp, and what limits it (inferred, from the n
 | U1 dead or unpowered | Display dark or stuck; amp otherwise as normal | Taking the board out restores it |
 | Pico holds S high and hangs | Display stuck on the Pico's last frame | Watchdog: the Pico resets, S drops low (5.7 kΩ, E9) |
 | Short on the Pico's side (Pico, C3–C5, D1) | Line 18 loaded until F1 trips; U1 stays fed | F1: 350 mA hold, 750 mA trip; how fast depends on the current (seconds near 1 A) |
-| U1's supply pin shorted inside | Line 18 loaded through 100 Ω | 50 mA at most |
-| Pico drives a reader pin low | The main-board line sees 22 kΩ to ground | Stays high against a 10 kΩ pull-up (inferred, the drive of lines 1–3 not measured) |
+| U1's supply pin shorted inside | Line 18 loaded through 100 Ω | 50 mA at most. R22 would then take 0.25 W, over its 0.1 W rating: it overheats and most likely opens |
+| Pico drives a reader pin low | The main-board line sees 4.7 kΩ to ground | About 1 mA. Against a 10 kΩ pull-up the line would fall to about 1.6 V and the display would show errors until the Pico resets (inferred, the drive of lines 1–3 not measured) |
 | Pico drives line 21 high by mistake | Up to 3.3 mA into whatever pulls the line low | 1 kΩ |
 
 **Not known, and to measure before ordering:** how much current the standby 5 V can give beyond its own load. Rev 2.2
@@ -100,7 +117,7 @@ F1 and would load the standby 5 V until it is unplugged.
 - **Four M3 holes**, unplated, 3.2 mm, centres 3.5 mm from each edge: 47 × 35 mm apart. No copper within 3.3 mm of
   each centre. **Use nylon screws, nuts and washers** (or nylon standoffs): a metal screw head (5.5 mm) would end
   about 0.5 mm from the ground pour's edge, and the mount below is the amp's chassis.
-- Silkscreen: "J1 CN8", "J2 DISPLAY", "GND", "USB", "ANT" on the front; "MR780 PONTE r3.1", the connector notes,
+- Silkscreen: "J1 CN8", "J2 DISPLAY", "GND", "USB", "ANT" on the front; "MR780 PONTE r3.2", the connector notes,
   "NO COPPER: ANTENNA" and "M3" on the back.
 - The rev 2.2 floor spot was 45 mm; the 44 mm side fits it with 0.5 mm to spare each side. Whether 54 mm fits the
   spot, or the mount on the bracket (`interposer-mount` branch), needs the owner's measurement.
@@ -111,7 +128,7 @@ F1 and would load the standby 5 V until it is unplugged.
 |---|---|---|---|
 | 1, 2 | GP0, GP1 | To U1 I1 for lines 1, 2 (1 kΩ; 4.7 kΩ to ground at U1) | out |
 | 34 | GP28 | To U1 I1 for line 3 (same) | out |
-| 4, 5, 6 | GP2, GP3, GP4 | Lines 1, 2, 3 on the main board's side, through 22 kΩ | in |
+| 4, 5, 6 | GP2, GP3, GP4 | Lines 1, 2, 3 on the main board's side, through 4.7 kΩ | in |
 | 7 | GP5 | U1 S (0 = main board, 1 = Pico), 1 kΩ, 4.7 kΩ to ground | out |
 | 14 | GP10 | Line 6, standby flag, through 4.7 kΩ | in |
 | 15 | GP11 | Line 21, IR, through 1 kΩ | open drain |
@@ -124,7 +141,15 @@ VSYS can be read on the Pico's own ADC3 (GP29, through the module's 3:1 divider)
 
 ## Firmware changes needed
 
-The bridge's firmware is written for rev 2.2. Before rev 3 is used:
+The bridge's firmware is written for rev 2.2 and **must not run on rev 3 as it is**. From its source (2026-12-23):
+
+- `hold.py` holds GP7–GP16 low from the first second. Here GP11 is line 21, the remote's line, and GP10 is line 6.
+- `glass.py` switches U1's S on GP10. Here S is GP5, and GP10 is line 6, which is never to be driven.
+- `writer.py`'s PIO program sets clock and chip select as two **consecutive** pins. Here they are GP1 and GP28: with the
+  pin numbers alone changed, it would drive GP2, the reader of line 1. The program itself has to change (clock by side-set,
+  chip select by `set`, for example), and so does the read-back, which also takes three consecutive pins.
+
+Before rev 3 is used:
 
 1. The new pin map above (reader, writer, S, line 6, IR).
 2. No LIGA (GP5 on rev 2.2): "on" from line 6 and from screens arriving.
@@ -137,18 +162,24 @@ The bridge's firmware is written for rev 2.2. Before rev 3 is used:
    them through any reset.
 6. Control (on, standby, input, volume) by sending the remote's codes on line 21, as the remote's receiver does.
    This is new and untested: the IR line's format is read on the bridge already, but nothing has been sent on it.
-7. Reads through 22 kΩ: the bus is about 51 kHz with 6 µs phases (`protocol.md`); 22 kΩ with the pad's few pF is
-   about 0.2 µs. To confirm on the bench that the reader still sees every screen.
+7. Reads through 4.7 kΩ: the bus is about 51 kHz with 6 µs phases (`protocol.md`); 4.7 kΩ with the pad's few pF is
+   well under 0.1 µs. To confirm on the bench that the reader still sees every screen.
+8. Every frame of the Pico's starts in the gap after a main-board screen (`interposer.md`, requirement 10). On rev 2.2
+   frames sent at other times came out with wrong characters. The cause was not found, so don't assume this board cures
+   it. (On this board no display-side track of lines 1–3 runs within 1 mm of a main-board-side one on the same layer.)
 
-## Checks done (2026-12-22, repeated on rev 3.1)
+## Checks done (2026-12-22, repeated on rev 3.1 and, 2026-12-23, on rev 3.2)
 
 | Check | Result |
 |---|---|
 | `check_schematic.py`: 45 nets against `expected_nets.json`, the safety rules above, and (rev 3.1) the exact part list with nothing on the Pico's 3V3 and I²C pins | OK |
-| `test_check_schematic.py`: 12 harmful changes (line 17 or 5 to ground, U1 on line 4 or after F1, fuse bypassed, S pull-down 47 kΩ, readers 1 kΩ, …) | Every one caught |
+| `test_check_schematic.py`: 12 harmful changes (line 17 or 5 to ground, U1 on line 4 or after F1, fuse bypassed, S pull-down 47 kΩ, readers 22 kΩ, …) | Every one caught |
 | KiCad DRC with schematic parity and `interposer.kicad_dru` (0.8 mm for lines 4, 5, 17), after routing and pour fill | 0 errors, 0 unconnected. Left: the connectors' widened pads and the Pico footprint differ from the library (on purpose); the schematic's Pico has pins 9–12 and 29–32, the footprint has no pads there (on purpose) |
 | `check_pcb.py`, measured on the routed board: lines 4, 5, 17 to the Pico and ground; no top track between socket pins (28 gaps); antenna; holes | OK (0.83 mm at the closest, connector pad to socket pad; 0.88 mm on the back to ground). Rev 3: moving line 17 0.5 mm toward the pins makes it fail. Rev 3.1: a line 6 track planted between pins 3 and 4 makes it fail |
 | An independent review (a separate agent, not given the design's reasoning) | 8 findings; all fixed above except the two that need the amp: the standby 5 V's spare current, and the assembler's placement preview |
+| KiCad ERC | 1 message, on purpose: the Pico's AGND (pin 33) and GND are joined, and its symbol calls both outputs |
+| Rev 3.2 against rev 3.1: every track, via, pad and pour | Identical but for the values of R1–R3 |
+| The sockets' land pattern against LCSC's own footprint of C48641756 (2026-12-23) | Same pitch, spacing and side of the first leg. Its twin C46635844 is the mirror image |
 | JLCPCB stock (`lcsc_stock.py 10`) | Every line in stock for 10 boards |
 
 ## Rebuilding the files
@@ -158,7 +189,7 @@ From `hardware/interposer-rev3/`, KiCad 10 (`KP` = KiCad's Python):
 `KP route.py --export`, `./freeroute.sh` (or Freerouting on `interposer.dsn`), `KP route.py --import`, DRC,
 `KP check_pcb.py`, `KP make_fab.py`, `python3 lcsc_stock.py 10`.
 
-## Ordering notes (for when the owner decides)
+## Ordering notes
 
 - Fab files: `hardware/interposer-rev3/fab/` (Gerbers zip, `bom-jlc.csv`, `cpl.csv`, renders). Assembly on the top.
 - **PCBA type: Economic.** Every part is SMD and on the top; nothing is left to solder by hand. 2 boards assembled
