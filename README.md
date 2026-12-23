@@ -24,6 +24,9 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | [devices/sl3/](devices/sl3/README.md) | Technics SL-3 linear-tracking turntable: manuals read, bridge skeleton and its own app, nothing wired yet |
 | [docs/code-quality.md](docs/code-quality.md) | The engineering rules every change follows |
 
+**In progress: the SL-3 only.** The other four are complete (2026-12-23); what each leaves undone is under "Open" in its
+`docs/plan.md` (the SP103's in `docs/installation.md`).
+
 Each app finds its device on the Wi-Fi by itself and updates it from its GitHub releases. A new device's Wi-Fi is set
 up on the Pico's own page: it opens a `DeviceLink-…` network, and `http://192.168.4.1/` there asks for the home Wi-Fi.
 

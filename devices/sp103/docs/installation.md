@@ -165,5 +165,10 @@ same number (11 jumpers).
 
 ## Open
 
+**Closed by the owner on 2026-12-23**: the device is complete as it is. What follows is known and left undone; none of it
+is planned.
+
+- **The VU layout "Level history"** (`vu.md`): the owner doesn't like its columns scrolling across the display, and would
+  rather have columns that stay in place.
 - **Knowing the state right after a restart.** Standby comes from the screens (`api-state.md`), so it stays `null`
   until the amp changes state. Reading the front LED (chip legs 26 and 27, a read-only wire on GP13) would solve this.
