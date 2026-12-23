@@ -65,7 +65,7 @@ for n in range(4, 22):
 for net in ("L1_M", "L2_M", "L3_M", "L1_D", "L2_D", "L3_D"):
     extra = {p for p in got[net] if not p.startswith(("J1.", "J2.", "TP"))}
     rule(extra == TOUCH[net], "%s touches %s" % (net, sorted(extra)))
-VALUES = {"R1": "22k", "R2": "22k", "R3": "22k", "R4": "1k", "R5": "1k", "R6": "1k",
+VALUES = {"R1": "4.7k", "R2": "4.7k", "R3": "4.7k", "R4": "1k", "R5": "1k", "R6": "1k",
           "R15": "4.7k", "R16": "4.7k", "R17": "4.7k", "R12": "1k", "R13": "1k", "R14": "1k", "R7": "100", "R8": "100",
           "R9": "100", "R18": "4.7k", "R19": "1k", "R22": "100", "R11": "4.7k", "R10": "1k"}
 vals = {}
@@ -79,12 +79,15 @@ for r, v in VALUES.items(): rule(vals.get(r) == v, "%s should be %s, is %s" % (r
 #    fed before F1, so a fault on the Pico side that trips F1 leaves the display its lines 1-3.
 rule(net_of("F1.2") == ["L18F"] and set(got["L18F"]) == {"F1.2", "C3.1", "D1.2"}, "L18F")
 rule(net_of("R22.1") == ["L18"], "U1 fed from line 18 before F1")
-# 4b. S and the writer inputs pulled down with 1k + 4.7k = 5.7k, under the 8.2k of erratum E9
+# 4b. Erratum E9: every Pico input sees at most 8.2k to whatever drives it low; S and the writer inputs are pulled
+#     down with 1k + 4.7k = 5.7k
+def ohms(v): return float(v[:-1]) * 1000 if v.endswith("k") else float(v)
+for r in ("R1", "R2", "R3", "R18", "R19"): rule(ohms(vals[r]) <= 8200, r + " over 8.2k: the Pico can't read a low (E9)")
 for r in ("R11", "R15", "R16", "R17"): rule(vals.get(r) == "4.7k", r + " must stay 4.7k (E9)")
 rule(set(got["VU1"]) == {"R22.2", "U1.16", "C1.1", "C2.1"}, "VU1")
 rule(set(got["VSYS"]) == {"D1.1", "A1.39", "C4.1", "C5.1"}, "VSYS")
 # 5. The mux: S pulled down (main board by default), I0 through 1k from the main board, I1 through 1k from the Pico
-#    with 100k pull-downs, outputs through 100 R to the display.
+#    with 4.7k pull-downs, outputs through 100 R to the display.
 rule(set(got["SEL"]) == {"R10.2", "R11.1", "U1.1"} and net_of("R11.2") == ["GND"], "SEL")
 rule(set(got["GP5"]) == {"A1.7", "R10.1"}, "S from GP5 through R10")
 for n, i0, i1, y, rin, rp, rpd, ry in ((1, "U1.2", "U1.3", "U1.4", "R12", "R4", "R15", "R7"),

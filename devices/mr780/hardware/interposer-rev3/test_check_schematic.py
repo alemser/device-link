@@ -11,7 +11,7 @@ MUT = [
     ("S pull-down removed to 3V3", '("R11", "4.7k", "SEL", "GND")', '("R11", "4.7k", "SEL", "3V3")'),
     ("S pull-down back to 47k (E9)", '("R11", "4.7k", "SEL", "GND")', '("R11", "47k", "SEL", "GND")'),
     ("U1 fed after F1", '("R22", "100", "L18", "VU1")', '("R22", "100", "L18F", "VU1")'),
-    ("reader back to 1k", '("R2", "22k", "L2_M", "GP3")', '("R2", "1k", "L2_M", "GP3")'),
+    ("reader back to 22k (E9)", '("R2", "4.7k", "L2_M", "GP3")', '("R2", "22k", "L2_M", "GP3")'),
     ("writer pull-down 100k", '("R16", "4.7k", "L2_P", "GND")', '("R16", "100k", "L2_P", "GND")'),
     ("part on line 4", '("R18", "4.7k", "L6", "GP10")', '("R18", "4.7k", "L4", "GP10")'),
     ("fuse bypassed", '{"1": "L18", "2": "L18F"}', '{"1": "L18F", "2": "L18F"}'),
