@@ -9,6 +9,12 @@ Shared base (firmware-base/): change it there and copy it with copy_base.py --al
     POST   /update/apply      keeps the running version in old/, applies new/, restarts
     POST   /update/rollback   goes back to the version in old/ and restarts
 
+    main.py and boot.py, apart from the rest (gatekeeper.py says how, and why in that order):
+    PUT    /update/gate/<name>          receives one of the two; nothing runs it yet
+    POST   /update/gate/<name>?sha256=  puts it in place and restarts
+    POST   /update/gate/confirm         the new main.py stays; without it the old one comes back
+    POST   /update/gate/rollback        the previous main.py comes back; restarts
+
 After apply the new version is on trial (update.json). The bridge calls confirm() once it proves healthy; if it
 doesn't, main.py restores old/.
 
@@ -29,6 +35,7 @@ import asyncio
 import machine
 from binascii import hexlify
 
+import gatekeeper
 from flash import at, tell_main, unfound
 from web import reply_json, discard, read_some
 
@@ -36,7 +43,7 @@ MARKER = "update.json"          # the same names as main.py
 OLD = "old"
 NEW = "new"                     # where an update is received: the first of STAGING that takes files
 STAGING = ("new", "new1", "new2")
-LOCKED = ("main.py", "secrets.py")   # USB only: the gatekeeper and the secrets
+LOCKED = ("main.py", "boot.py", "secrets.py")    # never part of an update: gatekeeper.py's two, and the secrets
 DELETE = ".del"                 # new/<name>.py.del = delete <name>.py at apply
 STRAY = "stray"                 # where a broken new/ or old/ goes (main.py's name)
 PROBE = ".probe"
@@ -207,8 +214,9 @@ def _clear(folder):
 
 
 def _program(folder=""):
-    """The program's files in a folder (secrets.py is left out: it holds secrets)."""
-    return [n for n in _ls(folder) if n.endswith(".py") and n != "secrets.py"]
+    """The program's files in a folder. Left out: secrets.py, and boot.py, since the apps delete from the Pico what
+    is listed here and not in the release (status() tells of it under "gate")."""
+    return [n for n in _ls(folder) if n.endswith(".py") and n not in ("secrets.py", "boot.py")]
 
 
 def _files(folder=""):
@@ -256,6 +264,7 @@ async def status():
             "previous": version(previous) if previous else None, "files": dict(files),
             "staged": _ls(NEW), "enabled": True, "can_delete": True,
             "tried": m.get("version"),           # the version the last update applied, kept after a rollback too
+            "gate": gatekeeper.report(_sha),
             "damaged": unfound()}                # names the flash lists but can't find: [] on a sound one (flash.py)
 
 
@@ -266,12 +275,16 @@ def _valid_name(name):
 
 
 async def _stage(req, name):
-    """Receives a file into new/ and checks that MicroPython can read the code."""
+    """Receives a program's file into new/."""
     if not _valid_name(name):
         await discard(req)
         raise ValueError("%s cannot be updated over Wi-Fi" % name)
     _receiving()
-    path = _path(NEW, name)
+    return await _receive(req, name, _path(NEW, name))
+
+
+async def _receive(req, name, path):
+    """Writes the request's body to path and checks that MicroPython can read the code. Returns its sha256."""
     left = req.length
     try:
         with open(at(path), "wb") as f:
@@ -297,7 +310,7 @@ async def _stage(req, name):
     except MemoryError:
         # compile() wants the whole text in one piece, and after hours of running a file over ~13 KB may find no hole
         # that big. Not a fault in the file: it goes unchecked. The sender compares the sha256, and a version that
-        # can't start is undone by main.py.
+        # can't start is undone by main.py (and a main.py by boot.py).
         print("update: %s received, no memory to check its syntax" % name)
     except SyntaxError as e:
         os.remove(at(path))
@@ -320,6 +333,8 @@ def _apply():
         raise ValueError("nothing to apply: send the files first")
     if in_trial():
         raise ValueError("the last update is still on trial; wait for it to confirm")
+    if gatekeeper.state() == "trial":
+        raise ValueError("main.py is on trial; wait for it to be confirmed")
     lost = [n for n in unfound() if n not in STAGING]      # those hold nothing of the program: NEW took the files
     if lost:                            # going back to old/ could not be trusted either: the bridge stays as it runs
         raise ValueError("the flash lists files it can't find (%s): its directory is damaged and needs a reformat "
@@ -327,6 +342,7 @@ def _apply():
     # 1. The whole running version goes to old/ (main.py goes back to it if the new one fails). COMPLETE is written
     #    last: without it main.py never deletes a file on going back (old/ may be partial after a cut here).
     _clear(OLD)
+    #    boot.py too: going back, main.py deletes what old/ doesn't have.
     for name in _ls():
         if name.endswith(".py") and name != "main.py":
             _copy(at(name), _path(OLD, name))
@@ -349,6 +365,29 @@ def _apply():
     return m
 
 
+async def _gate(req, action):
+    """The /update/gate routes: main.py and boot.py (gatekeeper.py)."""
+    if req.method == "PUT":
+        if action not in gatekeeper.FILES:
+            await discard(req)
+            raise ValueError("%s doesn't go this way" % action)
+        return {"file": action, "sha256": await _receive(req, action, at(gatekeeper.staged(action)))}
+    if in_trial():
+        raise ValueError("the last update is still on trial; wait for it to confirm")
+    if action == "confirm":
+        gatekeeper.confirm()
+        return {"state": "ok"}
+    if unfound():
+        raise ValueError("the flash lists files it can't find: it needs a reformat over USB before any update")
+    if action == "rollback":
+        gatekeeper.rollback()
+    else:
+        gatekeeper.install(action, req.query.get("sha256"), _sha, _copy)
+    print("update: gate %s, restarting" % action)
+    asyncio.create_task(_reset_soon())
+    return {"restarting": True}
+
+
 async def _reset_soon():
     await asyncio.sleep(1)              # gives the answer time to reach the client
     machine.reset()
@@ -359,7 +398,9 @@ async def handle(req, writer):
         return await reply_json(writer, await status())
     action = req.path[len("/update/"):]
     try:
-        if req.method == "PUT":
+        if action.startswith("gate/") and req.method in ("PUT", "POST"):
+            answer = await _gate(req, action[len("gate/"):])
+        elif req.method == "PUT":
             answer = {"file": action, "sha256": await _stage(req, action)}
         elif req.method == "DELETE":
             _stage_delete(action)

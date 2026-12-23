@@ -33,17 +33,33 @@ def at(path):
     return path if path.startswith("/") else ROOT + path
 
 
-def tell_main(what, value):
-    """Tells main.py, in memory, what its two timers wait for ("confirmed": the version on trial confirmed;
-    "healthy": the boot got healthy), so that they needn't read the flash (rule 1). main.py keeps it in `told`; one
-    from before 2026-12-22 has none and reads the file, as it always did."""
+def main_has(name):
+    """What main.py or boot.py (they share one module) keeps under name; None when it has no such thing."""
     try:
         import __main__
-        told = getattr(__main__, "told", None)
-        if isinstance(told, dict):
-            told[what] = value
+        return getattr(__main__, name, None)
     except Exception as e:
         print("main:", repr(e))
+
+
+def tell_main(what, value):
+    """Tells main.py, in memory, what its two timers wait for ("confirmed": the version on trial confirmed;
+    "healthy": the boot got healthy) and boot.py's ("main": the main.py on trial confirmed), so that they needn't read
+    the flash (rule 1). main.py keeps it in `told`; one from before 2026-12-22 has none, and its one timer reads the
+    file by a relative path (above): it is stopped once the version confirmed, before it is due."""
+    told = main_has("told")
+    if isinstance(told, dict):
+        told[what] = value
+    elif what == "confirmed" and value:
+        timer = main_has("_timer")
+        if timer is not None:
+            timer.deinit()
+
+
+def told_main(what):
+    """What tell_main() last said; None when nothing, or when main.py keeps no `told`."""
+    told = main_has("told")
+    return told.get(what) if isinstance(told, dict) else None
 
 
 def unfound(folder=""):

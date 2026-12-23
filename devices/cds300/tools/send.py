@@ -8,6 +8,7 @@ This file belongs to the shared base (firmware-base/): change it there and copy 
     python3 tools/send.py ponte.py web.py    # only these files (if they changed)
     python3 tools/send.py --status           # only shows the Pico's version and state
     python3 tools/send.py --rollback         # goes back to the previous version (kept on the Pico)
+    python3 tools/send.py --main             # main.py and its guard, boot.py, once the program is up to date
     python3 tools/send.py --publish          # publishes firmware/ as a GitHub release, for the device's app
     python3 tools/send.py --rescue --host IP # a Pico in main.py's rescue (boot after boot it never came up):
                                                # writes every file of firmware/, then restarts it into the program
@@ -18,7 +19,8 @@ by discovery (UDP broadcast, as the app does).
 
 No password (contract v2).
 
-Never sends main.py or secrets.py: those go by USB only, with mpremote.
+main.py goes only when asked (--main): what it takes back is a bad program, and only boot.py takes a bad main.py back
+(firmware/gatekeeper.py). secrets.py goes by USB only, with mpremote.
 """
 
 import argparse
@@ -34,12 +36,13 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIRMWARE = os.path.join(HERE, "..", "firmware")
-LOCKED = ("main.py", "secrets.py")
+LOCKED = ("main.py", "boot.py", "secrets.py")     # the same as ota.py
 
 sys.path.insert(0, FIRMWARE)
 from device import NAME   # noqa: E402  (this bridge's name in discovery and on the network)
 TRIAL_S = 180                   # the same as main.py
 WAIT_S = TRIAL_S + 90           # restart + Wi-Fi + trial
+GUARD_S = 300                   # the same as boot.py
 
 
 def request(host, method, path, body=None, timeout=10):
@@ -146,7 +149,8 @@ def local_files(names):
             continue                        # secrets.example.py and the like: not part of the program
         if name in LOCKED:
             if names:
-                print("%s left out: USB only (.venv/bin/mpremote cp firmware/%s :%s)" % (name, name, name))
+                print("%s left out: %s" % (name, "USB only (.venv/bin/mpremote cp firmware/%s :%s)" % (name, name)
+                                           if name == "secrets.py" else "it goes with --main"))
             continue
         with open(path, "rb") as f:
             data = f.read()
@@ -247,6 +251,80 @@ def discover(model=NAME, tries=3, listen_s=0.7):
     return None
 
 
+def put_gate(host, name):
+    """Sends boot.py or main.py and has the Pico put it in place and restart. Returns its sha256."""
+    with open(os.path.join(FIRMWARE, name), "rb") as f:
+        data = f.read()
+    compile(data, name, "exec")             # a typo: better found here
+    got = request(host, "PUT", "/update/gate/" + name, data, timeout=30)
+    if got["sha256"] != sha(data):
+        sys.exit("%s arrived different; nothing was changed. Try again." % name)
+    print("  %-20s %6d bytes  ok" % (name, len(data)))
+    try:
+        request(host, "POST", "/update/gate/%s?sha256=%s" % (name, sha(data)), b"", timeout=30)
+    except (http.client.RemoteDisconnected, ConnectionError, OSError, urllib.error.URLError):
+        pass                                # the answer may be lost in the restart: the state tells
+    return sha(data)
+
+
+def until(host, done, limit_s):
+    """GET /update again and again until done(its answer) is not None: that, or None after limit_s."""
+    started = time.time()
+    while time.time() - started < limit_s:
+        time.sleep(2)
+        try:
+            found = done(request(host, "GET", "/update", timeout=5))
+        except (OSError, http.client.HTTPException, urllib.error.URLError, ValueError):
+            continue                        # restarting
+        if found is not None:
+            return found
+    return None
+
+
+def send_main(host, st):
+    """boot.py, then main.py, each only if it differs; main.py confirmed once the Pico is healthy with it. If this
+    computer never asks for that, the Pico goes back to the old main.py by itself (gatekeeper.py, boot.py)."""
+    if "gate" not in st or st["version"] != version({n: sha(d) for n, d in local_files(None).items()}):
+        sys.exit("Send the program first (tools/send.py): the new main.py must find this version running.")
+    with open(os.path.join(FIRMWARE, "main.py"), "rb") as f:
+        want = sha(f.read())
+    if st["files"].get("main.py") == want:
+        print("Nothing changed: the Pico already has this main.py.")
+        return True
+    with open(os.path.join(FIRMWARE, "boot.py"), "rb") as f:
+        guard = sha(f.read())
+    if st["gate"]["boot.py"] != guard or not st["gate"]["guarded"]:
+        print("\nThe guard, and a restart to see it run:")
+        was_up = [st["gate"]["guarded"]]    # an older guard answers "guarded" until the restart
+
+        def guarded(now):
+            if not now["gate"]["guarded"] or not now["gate"]["healthy"]:
+                was_up[0] = False
+            return now if now["gate"]["guarded"] and not was_up[0] and now["gate"]["boot.py"] == guard else None
+        put_gate(host, "boot.py")
+        if not until(host, guarded, WAIT_S):
+            print("The Pico didn't come back guarded within %d s. main.py was not touched." % WAIT_S)
+            return False
+        print("  guarded")
+    print("\nmain.py, on trial until the Pico has been a minute on the network with it:")
+    put_gate(host, "main.py")
+
+    def settled(now):
+        if now["gate"]["state"] == "rolled_back":
+            return now
+        on = now["gate"]["state"] == "trial" and now["files"].get("main.py") == want
+        return now if on and now["gate"]["healthy"] else None
+    now = until(host, settled, GUARD_S + 90)
+    if not now or now["gate"]["state"] == "rolled_back":
+        print("The new main.py did not prove itself: %s." % (
+            "the Pico is back on the old one" if now else "no answer. Cutting its power once brings the old one back"))
+        return False
+    request(host, "POST", "/update/gate/confirm", b"")
+    now = request(host, "GET", "/update")
+    print("\nmain.py %s, %s. The old one is kept on the Pico." % (want[:8], now["gate"]["state"]))
+    return now["gate"]["state"] == "ok" and now["files"].get("main.py") == want
+
+
 def find_rescue():
     """A Pico in rescue on this computer's network (/24): it has no name there and answers no discovery."""
     import concurrent.futures
@@ -307,6 +385,7 @@ def main():
     ap.add_argument("--rollback", dest="rollback", action="store_true",
                     help="go back to the previous version")
     ap.add_argument("--force", dest="force", action="store_true", help="send even unchanged files")
+    ap.add_argument("--main", action="store_true", help="send main.py and its guard, boot.py (the program first)")
     ap.add_argument("--rescue", action="store_true",
                     help="a Pico in main.py's rescue: send every file of firmware/ and restart it into the program")
     ap.add_argument("--publish", action="store_true",
@@ -355,12 +434,14 @@ def main():
     if st["state"] == "trial":
         sys.exit("The last update is still on trial. Wait a few minutes and try again.")
 
+    if args.main:
+        sys.exit(0 if send_main(host, st) else 1)
+
     files = local_files(args.files)
     if not args.files:
         with open(os.path.join(FIRMWARE, "main.py"), "rb") as f:
             if sha(f.read()) != st["files"].get("main.py"):
-                print("Note: the Pico's main.py differs from firmware/main.py. It doesn't go over Wi-Fi;\n"
-                      "      if needed, by USB: .venv/bin/mpremote cp firmware/main.py :main.py")
+                print("Note: the Pico's main.py differs from firmware/main.py: afterwards, tools/send.py --main")
     send = {n: d for n, d in files.items() if args.force or sha(d) != st["files"].get(n)}
     # Only with the whole firmware/ can we tell what is left over on the Pico.
     remove = [] if args.files else sorted(n for n in st["files"] if n not in LOCKED and n not in files)
