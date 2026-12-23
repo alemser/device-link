@@ -1,7 +1,8 @@
 # Interposer mount
 
-A printed part that holds the interposer on the steel U bracket above the main board. **Draft, 2026-12-19: do not print
-the full part yet**, several dimensions are estimates. Nothing has been printed or tried.
+A printed part that holds the interposer on the steel U bracket above the main board. **A draft of
+2026-12-19, not in use**: the board is held to the bar with double-sided tape. Several dimensions are estimates, and
+nothing has been printed or tried.
 
 | File | What it is |
 |---|---|
@@ -38,6 +39,3 @@ Still to measure, with the bracket in the amp:
 | Left end of the bracket to the middle of CN8 | about 50 mm (scaled from a photo): J1 is centred there |
 
 The flat enters CN8 from above and J1 from the rear, so it needs room for a gentle bend.
-
-The mount does not change when the interposer may go back in: only after the board has passed every step in
-`../../docs/interposer.md`, "What is left".

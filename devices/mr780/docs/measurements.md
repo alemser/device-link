@@ -1,6 +1,6 @@
 # MR 780: every reading on this amp
 
-Every measurement taken on the amp from 2026-11-07 to 2026-12-21, in one place and grouped by where it was taken.
+Every measurement taken on the amp since 2026-11-07, in one place and grouped by where it was taken.
 Each row gives the date, the conditions, the reading as the meter showed it, and its standing:
 
 - **Now**: taken after the repair, or on something the faults did not touch. Use it as a reference.
@@ -11,8 +11,8 @@ Each row gives the date, the conditions, the reading as the meter showed it, and
 
 What the readings mean is in `circuit.md`. The readings on the interposer board itself, off the amp, are in
 `interposer.md` ("Readings on the board"). The logs these rows come from, in the order they were taken and with every
-hypothesis of the time: `history/bench-log-2026-11.md` (2026-11-07 to 2026-12-13) and
-`history/fault-finding-2026-12.md` (2026-12-14 to 2026-12-21). Picture paths are relative to `docs/`.
+hypothesis of the time: `history/bench-log-2026-11.md` (2026-11-07 to 2026-12-13),
+`history/fault-finding-2026-12.md` (2026-12-14 to 2026-12-21) and `history/bench-log-2026-12-22.md`. Picture paths are relative to `docs/`.
 
 ## Conventions
 
@@ -32,7 +32,8 @@ hypothesis of the time: `history/bench-log-2026-11.md` (2026-11-07 to 2026-12-13
 | 2026-12-14 | The seven wires pulled off; interposer rev 2.2 in, with a flat seated wrong at first; smoke at ON; later a jumper TP8–TP9 and a second smoke. Board out by 18:57 the next day |
 | 2026-12-15 to 2026-12-21 | Original flat, no bridge. R46 open, Q20 damaged (both found later) |
 | 2026-12-21, afternoon | R46 replaced. Q20 still in |
-| 2026-12-21, evening, on | Q20 removed. **Display and sound work** |
+| 2026-12-21, evening, to 12-22 | Q20 removed. **Display and sound work**, original flat |
+| 2026-12-22 on | Interposer rev 2.2, reworked, in; the Pico in it since that afternoon, out for a few hours on 12-23 |
 
 ## The display flat, line by line
 
@@ -45,7 +46,7 @@ group lines and are not exact values.
 | 2, clock | 8.62 kΩ (11-07). 0 Ω to the middle resistor, wire B | Standby 0.10 V; on 4.0 to 4.58 V, oscillating (11-18). Q13: **4.04 V** (12-21) | Same |
 | 3, chip select | 8.62 kΩ (11-07). 0 Ω to the left resistor, wire A | Standby 0.10 V; on 3.64 to 4.0 V (11-18). Q12: **3.66 V** (12-21) | Same |
 | 4, display enable/reset | 6.98 kΩ (11-07). 8.78 kΩ at display pin 4, flat out of CN8 (12-14). 6 climbing to 8.1 kΩ (12-15) | Standby **0.02 V**, on **4.78 V** (11-18). On: 0 V for some hours with the interposer in (12-14). On **2.19 V**, standby 0.15 V (12-15 to 12-21) | Before / Fault. **Not read since the repair** |
-| 5, ON/STBY return | Beeped with PHONO GROUND, all connected (11-07). ON/STBY's ground-side leg beeps with pin 5 (11-07). Bare main board: `1` to CN5 DGND, AGND, line 19 and every pin of the standby-supply plug (12-21) | Not measured | Before / Now. **Display side not measured** |
+| 5, ON/STBY return | Beeped with PHONO GROUND, all connected (11-07). ON/STBY's ground-side leg beeps with pin 5 (11-07). Bare main board: `1` to CN5 DGND, AGND, line 19 and every pin of the standby-supply plug (12-21) | Not measured | Before / Now. **Display side: `1` to M** (12-22), Now |
 | 6, standby flag | 4.5 kΩ (11-07; a first 0 was a slip). Beeps with no display joint found (11-18) | Standby **3.17 V**; on **0.12 V**, also after DIM and with every key held (12-02) | Before |
 | 7, ON/STBY | 3.00 kΩ. ON/STBY's signal leg reads very low to pin 7 (11-07) | Not measured | Before |
 | 8, ►► | 6.0 kΩ; ►► pressed takes it from 8 to 6 kΩ (11-07) | Not measured | Before |
@@ -231,7 +232,6 @@ to CN5 `D5V`, or to U3's legs (12-15).
 |---|---|---|
 | DC at the speaker terminals, on, no speakers, 20 V range | **0.01** and **0.02 V** | 12-21, Now |
 | Headphones | play again | 12-21, Now |
-| Speakers | not tried since the repair | |
 | Power-on | a click, a second one about 30 s later; valves lit | 12-21, Now |
 | Relay | clicks when the headphones go in and come out | 12-16 on |
 | REC OUT, the same cassette before and during the fault (the Oceano's log, rms) | mean 0.026, peak 0.051 before; mean 0.028, peak 0.051 at 23:13–23:40 on 12-14 | 12-14 |
@@ -246,173 +246,64 @@ to CN5 `D5V`, or to U3's legs (12-15).
 | Speakers, original flat back in place of the interposer | **both, loud** | 12-22, Now |
 | Headphones with the speakers connected, original flat | both channels; the speakers cut, as they should | 12-22, Now |
 
-With the original flat everything plays; with the interposer in (rev 2.2, no Pico) the speakers are silent and the
-headphones play. ~~The interposer is the cause of the speaker fault~~ (withdrawn the same day: with the interposer
-in, the speaker terminals carry the signal, see below) (12-14 faint, 12-22 silent; two separate fittings).
-Inferred: one of the lines it carries makes the amp act as if the headphones were in. Which line: not known.
-Headphones with **no** speakers on the original flat were not retried after the plug change.
+The faint or silent speakers with the interposer in are **not explained by the board**: with it in, both speaker terminals
+carry the signal (below). Inferred: a contact that fails only under a load. The log of that day has every step:
+`history/bench-log-2026-12-22.md`.
 
-Rev 2.2 on the bench after this (12-22): out of the amp, unpowered, no Pico, a flat in J1 only, 2M range, red on the
-line, black on TP11 (page `interposer-fix-guide/linhas-terra.html`). Every reading as the netlist expects:
+## The interposer, 2026-12-22 and 23
 
-| Reading | Value |
+Rev 2.2 with the owner's rework (`interposer.md`). In the amp since 2026-12-22.
+
+### Before it went in
+
+| Reading | Result |
 |---|---|
-| J1 positions to ground | 4–12, 15–17, 21 `1`; 13 and 14 **.296**; 18 **.028**; 19 and 20 **0** |
-| R27–R32 line-side pad, TP10 (line 21), to ground | all `1` |
-| J1 neighbours, red on the lower number | 4–5 to 12–13, 14–15 to 17–18, 20–21 `1`; 13–14 **.593** |
+| Contact 5 of the flat to M, display side, with 19 to M as the control | **`1`**, twice: line 5 is not ground on the display side either |
+| Every J1 position to ground, 2M | 4–12, 15–17, 21 `1`; 13 and 14 .296; 18 .028; 19 and 20 0 |
+| Neighbours on J1, 2M | `1`, but 13–14 .593 |
+| Lines 4 to 21 end to end, J1 *k* to J2 22 − *k* | all 01.1 (leads 00.8) |
 
-No part of the board leaks to ground and no two lines are joined (above about 2 MΩ).
+Connection test (`connection-test-guide/`), unplugged, 200 Ω:
 
-End to end, same conditions, a second flat in J2, 200 Ω, leads 00.8 (page `interposer-fix-guide/ponta-a-ponta.html`):
-lines 4 to 21, J1 k to J2 22−k, **all 01.1** (acceptance 5.3 done). A first `1` on line 7 was a slip, withdrawn by
-the owner at once. So in DC the board is a flat on lines 4–21, apart from the parts it adds on purpose: U1 on lines
-1–3 (one way, main board to display), C1 (100 nF) and R12 on line 4, 300 kΩ on lines 13 and 14, and C2, R42/R43, D1
-and U1's supply on line 18.
+| Reading | Original flat | Interposer in, Pico out |
+|---|---|---|
+| Leads | 00.7 | 00.8 |
+| R150 a to I / b to I | 34.4, reseated 32.7 / `1` | 32.8 / `1` |
+| R150 a to G / b to G | `1` / 23.9, reseated 22.55 | `1` / 22.4 |
+| Joint 19 to M (line 17 to ground) | 13 | 12.2 |
+| 19–G, G–M, I–M, I–G | `1` | `1` |
+| M to PHONO GROUND | 02.2 | 01.0 |
+| Interposer GND to M / to PHONO GROUND | | 00.8 / 00.8 |
 
-Interposer back in (rev 2.2, no Pico), amp on, 12-22, owner's observations and one reading:
+### In the amp
 
-| Reading | Value |
+| What | Result | Firmware |
+|---|---|---|
+| Speaker terminals, no speakers, 50 Hz tone, 200 V AC, each channel | 01.1; 0 with the headphones in | no Pico |
+| Line 18 with the Pico on it | 4.67 to 4.77 V (12-22); 4.73 to 4.82 V (12-23) | |
+| Lines 13/14 (VOLUME) at rest | both high (3.15 V) or both low (0.3 V), by the detent | |
+| Lines 15/16 (SOURCE) at rest | 1 / 1 | `d67dbb87` |
+| Three texts written on the display | **seen by the owner**; the amp's own text back after each | `fe9888b1` |
+| DIRECT's presser, 150 ms, twice | `Direct off`, then `Direct on` | `55e8b0e9` |
+| DIM's presser, 150 ms, once | **no effect** | `b01d48c2` |
+| Brightness written (`50 70`, `20`, `40`, `ff`) | the owner saw each level | `46953087` |
+| Names on line 1, sent at any time | **many wrong characters**, though every read-back matched | `48d0c89f` |
+| Names, each send in the gap after a screen | **clean on every input** | `ff62097f` |
+| Meters with real music (`b1`, Bluetooth) | worked; the owner liked the bands | `76b0b347` |
+
+**2026-12-23, firmware `92e577a7`, after the Pico was lost and recovered** (`history/pico-lost-2026-12-22.md`):
+
+| What | Result |
 |---|---|
-| Headphones in | `PHONES` on the display; relay clicks |
-| Headphones out | relay clicks |
-| One channel's speaker terminals, no speakers, 50 Hz tone over Bluetooth, about −20 dB, 200 V AC | **01.1**; **0** with the headphones in |
-| The other channel, same | **01.1**; **0** with the headphones in |
-| Headphones, no speakers connected, same | **both channels** (earlier the same day: left only) |
-| Same, the good plug (not the adapter) turned and pushed sideways in the jack | no dropout |
-| Volume knob turned, later | headphones right only; the owner found the knob pushed too far onto its shaft, "like a bad contact" |
+| Start in the amp | reset by power, watchdog on, on the Wi-Fi, no damaged file name |
+| Names, an input changed on the panel, DIM and DIRECT from the app | right, seen by the owner |
+| **The meters' demo** (`POST /writer?demo=b1,b1,b1`: made-up music, the real timer) while the settings were saved over and over | **118 saves, at least 112 with the meters on the display; none failed**, no damaged name, no stall, every read-back right |
+| The meters' pace in the second run | 553 updates in 30 s; one pause of 2.3 s, cause not known |
+| First start with nobody watching, on PHONO | the stylus's wear on line 2: `Stylus  136h 14%` |
+| The board's sensor over the first half hour on | 24.1 to 32.9 °C, still rising |
 
-First time with the Pico in rev 2.2 after the rework (firmware dc1b359d, `hold.py` in), amp on, Bluetooth, 12-22,
-read over Wi-Fi: `/power` LIGA 1, standby flag 0, on; `/board` line 18 **4.76 V** (4.67 to 4.77), lines 13 and 14
-**3.15 / 3.15 V**, LM75B **25.5 °C**; `/display` decodes the screen (`BLUETOOTH`, the track's title scrolling), 2227
-frames.
-
-Diagnosis recorder (`firmware/diag.py`, read with `tools/diag_pull.py`) running in the amp from 12-22 evening (start 3):
-standby → on recorded on lines 4 and 6, the warm-up on the display, line 18 **4.77 V**, lines 13/14 0.31 / 0.26 V at
-rest (they rest low or high depending on the detent), lines 15/16 1 / 1.
-
-Firmware `d67dbb87`, same evening, amp on and playing Bluetooth, all read over Wi-Fi, nothing probed:
-
-| Reading | Value |
-|---|---|
-| `POST /writer?dry=1`, twelve times, three texts: the frames on GP7–GP9 read back from the same pins | **12 of 12 identical** to what was sent; S at 0 throughout |
-| `GET /display` during and after | the main board's screen, undisturbed (`BLUETOOTH`, the phone's name) |
-| `GET /board` | line 18 **4.77 V** (4.68 to 4.77), lines 13/14 3.16 / 3.15 V, SOURCE lines 15/16 **1 / 1**, 33.1 °C |
-| `GET /heard` after the app's presses | the bridge's own codes heard on line 21 and decoded right: `40/1A`, `40/1E` |
-| The recorder, by the clock now | a summary every 60 s (66 s before); the warm-up's numbers are no longer skipped (not yet seen through a new power-on) |
-
-The first version of the writer (`62ad51d3`, about 20 minutes) had a fault of mine: its PIO program jumped to a label
-after its last instruction and ran on into the IR sender's program, which released GP8 and GP9 to inputs (rule 7).
-S stayed at 0 and the display kept showing the main board's screens (frames counted throughout), so the amp saw
-nothing of it (inferred from the netlist: GP8 and GP9 reach only U1's I1 inputs through 4.7 kΩ). Fixed in
-`d67dbb87`; the test's interpreter now refuses a program that runs past its end.
-
-The first writes, same evening, firmware `fe9888b1`, amp on, Bluetooth playing, the owner watching the display:
-
-| Reading | Value |
-|---|---|
-| Three shows, `DeviceLink` / `escrita 1`, `2`, `3`, 5 s each, 20 s apart (15:34:53 to 15:35:39) | **the owner saw all three**; each switched in a gap, read back right, held 5000 to 5015 ms, back in a gap |
-| The display after each | the main board's text again (`BLUETOOTH` and the track) |
-| A first try with 18 characters | refused by the bridge before switching (16 at most): nothing shown |
-
-DIRECT through its presser, firmware `55e8b0e9`, 15:39:28 and 15:39:39: each 150 ms pulse showed on line 2 as
-**`Direct off`**, then **`Direct on`** (the amp was in DIRECT before and was left so). The Bluetooth link had dropped
-between 15:36:55 and 15:38:29, before both presses and with no write in between (`Pairing` on line 2); the owner had
-disconnected the phone.
-
-DIM through its presser, firmware `b01d48c2`, 15:46:05, amp on, the owner watching: one 150 ms pulse on line 11.
-**No effect**: no brightness frame on the bus (the reader sees one on every panel DIM press), line 2 unchanged, and the
-owner saw the same brightness. MONO not tried. Inferred: DIM's button does not close line 11 to ground; it returns
-through line 5 (open on both boards), so a presser to ground is not a press for it, and likely not for MONO either.
-
-Brightness written by the Pico, firmware `46953087`, 15:50:03 to 15:50:21, the owner watching: `50 70`, `50 20`,
-`50 40` (a level DIM doesn't have) and `50 ff`, 5 s apart, each switched in and out in a gap and read back right. **The
-owner saw the brightness change at every step and end at high, as before.** Then, firmware `d841a3e6`, the app's DIM
-key through `/control` three times (15:52:25 to 15:52:33): low, medium, high in `/state`.
-
-The owner's names on the display (`glass.py`), evening, amp on, the owner turning SOURCE and watching. Firmware
-`48d0c89f`: the display held by a PIO keeper (S switched only in the gap after a screen, a 400 ms lease renewed every
-50 ms), line 1 replaced by the owner's name, each frame sent whenever it changed. **The owner saw `Yamaha CD-S300`, and
-the other names, but with many wrong characters on the screen, on every renamed input.** 30 sends, every read-back
-right, no frame of the main board's unknown to the Pico. Inferred, not measured: while S is the Pico's, the main
-board's clock or data still reaches the tube (through U1 or by coupling on the flats), so its pulses spoil a frame
-of the Pico's sent at the same time; the main board's pulses alone write nothing, since the tube's chip select is the
-Pico's. The three shows earlier the same day had started each send in the gap after a screen.
-
-Firmware `ff62097f`: every send starts in that gap (interrupts off for the wait and the start only), as the shows
-did. **The owner: clean, no wrong character on any input.** 31 sends, 5 takes, 3 give-backs, every read-back right.
-One lapse right after the restart: the program renewed the lease late once, the keeper gave the display back by
-itself, and the Pico took it again.
-
-One update was refused by the Pico with `ENOENT` in the middle of the file swap (15:22, right after those faulty dry
-runs). Going back to the kept version and sending again worked. Cause not known; the Pico's files matched the repo
-afterwards (hashes). It happened again at 15:37 (after the shows): the new files were in place, the marker said
-"trial", and the Pico had not restarted. Rollback and resend worked again. Both times it was the first update after
-a version had run for some minutes; every update sent right after a restart went through.
-
-(2026-12-22, late: a cause that fits was found, see `interposer.md`, "How a save came out as `time.mpy`". The
-watchdog's timer ran an import statement four seconds into the file swap, and that swaps the name of the file being
-written. Inferred for these two; measured for the settings saved as `time.mpy`.)
-
-So with the interposer in, the signal reaches the speaker terminals and the headphones cut it: the headphone
-detection and the speaker relay work. The earlier "speakers silent" is not explained by the board in these readings.
-Inferred: something that shows only under a speaker's load (relay contacts, terminals, speaker cables). The meter
-draws almost no current and cannot see a poor contact. The headphones' right channel came and went on the same day
-with nothing changed on the board: an intermittent contact, not the interposer (inferred). Where: not known.
-
-## Connection test reference (12-22)
-
-Unplugged, F and G to M both 00.1 V (20 V DC). 200 Ω, leads 00.7. Page: `connection-test-guide/`.
-
-With everything connected, original flat seated:
-
-| Reading | Value |
-|---|---|
-| R150 end a to I / end b to I | 34.4 / `1` |
-| R150 end a to G / end b to G | `1` / **23.9** (the page inferred a beep; read once, not repeated) |
-| Joint 19 to M (line 17 to ground) | 13 |
-| Joint 19 to G, G to M, I to M, I to G | `1`, `1`, `1`, `1` |
-| M to PHONO GROUND | 02.2 |
-
-Original flat loose from CN8 only, its free end against the display board's joints:
-
-| Reading | Value |
-|---|---|
-| Contact beeping with G | 18, 4th from its edge |
-| Contact 21 / 20 / 19 to M | `1` / 01.1 / 01.1 |
-| Contact 4 to I | 32.8 |
-| **Contact 5 to M** | **`1`**, twice; the second time right after 19 to M read 01.1 |
-| Contact 6 to M | `1` |
-
-**Line 5 is not ground on the display side** (measured, with the probe-contact control). With the main board's side
-also open (12-21), nothing on the amp grounds line 5. The rev 2.2 board still ties line 5 to its ground, so it needs
-the same fix as line 17 (J1 leg 5 and J2 leg 17 lifted, joined by an insulated wire) before it goes in.
-
-Line 5 fix done the same day on the finished board. Unplugged, Pico out, 200 Ω, through the J1 flat's free end (count
-checked by positions 19 and 20 beeping with the GND hole, 18 and 21 not): J1 leg 5 to J2 leg 17 beeps; position 5
-against 4, 6, GND and 17 all `1`. The owner reported them as all as expected, without the figures.
-
-Acceptance test (`interposer-fix-guide/`, step 5), same day, board insulated (polish, then tape; back covered), J1 flat
-only, unplugged, Pico out, 200 Ω: 5.2 (every J1 position to GND: only 19 and 20 low, 5 now `1`) and 5.4 (neighbours:
-all `1` but 19–20) as expected, owner's report without figures. 5.3 (end to end) not done: the J2 flat stays in the
-display. Lines 5 and 17 were checked leg to leg; lines 4, 17, 18 and ground get end to end in the connection test,
-step 4; **lines 6–16 and 21 end to end: not measured.**
-
-Connection test (`connection-test-guide/`), 12-22, unplugged, F and G to M 00.1 V, 200 Ω:
-
-| Reading | Reference, original flat | Flat reseated | Interposer in (both flats, Pico out) |
-|---|---|---|---|
-| Leads | 00.7 | | 00.8 |
-| 1 R150 a to I / 2 b to I | 34.4 / `1` | 32.7 / `1` | 32.8 / `1` |
-| 3 R150 a to G / 4 b to G | `1` / 23.9 | `1` / 22.55 | `1` / 22.4 |
-| 5 Joint 19 to M (line 17) | 13 | | 12.2 |
-| 6–9 19–G, G–M, I–M, I–G | `1` | | `1` |
-| 10 M to PHONO GROUND | 02.2 | | 01.0 |
-| 11 Interposer GND to M | | | 00.8 |
-| 12 Interposer GND to PHONO GROUND | | | 00.8 |
-
-Every reading with the interposer in matches the reference: no line on ground that was not before (5 and 7 not low),
-line 17 still reaches R46 and the winding. Reading 10 is lower with the board in (a second ground path through the
-board's GND, inferred).
+That demo is the test of the fault that lost the Pico: meters running while a file is saved. **Not tested on this
+firmware: the meters with real music.**
 
 ## Wi-Fi
 
@@ -432,8 +323,8 @@ Kept so they are not taken as new findings. Each was repeated and corrected the 
 - Point 2 to M "0" on 20k (12-16): a transient. Repeated on 200 Ω: not ground.
 - The claim "the opening is on the source side" from CN5 pin 10 `1` to the chassis (12-16): taken with the CN5 cable
   off. Withdrawn.
-- Line 5 readings on the display board's side (12-21): taken on the wrong contacts. Withdrawn: line 5 on the display
-  side is not measured.
+- Line 5 readings on the display board's side (12-21): taken on the wrong contacts. Withdrawn; read
+  properly on 12-22.
 - Contact 18 beeping with M at the flat's free end (12-16): a probe across two contacts or a capacitor charging.
 - R147's end by Q11 "3.74 V" (12-15): taken as 2.74, not confirmed.
 - AC on joint I and G (12-21): `03.9` and `09.5` on the AC range. Not informative: the meter shows about twice a DC
@@ -450,4 +341,4 @@ Kept so they are not taken as new findings. Each was repeated and corrected the 
 - `D5V`, `VCC`, ±12 V, `ACC` at CN5 with the amp on; how much current line 18 can give beyond the Pico it fed.
 - Tube joints A, H and L: what they are.
 - R46's connection on the transformer's side.
-- Speakers since the repair; standby and back a few times without Q20.
+- SOURCE's lines while the knob turns.

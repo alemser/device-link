@@ -109,30 +109,22 @@ against a file that stands in for a module. `send.py --rescue` gets nothing from
 after a confirmed version needs USB. Bringing its `main.py` up to the base's (keeping its LCD error screen) is
 open: raise it with the owner before relying on the rescue there.
 
-## What lost the MR 780's Pico (2026-12-22), and the two rules since
+## The two rules about the flash
 
-A timer callback that touched the file system while the program was writing a file. MicroPython runs callbacks in
-the middle of file operations and builds relative paths in one shared buffer, and an `import` statement inside a
-function looks on the flash every time it runs. The meters' timer reached an `import time`: the settings were saved
-as `time.mpy`, which stood in for the `time` module, and the Pico died at boot. The same fault can leave names the
-flash lists but can't find (`new/` taking no file, ENOENT on every PUT). The whole account, with the reproduction:
-`devices/mr780/docs/interposer.md` and `firmware-base/repro_flash_names.py`.
-
-1. Nothing a timer or interrupt runs touches the file system: no import statement, no `open()`, no `os` call.
-2. Every path is absolute: `at("settings.json")` (`firmware/flash.py`; `_at()` in `main.py`).
-
-`tools/test_timers.py` checks both in each bridge's firmware. If it fails, fix the code, never the test's lists.
+`firmware-base/README.md`, "Rules for a bridge's program" (1 and 2): they prevent what lost the MR 780's Pico on
+2026-12-22 (`devices/mr780/docs/history/pico-lost-2026-12-22.md`). `tools/test_timers.py` checks both in each bridge's
+firmware. If it fails, fix the code, never the test's lists.
 `GET /update` now has `"damaged"`: names listed that can't be found. Not empty: the bridge takes no update (apply is
 refused) and needs a reformat over USB; send.py says so.
 
-Until these fixes have run on a bridge, the old code is there: keep "no meters on the glass" for the MR 780, and
-send to the other bridges only when they are idle (the first send carries the fix; it is the last exposed one).
+The MR 780 runs these fixes since 2026-12-23. The other bridges still run the old code: send to them only when they are
+idle (the first send carries the fix; it is the last exposed one).
 
 ## Still open (review of 2026-12-22)
 
 - The rescue has worked only on the bench, with the new `main.py` (the MR 780's Pico, 2026-12-23). The other bridges
   still run their old `main.py`: don't offer it there before a USB session.
-- A bridge's `main.py` changes only over USB: every Pico still runs its old one, whose two timers read a file. With
+- A bridge's `main.py` changes only over USB: every Pico but the MR 780's still runs its old one, whose two timers read a file. With
   the program's paths absolute (rule 2) that read can't rename anything; the new `main.py` asks the program in
   memory instead. Put it on whenever a Pico is out of its device.
 - The rescue writes over the program's files directly; a send broken midway leaves a mix (send.py stops and

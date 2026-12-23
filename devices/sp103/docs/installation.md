@@ -127,7 +127,9 @@ first**.
 
 A 1N5817 Schottky diode in the red wire (anode on the display, cathode on VSYS) would remove this rule.
 
-With the Pico inside the amp, update over Wi-Fi only (`wifi-update.md`).
+With the Pico inside the amp, update over Wi-Fi only (`firmware-base/README.md`, "Updates"). This amp's `main.py` is its own:
+a version that fails as it starts shows its error on the display for 30 s before the Pico goes back, and there is no
+rescue. The custom texts live in `names.json`, which updates leave alone.
 
 ## Without the Pico
 

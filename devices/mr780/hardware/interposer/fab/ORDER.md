@@ -65,4 +65,4 @@ Not fitted, on purpose: J3 (six bare pads, top-right) and the eleven test points
 
 ## When the boards arrive
 
-Superseded: `docs/interposer.md`, "What is left". The Pico 2 WH plugs into the sockets with its USB end at the board's bottom edge and its antenna towards J1.
+The Pico 2 WH plugs into the sockets with its USB end at the board's bottom edge and its antenna towards J1.

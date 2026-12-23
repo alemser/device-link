@@ -2,7 +2,7 @@
 
 The VU and the streaming name on the display depend on `sp103-vu-relay`, a program that runs on the board with the groove-detector. It
 **is not in the Oceano image**, on purpose: only the SP103 uses it, and Oceano does not know the SP103 exists. The bridge is just one more
-reader of what the detector publishes (the groove-detector's `docs/contracts.md`).
+reader of what the detector publishes (the groove-detector's contracts page).
 
 So do these steps whenever the capture moves to another board, or after flashing a new image to the card.
 

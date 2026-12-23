@@ -1,20 +1,18 @@
 # DeviceLink contract, `api` 2
 
-**2026-11-17.** The one contract between the bridges, their apps and each other. It replaced `api` 1 (the amplifier-only
-contract, removed on 2026-11-17; it is in the git history). Spoken by the Yamaha CD-S300 (keys, since 2026-11-16), the
-Acoustic Solutions SP103 (steps, switches and a select, since 2026-11-17), the Magnat MR 780 (keys, a volume step, a select,
-power with its warm-up and the display's lines, installed 2026-11-18) and the Yamaha KX-393 (keys, no state yet, installed 2026-11-18).
+The one contract between the bridges, their apps and each other. Spoken by the Yamaha CD-S300, the Acoustic Solutions
+SP103, the Magnat MR 780 and the Yamaha KX-393; the Technics SL-3's bridge has it in code and is not wired yet.
 
 A **device** is a piece of equipment with a Pico inside (the **bridge**). An **app** finds its device on the home
 Wi-Fi and draws its screen from what the device says about itself: **what it is, its state and its remote (IR)**.
 Nothing more: the contract is the same lean one for every device, the one the CD-S300 set. DeviceLink is the name of
-this protocol. Each device has its own app (`android/<device>`, over `android/core`); the generic app that listed
-every device and built any screen from the description alone was removed on 2026-12-13, and the description still
-allows one. Since the same day the bridges also talk to each other: [announcements](#announcements) and
+this protocol. Each device has its own app (`android/<device>`, over `android/core`); the description alone is enough for a
+generic one. The bridges also talk to each other: [announcements](#announcements) and
 [hold](#hold-hold).
 
 What is particular to one device (the SP103's display texts and VU meter) stays out of the contract. Such
-a bridge serves [its own page](#a-devices-own-page) for it; the app neither shows nor links it.
+a bridge serves [its own page](#a-devices-own-page) for it. A generic app shows none of it; the
+device's own app may (the SP103's does).
 
 ## Goals
 
@@ -41,7 +39,7 @@ a bridge serves [its own page](#a-devices-own-page) for it; the app neither show
 | `GET /wifi` and the setup routes | `wifi_setup` | [Wi-Fi setup](#wi-fi-setup-wifi_setup) |
 
 A bridge may have routes of its own, outside the contract: for diagnosis with curl (the SP103's `/status`, `/bus`,
-`/ir`) and for [its own page](#a-devices-own-page) (the SP103's `/settings`). The app doesn't use them.
+`/ir`) and for [its own page](#a-devices-own-page) (the SP103's `/settings`). Only the device's own app may use these.
 
 ## Transport
 
@@ -148,8 +146,7 @@ name, for an app to show whom the device waits for.
 | `state` | The state fields worth showing, in display order (below) |
 | `controls` | The remote, in groups, in display order (below) |
 
-That is the whole description. (Until 2026-11-17 it also had `settings`; the app ignores the field from an older
-bridge.)
+That is the whole description.
 
 ### State fields
 
@@ -248,7 +245,7 @@ against a bad version. `main.py` and `secrets.py` go only by USB.
 
 ## Wi-Fi setup (`wifi_setup`)
 
-To set up a bridge's Wi-Fi without a cable. The bridge side's details are in `devices/sp103/docs/wifi.md`.
+To set up a bridge's Wi-Fi without a cable. The bridge side's details are in `firmware-base/wifi.md`.
 
 **The setup network.** With no saved network, or unable to connect for 2 minutes, the bridge opens its own network
 `DeviceLink-<name>` (e.g. `DeviceLink-SP103-D85E`), WPA2, fixed key **`amplink-setup`**, and keeps trying the home
@@ -285,28 +282,13 @@ location permission.
 5. **Don't treat `null` as off.** After a bridge restarts with its device in standby, `power` stays `null`.
 6. **Discovery repeats only while the app is looking for its device.**
 
-## Decided (2026-11-16 and 17)
+## Decisions behind it
 
-- One repository for everything (2026-11-17): the contract, the app, the shared base and every device
-  (`devices/<device>/`). Firmware releases are tagged by device in it, named by `/device` `firmware`. The old
-  per-device repositories are archived.
-- Updates take no password.
-- The SP103 moved to `api` 2 (2026-11-17).
-- `api` 1 was removed from the bridges and the app on 2026-11-17 (the `AMPLINK?` probe, `/names`, the amplifier tabs).
-- **The contract is the lean one the CD-S300 set: device, state and remote (2026-11-17).** The `settings` field and
-  route group left the contract and the app; the SP103 keeps its display configuration, now on [its own
-  page](#a-devices-own-page). `api` stays 2: an older app shows no settings for a bridge that sends none, and this app
-  ignores `settings` from an older bridge.
-
-- **`kind` values (2026-11-18):** `amplifier`, `cd_player`, `tape_deck`, `tuner`, `turntable`, `streamer`, `dac`,
-  `other`. A new kind of device adds its value here and an icon in the app; until then the app shows it generically.
-- **Devices work together through the bridges, not through an app (2026-12-13).** A source announces `playing` and
-  can be held; the amplifier's bridge decides what to do about it (the MR 780 turns itself on and holds the source
-  through its warm-up). A first version, the same day, had the CD-S300's bridge find and drive the MR 780 and answer
-  `409` to a play while the amp was on another input: it made `play` mean something else to each client and would have
-  been written again in every source, so it was removed.
-- **`GET /update` says `tried` (2026-11-18).** A bridge from before doesn't; a client then takes `rolled_back` as is.
-
-## Open
-
-Nothing.
+- **Lean: device, state and remote** (2026-11-17). What one device has on its own stays on routes of its own.
+- **Updates take no password** (2026-11-16): a bad version goes back by itself. They are answered on the home
+  network, and also on the setup network while it is open.
+- **Devices work together through the bridges, not through an app** (2026-12-13). A source announces `playing` and can
+  be held; the amplifier's bridge decides what to do. The other way round, a source that drives the amplifier and
+  refuses a play, was tried and removed: `play` meant something else to each client, and every source needed the code.
+- **A new `kind`** adds its value here and an icon in the app; until then an app shows it generically.
+- **`tried` in `GET /update`** is missing on bridges from before 2026-11-18: a client then takes `rolled_back` as is.

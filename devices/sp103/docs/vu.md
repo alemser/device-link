@@ -12,7 +12,7 @@ groove-detector ──Unix socket──► sp103-vu-relay ──UDP, Wi-Fi──
 ```
 
 - **groove-detector** (unchanged): publishes each channel's RMS on a Unix socket and says in the gate file whether music is playing
-  (`"state": "programme"` or `"idle"`). Format in its `docs/contracts.md`.
+  (`"state": "programme"` or `"idle"`). Format in its contracts page.
 - **sp103-vu-relay** (`relay/`, Go): just one more reader of the socket and the gate. Sends each frame over UDP to whoever requested it in the
   last 6 s, up to 4 requests.
 - **Pico** (`firmware/vu.py`): with the VU on, requests the frames every 2 s. It computes the bars, the decay, the peak and the clip,

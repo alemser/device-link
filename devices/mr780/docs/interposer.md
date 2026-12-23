@@ -4,72 +4,32 @@ A small PCB between the main board's CN8 and the display board, on the two halve
 for the Pico 2 W. It is meant to let the Pico write to the VFD and press the panel buttons, while a missing or dead
 Pico leaves the amp as it is without the board.
 
-Everything about the board is in this file: what it is for, the board as it is now, every reading taken on it, what
-is left, the rules, the design as made, and its history. Readings on the amp itself are in `measurements.md`; the
+Everything about the board is in this file: what it is for, the board as it is now, every reading taken on it,
+the rules, the design as made, and its history. What is open is in `plan.md`. Readings on the amp itself are in `measurements.md`; the
 amp's circuit is in `circuit.md`.
 
-## Status (2026-12-22, evening)
+## Status
 
-**In the amp since 2026-12-22, with the Pico, after the line 5 fix, the bench checks and the connection test
-(`measurements.md`). The display works through U1. **Writing to the display works** (three shows, seen by the owner,
-2026-12-22) and **DIRECT is pressed by its presser** (twice, read back on the display).** Firmware `b01d48c2`: shows
-on request (`POST /writer?show=1`), the remote's line listened to, SOURCE read, DIRECT in `/device` and the app
-("What the firmware uses of the board"). Next: DIM and MONO with the owner's go-ahead; then the names and the welcome
-on the glass (the writer passing the main board's screens through, requirement 9). DIM's presser did nothing
-(2026-12-22); **the brightness is written by the Pico instead** (`0x50` and a level, seen by the owner at four levels),
-and the app's DIM key does that (`/device` group `panel`: `direct`, `dim`; `/state` `brightness`). MONO: not wanted
-by the owner (2026-12-22), never to be pressed.
+**Rev 2.2, reworked by the owner, is in the amp with the Pico since 2026-12-22**, held to the steel bar with
+double-sided tape (checked by the owner, 2026-12-23). Every bench check and the connection test passed before it went
+in (`measurements.md`). Firmware `92e577a7` since 2026-12-23.
 
-**The owner's names are on the display** (2026-12-22, firmware `ff62097f`, `glass.py`): while a renamed input is shown
-the Pico holds the display and passes the main board's screens on with line 1 renamed; the welcome replaces
-`MAGNAT MR780` during the warm-up (not seen yet: no welcome set). Every send must start in the gap after one of the
-main board's screens: sent at any time they came with wrong characters (`measurements.md`).
+| Purpose | Stands |
+|---|---|
+| Pass the display's lines and leave the amp as without the board | **Works.** Every reading with the board in matches the original flat |
+| Read the screens, the remote's line, the temperature, line 18, VOLUME and SOURCE | **Works** (SOURCE read 1 / 1 at rest; not yet watched while turning) |
+| Write to the display | **Works**: the owner's names, the stylus's wear, the brightness, the meters. Every send starts in the gap after one of the main board's screens; sent at any other time the characters came out wrong |
+| The welcome during the warm-up | In the firmware, **not seen yet**: none is set |
+| Press DIRECT | **Works**, from the app too |
+| Press DIM | **No**: a pulse did nothing. The Pico writes the brightness instead (`0x50` and a level), and the app's DIM key does that |
+| Press MONO | Never: the owner doesn't want it (2026-12-22) |
+| Press ON/STBY, ◄◄, ►► | Not used: the remote's codes do it |
 
-The list below is the status of 2026-12-21, kept for the history of the rework:
+The pressers pull a line to ground. DIRECT's button does the same, so it works. DIM's returns through line 5, which is
+ground nowhere on the amp, so its presser is not a press (inferred; MONO's is likely the same).
 
-- Rev 2.2 was fabricated with three design errors (line 4 used as U1's supply, lines 17 and 5 tied to ground). Its
-  install on 2026-12-14 was followed by two burnt parts on the amp, R46 and Q20 (`repair-2026-12.md`). The amp is
-  repaired.
-- The owner reworked both boards by hand (2026-12-18 to 2026-12-20). The **main board** has line 17 off ground and U1
-  fed from line 18. The **spare board** lost U1's pin 16 and can't be used without a new 74HCT157.
-- Left on the main board: decide line 5 (one reading on the amp), finish insulating, the acceptance tests, then one
-  power-up.
-- The owner's condition (2026-12-18): about €150 spent; nothing more is invested unless writing to the display is
-  still possible, nothing goes back in before the amp works fully, and every change must be provably harmless to
-  the amp.
-- A new board, rev 3 (now 3.2), is designed and will not be ordered by the owner (2026-12-23); its files are there for
-  anyone who wants to build one, never tried: `interposer-rev3.md`. It fixes the three errors by
-  design, drops the pressers and the taps, and is smaller with four M3 holes.
-- First, the amp is used for a few days as repaired. The six-wire bridge for state and control (decided 2026-12-21)
-  may go in before the board; it uses no line 4.
-
-## What the board is for, and where each purpose stands
-
-Assessed on 2026-12-21 against what the repair showed of the circuit. Likelihoods are estimates, each with the
-reading that settles it.
-
-| Purpose | Stands | Likelihood | Settled by |
-|---|---|---|---|
-| Pass the display's lines and leave the amp as without the board | Possible once line 5 is settled | 85–95 % | Acceptance test; the connection test in the amp with both flats seated |
-| U1 still works after 2026-12-14 | **Yes** (measured 2026-12-22: the display shows the main board's screens with the board in, and every screen passes through U1) | — | — |
-| Read the screens, IR, temperature, line 18, VOLUME | **Done through this board** on 2026-12-14 | > 90 % | — |
-| Read SOURCE | **Done** 2026-12-22 (`board.Gated`, requirement 8): `GET /board` `source`, 1 / 1 at rest. Not yet seen turning | high | The owner turns SOURCE; the recorder's `src` events |
-| **Write to the VFD** | **Works** (2026-12-22): three shows of 5 s, S switched in the gap after a screen and back, the owner saw all three; the main board's text back each time. Then the owner's names held on the display, clean once every send started in a gap | — | Still to see: hours of use with no stray character |
-| Press DIRECT | **Works** (2026-12-22): two pulses of 150 ms, the display showed `Direct off` then `Direct on` | — | — |
-| Press ON/STBY, DIM, MONO, ◄◄, ►► | **DIM: no** (one pulse 2026-12-22, no brightness frame, owner saw no change). The pressers pull to ground; these buttons return through line 5, which is ground on neither board. MONO not tried, likely the same. ON/STBY, ◄◄, ►► are on the remote | DIM < 10 %, MONO 10–30 % | Each button's second leg against line 5 and against M, unplugged |
-
-Why writing is plausible (inferred): the protocol is decoded (`protocol.md`); U1 only chooses the source and gives the
-display to the main board while S is low. What can go wrong: the tube's exact controller is not known; U1's
-decoupling is weaker than designed (an electrolytic about 4 cm away behind 47 Ω); S switching can give a short pulse
-(review 3, #8). While S is on the Pico the main board's own frames (DIM, brightness, volume) don't reach the display,
-so the writer has to pass them on.
-
-Why the pressers are in doubt: on 2026-11-07 only ON/STBY's ground-side leg beeped with a flat pin, pin 5. If the
-buttons connect their line to line 5 and the microcontroller reads them by pulling line 5 low, pulling the line to
-ground works like a press. If it drives the button line and reads line 5, the presser does nothing and loads a driven
-pin (about 10 mA through 470 Ω). A weak hint for the first case (inferred): on 2026-12-14 the amp went from standby to on
-with the board grounding line 5 (whether by the panel key or the remote is not recorded). The guide `interposer-fix-guide/` (step 4) leaves open taking the six 470 Ω
-(R27–R32) off, which makes the board read and write only.
+What is open in the firmware is in `plan.md`. **No other board will be made** (owner, 2026-12-23): rev 3.2 is a design
+for anyone who wants to build one (`interposer-rev3.md`). The spare rev 2.2 board can't be used as it is (below).
 
 ## The board as it is now
 
@@ -82,7 +42,7 @@ with the board grounding line 5 (whether by the panel key or the remote is not r
 | **U1 fed from line 18** | D1's anode (the C3 end; TP9's pad came off while soldering) → orange wire → 47 Ω (read 46.9) → yellow wire looped over J1 → capacitor node → orange wire under tape → U1 pin 16 | Done, measured |
 | **U1's decoupling** | A 0.1 µF 50 V electrolytic, not the 100 nF ceramic designed, about 4 cm from U1 on two wires to pins 16 and 15. Polarity checked by eye only | Done. Move it to U1, or use a 100 nF ceramic, if writing glitches |
 | **Line 5 off ground** | J1 leg 5 and J2 leg 17, the same way as line 17 | Done 12-22 on the finished board: line 5 is not ground on the display side either (`measurements.md`). Checked through the J1 flat: owner reports every reading as expected |
-| Insulation | The wire tip under D1 trimmed and covered; the yellow loop taped; every bare end covered (nail polish on pads) | **To finish** |
+| Insulation | The wire tip under D1 trimmed and covered; the yellow loop taped; every bare end covered (nail polish on pads); the back covered | Done 12-22 |
 
 So **U1 is powered from the standby 5 V and stays on in standby**, like the tube's own logic (joint G is line 18).
 The design kept U1 off in standby to protect the tube; with both on one rail that reason is gone. It also makes the
@@ -95,7 +55,7 @@ line 4 rises.
   Pico in its socket but unpowered (D1 open or its regulator dead), GP5's clamp diode would hold line 4 near 0.6 V and
   the display would go dark; nothing would burn. Decided 2026-12-21: **R12 stays** (removing a 0603 between U1 and
   the socket risks more than that unlikely fault). Without the Pico, R12 connects to nothing.
-- The six pressers (Q1–Q6, R27–R32): fitted, never driven. See "What the board is for".
+- The six pressers (Q1–Q6, R27–R32): fitted; all held at 0 when idle. DIRECT's is the only one pressed ("Status").
 - Lines 19 and 20 on the board's ground: real grounds (0.8 Ω to CN5 `DGND`, measured 2026-12-21).
 
 ### Where things are on the board
@@ -136,46 +96,7 @@ that, flat contacts and connector included.
 | 12-19/20 | Display board on J2, at the J1 flat's free end: 17–20 / 4–20 / 18–4 | `1` / **10.06 kΩ** / `1` |
 | 12-19/20 | Anchors: J1 flat position 18 beeps with D1's end, 19 with ground; J2 flat position 4 beeps with D1's end, 3 with ground | as expected |
 | 12-19/20 | J1 4 ↔ J2 18 / J1 4 ↔ J2 4 | low / `1` |
-| — | Acceptance test 5.2 (every J1 position to ground), 5.3 (every line end to end), 5.4 (neighbours) | **Not done yet** |
-
-## What is left, in order
-
-Steps 1 and 4 are on the bench page `connection-test-guide/` (https://claude.ai/artifact/9EsW9vX67YkV22QMqYPuTz).
-That page also takes a reference first: ten readings on the amp as it is, with the original flat. Step 4 repeats the
-same ten readings with the board in and compares each one to the reference, so no expected value has to be guessed.
-
-1. **Line 5 on the display side** (on the amp, not the board). Unplugged, original flat loose from CN8 only, 200 Ω:
-   contact 5 of the free end against joint M (count from contact 18, which beeps with joint G; 19 and 20 beep with M).
-   - About the leads' value: line 5 is ground on the display side, as in the original amp. The board may keep it on
-     ground; nothing more is lifted, and the pressers' model is right (the buttons return to ground).
-   - `1` or a high value: lift J1 leg 5 and J2 leg 17 and join them by a wire, as for line 17.
-
-   The line 5 reading of 2026-12-21 on the bare main board (`1` to every ground) does not answer this: something
-   outside the main board made line 5 beep with the chassis in November.
-2. **Finish the board**: the wire tip under D1, the yellow loop, every bare end insulated.
-3. **Acceptance test on the bench** (`interposer-fix-guide/`, step 5): 5.2, 5.3, 5.4, no Pico, no power.
-4. **Connection test in the amp, unplugged, without the Pico**: both flats seated as they will stay, the board on dry
-   cardboard. The same ten readings as the reference, on 200 Ω:
-   - R150's two ends against I and against G (line 4 and, inferred, line 18 end to end);
-   - joint 19 against M and against G (line 17 to ground, and line 17 to line 18);
-   - G against M, I against M, I against G;
-   - M against PHONO GROUND.
-
-   Then the board's GND pad against M and against PHONO GROUND. A through-path may read up to 4 above the reference,
-   and an open path must stay `1`.
-
-   Line 17 against ground is **not** expected to read `1` with everything connected: R46 (10 Ω) and the winding are
-   behind it (inferred), and in November it beeped with the chassis. What matters is that it matches the reference
-   and doesn't drop to the leads' value.
-
-   Not covered: lines 1–3 go through U1, which is unpowered, and lines 6–16 and 21 have no point on both sides; the
-   bench acceptance test covers them. No connector leg is probed. Any change to a flat afterwards voids the test.
-5. **U1**, either on the bench (the Pico on USB sets fixed levels on lines 1–3, read at J2 with the meter) or at the
-   first power-up. Never by feeding line 18 in the amp: that rail feeds the microcontroller, the tube's logic and
-   the IR receiver.
-6. Insulating sheet on the back, a hold that leaves the amp untouched (draft: `hardware/interposer-mount/`). One
-   power-up: no speakers, hand on the plug.
-7. Firmware: the writer, then each presser with the owner at the panel.
+| 12-22 | Acceptance test: every J1 position to ground, every line end to end, neighbours | as expected; the figures are in `measurements.md`, "The interposer, 2026-12-22 and 23" |
 
 ## Rules for this board
 
@@ -183,7 +104,8 @@ same ten readings with the board in and compares each one to the reference, so n
 - Before powering anything from an amp line: its source and what current it can give, not its voltage.
 - A line is not ground because it beeps with the chassis.
 - Any change to a flat voids the connection test: repeat it.
-- The board goes in only after every step above, the amp working fully, and with the owner's go-ahead.
+- The board goes (back) in only with the amp working fully, after the bench acceptance test (`interposer-fix-guide/`, step 5)
+  and the connection test with both flats seated (`connection-test-guide/`), and with the owner's go-ahead.
 
 ## Firmware requirements
 
@@ -207,89 +129,10 @@ same ten readings with the board in and compares each one to the reference, so n
     showed wrong characters).
 11. **The wait for that gap runs with interrupts ON.** They go off only to start the frames, after checking the gap
     is still there (`glass._gap_send`). With them off for the whole wait (up to 80 ms when no screen came), the
-    meters starved the Wi-Fi: updates failed, and the Pico was lost (below).
+    meters starved the Wi-Fi and updates failed (`history/pico-lost-2026-12-22.md`).
 12. No meters for 90 s after the Pico starts, nor for a minute after any request to `/update`.
 
-## The Pico lost, 2026-12-22
-
-**What happened (measured):** with the live meters running, four updates over Wi-Fi in a row lost their answers.
-Firmware `58a8e122` was confirmed with the meters off. A fifth update, sent with the meters on at about 20:08, never
-finished. The Oceano's log shows the Pico's last answer at 20:08. From then on it was on no address of the network,
-not after the owner switched the amp off at its rear switch, and not after 10 minutes unplugged. Nothing else changed:
-the amp played on normally, showing its own input names.
-
-**Why the Pico didn't come back (measured over USB, the same evening):** the fifth update had been applied
-(`update.json`: version `4e7f7639` on trial, "boots": 0), but no boot of it was ever recorded, and there was no
-`crash.txt`. On the root of the flash was a file `time.mpy` of 282 bytes holding **the settings** (`settings.json`
-with the meters off): a save of the settings had come out under that name. MicroPython took it for the `time` module,
-so `main.py` died at `import time`, on its first lines, at every boot: before the Wi-Fi, before counting the boot,
-before going back. Running `import main` by hand showed `ValueError: incompatible .mpy file`.
-
-**How a save came out as `time.mpy` (found 2026-12-22, late; reproduced on the computer with MicroPython 1.29.0's
-own file system code, `firmware-base/repro_flash_names.py`):**
-
-- MicroPython runs a timer's callback in the middle of the program's file operations too: on the Pico, after every
-  block of flash it reads, erases or programs (measured in its source, `ports/rp2/rp2_flash.c`).
-- It builds every relative path ("settings.json.tmp") in **one buffer the whole file system shares**, and littlefs
-  works from a pointer into it (`extmod/vfs_lfsx.c`, `make_path()`).
-- An `import time` statement looks for `time.py` and `time.mpy` on the flash **every time it runs**, even with the
-  module long loaded (`py/builtinimport.c`: in 1.29 `time`, `machine`, `os`, `json`, `socket` are "extensible", looked
-  up on the file system first). That look-up writes "time.mpy" into the shared buffer.
-- The meters' timer (`glass._fire`, about 20 times a second) called `writer._send()`, which had `import time` inside
-  it. So while the meters ran, any file the program wrote could have its name swapped mid-operation. The app turned
-  the meters off, the settings were saved, and the new file was created as `time.mpy`. Measured on the copy of the
-  flash: `time.mpy` holds the settings with the meters **off**, `settings.json` still the ones with them **on**.
-
-The reproduction fires a callback once at each of the 1641 flash accesses of one save: with `import time` in the
-callback, 42 of them end wrong, 19 with exactly these two files; with a callback that touches no file, none; with
-absolute paths in the program, none. It also leaves names that are **listed but can't be found** (the directory is
-sorted, and a name filed in the wrong place hides others): what `new/` showed that night, ENOENT on every PUT.
-
-The meters brought it out (commit 6502d7a, 19:28), but the same fault was in every bridge since 2026-12-16: the
-watchdog's timer (`wifi._look`) ran `from machine import mem32` four seconds into any stall of the loop, and applying
-an update is one (the files are copied in one go). Inferred, not measured: that is what refused two updates with
-ENOENT that afternoon (`measurements.md`, 15:22 and 15:37).
-
-**Two rules since, each enough by itself (`firmware/flash.py`):** nothing a timer runs touches the file system, no
-import statement included (`tools/test_timers.py` follows every callback through the code; the tests watch the
-meters' timer as it fires); and every path the program gives the file system is absolute (`at()`), which MicroPython
-hands to littlefs as it is. Every file the Pico held is kept on the computer (`diag-logs/pico-lost-2026-12-22/`, not
-in git: it has the Wi-Fi password).
-
-**Recovered over USB (2026-12-22, ~21:30):** the Pico out of its socket, on the computer only; `time.mpy` moved to
-`stray/`; the whole `firmware/` copied (every file's hash checked), the meters off in the settings, `update.json`
-"ok". `import main` ran it: on the Wi-Fi at once, version `4533a3d2`.
-
-**Lost again the same night, recovered 2026-12-23 (measured over USB, out of the amp):** the root listed 25 entries
-that could not be found by name, `main.py` among them, and `time.mpy` was listed again. With no `main.py` nothing ran
-at power-on, so the Pico was on no network. The flash was copied whole (`diag-logs/pico-lost-2026-12-23/`, not in git:
-it has the Wi-Fi password), reformatted, and given the new `main.py` and firmware `a5dee70e`; settings, counters and
-Wi-Fi were put back. On the bench: 60 saves of the settings with reads in parallel, a full update over Wi-Fi
-(confirmed in 35 s) and the rescue after six real power cycles (`send.py --rescue`) all passed, with no damaged name.
-Not covered there: the meters do not run without the amp, so the fix for the cause is still to be seen working in it.
-
-**Fixed in the firmware (2026-12-22):**
-
-- the meters' wait for the gap runs with interrupts on (requirement 11), gives up after 30 ms, and starts a few ms
-  before the gap instead of 12;
-- no meters at start-up or during an update (requirement 12);
-- `main.py` imports its built-ins with the flash off `sys.path`, so no file can stand in for them, and moves any
-  `.mpy` or built-in-named file to `stray/` at every start;
-- `main.py` (shared base) counts boots that never get healthy, whatever the version: the 3rd goes back to `old/`,
-  the 6th starts a rescue that only joins the Wi-Fi and takes files (`tools/send.py --rescue`). This `main.py`
-  reaches the Pico only over USB, so it goes on in the recovery below.
-
-**Recovery, at the bench (the owner's decision when):**
-
-1. Amp in standby and unplugged. The Pico's VSYS is fed by the amp: **never connect its USB while that wire is on**.
-2. Open the amp and disconnect the Pico's 5 V (VSYS) from the amp, or take the board out.
-3. Pico on the computer by USB only. Read `crash.txt`, `update.json`, `health.json` and the file list
-   (`.venv/bin/mpremote fs ls`); keep a copy of the flash's files before changing anything.
-4. Copy `firmware/main.py` and the whole `firmware/` folder over USB; check `wifi.json` is still there.
-5. Off USB, VSYS back on, amp closed; the Pico should be on the network within a minute (`tools/send.py --status`).
-6. The meters stay off (`vu.on` false in the settings) until the owner has watched a full start with them on.
-
-### What the firmware uses of the board (2026-12-14)
+## What the firmware uses of the board
 
 | On the board | Firmware | State |
 |---|---|---|
@@ -297,9 +140,8 @@ Not covered there: the meters do not run without the amp, so the fix for the cau
 | U2, the temperature (GP20, GP21) | `board.py` | Read every 2 s: `temperature_c` in `/state`, `GET /temperature` |
 | Line 18 (GP26) | `board.py` | Read every 2 s: `GET /board` |
 | VOLUME's two lines (GP27, GP28) | `board.py` | Read on `GET /board` only. Each line swings ~0.3 to ~3.2 V as the knob turns (2026-12-14) |
-| Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing until seen right in both states |
-| GP7–GP16 held low from the start (rule 7) | `hold.py`, imported first by `ponte.py` (on the Pico since 2026-12-22) | The owner keeps the pressers fitted (2026-12-22): with line 5 not ground their model is more in doubt, so nothing drives them; held low, E9 can't turn one on |
-| The six pressers (GP11–GP16) | none | Not written. The buttons' lines have never been measured powered (the "3 to 10.5 V" once written here was a misreading of the November resistances, 3.00 to 10.4 kΩ) |
+| Line 6, the standby flag (GP17) | `power.py` | Shown in `GET /power`; decides nothing. Seen right in both states on 2026-12-22 |
+| GP7–GP16 held low from the start (rule 7) | `hold.py`, imported first by `ponte.py` | Held low, erratum E9 can't turn a presser on |
 | U1's I1 inputs, the writer (GP7–GP9) | `writer.py` | Frames with the main board's timing, read back from the same pins; dry runs (`POST /writer?dry=1`) only while the display is the main board's |
 | U1's S (GP10) | `glass.py` (the keeper, PIO2 SM 2) | A PIO program owns S: it switches only in the gap after a screen, holds it for a 400 ms lease the program renews every 50 ms, and gives the display back by itself, in a gap, when the lease runs out. Taken only while there is something of the Pico's to show (a renamed input, the welcome, `POST /writer?show=1`, a brightness), and only after 10 screen lines since the amp came on (its start-up frames). `POST /writer?mirror=0` gives it back until the Pico restarts |
 | The pressers (GP13, GP15, GP16: MONO, DIM, DIRECT) | `panel.py` | `POST /panel?key=…`: a 150 ms pulse that always ends at 0, one at a time, amp on only; the display read back. Only DIRECT is proven and offered in `/device` (group `panel`). ON/STBY, ◄◄, ►► left to the remote |
@@ -332,8 +174,7 @@ Not covered there: the meters do not run without the amp, so the fix for the cau
 ## The design as fabricated (rev 2.2, 2026-12-02)
 
 The KiCad files, the fab files and the netlist below are rev 2.2 **as made**. The rework is by hand and is not in
-them. Do not order this board again as it is: a rev 3 would power U1 from line 18, take lines 5 and 17 off ground,
-and use line 4 as a high-impedance input only.
+them. **Do not order this board**: rev 3.2 corrects its errors (`interposer-rev3.md`).
 
 ### Blocks (rev 2.2; the rework's changes marked ✱)
 
@@ -348,7 +189,7 @@ and use line 4 as a high-impedance input only.
  line 4 ──► C1 to GND, 1 kΩ ──► GP5           (designed: also U1 VCC ✱ removed)
  line 18 ──► D1 B5819W ──► Pico VSYS;  20k/10k ──► GP26;  ✱ 47 Ω ──► U1 VCC, 0.1 µF to GND
  line 17 ✱ J1 leg 17 ── wire ── J2 leg 5, off GND   (designed: on GND)
- line 5      on GND (designed); to be decided ✱
+ line 5  ✱ J1 leg 5 ── wire ── J2 leg 17, off GND   (designed: on GND)
  line 21 (IR) ◄──220 Ω── GP6 (open drain)
  line 6 (standby flag) ──4.7 kΩ──► GP17
  lines 7–12 (buttons) ◄──470 Ω── Q1–Q6 BSS138 to GND ◄── GP11–GP16
@@ -372,7 +213,7 @@ and use line 4 as a high-impedance input only.
 - **Power from line 18** (4.82 V standby, 5.03 V on, no dip under commands, with the Pico on it, 2026-12-02). D1 stops
   USB's 5 V from feeding line 18 when a cable is in the Pico. C2 (10 µF) and, behind D1, C3 (22 µF).
 - **Pressers through 470 Ω** to ground: the board never shorts a line hard. Against a 10 kΩ pull-up the line still
-  reaches ~0.2 V. Whether pulling to ground is a press: see "What the board is for".
+  reaches ~0.2 V. Which buttons that presses: "Status".
 - **Knobs read, never driven**: VOLUME through 200k/100k into the ADC (not 5 V-tolerant), SOURCE through 100 kΩ.
 - **Temperature**: LM75B in SOIC-8, top-right, away from the Pico.
 
@@ -382,7 +223,7 @@ and use line 4 as a high-impedance input only.
   a logic line behind 10 kΩ (R150) and can give a fraction of a milliamp: U1 could never run from it, and its supply
   pin dragged line 4 down.
 - **Lines 5, 17, 19, 20 on the board's ground**, because all four beeped with the chassis on 2026-11-07. Line 17 is
-  `ACC16.5V`, the display supply's 14 V AC feed; line 5 is not ground on the main board.
+  `ACC16.5V`, the display supply's 14 V AC feed; line 5 is not ground on either side.
 
 ### Netlist (as fabricated)
 
@@ -407,10 +248,11 @@ three channels are identical, so only the names and the firmware's pin order cha
 | L15, L16 | J1.n, J2.(22−n); R36, R37 (100 kΩ) → GP18, GP19 | |
 | L18 | J1.18, J2.4, D1 anode, C2 (10 µF) to GND, R42/R43 (20k/10k) → GP26, TP9 | **+ 47 Ω → U1.16, 0.1 µF to U1.15 (GND)**; TP9's pad lifted |
 | L17 | (on GND in the design) | **J1.17 ↔ J2.5 by a wire, both pads off** |
+| L5 | (on GND in the design) | **J1.5 ↔ J2.17 by a wire, both pads off** |
 | VSYS | D1 cathode, Pico 39, C3 (22 µF), C4 (100 nF) to GND | |
 | 3V3 | Pico 36, U2.8, C5 (100 nF), R44, R45 (4.7 kΩ) to GP20, GP21, J3.2 | |
 | L21 (IR) | J1.21, J2.1, R26 (220 Ω) → GP6, TP10 | |
-| GND | Lines 5, 17, 19, 20 at both ends: J1.5, J1.17, J1.19, J1.20 and J2.17, J2.5, J2.3, J2.2; J1, J2 mounting pads; U1.8, U1.15, U1.13, U1.14; Q1–Q6 sources; U2.4–7; Pico GND; R46 (0 Ω) to AGND; J3.1; TP11 | **17 off**; 5 to decide |
+| GND | Lines 5, 17, 19, 20 at both ends: J1.5, J1.17, J1.19, J1.20 and J2.17, J2.5, J2.3, J2.2; J1, J2 mounting pads; U1.8, U1.15, U1.13, U1.14; Q1–Q6 sources; U2.4–7; Pico GND; R46 (0 Ω) to AGND; J3.1; TP11 | **5 and 17 off** |
 | Straight | J1.n ↔ J2.(22−n) for n = 4–21 | |
 
 U1.12 (4Y) and U2.3 (O.S.) are not connected.
@@ -517,11 +359,3 @@ Told in full in `history/fault-finding-2026-12.md` and `repair-2026-12.md`; the 
 The design named line 1 chip select. Readings of 2026-12-13 and a capture through the board on 2026-12-14 settled it:
 **line 1 = data, 2 = clock, 3 = chip select**. The reader takes this order since 2026-12-14 (`firmware/display.py`,
 `Sniffer(cs=2, data=0)`; tests `tools/test_clocked_bus.py`, `tools/test_screen.py`).
-
-### Ideas the board allows (not decided)
-
-- Listening on the IR line (GP6): learn the remote's other keys; let any remote drive the other devices.
-- Now playing on line 2, from the bridge linked to each input.
-- Looking after the VFD: blanking or dimming after a while; levels between DIM's three (`0x50` takes a level byte).
-- Heat warnings or the sleep timer's countdown on the display.
-- What the board cannot give: a VU meter (no audio input, no ADC left), MONO's state, headphones coming out.

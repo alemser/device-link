@@ -3,9 +3,6 @@
 Custom text on the front display of the **Acoustic Solutions SP103** amplifier, with a **Raspberry Pi Pico 2 W**
 sitting between the original controller (T9311) and the display (16x2 LCD, HD44780).
 
-This was the `sp103-mod` repository (before that `sp103-display-proxy`) until 2026-11-17, when it moved into device-link
-as `devices/sp103`, as its latest version only: the old history was left behind.
-
 - The controller and the amp's functions stay original. The Pico changes what the display shows: "TUNER" becomes
   "Rega Planar 2", and so on.
 - The Pico publishes the amp's state (volume, input, menus) on the network (`docs/api-state.md`), in the DeviceLink
@@ -21,7 +18,6 @@ as `devices/sp103`, as its latest version only: the old history was left behind.
   app's Source page. A linked device that starts playing with the amp in standby turns the amp on and, if the owner
   wants, puts it on that input (`firmware/wake.py`, since 2026-12-16; both switches are off until turned on there).
 - The remote control keeps working, and groove-rig still controls the amp through the Broadlink.
-- The display no longer shows a clock in standby: the standby clock was removed on 2026-11-16.
 
 ## How it works
 
@@ -42,6 +38,13 @@ Function button ◄──(GP0 reads, GP1 pulls to 0 only)── Pico 2 W
    imitates the Function button (`firmware/panel.py`). `firmware/control.py` combines the two for direct settings.
 5. The Pico is powered by the amp itself (5 V from display pin 2, also in standby) and updated over Wi-Fi.
 
+## Its own app
+
+`android/sp103` ("SP103" on the phone) is drawn like the amp's front as its owner painted it, satin black: the green
+display dot by dot, the aluminium Control knob, the six input buttons, Function and Power. Its Sound page holds what the
+amp keeps behind Function (bass, treble, balance, loudness, speakers); its Display page the input names, the boot and
+about screens and the VU meter, drawn from the bridge's own list (`GET /settings/fields`); its Source page the links.
+
 ## Usage
 
 | What for | How |
@@ -51,7 +54,7 @@ Function button ◄──(GP0 reads, GP1 pulls to 0 only)── Pico 2 W
 | Control the amp | the app (power, volume, input, tone, loudness, speakers), or `curl -X POST "http://sp103.local/control?target=bass&dir=up"` (`docs/api-state.md`) |
 | See the bus | `curl http://sp103.local/status` (the counters) and `curl http://sp103.local/bus` |
 | Download the log | `curl http://sp103.local/bus.csv` |
-| Set up or change the Wi-Fi network | no cable: join the Pico's `DeviceLink-SP103-XXXX` network (password `amplink-setup`) and open `http://192.168.4.1/` (`docs/wifi.md`) |
+| Set up or change the Wi-Fi network | no cable: join the Pico's `DeviceLink-SP103-XXXX` network (password `amplink-setup`) and open `http://192.168.4.1/` (`firmware-base/wifi.md`) |
 | Update the Pico's program | `python3 tools/send.py`, or from the app once a release is published (`python3 tools/send.py --publish`) |
 | Test on the computer | `python3 tools/test_proxy.py` (and the other `tools/test_*.py`); the bridge: `cd relay && make test` |
 
@@ -63,8 +66,7 @@ Function button ◄──(GP0 reads, GP1 pulls to 0 only)── Pico 2 W
 | [`docs/api-state.md`](docs/api-state.md) | The contract for `/state`, `/events` and the `/control` and `/ir` routes (amp state and commands) |
 | [`docs/vu.md`](docs/vu.md) | The VU meter: the bridge, the protocol, what the display shows, the settings |
 | [`docs/relay-setup.md`](docs/relay-setup.md) | **Installing the bridge** on a board: do it when moving the capture to another board or flashing a new image |
-| [`docs/wifi-update.md`](docs/wifi-update.md) | Updating the Pico over Wi-Fi, with automatic rollback |
-| [`docs/wifi.md`](docs/wifi.md) | Setting up the Pico's Wi-Fi without a cable (its own network) and finding the Pico on the network without a fixed IP |
+| [`docs/measurements.md`](docs/measurements.md) | Readings on this unit: the noise on PHONO |
 | [`docs/protocol.md`](docs/protocol.md) | How the controller talks to the display: commands, screens and the electrical side |
 | [`docs/bench-wiring.md`](docs/bench-wiring.md) | Spare display on the bench (same 4-bit wiring as the amp's display) |
 | [`docs/analyzer-wiring.md`](docs/analyzer-wiring.md) | Pin map of the LCD and the T9311, logic analyser wiring |
@@ -73,12 +75,8 @@ Function button ◄──(GP0 reads, GP1 pulls to 0 only)── Pico 2 W
 
 ## Folders
 
-- `firmware/`: the Pico's program (MicroPython). `main.py` and `secrets.py` only go over the cable; the Wi-Fi network lives in
-  `wifi.json`, written through the Pico's setup network.
-  - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`, `udp.py`,
-    `listeners.py` and `backlog.py`, plus `tools/send.py`, `tools/test_wifi.py` and `tools/test_listeners.py`. Change them there and
-    copy with `python3 firmware-base/copy_base.py --all` from the repository's root (it keeps this `main.py`), never here. `main.py` stays this
-    project's own (it imports `escuta.py` and shows errors on the LCD).
+- `firmware/`: the Pico's program (MicroPython). Which files are copies of the shared base, how to test, install and
+  update: [`firmware-base/README.md`](../../firmware-base/README.md).
   - `device.py` (`/device`, contract `api` 2) describes the amp to the app: the device, its state and its remote.
     `config_page.py` (the page at `/`) and `settings.py` (`/settings`) are the SP103's own display configuration,
     outside the contract. `GET /status` gives the counters.

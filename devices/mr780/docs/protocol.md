@@ -1,7 +1,7 @@
 # The display's protocol
 
 What the main board sends to the VFD (2 lines × 16 characters) on the three data lines of the flat, read by the Pico
-on GP2–GP4 (`docs/history/bench-log-2026-11.md`, "the esperas"). Decoded on 2026-11-23 from the captures in `captures/`, with the
+on GP2–GP4 (`history/bench-log-2026-11.md`). Decoded on 2026-11-23 from the captures in `captures/`, with the
 amp on, after the warm-up.
 
 ## The lines
@@ -53,9 +53,19 @@ it for `GET /display` only. `GET /display` lists any other frame that isn't a li
 
 **At power-on** (2026-12-22, the first time the Pico was running when the amp left standby), four frames that are not
 line writes, once each: `6c`, `70`, and two of 18 bytes, `a0 00 20 00 20 00 20 10 08 10 10 08 08 14 2a 14 22 22` and
-`20 00 00 00 00 00 00 00 10 08 10 10 08 08 14 2a 14 22 7f`. What each does is not known; the two long ones look
-like character patterns (inferred). A writer must not take the display before they have gone by, and never sends
-them itself.
+`20 00 00 00 00 00 00 00 10 08 10 10 08 08 14 2a 14 22 7f`. The two long ones
+load custom characters (below); what `6c` and `70` do is not known. A writer must not take the display before they
+have gone by.
+
+## Custom characters
+
+Measured on the tube on 2026-12-22, with the owner's photos: **each line has 8 of its own**, codes 0 to 7.
+
+- A frame of `0xA0` (line 1) or `0x20` (line 2), the first character's number, then 5 bytes per character, one per
+  column from the left, bit 0 the top row. Three characters fit in one frame.
+- Codes 8 and up are the tube's own symbols.
+- A frame sent right after one of these lost bits: one packet per gap between the amp's screens.
+- They stay in the tube until the amp's next power-on.
 
 ## Screens seen
 
@@ -102,7 +112,7 @@ In the amp's cycle order, with `firmware/device.py`'s ids (all seen on 2026-11-2
 - Bluetooth with a phone connected, DAB and FM with a station playing.
 
 Nothing on the display (2026-11-23, on AUX 1 and USB): the BASS, MID, TREBLE and BALANCE knobs (analogue, as
-`docs/plan.md` expected), MONO, the remote's ◄◄ and ►►, and unplugging the headphones. So the headphones are not in
+the photos suggested), MONO, the remote's ◄◄ and ►►, and unplugging the headphones. So the headphones are not in
 `/state`: the display tells when they go in, never when they come out (owner, 2026-11-23).
 
 The VOLUME knob shows on line 2 like the volume keys, one step per click: `Volume  -37dB` up to `Volume  +02dB` (it goes further: `+06dB` on 2026-12-15, the top not found), through

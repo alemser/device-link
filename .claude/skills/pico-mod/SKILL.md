@@ -97,13 +97,8 @@ The steps, in order:
 - **A PIO program ends at the instruction before `wrap()`.** Never jump to a label placed after the last
   instruction: the state machine runs on into whatever sits next in the PIO's memory, with this program's pins (the
   MR 780's writer ran the IR sender's code and released two pins, 2026-12-22). A test interpreter must fail on it.
-- **Nothing a timer or interrupt runs touches the file system, and an import statement does.** MicroPython runs
-  the callback in the middle of the program's file operations, and builds relative paths in one shared buffer: an
-  `import time` inside a function the callback reaches (it looks for `time.mpy` on the flash every time it runs)
-  renames the file being written. The MR 780's settings were saved as `time.mpy` that way and the Pico was lost
-  (2026-12-22); a write from a timer probably corrupted the SP103's file system. So: imports at the top of the
-  module for anything a callback reaches, notes kept in RAM or registers and written from the loop, and every path
-  through `at()` (`firmware/flash.py`). `tools/test_timers.py` checks both in every bridge; it must pass.
+- **Nothing a timer or interrupt runs touches the file system, an import statement included, and every path is
+  absolute**: `firmware-base/README.md`, "Rules for a bridge's program". `tools/test_timers.py` must pass.
 - **lwIP:** `backlog.py` reads offsets of MicroPython 1.29.0. A new MicroPython means rechecking them
   (`backlog.readable` in `/wifi` falls to 0). The base's watchdog and `/wifi` health are the first place to look
   when a bridge goes quiet.

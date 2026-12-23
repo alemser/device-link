@@ -115,8 +115,8 @@ The transmit power stepped down, 6 s each, in one recording:
 
 - By ear, the turntable back on PHONO and the board at 1 dBm (the owner, about 12:00): PHONO sounds right; a
   hiss of the same kind is heard only with the volume at its maximum.
-- The owner wants this board kept at low power for good. The requirement is written in groove-system
-  (`docs/hardware.md`, "oceano-5631"; pull request 42 there).
+- The owner wants this board kept at low power for good. The requirement is written in groove-system's
+  hardware page ("oceano-5631"; pull request 42 there).
 - A small service on the board keeps it there since 12:14 (`oceano-wifi-txpower.service`, with the owner's
   yes): every minute it sets 1 dBm if the board reads anything else. Checked by setting 4 dBm by hand: 1 dBm
   was back within a minute. Not checked: a real restart of the board, which was not done while a record played.

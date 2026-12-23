@@ -1,7 +1,7 @@
 # MR 780: the circuit, as far as it is known
 
 No service manual or schematic of the MR 780 is public. This page is what the owner's readings on this one amp
-established between 2026-11-07 and 2026-12-21. Read it before touching or connecting anything.
+established between 2026-11-07 and 2026-12-23. Read it before touching or connecting anything.
 
 Every statement is one of:
 
@@ -17,7 +17,7 @@ Picture paths are relative to this folder.
 1. **Line 4 is not a supply.** It reads 4.78 V with the amp on, but through 10 kΩ resistors. It can feed nothing, and
    nothing may drive it.
 2. **Line 17 is not ground.** It beeped with the chassis in November, and it carries the display supply's **14 V AC**.
-3. **Line 5 is not ground on the main board**, although it also beeped with the chassis with everything connected.
+3. **Line 5 is not ground on either side** (main board and display board, measured apart), although it also beeped with the chassis with everything connected.
 4. A beep with the chassis does not make a line a ground, and 5 V on a line does not make it a supply. Look at the
    name at its connector, and at what it can deliver.
 
@@ -47,7 +47,7 @@ left end with the amp's front towards you, the side away from Q11. The original 
 | 2 | Display clock | ~0.1 V | averages 4.04 V | Measured, same capture |
 | 3 | Display chip select | ~0.1 V | averages 3.66 V | Measured, same capture |
 | 4 | Display enable or reset, a logic line | 0.02 V | 4.78 V | Level measured, role inferred. See "Line 4" |
-| 5 | Return of ON/STBY's button (it beeps with that button) | | | Beeped with the chassis fully assembled; **open on the bare main board**. Where it meets ground: not known |
+| 5 | Return of ON/STBY's button (it beeps with that button) | | | Beeped with the chassis fully assembled; **open on the bare main board and on the display board**. Where it meets ground: not known |
 | 6 | High only in standby, probably the standby LED | 3.17 V | 0.12 V | Level measured, role inferred |
 | 7 | ON/STBY button | | | Measured |
 | 8 | ►► button | | | Likely |
@@ -56,7 +56,7 @@ left end with the amp's front towards you, the side away from Q11. The original 
 | 11 | DIM button | | | Measured |
 | 12 | DIRECT button, straight to ground when pressed | | | Measured |
 | 13, 14 | VOLUME, a two-contact encoder | | 0.3 to 3.2 V | Measured through the interposer |
-| 15, 16 | SOURCE, a two-contact encoder | | | Measured |
+| 15, 16 | SOURCE, a two-contact encoder | | both high at rest | Measured |
 | 17 | **`ACC16.5V`, the display supply's AC feed** | | 14 V AC, 0 V DC | Measured |
 | 18 | 5 V, always on: tube logic, remote receiver | 4.8 V | 4.8 to 5.0 V | Measured |
 | 19, 20 | Ground | 0 | 0 | Measured |
@@ -160,7 +160,7 @@ Voltages at CN5, CN4 and CN3 were never measured.
 
 - REC OUT is before the volume: with the display dark and the headphones silent it still played normally.
 - DC at the speaker terminals, amp on, no speakers: **0.01 and 0.02 V** (2026-12-21).
-- The relay clicks when the headphones go in and come out.
+- The relay clicks when the headphones go in and come out, and the display shows `PHONES` when they go in.
 - Power-on: one click, then a second after about 30 s.
 
 ## Measuring on this amp

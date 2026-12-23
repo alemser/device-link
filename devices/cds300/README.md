@@ -1,16 +1,12 @@
 # CD-S300 (devices/cds300)
 
-The third modified device, after the SP103 (`devices/sp103`) and the MR 780 (`devices/mr780`): the **Yamaha CD-S300**
-CD player. A Raspberry Pi Pico 2 W inside it reads what its display shows, publishes the state on the network, and
-controls it over Wi-Fi by sending the remote's codes down a wire.
+The **Yamaha CD-S300** CD player with a Raspberry Pi Pico 2 W inside: it reads what the display shows, publishes the
+state on the network, and controls the player over Wi-Fi by sending the remote's codes down a wire. On the DeviceLink
+contract ([`docs/contract-v2.md`](../../docs/contract-v2.md)) as a `cd_player`.
 
-It is the first device that is not an amplifier, so it is also the first on the **DeviceLink contract** (`api` 2,
-`device-link/docs/contract-v2.md`): it is found on the network, describes itself, and the DeviceLink app builds its screen
-from that description.
+## Status
 
-## Status (2026-11-16)
-
-**Working on the device**, case closed, on the home Wi-Fi:
+**In the player and working** since 2026-11-16:
 
 | Requirement | Status |
 |---|---|
@@ -19,19 +15,14 @@ from that description.
 | Easy to undo | Six wires soldered on top of existing joints; nothing removed |
 | DeviceLink | Discovered by its app, described by `/device`, firmware updates from the GitHub release |
 
-**The player can be held** (2026-12-13, the base's `hold.py`; `docs/contract-v2.md`, Announcements and Hold): when it
+**The player can be held** (the base's `hold.py`; `docs/contract-v2.md`, Announcements and Hold): when it
 starts playing, from its panel, its remote or the app, the bridge announces it on the Wi-Fi; an amplifier that has to
 warm up first (the MR 780, `devices/mr780/firmware/wake.py`) asks it to wait, and lets it go when ready. Held, the
 player is paused (the amp is off, nobody hears the second or two that played); let go, the track starts again from
 0:00 with the remote's number keys (paused, they only cue the track) and a play. The bridge knows nothing of the amplifier: no settings,
 no addresses, and a play is never refused. A hold ends by itself after 90 s, or when the person stops the player.
 
-A first version the same day had this bridge drive the MR 780 itself (`autoplay.py`, `amp.py`, `/settings`, a `409` on
-play). It was tested on the rig (firmware dc2d777a: the play held through the warm-up, the panel's play paused within
-2 s and track 1 started again from 0:00) and then turned around, so the deck and the turntable get the same from the
-amp with a few lines each.
-
-What is still open is in `docs/plan.md` ("Open questions") and `docs/protocol.md` (icons still to map: repeat, random,
+What is still open is in `docs/plan.md` ("Open") and `docs/protocol.md` (icons still to map: repeat, random,
 A-B, program, USB mode, Pure Direct, dimmer).
 
 ## How it works
@@ -72,7 +63,7 @@ every bridge has (`/device`, `/state`, `/events`, `/control`, `/update`); the br
 
 | Document | Contents |
 |---|---|
-| [`docs/plan.md`](docs/plan.md) | The plan, the wiring, the decisions, the ideas and the common protocol |
+| [`docs/plan.md`](docs/plan.md) | Safety, the wiring, the decisions, what is open, the ideas |
 | [`docs/research.md`](docs/research.md) | What the service manual and the photos say: display, connectors, power supply, microcontroller, remote codes |
 | [`docs/measurements.md`](docs/measurements.md) | The bench measurements and the log of what was done |
 | [`docs/protocol.md`](docs/protocol.md) | The display bus as captured with the logic analyzer, and the icon map |
@@ -111,34 +102,12 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 
 ## Folders
 
-- `firmware/`: the Pico's program (MicroPython).
-  - This project's: `ponte.py` (the program), `device.py` (`/device`), `display.py` (the PIO sniffer), `vfd.py`
-    (the display parser and the player state), `ir_codes.py` (the remote codes), `ir.py` (the IR line) and
-    `control.py` (the `/control` and `/ir` routes).
-  - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
-    `udp.py`, `listeners.py`, `backlog.py` and `main.py`. Change them there and copy with
-    `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
-  - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
-- `tools/`: the tests on the computer, `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
-  updates from) and `fl_decode.py` (reads logic-analyzer captures). `send.py`, `test_wifi.py` and
-  `test_listeners.py` come from the base.
+- `firmware/`: the Pico's program; `ponte.py` starts it. The player's own files: `device.py` (`/device`), `display.py`
+  (the PIO sniffer), `vfd.py` (the display's text and the player's state), `ir.py` and `ir_codes.py` (the remote),
+  `control.py` (`/control`, `/ir`).
+- `tools/`: the tests, `send.py`, and `fl_decode.py` (reads logic-analyzer captures). `test_ir.py` compares the codes
+  with `~/Projects/groove-rig`.
 - `captures/`: logic-analyzer captures.
 
-## Test on the computer
-
-```sh
-for t in wifi listeners backlog device ir control vfd fl_decode web hold; do python3 tools/test_$t.py; done
-python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
-```
-
-`test_ir.py` compares the codes with the `groove-rig` model (`~/Projects/groove-rig`).
-
-## Install on the Pico (by USB, once)
-
-```sh
-mpremote fs cp firmware/*.py : + reset
-```
-
-With no saved network, the Pico opens the `DeviceLink-CDS300-XXXX` network (key `amplink-setup`): join it and open
-`http://192.168.4.1/`, the Pico's own setup page (each device's app finds the bridge on the Wi-Fi from then on). From then on, updates go over Wi-Fi: `python3 tools/send.py`, or from the app once a
-release is published (`python3 tools/send.py --publish`).
+Which files are copies of the shared base, how to test, install over USB and update over Wi-Fi:
+[`firmware-base/README.md`](../../firmware-base/README.md).
