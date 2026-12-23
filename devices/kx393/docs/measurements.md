@@ -1,7 +1,7 @@
 # Measurements
 
 The bench measurements on this unit, and the log of what was done. Expected values come from the service manual
-(`docs/research.md`) once it is here.
+(`docs/research.md`).
 
 ## `CB8` (front board, from behind; 2026-11-17)
 

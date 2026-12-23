@@ -1,7 +1,7 @@
-# MR 780: the display and what is known about the amp (2026-11-07)
+# MR 780: the amp from the photos, the manual and the web
 
-Summary: the web does not say what the MR 780's display is (there is no public service manual). **The photos of the
-open amp answered it:** it is a **dot-matrix VFD, 2 lines × 16 characters**, with no chip at all on the display board.
+Gathered on 2026-11-07, before anything was measured. The circuit as measured since is in `circuit.md`, the display's
+protocol in `protocol.md`; where they differ from this page, they are right. There is no public service manual.
 
 ## What the photos show (2026-11-07)
 
@@ -19,8 +19,7 @@ Photos in `docs/img/`.
   pins, **the controller is inside the glass itself** ("chip-in-glass", CIG). These VFDs receive **commands and
   character codes over a 3- or 4-wire serial line** (clock, data, select and sometimes reset). Examples of the kind:
   the Futaba "BT" series with an internal driver, or similar Chinese modules.
-- Consequence: it is probably a **character display**, like the SP103's, only serial. The amp sends letters, not dots.
-  Many of these controllers also accept **custom characters** (CGRAM), which would allow the VU meter.
+- It is a **character display** on a serial line: the amp sends letters, not dots (confirmed, `protocol.md`).
 - Board: `MR780-DISPLAY-D.DDB`, P/N `0021-0101-0002`, dated 2020-09-24.
 
 ### The display's connection to the main board
@@ -43,8 +42,7 @@ Photos in `docs/img/`.
 - **Green Frontier Silicon DAB/FM module** (the chip looks like a Kino4), with the antenna on the thin coaxial cable.
 - **Blue Bluetooth module** (X-FTB01, with aptX).
 - One connector with the wires `D+5V`, `APD`, `SYS`, and another with `POW/OF` and `DGND` going to the power supply:
-  that is how the microcontroller switches the amp on and off. `D+5V` may be the 5 V that stays on in standby:
-  **measure**.
+  that is how the microcontroller switches the amp on and off.
 
 ### Power supply and other boards
 
@@ -79,9 +77,7 @@ Source: the official manual (`docs/manual/MR-780_Manual_022025.pdf`, local copy;
 7 SOURCE · 8 LINE IN · 9 BALANCE · 10/11/12 BASS/MID/TREBLE · 13 DIRECT · 14 remote sensor · 15 VOLUME · 16 DIM ·
 17 display.
 
-An important difference from the SP103: **BASS, MID, TREBLE and BALANCE are knobs**, not menu settings. So the Pico
-will not be able to change the bass over Wi-Fi as it does on the SP103 (only if they are read by a microcontroller, to
-be seen).
+**BASS, MID, TREBLE and BALANCE are analogue knobs**: they show nothing on the display and the Pico can't turn them.
 
 ## Rear panel
 
@@ -93,7 +89,7 @@ USB type B (sound card for the computer). DAB/FM antenna. An **UPDATE** input (U
 
 Amp buttons: AMP (on/standby), SOURCE, TUNING ▲▼, AUTO (DAB scan), INFO, VOLUME ▲▼, MUTE, numbers 0–9 and +10
 (presets), ◄◄ ►► and PLAY/PAUSE (USB/Bluetooth), Disconnect (Bluetooth). The other buttons are for the Magnat MCD 750
-CD player. The protocol (NEC or other) is not given anywhere: we will capture it.
+CD player. The codes are NEC, address 40/BF (`firmware/ir_codes.py`).
 
 ## Firmware
 
@@ -112,17 +108,6 @@ This indicates there is a main microcontroller with its own firmware. We will no
 - The volume used to "jump" before a firmware update: this indicates the volume knob is read by the microcontroller
   (an encoder or a potentiometer read by an ADC), and not a potentiometer directly in the signal. Good for us: it can
   be controlled.
-
-## The three possible cases (before the photos)
-
-This table was written before the photos. The photos point to the **second case** (a character VFD with its own
-controller), only with the controller inside the glass instead of on a separate board:
-
-| Type | How to recognise it in the photo | How the controller talks to it | For us |
-|---|---|---|---|
-| Parallel character module (HD44780 or compatible) | 14- to 16-pin connector, as on the SP103 | 8 or 4 data wires + RS, E | Same as the SP103. Reuses almost everything |
-| Character VFD module (Noritake, Futaba) | A board with a glass tube and its own chip; connector with few wires | Serial (SPI or UART) or parallel | Medium: another protocol, same idea |
-| "Bare" VFD with a driver chip on the amp's board (PT6311, PT6312, HT16515 and similar) | Glass tube soldered to the front board, a 44- to 52-pin chip nearby | 3-wire serial (DIN, CLK, STB), sending segments, not letters | Larger: the display may have icons and fixed segments, and what can be drawn depends on the glass's grid |
 
 ## Sources
 

@@ -186,7 +186,7 @@ Before rev 3 is used:
 
 From `hardware/interposer-rev3/`, KiCad 10 (`KP` = KiCad's Python):
 `python3 gen_schematic.py`, `python3 check_schematic.py`, `python3 set_netclasses.py`, `KP gen_pcb.py`,
-`KP route.py --export`, `./freeroute.sh` (or Freerouting on `interposer.dsn`), `KP route.py --import`, DRC,
+`KP route.py --export`, `freeroute.sh` (or Freerouting on `interposer.dsn`), `KP route.py --import`, DRC,
 `KP check_pcb.py`, `KP make_fab.py`, `python3 lcsc_stock.py 10`.
 
 ## Ordering notes

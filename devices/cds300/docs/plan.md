@@ -1,9 +1,7 @@
 # Plan
 
-The same path as the SP103 and the MR 780: look and measure first, then capture, and only then solder. The difference
-here is a service manual with schematics (`docs/research.md`), so the multimeter only checks what the schematic says.
-
-Written on 2026-11-16, before any measurement; kept up to date with the decisions since.
+The player was modified on 2026-11-16 and works. This page keeps the safety rules, the wiring and the decisions behind
+it, what is open, and the ideas. The service manual's facts are in `research.md`, the readings in `measurements.md`.
 
 ## Safety
 
@@ -23,11 +21,10 @@ Written on 2026-11-16, before any measurement; kept up to date with the decision
 
 The owner's requirements (2026-11-16), in order:
 
-1. **Know the exact state**: playing, paused or stopped, track, time, disc in, tray, CD or USB mode, PURE DIRECT.
-2. **Remote control over Wi-Fi**, with the remote's codes sent down a wire.
-3. **Easy to undo**: nothing removed.
-
-Alongside both: share the state with the other devices, through the same contract as the amps.
+1. **Know the exact state**: playing, paused or stopped, track, time, disc in, tray: met. CD or USB mode and PURE
+   DIRECT: not read yet ("Open").
+2. **Remote control over Wi-Fi**, with the remote's codes sent down a wire: met.
+3. **Easy to undo**: nothing removed: met.
 
 **Out of scope: writing to the display** (decided 2026-11-16). The CD-S300's display is simple (12 characters and the
 icons) and there is nothing more to show on it. The Pico only reads the display; it never writes.
@@ -80,74 +77,12 @@ down for the MR 780 (a new supply inside the device) and is the only one with a 
 For B, check first: switched on at the plug, does the device come back in the mode it was in (the EEPROM keeps CD/USB
 and PURE DIRECT) and read the disc by itself?
 
-## Step 1: photos and manual
-
-**Done 2026-11-16**: the photos and the service manual. The close-ups showed the flat at both ends, the line names on
-both boards and the power connector (`docs/research.md`). With the front panel off, they also showed the legs of the
-receiver `U701` and the display resistors.
-
-## Step 2: multimeter
-
-**Done 2026-11-16** (`docs/measurements.md`), with the illustrated guide (`docs/measurement-guide.html`,
-https://claude.ai/artifact/1Gud8oKmZ5HQ2eygCHr3Kf):
-
-1. The `CB701` joint map (three beeps) and the `OUT` leg of `U701` (the one that beeps with `IC702`): leg C.
-2. The lines the Pico uses (`D+3.3V` 3.28 V, `FL_/CS` 2.92 V, `FL_/RST` 3.27 V, `REM` 3.28 V) and the `U701` output at
-   rest (3.0 V). Nothing above 3.4 V.
-3. `D+5` on `CB301`: 5.05 V. `+B2`: 12.00 V (the alternative supply, not needed).
-4. The `IC801` heatsink after playing with the Pico on `D+5`: fine.
-
-## Step 2b: Wi-Fi interference
-
-Planned as on the MR 780 (`devices/mr780/docs/plan.md`, step 2b). With the Pico installed and the case closed, the home
-network reads **−47 dBm** and no noise or skipping was noticed while playing.
-
-## Step 3: logic analyzer
-
-**Done 2026-11-16**: one capture (`captures/02-playing.lac`) answered the questions: 62 kHz clock, LSB first, the
-text in ASCII, the icons as two custom characters, a ~38 ms cycle (`docs/protocol.md`). The icon map was then made
-with the Pico inside the device, logging each change while the keys were pressed, which beats 200 ms captures.
-
-## Step 4: the program
-
-1. **The bridge base**: cable-free Wi-Fi setup (`AmpLink-CDS300-XXXX`), discovery, updates over Wi-Fi.
-2. **`/device`** on the DeviceLink contract `api` 2 (`device-link/docs/contract-v2.md`): state fields, the remote in
-   groups, the firmware repository.
-3. **The remote keys and `/control`**: the 30 keys of the manual's table, NEC 79/86, checked bit for bit against the
-   `groove-rig` model. **Working on the device 2026-11-16**: `play` over Wi-Fi started the disc.
-4. **The display reader**: the PIO sniffer (`display.py`) and the parser and player state (`vfd.py`), checked against
-   the real capture and on the device. `/state` carries `transport`, `media`, `disc` and the display's text.
-
-The Wi-Fi, server and update files live in one place, the **shared base** (`device-link`, `firmware-base/`), copied into
-each project by `copy_base.py`. The SP103's lessons still hold: no web page on the Pico, no large answers (a `/display`
-view over 1 KB stopped answering, 2026-11-16), one `/events` connection per client.
-
-## The common protocol
-
-Written up as the **DeviceLink contract, `api` 2** (`device-link/docs/contract-v2.md`): discovery says the `kind` and
-`api`, `/device` describes the device, its state fields and its remote, and the DeviceLink app (the renamed Amp Link)
-builds each device's screen from it, with firmware updates from each device's GitHub release. Decided 2026-11-16:
-updates take no password, and the SP103 moves to `api` 2 (`api` 1 was removed everywhere on 2026-11-17).
-
-Decided 2026-11-17: **this CD player's interface is the standard one** (device information, state and IR remote) and
-every device follows it, the SP103 included. A device's own extras (the SP103's display texts, VU and info screens)
-stay out of the contract, on a web page the bridge serves itself.
-
-**Shared state.** Bridges don't talk to each other: a Pico handles few connections. A central point (`groove-rig` on
-oceano) can subscribe to each device's `/events` and apply rules between them; that is a later step, outside this
-project.
-
-**The name.** The contract and the app are DeviceLink. New setup networks use `DeviceLink-…`; the app also accepts
-the legacy `AmpLink-…` prefix during the transition (key `amplink-setup`). Discovery is `DEVICELINK?` only since
-2026-11-17.
-
 ## Ideas
 
 Beyond the basics (state and commands). "Needs" says what must exist besides.
 
 | Idea | What it is | Needs |
 |---|---|---|
-| Amp follows the CD | Play on the CD switches the amp on and selects CD; another input or standby on the amp pauses the CD | The central point |
 | Recognise the disc | On loading, the display shows the track count and total time. The pair keys the collection (`groove-catalog`): name a disc once, recognise it always | — |
 | "Now playing" and history | `groove-display` shows the disc and track; groove keeps what was played | — |
 | Disc and USB text | CD-Text and file and folder names, rebuilt from the display's scrolling | — |
@@ -159,11 +94,11 @@ Beyond the basics (state and commands). "Needs" says what must exist besides.
 | VU source for the amps | The Pico reads the S/PDIF (3.3 V, at `IC4`'s input) and publishes the audio level, as the VU source for the SP103 and MR 780 | To study: whether the Pico can read S/PDIF alongside the rest |
 | Output volume | The PCM1780 DAC has a digital attenuator on three wires | To study: shares the wires with the microcontroller and touches the audio path |
 
-## Open questions
+## Open
 
 - The icons still to map (repeat, random, A-B, program, USB mode, Pure Direct, dimmer): one short session with the
   remote, reading `GET /display`'s `icon_changes`.
-- The MR 780 and the SP103 on `api` 2.
+- The number keys picking a track of two digits, on the player.
 
 ## Wire log
 

@@ -1,7 +1,8 @@
 # The meters on the display
 
 While music plays, the Pico can draw meters on the VFD in place of the amp's text: three models, chosen in the app
-on the Display page (settings `vu.on`, `vu.model`).
+on the Display page (settings `vu.on`, `vu.model`). Off until chosen. What has been tried is in `measurements.md`;
+the defects known are in `plan.md`.
 
 | Model | Line 1 | Line 2 |
 |---|---|---|
@@ -15,13 +16,13 @@ and in standby.
 
 The Pico draws the meters from a soft timer, each update in the gap after one of the amp's screens. The wait for that
 gap runs with interrupts on; they go off only to start the frames (2026-12-22: with them off for the wait, the Wi-Fi
-starved and the Pico was lost: `interposer.md`, "The Pico lost"). No meters for 90 s after the Pico starts or for a
+starved: `interposer.md`, requirement 11). No meters for 90 s after the Pico starts or for a
 minute after a request to `/update`. **Never send an update with the meters on the glass**: `/update` takes them off
 by itself, but only from the firmware that has this.
 
 The app draws the same meters, live, on its Panel and Display pages while the Pico has them on the glass: it asks the
 same relay for the levels (`levels_from` in `/state`) and moves and draws them with the Pico's own rules
-(`android/mr780/.../ui/Meters.kt`; its test replays the Pico's steps from `tools/meter_look.py`).
+(`ui/Meters.kt`; its test replays the Pico's steps from `tools/meter_look.py`).
 
 ## Where the levels come from
 
@@ -61,7 +62,7 @@ L and R are the detector's RMS, 0 to 1. Without a request the relay sends nothin
 
 ## The custom characters
 
-The meters use the display's 8 custom characters per line, loaded once when they start. The amp loads its own
-characters only at power-on, so after the meters have run its custom characters stay replaced until the amp is
+The meters use the display's 8 custom characters per line (`protocol.md`), loaded once when they start. The amp loads
+its own only at power-on, so after the meters have run its custom characters stay replaced until the amp is
 switched off and on. None of the screens seen so far use them; if one turns up, a full capture of the power-on
 frames would let the Pico put them back.
