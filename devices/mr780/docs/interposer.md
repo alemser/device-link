@@ -260,6 +260,14 @@ in git: it has the Wi-Fi password).
 `stray/`; the whole `firmware/` copied (every file's hash checked), the meters off in the settings, `update.json`
 "ok". `import main` ran it: on the Wi-Fi at once, version `4533a3d2`.
 
+**Lost again the same night, recovered 2026-12-23 (measured over USB, out of the amp):** the root listed 25 entries
+that could not be found by name, `main.py` among them, and `time.mpy` was listed again. With no `main.py` nothing ran
+at power-on, so the Pico was on no network. The flash was copied whole (`diag-logs/pico-lost-2026-12-23/`, not in git:
+it has the Wi-Fi password), reformatted, and given the new `main.py` and firmware `a5dee70e`; settings, counters and
+Wi-Fi were put back. On the bench: 60 saves of the settings with reads in parallel, a full update over Wi-Fi
+(confirmed in 35 s) and the rescue after six real power cycles (`send.py --rescue`) all passed, with no damaged name.
+Not covered there: the meters do not run without the amp, so the fix for the cause is still to be seen working in it.
+
 **Fixed in the firmware (2026-12-22):**
 
 - the meters' wait for the gap runs with interrupts on (requirement 11), gives up after 30 ms, and starts a few ms
