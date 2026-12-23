@@ -69,5 +69,5 @@ The official manual stays in the local copy only, in `docs/manual/` (copyrighted
 - `tools/simulator.py`: an MR 780 on the computer, for the app (`--today`: a bridge without the interposer).
 - `tools/`: the tests, and what helps at the bench (`ir_try.py`, `bus_capture.py`, `diag_pull.py`, `fake_relay.py`,
   `vu_check.py`, `meter_look.py`).
-- `hardware/`: the KiCad files of the two boards, and a printed mount that was never made.
+- `hardware/`: the KiCad files of the two boards.
 - `captures/`: logic-analyzer captures. `docs/img/`: photos of the boards.
