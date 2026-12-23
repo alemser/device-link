@@ -37,7 +37,8 @@ The list below is the status of 2026-12-21, kept for the history of the rework:
 - The owner's condition (2026-12-18): about €150 spent; nothing more is invested unless writing to the display is
   still possible, nothing goes back in before the amp works fully, and every change must be provably harmless to
   the amp.
-- A new board, rev 3, is designed (2026-12-22) and not ordered: `interposer-rev3.md`. It fixes the three errors by
+- A new board, rev 3 (now 3.2), is designed and will not be ordered by the owner (2026-12-23); its files are there for
+  anyone who wants to build one, never tried: `interposer-rev3.md`. It fixes the three errors by
   design, drops the pressers and the taps, and is smaller with four M3 holes.
 - First, the amp is used for a few days as repaired. The six-wire bridge for state and control (decided 2026-12-21)
   may go in before the board; it uses no line 4.

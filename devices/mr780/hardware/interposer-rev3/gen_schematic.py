@@ -6,12 +6,13 @@ truth and the drawing only has to be readable. Run with python3 -I gen_schematic
 What rev 3 changes from rev 2.2, and why (docs/interposer-rev3.md has the full reasoning):
 - Lines 4-18 and 21 pass straight from J1 to J2 and nothing ties them to the board's ground. Only lines 19 and 20
   (measured grounds) are the board's GND. Line 4, 5 and 17 carry no part at all.
-- U1 runs from line 18 (the standby 5 V) through a resettable fuse and 100 ohms, not from line 4 (a logic line).
+- U1 runs from line 18 (the standby 5 V) through 100 ohms, taken before the fuse, not from line 4 (a logic line).
 - No button pressers, no knob or line 4 taps: the board only reads lines 1-3 and 6, writes lines 1-3 through U1,
   and reads or pulls line 21 (the remote's line) through 1k.
-- F1 (350 mA resettable fuse) on the board's only feed from the amp, line 18.
+- F1 (350 mA resettable fuse) between line 18 and the Pico.
 Rev 3.1 (for the fab's economic assembly, nothing soldered by hand): the temperature sensor and its pull-ups are gone,
 and the Pico sits on four SMD sockets (gen_footprint.py).
+Rev 3.2 (review of 2026-12-23): the readers R1-R3 are 4.7k, not 22k (RP2350 erratum E9). Same tracks and placement.
 """
 import os, sys, uuid as _uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -70,8 +71,9 @@ for g in (3, 8, 13, 18, 23, 28, 38): pico[str(g)] = "GND"
 for g in GAP_PINS: assert pico[str(g)] is None
 part("A1", "MCU_Module", "RaspberryPi_Pico_W", "Pico 2 WH (4 sockets)", PICO_FP, pico, (330.2, 101.6))
 
-R = [# readers: 22k, so a Pico pin driven low by mistake can not pull a main-board line below a high (51 kHz bus: RC ~0.2 us)
-     ("R1", "22k", "L1_M", "GP2"), ("R2", "22k", "L2_M", "GP3"), ("R3", "22k", "L3_M", "GP4"),
+R = [# readers: 4.7k, under the 8.2k that RP2350 erratum E9 needs to read a low. The PIO reads these pins all the time, so
+     # their input buffers can't be switched off between reads. Rev 3.1 had 22k: the pad's 120 uA could hold a low near 2 V
+     ("R1", "4.7k", "L1_M", "GP2"), ("R2", "4.7k", "L2_M", "GP3"), ("R3", "4.7k", "L3_M", "GP4"),
      ("R4", "1k", "GP0", "L1_P"), ("R5", "1k", "GP1", "L2_P"), ("R6", "1k", "GP28", "L3_P"),
      ("R7", "100", "L1_Y", "L1_D"), ("R8", "100", "L2_Y", "L2_D"), ("R9", "100", "L3_Y", "L3_D"),
      ("R10", "1k", "GP5", "SEL"), ("R11", "4.7k", "SEL", "GND"),
@@ -184,7 +186,7 @@ for ref, p in PARTS.items():
     body.append("\n".join(s) + ")")
 
 notes = [("MR 780 interposer rev 3: lines 4-18 and 21 straight from J1 pad n to J2 pad 22-n; only lines 19, 20 on GND.", 25.4, 20.32),
-         ("Lines 1-3 through U1 (S low = main board). U1 and the Pico run from line 18 through F1 (350 mA).", 25.4, 25.4),
+         ("Lines 1-3 through U1 (S low = main board). U1 runs from line 18 through R22, the Pico through F1 (350 mA) and D1.", 25.4, 25.4),
          ("No pressers, no taps on lines 4, 5, 17. Full notes: devices/mr780/docs/interposer-rev3.md", 25.4, 30.48)]
 for t, x, y in notes:
     body.append('(text %s (exclude_from_sim no) (at %s %s 0) (effects (font (size 2 2)) (justify left bottom)) (uuid %s))'
@@ -192,7 +194,7 @@ for t, x, y in notes:
 
 doc = ['(kicad_sch', '\t(version 20251024)', '\t(generator "eeschema")', '\t(generator_version "10.0")',
        '\t(uuid %s)' % q(ROOT), '\t(paper "A3")',
-       '\t(title_block (title "MR 780 interposer") (date "2026-12-22") (rev "3.0"))',
+       '\t(title_block (title "MR 780 interposer") (date "2026-12-23") (rev "3.2"))',
        '\t(lib_symbols\n\t\t' + "\n\t\t".join(emit(v, 2) for v in LIBS.values()) + ')']
 doc += ["\t" + b for b in body]
 doc += ['\t(sheet_instances (path "/" (page "1")))', '\t(embedded_fonts no)', ')']

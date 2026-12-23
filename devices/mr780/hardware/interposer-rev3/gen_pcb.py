@@ -233,7 +233,7 @@ def text(s, x, y, size=1.0, layer=pcbnew.F_SilkS, angle=0):
     if layer == pcbnew.B_SilkS: t.SetMirrored(True)
     b.Add(t)
     return t
-text("MR780 PONTE r3.1", CX, H / 2 - 3.0, 1.2, pcbnew.B_SilkS)
+text("MR780 PONTE r3.2", CX, H / 2 - 3.0, 1.2, pcbnew.B_SilkS)
 text("J1 CN8", 10.0, 8.3, 0.8)
 text("J2 DISPLAY", 46.0, H - 1.4, 0.8)
 text("USB", 52.6, H / 2, 0.8, pcbnew.F_SilkS, 90)
