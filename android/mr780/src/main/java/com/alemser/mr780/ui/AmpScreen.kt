@@ -152,6 +152,9 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
         prefs.edit { putBoolean(ALERTS, on) }
         HeatWatch.watch(context, on)
     }
+    // The devices hidden from the Source page's offers, by name. On the phone, not on the bridge: the bridge keeps what
+    // it acts on (the links); this is only how the page is kept tidy.
+    var hidden by remember { mutableStateOf(prefs.getStringSet(HIDDEN, null)?.toSet() ?: emptySet()) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> alertsOn(granted) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -160,7 +163,11 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, sleep, onInputs = { tab = Tab.SOURCE },
                 onValves = { tab = Tab.VALVES }, modifier = page, linked = linked, updates = updates,
                 onOpenLinked = openLinked, back = back)
-            Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
+            Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page, hidden = hidden,
+                onHidden = { names ->
+                    hidden = names
+                    prefs.edit { putStringSet(HIDDEN, names) }
+                })
             Tab.VALVES -> ValvesScreen(amp, state, owner, alerts, onAlerts = { on ->
                 if (on && !HeatWatch.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -179,6 +186,7 @@ private enum class Tab(val label: String) { PANEL("Panel"), SOURCE("Source"), VA
 private const val PREFS = "mr780"
 private const val NAME = "MR 780"
 private const val ALERTS = "heat_alerts"
+private const val HIDDEN = "hidden_devices"
 
 /** The bar at the bottom: one word per screen, the current one under a small light. */
 @Composable
