@@ -90,6 +90,7 @@ COMPLETE = ".complete"          # old/.complete: ota.py copied the whole running
 WDT_MS = 8000                   # the rescue's watchdog: a hang anywhere in it restarts the Pico
 HEALTH = "health.json"          # wifi.py writes {"boots": 0} here once the Pico is healthy (the same name)
 CRASH = "crash.txt"
+RADIO = "radio.json"            # wifi.py leaves a weak supply's radio limits here (the same name)
 LOCKED = ("main.py", "secrets.py")
 TRIAL_S = 180                   # time for the new version to prove healthy (see ponte.py)
 LOOP_ROLLBACK = 3
@@ -254,12 +255,17 @@ def _join(ssid, psk, feed=lambda: None):
     connect() with no disconnect() between, and the MR 780's Pico sat in a rescue that never reached the network,
     coming back to it at every power-up. Joins as wifi.py does: no power saving (answers at once)."""
     import network
+    limits = _read(RADIO) or {}         # a bridge on a weak supply (wifi.py, max_dbm): the rescue holds to it too
+    if limits.get("delay_s"):
+        _nap(limits["delay_s"], feed)
     sta = network.WLAN(network.STA_IF)
     sta.active(True)
     try:
-        sta.config(pm=0xA11140)
+        sta.config(pm=limits.get("pm", 0xA11140))
     except Exception:
         pass
+    if limits.get("max_dbm") is not None:
+        sta.config(txpower=limits["max_dbm"])       # an error ends the rescue: never on the air above the limit
     start = time.time()
     first = True
     while not sta.isconnected() and time.time() - start < JOIN_S:

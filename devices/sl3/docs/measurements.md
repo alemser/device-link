@@ -88,7 +88,7 @@ line as a low or unsteady figure: write what it shows, and the logic analyzer se
 
 ## The solder points (power off, 200 Ω range)
 
-For each wire of `plan.md`, "The wiring": the pad that beeps (under 1 Ω) to the `IC301` pin, marked on the photo of
+For each wire of `plan.md`, "The wiring": the pad that beeps (within about 0.5 Ω of the probes touching) to the `IC301` pin, marked on the photo of
 the solder side.
 
 | Net | `IC301` pin | Part | Pad found |
@@ -156,3 +156,11 @@ the solder side.
   with the selector on 45, which is what the manuals describe (auto goes by size, not by the record). Sound
   clean, the stylus seems good. Not tried yet: a 17 cm record on auto, the 1 mm steps (cueing, then short
   presses), the search limits, power off during play.
+- 2026-12-23: the solder page reviewed a third time, against the schematic at 600 dpi and, for the first time, the board
+  drawing (no reading taken). The seventeen nets and the Pico's holes hold. Corrected: the wire lengths, too short for
+  most state wires with the Pico at the front (`research.md`, "The main board, seen in place"); nearer pads for the key wires
+  (`plan.md`, "Keys"); the beeper's limit, which this meter's leads alone can exceed; `Q1`'s emitter is told by the beeper to
+  pin 27, power off. The first wires waited for the firmware (next entry).
+- 2026-12-23: the firmware of the power stage written (`rail.py`, `Wifi(max_dbm, delay_s, pm)`), every test passing on the
+  computer, not run on a Pico. The restore guide has the order of the work and a form for the points and voltages (its
+  section 5B). The owner cleans and measures first; nothing is soldered yet.

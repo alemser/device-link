@@ -109,6 +109,13 @@ QUIET_SLACK = 6                 # once quiet, it stays so down to QUIET_RSSI - Q
 QUIET_SOON_S = 600              # the network lost this soon after going quiet counts against the quiet power
 QUIET_DROPS = 3                 # that many in a row: full power until the next start
 
+# A bridge on a weak supply (the SL-3's 5 V): Wifi(max_dbm=4, delay_s=3, pm=PM_SAVE). The chip starts delay_s after the
+# program, and never transmits above max_dbm: not while connecting, not with a weak signal, not in a trial. The price:
+# out of that power's reach the bridge is off the network. main.py's rescue holds to the same, from RADIO_FILE.
+PM_OFF = 0xA11140               # no power saving: answers faster
+PM_SAVE = 0xA11142              # the chip dozes between beacons after 200 ms idle (MicroPython's PM_PERFORMANCE)
+RADIO_FILE = "radio.json"       # {"max_dbm", "pm", "delay_s"}, for main.py (the same name); updates leave it alone
+
 
 def _whole(query, key, low, high):
     """query[key] as a whole number from low to high; None when not asked for."""
@@ -341,7 +348,11 @@ async def watchdog():
 
 class Wifi:
     def __init__(self, model, hostname, prefix, net_file=NET_FILE, retry_s=30, quick_tries=3, label="", kind="",
-                 api=2, quiet_dbm=None):
+                 api=2, quiet_dbm=None, max_dbm=None, delay_s=0, pm=PM_OFF, radio_file=RADIO_FILE):
+        self.max_dbm = max_dbm          # never above this transmit power; None: no limit
+        self.delay_s = delay_s          # the Wi-Fi chip starts this long after the program
+        self.pm = pm
+        self.radio_file = radio_file
         self.quiet_dbm = quiet_dbm      # the transmit power of a bridge whose device hears its radio; None: full
         self.quiet = False              # the quiet power is in force
         self.quiet_drops = 0            # times in a row the network was lost soon after going quiet
@@ -402,6 +413,7 @@ class Wifi:
         if not self.setup_open():
             self.ap.config(ssid=self.setup_ssid, key=SETUP_KEY)
             self.ap.active(True)
+            self._limit()               # one radio for both networks
             print("Wi-Fi setup network open: %s, http://%s/" % (self.setup_ssid, self.ap.ifconfig()[0]))
         self.close_setup_at = time.time() + window_s if window_s else None
 
@@ -417,6 +429,7 @@ class Wifi:
         if not first:
             # Only after the first: with the chip just up, a disconnect() before connect() makes the attempt fail.
             self.sta.disconnect()
+        self._limit()
         if psk:
             self.sta.connect(ssid, psk)
         else:
@@ -461,6 +474,9 @@ class Wifi:
         once: on connecting, or when the quick attempts run out (info = the IP or the reason)."""
         tries = 0
         reported = False
+        self._keep_limits()
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
         while True:
             result = None
             try:
@@ -468,9 +484,10 @@ class Wifi:
                     network.hostname(self.hostname)
                     self.sta = network.WLAN(network.STA_IF)
                     self.sta.active(True)
-                    self.sta.config(pm=0xA11140)    # no power saving: answers faster
+                    self.sta.config(pm=self.pm)
                     self._read_full()
                     self.ap = network.WLAN(network.AP_IF)
+                    self._limit()
                     self.ap.active(False)           # may have been left open from before a soft reset
                     mac = self.sta.config("mac")
                     self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
@@ -571,6 +588,32 @@ class Wifi:
         full = self._txpower()
         if full is not None and RADIO_MIN_DBM < full <= RADIO_FULL_DBM:
             self.full_dbm = full
+        if self.max_dbm is not None:
+            self.full_dbm = min(self.full_dbm, self.max_dbm)
+
+    def _limit(self):
+        """Holds the chip to max_dbm, before every connection. An error here is raised, and no connection is tried:
+        a bridge that needs the limit must not transmit without it."""
+        if self.max_dbm is not None and self._radio is None:
+            self.sta.config(txpower=self._standing())
+
+    def _keep_limits(self):
+        """Leaves the limits where main.py's rescue reads them, when they changed. From the loop, before the Wi-Fi."""
+        want = {}
+        if self.max_dbm is not None:
+            want = {"max_dbm": self.max_dbm, "pm": self.pm, "delay_s": self.delay_s}
+        try:
+            with open(at(self.radio_file)) as f:
+                have = json.load(f)
+        except (OSError, ValueError):
+            have = {}
+        if have == want:
+            return
+        try:
+            with open(at(self.radio_file), "w") as f:
+                json.dump(want, f)
+        except OSError as e:
+            print("radio:", repr(e))
 
     def _rssi(self):
         """How well the router is heard, in dBm; None when the chip can't say."""

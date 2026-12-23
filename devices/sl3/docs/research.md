@@ -292,6 +292,10 @@ the operating instructions' top view, which agree:
 - **The service manual's board drawing is the solder side**: `IC301`'s pin 1 is at the top right of it. It is what
   the board looks like turned over, with the stop key on the left. Everything on it is mirrored against the view
   from above.
+- **Withdrawn on 2026-12-23** (scaled from the board drawing by `IC301`'s own 2.54 mm pitch, which makes the board about
+  235 mm; not measured on the unit): the signals are not all near `IC301`. From the right-hand end: `FC301` 1 cm, `R301` 3,
+  `R302` to `R304` 4 to 5, `R317` to `R319` 10 to 11, `R308`, `R315` and `R316` 12 to 13, `R335`, `R342` and `R343` 13 to 14,
+  `R339` 15 to 16, `Q1` 19 to 20, `C4`'s − 23. As first written:
 - So every signal the bridge wants is within about 6 cm of `IC301` at the right-hand end, and the power is at the
   other end, about 15 cm to the left.
 

@@ -437,6 +437,66 @@ net.sta.txpower = 23
 net._supervise()
 assert net.sta.txpower == 23 and not net.quiet
 
+# --- a weak supply: never above max_dbm, whatever happens ---
+
+loud = net
+radio_file = os.path.join(tmp, "radio.json")
+weak = dict(saved={"ssid": "Home", "psk": "12345678"}, max_dbm=4, delay_s=3, pm=wifi.PM_SAVE, radio_file=radio_file)
+net = fresh("weak", routers=home, **weak)
+net._read_full()
+assert net.full_dbm == 4
+at_connect = []
+connect = net.sta.connect
+net.sta.connect = lambda *a: (at_connect.append(net.sta.txpower), connect(*a))
+run(net._connect("Home", "12345678"))
+assert at_connect == [4], at_connect                            # held before the first packet, not after
+for rssi in (-61, -85):
+    net.sta.rssi = rssi
+    net._supervise()
+    assert net.sta.txpower == 4
+assert request(net, "POST", "/wifi/radio", query={"txpower": "5"})[0] == 400       # not in a trial either
+wifi.asyncio.create_task = lambda coro: coro.close()
+assert request(net, "POST", "/wifi/radio", query={"txpower": "2"})[1]["txpower"] == 2
+assert request(net, "POST", "/wifi/radio", query={"end": "1"})[1]["txpower"] == 4
+net.sta.txpower = 31
+net.open_setup()
+assert net.sta.txpower == 4                                     # the setup network is the same radio
+# A chip that refuses the limit: no connection is tried.
+net = fresh("weak-refused", routers=home, **weak)
+net._read_full()
+net.sta.config = lambda *a, **kw: 1 / 0
+try:
+    run(net._connect("Home", "12345678"))
+    raise AssertionError("connected without the limit")
+except ZeroDivisionError:
+    assert not net.sta.connected
+# main.py's rescue finds the limits in the file; written once, and emptied when the limit goes.
+net._keep_limits()
+assert json.load(open(radio_file)) == {"max_dbm": 4, "pm": wifi.PM_SAVE, "delay_s": 3}
+stamp = os.stat(radio_file).st_mtime_ns
+net._keep_limits()
+assert os.stat(radio_file).st_mtime_ns == stamp
+fresh("unlimited", radio_file=radio_file)._keep_limits()
+assert json.load(open(radio_file)) == {}
+none = os.path.join(tmp, "none.json")
+fresh("never", radio_file=none)._keep_limits()
+assert not os.path.exists(none)                                 # the other bridges write nothing
+# task() waits delay_s before it touches the chip.
+started = []
+def chip(kind):
+    started.append(clock.now)
+    raise KeyboardInterrupt
+fake_network.WLAN, wlan = chip, fake_network.WLAN
+net = wifi.Wifi(model="demo", hostname="demo", prefix="DEMO", net_file=none, **{k: v for k, v in weak.items() if k != "saved"})
+t0 = clock.now
+try:
+    run(net.task())
+except KeyboardInterrupt:
+    pass
+fake_network.WLAN = wlan
+assert started == [t0 + 3], (t0, started)
+net = loud
+
 # --- forgetting the network ---
 
 net.open_setup(wifi.SETUP_WINDOW_S)

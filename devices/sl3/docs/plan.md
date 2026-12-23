@@ -88,18 +88,21 @@ some 250 mA for a fraction of a millisecond each time it transmits. Each burst p
 it lasts, and `IC301` is on that rail. How far, and whether `IC301` minds, the manual cannot say: it may well
 work, and only the turntable can tell.
 
-What the firmware does about it, at no cost:
+What the firmware does about it, at no cost (written on 2026-12-23 but for the update guard and the lower clock;
+tested on the computer only, not yet on a Pico):
 
 - **Wi-Fi starts three seconds after power-on**, when the turntable's own start is over.
-- **Power saving on, the lowest transmit power that still holds the link, a lower clock** (the shared base does the
-  opposite: `wifi.py`, `pm=0xA11140`).
+- **Power saving on, a transmit power that is never passed** (4 dBm: `Wifi(max_dbm=4, delay_s=3, pm=PM_SAVE)`), not
+  even while connecting; `main.py`'s rescue holds to the same, from `radio.json`. How much current 4 dBm saves is not
+  known. The price: out of reach, the bridge is off the network and only USB brings it back, so its reach is tried on a
+  USB charger, lying in its place, before any wire goes on. A lower clock is left for later: a small gain.
 - **No update and nothing bulky unless the arm is at rest** (pin 13). While the stylus is down the bridge only
   answers short requests.
 - **The bridge measures the rail itself** during the tests: pin 17 sits at 2.2 V while the arm is stopped, and that
   is the 5 V rail through a divider that is already on the board (`R304` 1 kΩ, then 470 Ω into the base of one
   of the bridge's lower transistors). One test wire
-  from `R304` to an analogue pin (32, GP27) and a `/rail` page with the lowest reading: the Pico is its own
-  oscilloscope. The wire can stay or go afterwards. **Before it is soldered, that pad is measured with the arm
+  from `R304` to an analogue pin (32, GP27) and a `/rail` page (`firmware/rail.py`; `/rail/page` for the phone) with the lowest reading: the Pico is its own
+  oscilloscope, at 20,000 readings a second. The wire can stay or go afterwards. **Before it is soldered, that pad is measured with the arm
   stopped, moving in and returning**: the schematic prints 2.2 V and 0.2 V there, but the fault-finding chart
   (service manual, pages 26 and 27) prints 4.9 V on pin 17 during the return, and an analogue pin takes 3.3 V
   ("Safety"). Over 3.3 V in any state: the wire goes on `R305` (pin 18; the chart gives 2.2, 2.2 and 0.2 V) after
@@ -176,7 +179,7 @@ size, speed) can wait or be left out.
 ## The wiring
 
 Every connection, as reviewed on 2026-12-12. "Solder at" names a part on the same net as the pin, on the solder
-side; **which of its two pads is the one that beeps to the pin, with the power off** (meter on 200 Ω, under 1 Ω).
+side; **which of its two pads is the one that beeps to the pin, with the power off** (meter on 200 Ω, within about 0.5 Ω of the probes touching, which read 0.7 to 1.0 on this meter).
 The Pico's pins are a first allocation: the three arm lines are kept next to each other for one PIO program.
 
 ### State (direct wires)
@@ -209,6 +212,12 @@ analogue pin (34, GP28), should this unit have no `Q309`.
 
 The two scan wires go on the microcontroller's side of the diodes (the pins themselves, at `R317` and `R318`), not
 on `K5` and `K6`. Keep the wires on `AI2` and `AI3` as short as the Pico's place allows.
+
+**Nearer pads for the key wires, found on 2026-12-23** on the board drawing (service manual, pages 21 and 22). `R315` to
+`R319` sit 10 to 13 cm in from the board's right-hand end; the same nets reach pads much nearer to it: `CO5` at `D305`'s
+anode (1 to 2 cm), `CO7` at `D304`'s anode (1 to 2 cm), `CO6` at `D303`'s anode (7 cm), `AI3` at the stop key `S302`
+(1 to 2 cm), `AI2` at the start key `S301` (4 to 5 cm). These are the first choice, the resistors the second. The beeper
+to the `IC301` pin tells the anode from the cathode, and the input side of a key from its scan side.
 
 **Optional, proposed on 2026-12-20: the speed selector.** The selector (`S305`: 33, auto, 45) is the third row of the
 same matrix. Read from the schematic at 300 dpi: its common goes through `D304` to `CO7` (pin 4), its 33 contact
@@ -414,7 +423,8 @@ per record and side, the radius at which the provider saw each track begin the l
    - `Q1`'s collector with the Pico idle on Wi-Fi, and during an update over Wi-Fi: **never under 7.5 V**. The 5 V
      rail itself (`Q1`'s emitter): never under 4.8 V on the meter, and **never under 4.5 V on the bridge's own
      `/rail` page**, which sees the bursts the meter cannot.
-   - **Twenty times off and on** with the power switch, a few seconds apart: every time the turntable comes up as
+   - **Twenty times off and on** with the power switch, a few seconds apart (every sixth start in a row with under a
+     minute on the network is `main.py`'s rescue: no `/rail` then, and the next start is the program's): every time the turntable comes up as
      it does without the Pico (LED on, arm at rest, the keys answer).
    - A whole side played with the keys used, an update sent over Wi-Fi in the middle of it.
    - **The listening test** (`research.md`, "Room for a Pico 2 W"), with the Pico lying where it is meant to go.
@@ -425,7 +435,7 @@ per record and side, the radius at which the provider saw each track begin the l
      to the bridge in blocks, at the power the bridge will use and at full power. The shared base now has the
      setting (`Wifi(quiet_dbm=4)`, `GET /wifi/radio`, a trial with `POST /wifi/radio`). As written it goes back to
      full power while it connects and when the router is heard badly, which this turntable's 5 V rail may not
-     take: a limit that is never passed is still to be added for the SL-3.
+     take: the SL-3 has a limit that is never passed instead (`max_dbm`, 2026-12-23).
    - After an hour, the 39 Ω resistor and the regulator's heat sink by hand.
 
    Any of these failing means the capacitor on the Pico's pads, and failing that the salvaged step-down from the
@@ -454,8 +464,8 @@ per record and side, the radius at which the provider saw each track begin the l
 ## Open decisions
 
 - Where the Pico goes: at the front by the main board's right-hand end if step 1 finds 55 × 25 × 8 mm there
-  (wires of 5 to 10 cm, power about 20 cm); otherwise under the platter, at the front end of the bare floor
-  (10 to 15 cm, power about 30 cm). Drawn in `pico-placement.html`. The wiring is the same for both.
+  (signal wires of 12 to 27 cm, power about 35 cm); otherwise under the platter, at the front end of the bare floor
+  (16 to 27 cm, power about 35 cm). Drawn in `pico-placement.html`. The wiring is the same for both.
 - The Pico's power: the 5 V rail with nothing added if the power test passes; otherwise the capacitor on the
   Pico's pads, then a salvaged step-down from the 12 V.
 - Whether to keep the power switch in for good.

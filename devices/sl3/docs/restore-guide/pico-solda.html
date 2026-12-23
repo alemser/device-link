@@ -109,7 +109,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
         <li>Lupa ou a câmera do celular, multímetro com bipe</li>
       </ul></div>
       <div class="card"><h3>O Pico primeiro pelo USB</h3>
-        <p>Grave o MicroPython e o programa base agora, com o Pico solto e nada pendurado nele (passo 5 do plano: a ponte na bancada, Wi-Fi configurado pelo app).</p>
+        <p>Com o Pico solto, sem nenhum fio, ligue-o no USB do computador e me chame no chat: eu gravo o programa e fazemos juntos uma atualização pelo Wi-Fi do começo ao fim. Depois de instalado, esse é o único caminho.</p><p><strong>O teste do alcance:</strong> o programa transmite bem fraco (4 dBm), para poupar o 5 V e não sujar o som. Ligue o Pico num carregador USB de celular, deitado no lugar escolhido, com o prato e as tampas de volta. O app tem de achá-lo e continuar vendo-o por dez minutos. Se não achar, subimos a potência <strong>antes</strong> de qualquer solda.</p>
         <p>Depois dos fios, o USB ainda pode ser usado <strong>só enquanto o fio do 5 V não estiver no toca-discos</strong>, e com a ponta dele isolada: o USB põe 5 V nesse fio.</p></div>
       <div class="card"><h3>Onde o Pico vai</h3>
         <p>Muda só o comprimento dos fios. A escolha vem da seção 5 da página principal, se você preencheu lá.</p>
@@ -126,21 +126,21 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
 <section id="fios">
   <div class="wrap">
     <h2>Os 16 fios, e o 17º opcional</h2>
-    <p class="lead">Etiqueta = o número do furo no Pico e o nome. O comprimento já tem uns 3 cm de sobra: se corta na instalação. Os fios <strong>AI2 e AI3</strong> (furos 16 e 17) são cortados o mais curto que o lugar deixar, porque essas duas linhas são seguradas em zero só por 33 kΩ.</p>
+    <p class="lead">Etiqueta = o número do furo no Pico e o nome. O comprimento já tem uns 3 cm de sobra: se corta na instalação. <strong>Corrigido em 23/12:</strong> a página dava 10 a 12 cm para quase tudo na frente, e vários fios não chegariam. Medido no desenho da placa, que tem uns 23 cm, os pontos 5, 9, 10, 11 e 12 ficam de 12 a 16 cm para dentro da ponta direita. É uma medida tirada do desenho: com a placa à vista, passe um barbante do lugar do Pico até o ponto antes de cortar. Os fios <strong>AI2 e AI3</strong> (furos 16 e 17) são cortados o mais curto que o lugar deixar, porque essas duas linhas são seguradas em zero só por 33 kΩ.</p>
     <div class="scroll">
     <table class="stack" id="wires">
       <thead><tr><th>Furo</th><th>Etiqueta</th><th>Cor</th><th>Comprimento</th><th>Vai em (no SL-3)</th><th>Etapa</th></tr></thead>
       <tbody></tbody>
     </table>
     </div>
-    <p class="small muted">As cores são sugestão: o que importa é a etiqueta nas duas pontas. Destinos tirados do <code>plan.md</code> (“The wiring”, revisado contra o esquema em 12/12/2026). Em cada componente, o terminal certo é o que bipa (menos de 1 Ω, escala de 200 Ω, aparelho fora da tomada) até o pino do <code>IC301</code>.</p>
+    <p class="small muted">As cores são sugestão: o que importa é a etiqueta nas duas pontas. Destinos tirados do <code>plan.md</code> (“The wiring”, revisado contra o esquema em 12/12/2026). Em cada componente, o terminal certo é o que bipa até o pino do <code>IC301</code>, com o aparelho fora da tomada. Na escala de 200 Ω, encoste antes uma ponta na outra: no seu multímetro isso dá de 0,7 a 1,0. O ponto certo lê até uns 0,5 acima desse valor. Um jumper da placa (os “J” do desenho) que bipe até o mesmo pino também serve, e pode ficar mais perto.</p>
     <div class="callout"><p><strong>Furos 38 e 39 (terra e 5 V) são vizinhos</strong>, e os furos 32 e 33 também (o 33 é o terra analógico). Uma ponte de solda ali é o pior erro possível desta página: confira com a lupa e com o bipe antes de qualquer outra coisa.</p></div>
     <div class="callout warn">
-      <p><strong>Os furos 31, 32 e 34 não são como os outros.</strong> São os analógicos do Pico e aceitam no máximo 3,3 V (o limite do chip é 3,8 V). Todos os outros furos usados aqui aceitam os 5 V do toca-discos enquanto o Pico está ligado. O 31 (velocidade) está tranquilo: o ponto dele nunca passa de 0,7 V. <strong>O 32 (medidor do trilho) pede uma medida antes da solda</strong>, com o aparelho ligado, sem disco, multímetro em 20 V DC, ponta preta no terra, ponta vermelha no terminal de <code>R304</code> que bipa até o pino 17:</p>
+      <p><strong>Os furos 31, 32 e 34 não são como os outros.</strong> São os analógicos do Pico e aceitam no máximo 3,3 V (o limite do chip é 3,8 V). Todos os outros furos usados aqui aceitam os 5 V do toca-discos enquanto o Pico está ligado. O 31 (velocidade) está tranquilo: o ponto dele nunca passa de 0,7 V. <strong>O 32 (medidor do trilho) pede uma medida antes da solda</strong>, com o aparelho ligado, sem disco, multímetro em 20 V DC, ponta preta no terra, ponta vermelha no terminal de <code>R304</code> que bipa até o pino 17. A placa fica parafusada no lugar: encoste por cima, na perna do resistor, nunca com a placa virada e ligada:</p>
       <ul>
         <li><strong>Braço parado no descanso:</strong> cerca de 2,2 V. Se der 5 V, é o outro terminal de <code>R304</code>, que é o próprio trilho de 5 V: nesse o fio não pode ir de jeito nenhum.</li>
-        <li><strong>Braço indo</strong> (start segurado, tampa fechada): cerca de 0,2 V.</li>
-        <li><strong>Braço voltando</strong> (stop segurado, ou o retorno depois de um start sem disco): o esquema dá os mesmos 2,2 V, mas o roteiro de defeitos do manual imprime 4,9 V. É esta leitura que decide.</li>
+        <li><strong>Braço indo</strong> (start segurado, tampa fechada): cerca de 0,2 V. Esta e a próxima ficam para a etapa 1: com o prato no lugar a perna do <code>R304</code> não se alcança, então prenda antes um fio provisório isolado nela, saindo pela frente. A primeira leitura já pode ser feita na seção 5B do guia.</li>
+        <li><strong>Braço voltando</strong> (stop segurado, ou o retorno depois de um start sem disco): o esquema dá os mesmos 2,2 V, mas o roteiro de defeitos do manual imprime 4,9 V. Parece erro de impressão (o pino 18, que é o circuito gêmeo, dá 2,2 V na situação equivalente), mas é esta leitura que decide.</li>
       </ul>
       <p><strong>Nunca passou de 3,3 V:</strong> o fio vai como está na tabela. <strong>Passou:</strong> o fio 32 não vai nesse ponto. Repita as três medidas no terminal de <code>R305</code> que bipa até o pino 18 (o roteiro dá 2,2 / 2,2 / 0,2 V ali) e use esse se ficar abaixo de 3,3 V; ou ponha um resistor de 10 kΩ no meio do fio; ou deixe o fio de fora e me avise. Sem esse cuidado, a cada retorno do braço entraria cerca de 1 mA na proteção do furo 32: fora do que o fabricante garante, e não sei dizer se estraga. O fio é só para os testes de força e pode sair depois deles.</p>
     </div>
@@ -149,13 +149,13 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
       <p>O seletor de velocidade (33 / auto / 45) é lido pelo microcontrolador na terceira linha de varredura, <code>CO7</code> (pino 4 do <code>IC301</code>, pelo diodo <code>D304</code>), nas mesmas duas entradas das teclas: <code>AI2</code> = 33 e <code>AI3</code> = 45. Os 16 fios escutam só <code>CO5</code> e <code>CO6</code>. Com este fio a mais o Pico também escuta <code>CO7</code> e pode, com o seletor deixado em “auto”, forçar 33 ou 45 pelo app (um maxi-single de 30 cm a 45, um compacto a 33, um compacto grande tocado com o adaptador de 25 cm), e ler em que posição o seletor está. Não dispensa o adaptador de 25 cm: o tamanho do disco vem da alavanca, não do seletor.</p>
       <ul>
         <li><strong>Por que o furo 1:</strong> fica na ponta do USB, a mais longe da antena, e só tem um vizinho (o furo 2, que fica vazio).</li>
-        <li><strong>Com o fio:</strong> um ponto de solda a mais no SL-3 (<code>R319</code>, do lado do chip), só escuta, como os furos 14 e 15. Soldar o fio no Pico agora custa um minuto; ligá-lo no toca-discos fica para o fim da etapa 3, ou nunca: a ponta fica isolada e presa.</li>
+        <li><strong>Com o fio:</strong> um ponto de solda a mais no SL-3 (<code>D304</code>, do lado do chip), só escuta, como os furos 14 e 15. Soldar o fio no Pico agora custa um minuto; ligá-lo no toca-discos fica para o fim da etapa 3, ou nunca: a ponta fica isolada e presa.</li>
         <li><strong>Sem o fio:</strong> tudo o mais funciona igual. A velocidade continua automática e o seletor continua sendo mudado com a mão. Acrescentar depois pede tirar o Pico do lugar para soldar nele de novo.</li>
         <li><strong>O que não se sabe ainda:</strong> se o microcontrolador aceita a velocidade “segurada” pelo Pico a cada varredura do mesmo jeito que aceita uma tecla. É o mesmo teste dos 3,3 V das teclas, e só se faz com o seletor em “auto”.</li>
       </ul>
       <p class="small muted">Conferido no esquema do manual de serviço (pág. 24, a 300 dpi) em 20/12/2026: comum do seletor → <code>D304</code> → pino 4; contato 33 → <code>AI2</code>; contato 45 → <code>AI3</code>; <code>R319</code> (3,3 kΩ) liga o pino 4 ao trilho de 5 V.</p>
     </div>
-    <p>Não se solda nada nos furos <strong>36 (3V3)</strong> e <strong>40 (VBUS)</strong>. O teste dos 3,3 V das teclas usa o furo 36 por um momento, com um resistor de 1 kΩ: a perna do resistor encostada no furo basta, ou um fio temporário que sai depois do teste. Faz-se <strong>sem disco no prato, com o braço no descanso, num toque de menos de um segundo</strong> no terminal de <code>R316</code> que bipa até o pino 7: para o toca-discos isso é stop, repeat e “seletor em 45” apertados juntos, e o que tem de mudar é o LED de repeat.</p>
+    <p>Não se solda nada nos furos <strong>36 (3V3)</strong> e <strong>40 (VBUS)</strong>. O teste dos 3,3 V das teclas usa o furo 36 por um momento, com um resistor de 1 kΩ: a perna do resistor encostada no furo basta, ou um fio temporário que sai depois do teste. Faz-se <strong>sem disco no prato, com o braço no descanso, num toque de menos de um segundo</strong> no terminal da tecla stop (<code>S302</code>) ou de <code>R316</code> que bipa até o pino 7: para o toca-discos isso é stop, repeat e “seletor em 45” apertados juntos, e o que tem de mudar é o LED de repeat.</p>
   </div>
 </section>
 
@@ -231,7 +231,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
   <div class="wrap">
     <h2>Depois: no toca-discos, por etapas</h2>
     <div class="grid3">
-      <div class="card"><h3><span class="stage s1">Etapa 1</span> Força e medidor</h3><p>Fios 39, 38 e 32. Placa principal virada, aparelho fora da tomada, cada ponto achado com o bipe. <strong>Antes de soldar o 39:</strong> com o aparelho ligado, o terminal escolhido de <code>Q1</code> tem de dar 5,0 V no multímetro; os outros dois dão 5,6 V e 9,6 V e não servem. Fora da tomada de novo, solde e confira que o fio não bipa em nenhum dos outros dois terminais de <code>Q1</code>: uma ponte ali põe mais de 9 V no trilho do microcontrolador. No terra, o negativo de <code>C4</code> tem mais folga; no <code>IC1</code> os vizinhos do pino do meio são 21 V e 12 V. O 32 só depois das três medidas do quadro dos furos analógicos. Depois o teste de força do plano: o trilho nunca abaixo de 4,5 V na página do próprio Pico, vinte vezes desliga e liga, um lado inteiro tocado, o teste de escuta.</p></div>
+      <div class="card"><h3><span class="stage s1">Etapa 1</span> Força e medidor</h3><p><strong>Só depois do teste do alcance</strong> (quadro “O Pico primeiro pelo USB”). O programa desta etapa está escrito, mas ainda não rodou num Pico.</p><p>Fios 39, 38 e 32. Placa principal virada, aparelho fora da tomada, cada ponto achado com o bipe. <strong>O 39 vai no emissor de <code>Q1</code></strong>: dos três terminais, o único que bipa até o pino 27 do <code>IC301</code>. Os outros dois têm 5,6 V e 9,6 V com o aparelho ligado, e não servem. Antes de soldar, meça a resistência entre esse ponto e o terra, na escala de 2000 Ω, e compare com a da seção 5B; depois de soldar os três, repita: se caiu para perto de zero, é ponte, e não se liga. Confira que o fio não bipa em nenhum dos outros dois terminais de <code>Q1</code>: uma ponte ali põe mais de 9 V no trilho do microcontrolador. No terra, o negativo de <code>C4</code> tem mais folga; no <code>IC1</code> os vizinhos do pino do meio são 21 V e 12 V. O 32 só depois das três medidas do quadro dos furos analógicos. </p><p><strong>O teste de força</strong>, sem disco, uma mão na chave power. Abra <code>/rail/page</code> no endereço do Pico, meça o 5 V com o multímetro, digite o valor e toque em “Acertar”. O mais baixo não pode ficar abaixo de 4,5 V: ao entrar na rede, parado por dez minutos e durante uma atualização. A página guarda o mais baixo mesmo quando o Pico reinicia: deixe-a aberta. Depois, vinte vezes desliga e liga, um lado inteiro tocado e o teste de escuta. Ligando e desligando rápido, a cada seis vezes o Pico pode entrar no modo de resgate e a página não abrir: é esperado, desligue e ligue de novo. Movimento estranho do braço: desligue na hora.</p></div>
       <div class="card"><h3><span class="stage s2">Etapa 2</span> Estado</h3><p>Primeiro 4 (tocando) e 5 (descanso), que sozinhos já separam tocando de parado; depois os outros sete. Cada um no terminal que bipa até o pino do <code>IC301</code>, conferido contra os vizinhos depois de soldar.</p></div>
       <div class="card"><h3><span class="stage s3">Etapa 3</span> Teclas</h3><p>Só depois do teste dos 3,3 V passar (o LED de repeat muda). Primeiro 14 e 15 (só escuta), e o 1 se você o soldou; depois 16 e 17, sem disco, e antes do primeiro aperto: menos de 0,1 V nos pinos 7 e 8 com o Pico ligado, reiniciando e atualizando.</p></div>
     </div>
@@ -254,31 +254,30 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
   </div>
 </section>
 </main>
-<footer><div class="wrap">Pinos do Pico 2 W pela pinagem oficial da Raspberry Pi; destinos pelo <code>devices/sl3/docs/plan.md</code>. Limites dos furos pela folha de dados da RP2350 (os furos 31, 32 e 34 são entradas comuns, até 3,3 V; os demais toleram 5 V com o Pico ligado). Escrito em 20/12/2026, antes de abrir o aparelho; revisado duas vezes no mesmo dia contra o esquema: os 17 pontos de solda conferidos um a um.</div></footer>
+<footer><div class="wrap">Pinos do Pico 2 W pela pinagem oficial da Raspberry Pi; destinos pelo <code>devices/sl3/docs/plan.md</code>. Limites dos furos pela folha de dados da RP2350 (os furos 31, 32 e 34 são entradas comuns, até 3,3 V; os demais toleram 5 V com o Pico ligado). Escrito em 20/12/2026, antes de abrir o aparelho; revisado duas vezes no mesmo dia e de novo em 23/12/2026 contra o esquema: os 17 pontos conferidos um a um, e os comprimentos corrigidos pelo desenho da placa (págs. 21 e 22).</div></footer>
 
 <script>
 {
-// [Pico pin, GP, label, colour name, hex, kind (sig|key|keyshort|power), destination, stage]
+// [Pico pin, GP, label, colour name, hex, length in cm [front, floor], destination, stage]
 const WIRES=[
-  [39,'VSYS','5 V','vermelho','#d62828','power','Emissor de Q1 (ponta esquerda, a fonte)',1],
-  [38,'GND','Terra','preto','#222222','power','Negativo de C4, ou IC1 pino 2 (o do meio)',1],
-  [32,'GP27','Medidor do trilho','branco','#f2f2f2','power','R304, terminal do lado do pino 17. Medir antes (quadro abaixo)',1],
-  [4,'GP2','Tocando','azul','#2b6cb0','sig','FC301 pino 1 (coletor de Q309)',2],
-  [5,'GP3','Descanso','azul','#2b6cb0','sig','R335 (pino 13)',2],
-  [6,'GP4','Braço entrando','verde','#2f9e44','sig','R302 (pino 15)',2],
-  [7,'GP5','Braço voltando','verde','#2f9e44','sig','R303 (pino 16)',2],
-  [9,'GP6','Pulsos do braço','verde','#2f9e44','sig','R339, na junção com R340 (pino 22)',2],
-  [10,'GP7','Disco no prato','azul','#2b6cb0','sig','R342 (pino 14)',2],
-  [11,'GP8','Repeat (LED)','azul','#2b6cb0','sig','R308, terminal do lado do chip (pino 24); o outro vai ao LED',2],
-  [12,'GP9','Tamanho do disco','azul','#2b6cb0','sig','R343, ou CN304 pino 2 (pino 12). Nunca o pino 1 do CN304: é o 5 V',2],
-  [31,'GP26','Velocidade','azul','#2b6cb0','sig','R301, terminal do lado do chip (pino 23): 0 V ou 0,7 V',2],
-  [14,'GP10','CO5 escuta','amarelo','#e9c400','key','R317 (pino 6), lado do chip',3],
-  [15,'GP11','CO6 escuta','amarelo','#e9c400','key','R318 (pino 5), lado do chip',3],
-  [16,'GP12','AI2 start/cueing','laranja','#f08c00','keyshort','R315 (pino 8)',3],
-  [17,'GP13','AI3 stop/repeat','laranja','#f08c00','keyshort','R316 (pino 7)',3],
-  [1,'GP0','CO7 escuta (opcional)','roxo','#7048e8','key','R319 (pino 4), lado do chip',3],
+  [39,'VSYS','5 V','vermelho','#d62828',[35,35],'Emissor de Q1, na ponta esquerda: o terminal que bipa até o pino 27 do IC301. O vizinho dele é o coletor, 9,6 V',1],
+  [38,'GND','Terra','preto','#222222',[35,35],'Negativo de C4, ou IC1 pino 2 (o do meio)',1],
+  [32,'GP27','Medidor do trilho','branco','#f2f2f2',[17,17],'R304, terminal do lado do pino 17. Medir antes (quadro abaixo)',1],
+  [4,'GP2','Tocando','azul','#2b6cb0',[13,18],'FC301 pino 1 (coletor de Q309)',2],
+  [5,'GP3','Descanso','azul','#2b6cb0',[25,24],'R335 (pino 13)',2],
+  [6,'GP4','Braço entrando','verde','#2f9e44',[16,16],'R302, terminal do lado do chip (pino 15); o outro é o 5 V',2],
+  [7,'GP5','Braço voltando','verde','#2f9e44',[16,16],'R303, terminal do lado do chip (pino 16); o outro é o 5 V',2],
+  [9,'GP6','Pulsos do braço','verde','#2f9e44',[27,27],'R339, na junção com R340 (pino 22)',2],
+  [10,'GP7','Disco no prato','azul','#2b6cb0',[25,24],'R342 (pino 14)',2],
+  [11,'GP8','Repeat (LED)','azul','#2b6cb0',[24,24],'R308, terminal do lado do chip (pino 24); o outro vai ao LED',2],
+  [12,'GP9','Tamanho do disco','azul','#2b6cb0',[25,24],'R343, ou CN304 pino 2 (pino 12). Nunca o pino 1 do CN304: é o 5 V',2],
+  [31,'GP26','Velocidade','azul','#2b6cb0',[15,16],'R301, terminal do lado do chip (pino 23): 0 V ou 0,7 V',2],
+  [14,'GP10','CO5 escuta','amarelo','#e9c400',[13,18],'D305, o terminal que bipa até o pino 6 (o outro vai às teclas). Ou R317, mas aí 24 cm',3],
+  [15,'GP11','CO6 escuta','amarelo','#e9c400',[18,18],'D303, o terminal que bipa até o pino 5 (o outro vai às teclas). Ou R318, mas aí 24 cm',3],
+  [16,'GP12','AI2 start/cueing','laranja','#f08c00',[15,16],'Tecla start (S301), o terminal que bipa até o pino 8. Ou R315, mas aí 24 cm',3],
+  [17,'GP13','AI3 stop/repeat','laranja','#f08c00',[12,18],'Tecla stop (S302), o terminal que bipa até o pino 7. Ou R316, mas aí 24 cm',3],
+  [1,'GP0','CO7 escuta (opcional)','roxo','#7048e8',[13,18],'D304, o terminal que bipa até o pino 4 (o outro vai ao seletor). Ou R319, mas aí 24 cm',3],
 ];
-const LEN={front:{sig:12,key:12,keyshort:10,power:25},floor:{sig:18,key:18,keyshort:15,power:35}};
 const PINS={1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:'GP6',10:'GP7',11:'GP8',12:'GP9',13:'GND',14:'GP10',15:'GP11',16:'GP12',17:'GP13',18:'GND',19:'GP14',20:'GP15',
   21:'GP16',22:'GP17',23:'GND',24:'GP18',25:'GP19',26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'AGND',34:'GP28',35:'ADC_VREF',36:'3V3',37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'};
 const KEY='sl3-solder-v1';
@@ -321,8 +320,8 @@ function drawPico(){
 function render(){
   for(const k of ['front','floor'])$('pl_'+k).setAttribute('aria-pressed',String(st.place===k));
   $('plnote').textContent=fromMain?`Na página principal: ${fromMain==='front'?'na frente':fromMain==='none'?'nenhum dos dois coube':'debaixo do prato'}.`:'Ainda sem medida na página principal: escolha aqui.';
-  const L=LEN[st.place];
-  $('wires').tBodies[0].innerHTML=WIRES.map(w=>`<tr><td><b>${w[0]}</b> <span class="muted">${w[1]}</span></td><td>${w[0]} · ${w[2]}</td><td><span class="sw" style="background:${w[4]}"></span>${w[3]}</td><td>${L[w[5]]} cm${w[5]==='keyshort'?' (o mais curto possível)':''}</td><td>${w[6]}</td><td><span class="stage s${w[7]}">Etapa ${w[7]}</span></td></tr>`).join('');
+  const L=st.place==='floor'?1:0;
+  $('wires').tBodies[0].innerHTML=WIRES.map(w=>`<tr><td><b>${w[0]}</b> <span class="muted">${w[1]}</span></td><td>${w[0]} · ${w[2]}</td><td><span class="sw" style="background:${w[4]}"></span>${w[3]}</td><td>${w[5][L]} cm${w[0]===16||w[0]===17?' (corte o mais curto possível)':''}</td><td>${w[6]}</td><td><span class="stage s${w[7]}">Etapa ${w[7]}</span></td></tr>`).join('');
   report();
 }
 function checksTable(){

@@ -86,20 +86,21 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
 ## Folders
 
 - `firmware/`: the Pico's program (MicroPython).
-  - This project's: `ponte.py` (the program), `device.py` (`/device`) and `stylus.py` (the stylus's hours counter,
+  - This project's: `ponte.py` (the program), `device.py` (`/device`), `rail.py` (`/rail`: the weak 5 V, watched by
+    the Pico) and `stylus.py` (the stylus's hours counter,
     not used by the program until the "playing" wire is in).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
     `udp.py`, `listeners.py`, `backlog.py`, `waits.py`, `pio_ring.py` and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
   - `main.py` (the update gatekeeper) only goes to the Pico by USB; everything else goes over Wi-Fi.
 - `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
-  updates from). All but `test_device.py` and `test_stylus.py` come from the base.
+  updates from). All but `test_device.py`, `test_rail.py` and `test_stylus.py` come from the base.
 - `captures/`: logic-analyzer captures, when there are any.
 
 ## Test on the computer
 
 ```sh
-for t in wifi listeners backlog web device stylus; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog web device rail stylus; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

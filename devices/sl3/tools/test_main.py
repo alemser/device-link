@@ -359,6 +359,37 @@ assert deaf.calls[0] == "connect" and deaf.calls[1] == "disconnect" and deaf.cal
 assert requests, "no server opened without the network"
 assert json.load(open("health.json")) == {"boots": 0}
 
+# On a weak supply (radio.json, left by wifi.py) the rescue waits, and holds the chip to the limit before it joins; a
+# chip that refuses the limit is never sent to the network
+class WeakSta(DeafSta):
+    def isconnected(self):
+        return "connect" in self.calls
+
+    def active(self, on):
+        self.calls.append(("active", clock[0]))
+
+    def config(self, **kw):
+        self.calls.append(kw)
+        if refuse and "txpower" in kw:
+            raise OSError(-1)
+
+
+for refuse in (False, True):
+    weak = WeakSta()
+    network.WLAN = lambda kind: weak
+    clock[0] = 100.0
+    g["time"] = types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+    write("radio.json", json.dumps({"max_dbm": 4, "pm": 0xA11142, "delay_s": 3}))
+    try:
+        ip = g["_join"]("home", "pw")
+        assert not refuse and ip == "192.168.1.30"
+    except OSError:
+        assert refuse
+    want = [("active", 103.0), {"pm": 0xA11142}, {"txpower": 4}]
+    assert weak.calls == (want if refuse else want + ["connect"]), weak.calls
+os.remove("radio.json")
+g["time"] = real_time
+
 # An error inside the rescue (here the Wi-Fi chip refusing to start): restarts, with the count already cleared, so the
 # next power-up is the program's and never the rescue again (until 2026-12-22 the count stayed and it came back)
 def broken_wlan(kind):
