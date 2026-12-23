@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alemser.amplink.core.Updates
 import com.alemser.sp103.amp.AmpState
 import com.alemser.sp103.amp.Field
 import com.alemser.sp103.amp.LCD_COLUMNS

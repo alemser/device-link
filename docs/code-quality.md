@@ -56,8 +56,8 @@ copy, called or linked from everywhere else.
   conditions of each new block. Every hit is the same thing (extract it now) or a different decision (name it).
 - Shared by bridges: `firmware-base/`. Shared by apps: `android/core`.
 - A copy your change touches is removed in the same change.
-- *Open (measured 2026-12-23)*: `ui/Updates.kt` is largely the same in the apps of the MR 780, SP103, CD-S300 and
-  KX-393; `firmware/ir.py` is nearly the same in the CD-S300 and the MR 780, and shares blocks with the SP103's and
+- *Good*: what an app does about updates is `core`'s `Updates`, once; each app only draws it.
+- *Open (measured 2026-12-23)*: the SL-3's app still has its own `Updates`; `firmware/ir.py` is nearly the same in the CD-S300 and the MR 780, and shares blocks with the SP103's and
   the KX-393's.
 
 ### 8. Build values complete, and reads don't write

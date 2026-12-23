@@ -15,7 +15,7 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | Where | What |
 |---|---|
 | [docs/contract-v2.md](docs/contract-v2.md) | The DeviceLink contract, `api` 2: multi-device, self-describing devices |
-| `android/` | The apps, one per device: `mr780`, `sp103`, `cds300`, `kx393`, `sl3`; `core` is what they share (the protocol's client) |
+| `android/` | The apps, one per device: `mr780`, `sp103`, `cds300`, `kx393`, `sl3`; `core` is what they share (the protocol's client, the updates) |
 | [firmware-base/](firmware-base/README.md) | What every bridge has (Wi-Fi, discovery, server, updates), copied into each device |
 | [devices/sp103/](devices/sp103/README.md) | Acoustic Solutions SP103 amplifier: display, VU meter, IR control (installed), and its own app |
 | [devices/cds300/](devices/cds300/README.md) | Yamaha CD-S300 CD player: state and IR remote (installed) |

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.Updates
 import com.alemser.sp103.amp.Amp
 import com.alemser.sp103.amp.AmpState
 import com.alemser.sp103.amp.Owner
