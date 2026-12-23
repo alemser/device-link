@@ -42,7 +42,6 @@ import com.alemser.mr780.amp.AmpState
 import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.byFamily
-import com.alemser.mr780.amp.hiddenNow
 import com.alemser.mr780.amp.nameFor
 import com.alemser.mr780.amp.suggestions
 
@@ -52,8 +51,8 @@ import com.alemser.mr780.amp.suggestions
  * cycle one input at a time), and that one pulses until the amp arrives. A long touch opens the input: its name, as
  * the display will show it, and the device on the network that plays into it. Devices found on the network and not
  * linked yet are offered at the top, each with the input it most likely belongs to. One that is not wanted there
- * is hidden ([hidden], the devices' names, kept on the phone; [onHidden] changes it): it stays in every input's own
- * list, and a line under the offers brings the hidden ones back.
+ * is dismissed ([dismissed], the devices' names, kept on the phone; [onDismiss] adds one): it is not offered again,
+ * and stays in every input's own list, which is where it is linked from then on.
  */
 @Composable
 fun InputsScreen(
@@ -64,8 +63,8 @@ fun InputsScreen(
     owner: Owner,
     neighbours: List<FoundBridge>,
     modifier: Modifier = Modifier,
-    hidden: Set<String> = emptySet(),
-    onHidden: (Set<String>) -> Unit = {},
+    dismissed: Set<String> = emptySet(),
+    onDismiss: (String) -> Unit = {},
 ) {
     val enabled = feed is Feed.Live && state?.standby != true && remote.pressing == null
     var editing by remember { mutableStateOf<SelectOption?>(null) }
@@ -86,20 +85,18 @@ fun InputsScreen(
         )
 
         if (settings != null) {
-            val offers = suggestions(neighbours, settings, amp.inputs.map { it.id }.toSet(), hidden)
-            val away = hiddenNow(neighbours, settings, hidden)
-            if (offers.isNotEmpty() || away.isNotEmpty()) {
+            val offers = suggestions(neighbours, settings, amp.inputs.map { it.id }.toSet(), dismissed)
+            if (offers.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Print("On the network", color = Panel.PrintDim)
             }
             offers.forEach { (device, input) ->
                 val option = amp.inputs.first { it.id == input }
                 Suggestion(device, owner.nameOf(input, option.name), enabled = !owner.saving,
-                    onHide = { onHidden(hidden + device.name) }) {
+                    onDismiss = { onDismiss(device.name) }) {
                     owner.input(input, settings.inputs[input] ?: nameFor(device), device.name)
                 }
             }
-            if (away.isNotEmpty()) HiddenLine(away.size) { onHidden(hidden - away.map { it.name }.toSet()) }
         }
 
         byFamily(amp.inputs).forEach { (family, options) ->
@@ -176,11 +173,11 @@ private fun OnPlaySwitch(title: String, what: String, on: Boolean, enabled: Bool
 }
 
 /**
- * A device on the network that isn't linked yet, and where it most likely plays in: linked in one touch, or hidden
- * when it does not belong here.
+ * A device on the network that isn't linked yet, and where it most likely plays in: linked in one touch, or
+ * dismissed when it does not belong here.
  */
 @Composable
-private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onHide: () -> Unit, onLink: () -> Unit) {
+private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onDismiss: () -> Unit, onLink: () -> Unit) {
     Glass(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Light(on = true, color = Panel.PowerLight, size = 5.dp)
@@ -188,20 +185,12 @@ private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onH
                 Text(device.title, style = body(Panel.Print, 15), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Plays into $input?", style = body(Panel.PrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = onHide) { Print("Hide", size = 11.sp, color = Panel.PrintDim) }
+            TextButton(onClick = onDismiss) { Print("Dismiss", size = 11.sp, color = Panel.PrintDim) }
             TextButton(onClick = onLink, enabled = enabled) { Print("Link", size = 11.sp, color = Panel.Ink) }
         }
     }
 }
 
-/** The devices hidden from the offers and on the network now: how many, and the way back. */
-@Composable
-private fun HiddenLine(count: Int, onShow: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Print(if (count == 1) "1 device hidden" else "$count devices hidden", Modifier.weight(1f), color = Panel.PrintDim)
-        TextButton(onClick = onShow) { Print("Show", size = 11.sp, color = Panel.PrintDim) }
-    }
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
