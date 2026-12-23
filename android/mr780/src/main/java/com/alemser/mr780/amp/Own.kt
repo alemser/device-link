@@ -290,24 +290,21 @@ fun offerable(found: List<FoundBridge>, settings: AmpSettings): List<FoundBridge
 
 /**
  * For each device found and not linked yet, the first free input it most likely plays into: the suggestions the
- * Source screen offers in one touch. Inputs already linked are left out, and so are the devices the owner hid
- * ([hidden], their names): a suggestion that is not wanted does not stay on the page.
+ * Source screen offers in one touch. Inputs already linked are left out, and so are the devices the owner
+ * dismissed ([dismissed], their names): an offer that is not wanted does not come back; the device is linked from
+ * an input's own list from then on.
  */
 fun suggestions(
-    found: List<FoundBridge>, settings: AmpSettings, inputIds: Set<String>, hidden: Set<String> = emptySet(),
+    found: List<FoundBridge>, settings: AmpSettings, inputIds: Set<String>, dismissed: Set<String> = emptySet(),
 ): List<Pair<FoundBridge, String>> {
     val taken = settings.links.keys.toMutableSet()
-    return offerable(found, settings).filter { it.name !in hidden }.mapNotNull { device ->
+    return offerable(found, settings).filter { it.name !in dismissed }.mapNotNull { device ->
         inputsFor(device.kind).firstOrNull { it in inputIds && it !in taken }?.let { input ->
             taken += input
             device to input
         }
     }
 }
-
-/** The devices the owner hid from the suggestions that are on the network now: what "show" brings back. */
-fun hiddenNow(found: List<FoundBridge>, settings: AmpSettings, hidden: Set<String>): List<FoundBridge> =
-    offerable(found, settings).filter { it.name in hidden }
 
 /** The name a linked device gives its input: its full name, made to fit the display. */
 fun nameFor(device: FoundBridge): String = displayText(device.title)

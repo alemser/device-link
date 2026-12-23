@@ -96,17 +96,12 @@ class OwnTest {
         assertEquals(listOf(deck to "tape"), suggestions(listOf(cd, deck), AmpSettings(links = mapOf("cd" to "CDS300-1A2B")), ids))
         val other = cd.copy(name = "CDS300-9999")
         assertEquals(listOf(other to "coax1"), suggestions(listOf(other), AmpSettings(links = mapOf("cd" to "CDS300-1A2B")), ids))
-        // Another amplifier plays into no input: never offered. A device the owner hid is not offered either, and is
-        // what "show" brings back while it is on the network; once linked it is neither.
+        // Another amplifier plays into no input: never offered. Nor is a device the owner dismissed.
         val sp103 = FoundBridge("SP103-D4FE", "sp103", "192.168.1.40", "Acoustic Solutions SP103", "amplifier")
         val oceano = FoundBridge("OCEANO-5631", "oceano", "192.168.1.41", "Oceano SP103", "streamer")
         assertEquals(listOf(cd to "cd", oceano to "coax1"), suggestions(listOf(cd, sp103, oceano), AmpSettings(), ids))
-        val hidden = setOf("OCEANO-5631", "GONE-0000")
-        assertEquals(listOf(cd to "cd"), suggestions(listOf(cd, sp103, oceano), AmpSettings(), ids, hidden))
-        assertEquals(listOf(oceano), hiddenNow(listOf(cd, sp103, oceano), AmpSettings(), hidden))
-        assertEquals(emptyList<FoundBridge>(), hiddenNow(listOf(cd), AmpSettings(), hidden))
-        val linked = AmpSettings(links = mapOf("coax1" to "OCEANO-5631"))
-        assertEquals(emptyList<FoundBridge>(), hiddenNow(listOf(oceano), linked, hidden))
+        val dismissed = setOf("OCEANO-5631", "GONE-0000")
+        assertEquals(listOf(cd to "cd"), suggestions(listOf(cd, sp103, oceano), AmpSettings(), ids, dismissed))
         assertEquals("Yamaha CD-S300", nameFor(cd))
         assertTrue(inputsFor("turntable") == listOf("phono"))
         assertFalse("phono" in inputsFor("cd_player"))
