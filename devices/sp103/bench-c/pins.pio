@@ -1,0 +1,60 @@
+; The programs of sniffer.py, busy.py, ir.py and panel.py, instruction for instruction (each explained there).
+.program sniff
+.in 32 left
+idle:
+    wait 1 pin 0
+    set x, 31
+high:
+    jmp pin high_ok
+    jmp idle
+high_ok:
+    jmp x-- high [13]
+    wait 0 pin 0
+    in pins, 11
+    push noblock
+low_restart:
+    wait 0 pin 0
+    set x, 31
+low:
+    jmp pin low_restart
+    jmp x-- low [6]
+
+.program answer
+top:
+    wait 1 gpio 2
+    jmp pin read
+    wait 0 gpio 2
+    jmp top
+read:
+    set pindirs, 1
+    wait 0 gpio 2
+    set pindirs, 0
+
+.program pulses
+    pull
+    mov x, osr
+    set pindirs, 1
+mark:
+    jmp x-- mark
+    set pindirs, 0
+    pull
+    mov x, osr
+space:
+    jmp x-- space
+
+.program mirror
+    wait 0 gpio 0
+    set pindirs, 1
+    wait 1 gpio 0
+    set pindirs, 0
+
+.program low_width
+    wait 1 pin 0
+    wait 0 pin 0
+    mov x, !null
+low:
+    jmp pin done
+    jmp x-- low
+done:
+    mov isr, !x
+    push noblock
