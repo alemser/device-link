@@ -10,6 +10,8 @@ The selector's timing on this amp:
 - After the arming press, a press within ~1 s is ignored: wait ARM_SETTLE_MS.
 - Steps 600 ms apart all land.
 - The selector is still open 2 s after a press and closed by 5 s: in between, a press may arm or step.
+- The amp misses presses while another remote is in use (6 of 24 on 2026-12-24): select() reads on the display
+  where the amp stopped, and steps again from there.
 """
 
 import json
@@ -22,6 +24,10 @@ STEP_MS = 600
 OPEN_MS = 2000
 CLOSED_MS = 5000
 ARM_IGNORE_MS = 1200
+LANDED_MS = 1000                # measured 2026-12-24: the display names the input within 0.25 s of the press
+LANDED_POLL_MS = 50
+SELECT_TRIES = 4                # chosen: both presses of a one-step select were missed once, the next arming one too
+RETRY_WITHIN_MS = 9000          # derived: no try starts later, so the last ends inside the 15 s the app waits
 LONG_AGO_S = 3600               # a press older than this is forgotten (see Selector._since)
 FILE = "input.json"
 IDS = tuple(i for i, _ in device.INPUTS)
@@ -151,32 +157,52 @@ class Selector:
         if self.current is None:
             self._set(target)           # the first time: the person tells where the amp is
             return None
-        key, steps = plan(self.current, target)
-        if not steps:
+        if self.current == target:
             return None
         self.busy = True
         try:
-            since = self._since()
-            arm = since is None or since >= OPEN_MS
-            if since is not None and OPEN_MS <= since < CLOSED_MS:
-                await self.sleep(CLOSED_MS - since)     # let the selector close, so the next press surely arms
-            elif not arm:
-                wait = min((ARM_SETTLE_MS if self.last_was_arm else STEP_MS) - since, ARM_SETTLE_MS)
-                if wait > 0:
-                    await self.sleep(wait)
-            if arm:
-                await self._press(key)
-                await self.sleep(ARM_SETTLE_MS)
-            for i in range(steps):
-                await self._press(key)
-                if i < steps - 1:
-                    await self.sleep(STEP_MS)
-            self.last_was_arm = False
-            if not self.read:
-                self._set(target)       # a guess: with the display read, the display says where the amp landed
+            start = self.now()
+            for _ in range(SELECT_TRIES):
+                await self._step_to(target)
+                if not self.read:
+                    self._set(target)   # a guess: with the display read, the display says where the amp landed
+                    return None
+                if await self._landed(target):
+                    return None
+                if _diff(self.now(), start) >= RETRY_WITHIN_MS:
+                    break
+                self.last_was_arm = True        # with a press missed, the last one may have been the arming one
         finally:
             self.busy = False
-        return None
+        return "the amp stayed on " + self.name()
+
+    async def _landed(self, target):
+        """True once the display names `target`; False when it still names another after LANDED_MS."""
+        for _ in range(LANDED_MS // LANDED_POLL_MS):
+            if self.current == target:
+                return True
+            await self.sleep(LANDED_POLL_MS)
+        return self.current == target
+
+    async def _step_to(self, target):
+        """The presses from the current input to `target`, the arming one included when the selector is closed."""
+        key, steps = plan(self.current, target)
+        since = self._since()
+        arm = since is None or since >= OPEN_MS
+        if since is not None and OPEN_MS <= since < CLOSED_MS:
+            await self.sleep(CLOSED_MS - since)     # let the selector close, so the next press surely arms
+        elif not arm:
+            wait = min((ARM_SETTLE_MS if self.last_was_arm else STEP_MS) - since, ARM_SETTLE_MS)
+            if wait > 0:
+                await self.sleep(wait)
+        if arm:
+            await self._press(key)
+            await self.sleep(ARM_SETTLE_MS)
+        for i in range(steps):
+            await self._press(key)
+            if i < steps - 1:
+                await self.sleep(STEP_MS)
+        self.last_was_arm = False
 
     async def handle(self, req, writer):
         """Route /input (outside the contract): GET /input, or /input?set=<id> to say where the amp is."""

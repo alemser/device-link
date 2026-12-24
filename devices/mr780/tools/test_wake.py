@@ -43,7 +43,7 @@ class FakeAmp:
         self.countdown = countdown
         self.turns_on = turns_on
         self.on_ms = None
-        self.short = 0
+        self.refused = 0
         self.did = []
 
     def power(self):
@@ -67,11 +67,10 @@ class FakeAmp:
 
     async def select(self, iid):
         self.did.append("select_" + iid)
-        if self.short:                  # the amp stopped one input short, as it does when a key is missed
-            self.short -= 1
-            self._input = "dvd"
-        else:
-            self._input = iid
+        if self.refused:                # a key was going out, or the amp stayed on another input
+            self.refused -= 1
+            return False
+        self._input = iid
         return True
 
 
@@ -135,9 +134,9 @@ async def test_standby_wakes_holds_and_lets_go():
     assert w.state() is None and w.held == {}
 
 
-async def test_a_select_that_stops_short_is_sent_again():
+async def test_a_refused_select_is_sent_again():
     w, amp, sources, _ = make()
-    amp.short = 1
+    amp.refused = 1
     w.heard(CD, "192.168.178.116")
     await settle(w, 6000)
     assert amp.did == ["power_on", "select_cd", "select_cd"] and amp.input_id() == "cd"
@@ -273,7 +272,7 @@ def test_client_parse():
 def main():
     test_linked()
     test_client_parse()
-    for t in (test_standby_wakes_holds_and_lets_go, test_a_wake_cut_by_a_restart_is_told, test_a_select_that_stops_short_is_sent_again,
+    for t in (test_standby_wakes_holds_and_lets_go, test_a_wake_cut_by_a_restart_is_told, test_a_refused_select_is_sent_again,
               test_power_only_leaves_the_input, test_left_alone, test_a_fault_mid_wake_still_lets_the_source_go,
               test_a_source_that_answers_nonsense_is_left_to_play,
               test_already_warming_waits_for_the_valves, test_a_source_that_does_not_answer_still_gets_the_amp,

@@ -311,6 +311,25 @@ That demo is the test of the fault that lost the Pico: meters running while a fi
 | `b1`, the relay on the detector's PCM socket | **blank**; L and R arrive (21.6 frames a second), no bands: the detector silences that socket during a stream |
 | `b1`, the relay on the live PCM socket | **works**, seen by the owner; 21.6 frames a second, all 16 bands there, no timeout in the relay's log in 4 minutes |
 
+**2026-12-24, 19:53, choosing an input from the app** (firmware `fe720786`; the recorder: the bridge's presses, the
+display's answers, the codes the amp's receiver hears):
+
+| What | Result |
+|---|---|
+| The bridge's presses of the input keys, in the whole record | 55; the display answered 49 |
+| Of the 31 with no other remote heard within 30 s | **all answered** |
+| The 24 of this start of the Pico, most of them with another remote in use | **6 not answered**: PHONO chosen twice, the amp stayed on CD |
+| The other remote's codes | 32 bits after a 4.5 ms mark and a 4.5 ms space: a Samsung television's form (inferred) |
+| Display's answer to a press | within 0.25 s |
+| A press 626 ms after the one that opens the selector | moved it, once |
+
+Not known: how the other remote makes the amp miss them. Two of the six had a code of its within 300 ms, the others
+none recorded that close.
+
+The same evening, firmware `bb3ef5b8` (the select checks the display and steps again): CD, PHONO, CD, PHONO, AUX 1, CD,
+**all right**, 2.8 to 4.1 s each, no press more than needed. No other remote was in use, so **the second try has not been
+seen on the amp**, only in `tools/test_inputs.py`, which replays the misses above.
+
 **2026-12-24, firmware `92e577a7` after 27 hours on, then `fe720786`** (the app stuttered, seen by the owner):
 
 | What | `92e577a7` | `fe720786` |
