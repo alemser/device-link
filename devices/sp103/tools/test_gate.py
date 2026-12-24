@@ -245,6 +245,7 @@ send.WAIT_S, send.GUARD_S = 1, 1 - 90 + 1
 class Pico(http.server.BaseHTTPRequestHandler):
     broken = False                      # the new main.py never gets healthy
     asks = 0
+    piece = 150 * 1024                  # its largest free piece of memory
 
     def log_message(self, *a):
         pass
@@ -252,7 +253,10 @@ class Pico(http.server.BaseHTTPRequestHandler):
     def do(self):
         data = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         Pico.asks += 1
-        status, answer = ask(self.command, self.path, data)
+        if self.path == "/wifi":
+            status, answer = "200 OK", {"health": {"memory": {"free": 200000, "piece": Pico.piece}}}
+        else:
+            status, answer = ask(self.command, self.path, data)
         body = json.dumps(answer).encode()
         self.send_response(int(status.split()[0]))
         self.send_header("Content-Length", str(len(body)))
@@ -295,6 +299,11 @@ fresh()
 start(told=False)
 check("Send the program first" in str(send_main()[0]), "send.py --main: the program first")
 programmed()
+for piece, why in ((9 * 1024, "9 KB free"), (None, "hasn't measured")):
+    Pico.piece = piece
+    check(why in str(send_main()[0]) and read("main.py") == OLD and not os.path.exists("boot.py"),
+          "send.py --main: nothing goes to a Pico whose memory is short or not known (%s)" % why)
+Pico.piece = 150 * 1024
 ok, said = send_main()
 check(ok is True and read("main.py") == NEW and gate() == "ok" and read("boot.py") == BOOT.encode(),
       "send.py --main: the guard, the new main.py, confirmed")

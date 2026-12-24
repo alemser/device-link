@@ -7,6 +7,8 @@ is paused; let go, the track starts again from 0:00.
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
 
+import room                             # noqa: F401  before anything else: the memory stays in one piece (room.py)
+
 import time
 import asyncio
 

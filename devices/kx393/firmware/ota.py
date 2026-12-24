@@ -36,6 +36,7 @@ import machine
 from binascii import hexlify
 
 import gatekeeper
+import room
 from flash import at, tell_main, unfound
 from web import reply_json, discard, read_some
 
@@ -71,9 +72,13 @@ def in_trial():
 
 
 def confirm():
-    """The new version works: it stays (old/ keeps the previous one)."""
+    """The new version works: it stays (old/ keeps the previous one). Not if it leaves too little memory: a start that
+    fails for lack of it reaches no network. Left on trial, main.py takes it back."""
     m = _marker()
     if m.get("state") == "trial":
+        if not room.enough():
+            print("update: not confirmed, the largest free piece of memory is %d bytes" % room.piece)
+            return
         m["state"] = "ok"
         _save(m)
         print("update: new version confirmed")

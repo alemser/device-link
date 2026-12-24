@@ -205,5 +205,14 @@ check([(m["state"], m.get("applying")) for m, _ in saved] == [("trial", True), (
       "a trial marked applying before the swap, a plain trial after: %r" % saved)
 check(open("ponte.py").read() == "running = 2\n" and ota._marker()["state"] == "trial", "the new file in place")
 
+# A version that leaves too little memory in one piece is never confirmed (2026-12-23, the SP103: confirmed at the edge,
+# and the next start found no memory)
+ota.room.enough = lambda: False
+ota.confirm()
+check(ota.in_trial(), "too little memory: stays on trial, and main.py takes it back")
+ota.room.enough = lambda: True
+ota.confirm()
+check(not ota.in_trial(), "enough: confirmed")
+
 print("\nall good" if not fails else "\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
