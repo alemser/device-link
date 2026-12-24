@@ -37,13 +37,14 @@ import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.SelectOption
+import com.alemser.amplink.core.suggestions
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpState
 import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.byFamily
+import com.alemser.mr780.amp.inputsFor
 import com.alemser.mr780.amp.nameFor
-import com.alemser.mr780.amp.suggestions
 
 /**
  * The amp's inputs, by family, each under the owner's name for it and with the device that plays into it. The one
@@ -85,7 +86,7 @@ fun InputsScreen(
         )
 
         if (settings != null) {
-            val offers = suggestions(neighbours, settings, amp.inputs.map { it.id }.toSet(), dismissed)
+            val offers = suggestions(neighbours, settings.links, amp.inputs.map { it.id }, dismissed, ::inputsFor)
             if (offers.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Print("On the network", color = Panel.PrintDim)
