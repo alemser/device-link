@@ -121,8 +121,8 @@ with tempfile.TemporaryDirectory() as d:
     assert sel.current == "opt1" and sel.read
     clock.t += 10_000
     remote.sent.clear()
-    assert run(sel.select("usb_audio")) is None
-    assert [k for _, k in remote.sent] == ["next_input"] * 5, remote.sent     # opt1 -> usb_audio: arming + 4 steps
+    assert run(sel.select("usb_audio")) == "the amp stayed on OPT 1"
+    assert [k for _, k in remote.sent[:5]] == ["next_input"] * 5, remote.sent  # opt1 -> usb_audio: arming + 4 steps
     assert sel.current == "opt1", "the display, not the guess, says where the amp landed"
     sel.seen("usb_audio")
     assert sel.current == "usb_audio"
@@ -146,18 +146,75 @@ with tempfile.TemporaryDirectory() as d:
     remote = FakeRemote(clock)
     sel = inputs.Selector(remote, lambda: None, path=path, now=clock.now, sleep=clock.sleep)
     sel.seen("cd")
-    assert run(sel.select("dvd")) is None and remote.sent
+    assert run(sel.select("dvd")) and remote.sent
     sel.seen("dvd")
     del remote.sent[:]
     clock.t -= 469_000_000              # what ticks_diff makes of 7 days
     t0 = clock.t
-    assert run(sel.select("cd")) is None and not sel.busy
-    assert clock.t - t0 < 10_000, "no wait of days"
-    assert len(remote.sent) == 2, "the arming press and one step"
+    assert run(sel.select("cd")) and not sel.busy
+    assert clock.t - t0 < 15_000, "no wait of days"
+    assert remote.sent[1][0] - remote.sent[0][0] == inputs.ARM_SETTLE_MS, "the arming press, then the step"
     # and one the seconds clock says is old, whatever ticks_diff makes of it
     sel.last_ms, sel.last_s = clock.t - 100, inputs._secs() - inputs.LONG_AGO_S - 1
     assert sel._since() is None and sel.last_ms is None
     sel.last_ms, sel.last_s = clock.t - 100, inputs._secs()
     assert sel._since() == 100
+
+
+# Measured 2026-12-24: a press 626 ms after the arming one moved the selector.
+OPENING_MS = 600
+
+
+class FakeAmp(FakeRemote):
+    """The amp's selector as the display shows it: a press opens it when closed, is ignored right after that, else
+    steps. The presses numbered in `lost` (from 0) never reach it."""
+
+    def __init__(self, clock, at, lost=()):
+        super().__init__(clock)
+        self.at, self.lost = at, set(lost)
+        self.last = self.opened = None
+
+    def send(self, key):
+        n, t = len(self.sent), self.clock.t
+        super().send(key)
+        if n in self.lost:
+            return
+        if self.last is None or t - self.last >= inputs.CLOSED_MS:
+            self.opened = t
+        elif t - self.opened >= OPENING_MS:
+            self.at = IDS[(IDS.index(self.at) + (1 if key == "next_input" else -1)) % len(IDS)]
+        self.last = t
+        self.sel.seen(self.at)
+
+
+def amp_at(d, at, lost=()):
+    clock = Clock()
+    amp = FakeAmp(clock, at, lost)
+    amp.sel = inputs.Selector(amp, lambda: None, path=os.path.join(d, "amp.json"), now=clock.now, sleep=clock.sleep)
+    amp.sel.seen(at)
+    return amp
+
+
+# The amp misses presses while another remote is in use. Recorded on 2026-12-24 (docs/measurements.md): 6 of 24.
+with tempfile.TemporaryDirectory() as d:
+    for start, target, lost in (("usb_audio", "aux1", {0}),         # 19:52:57, it stopped at DVD
+                                ("dvd", "aux1", {0}),               # 19:53:22, it stayed at DVD
+                                ("tape", "cd", {4}),                # 19:54:08, it stopped at DVD
+                                ("cd", "phono", {0, 1}),            # 19:54:23, it stayed at CD
+                                ("cd", "phono", {0})):              # 19:54:30, the same again
+        amp = amp_at(d, start, lost)
+        t0 = amp.clock.t
+        assert run(amp.sel.select(target)) is None and amp.at == target, (start, target, amp.at)
+        assert amp.clock.t - t0 < 15_000, "the app waits 15 s for the answer"
+
+    # Nothing missed: no press more than the arming one and the steps.
+    amp = amp_at(d, "cd")
+    assert run(amp.sel.select("phono")) is None and len(amp.sent) == 2 and amp.at == "phono"
+
+    # An amp that takes nothing: said, naming where it is, inside the time the app waits, and the next key can go out.
+    amp = amp_at(d, "cd", range(1000))
+    t0 = amp.clock.t
+    assert run(amp.sel.select("line_in")) == "the amp stayed on CD"
+    assert amp.clock.t - t0 < 15_000 and not amp.sel.busy
 
 print("all good")
