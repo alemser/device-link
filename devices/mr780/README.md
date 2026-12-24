@@ -6,7 +6,7 @@ its own, publishes the state on the network and controls the amp over Wi-Fi.
 
 ## Status (2026-12-23)
 
-**In the amp and working**, firmware `92e577a7`. The display is a dot-matrix VFD, 2 lines × 16 characters.
+**In the amp and working**, firmware `fe720786`. The display is a dot-matrix VFD, 2 lines × 16 characters.
 
 | Feature | Status | Where |
 |---|---|---|

@@ -12,7 +12,7 @@ amp's circuit is in `circuit.md`.
 
 **Rev 2.2, reworked by the owner, is in the amp with the Pico since 2026-12-22**, held to the steel bar with
 double-sided tape (checked by the owner, 2026-12-23). Every bench check and the connection test passed before it went
-in (`measurements.md`). Firmware `92e577a7` since 2026-12-23.
+in (`measurements.md`). Firmware `fe720786` since 2026-12-24.
 
 | Purpose | Stands |
 |---|---|

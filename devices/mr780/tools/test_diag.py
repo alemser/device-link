@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
     s = diag.Store(d, file_bytes=100, max_bytes=350, reserve=0)
     line = "x" * 39 + "\n"
     for _ in range(20):
-        assert s.write(line)
+        assert s.write([line])
     sizes = s.files()
     assert sum(z for _, z in sizes) <= 350, sizes
     assert all(z <= 100 for _, z in sizes), sizes
@@ -81,6 +81,40 @@ with tempfile.TemporaryDirectory() as tmp:
     assert s2.n == s.n
     s.clear()
     assert s.files() == []
+
+# Saving never needs the whole buffer in one piece of memory: on 2026-12-24 the amp's bridge had no 12 KB piece free, so
+# no save worked again and every later line was lost. Each write to the file is one line.
+with tempfile.TemporaryDirectory() as tmp:
+    real_open, writes = open, []
+
+    class Watched:
+        def __init__(self, f):
+            self.f = f
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.f.close()
+
+        def write(self, text):
+            writes.append(len(text))
+            return self.f.write(text)
+
+    rec = diag.Diag.__new__(diag.Diag)
+    rec.store, rec.on, rec.counts, rec.lost, rec.buf, rec.buf_len = diag.Store(os.path.join(tmp, "d")), True, {}, 0, [], 0
+    for i in range(200):
+        rec.log({"e": "remote", "n": i})
+    text = "".join(rec.buf)
+    diag.open = lambda *a: Watched(real_open(*a))
+    try:
+        rec.flush()
+    finally:
+        del diag.open
+    name, size = rec.store.files()[-1]
+    assert max(writes) < 100, max(writes)
+    assert size == len(text) and real_open(os.path.join(tmp, "d", name)).read() == text
+    assert rec.buf == [] and rec.buf_len == 0
 
 # SAFETY: diag.py only reads. No output, no pull, no pin value written, no interrupt on a pin.
 src = open(os.path.join(FW, "diag.py")).read()
