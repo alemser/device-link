@@ -309,14 +309,14 @@ firmware: the meters with real music.**
 
 | What | `92e577a7` | `fe720786` |
 |---|---|---|
-| Silences over 5 s on `/events`, from the music board's log | 8 between 16:11 and 16:29, the amp in use | none in the first 2 minutes, in standby, after the restart's own two |
+| Silences over 5 s on `/events`, from the music board's log | 8 between 16:11 and 16:29, the amp in use | none in 22 minutes with music (16:55 to 17:17), few keys pressed |
 | The recorder | 12,265 bytes waiting, no save working, 255 lines lost | saving, none lost |
-| Largest free piece of memory | not readable on it (8 KB in the emulator) | 186 KB, 201 KB two minutes later |
+| Largest free piece of memory | not readable on it (8 KB in the emulator) | 170 KB, the same after 33 minutes on |
 | `/events` for 50 s, nothing playing | longest gap 1.2 s | longest gap 1.1 s |
 
 On a Pico on the bench with its memory in small pieces, the old save of 12,265 bytes failed (`MemoryError`) and the new
 one, line by line, took 72 ms. **Inferred, not measured**: that the memory in pieces caused the silences. **Not known**:
-whether they are gone with the amp in use.
+whether they stay away after a day or more on, since a restart alone also clears the memory.
 
 ## Wi-Fi
 
