@@ -179,7 +179,6 @@ class AmpGate(
     }
 
     private companion object {
-        const val AMPLIFIER = "amplifier"
 
         /** Chosen: a link made in the amp's app shows up here within a minute, and a play never waits twice. */
         const val SEARCH_EVERY_MS = 60_000L

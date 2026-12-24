@@ -86,24 +86,11 @@ class OwnTest {
     }
 
     @Test
-    fun `devices on the network are offered the input they most likely play into`() {
-        val cd = FoundBridge("CDS300-1A2B", "cds300", "192.168.1.31", "Yamaha CD-S300", "cd_player")
-        val deck = FoundBridge("KX393-77C1", "kx393", "192.168.1.33", "Kenwood KX-393", "tape_deck")
-        val amp = FoundBridge("MR780-D85E", MODEL, "192.168.1.30", "Magnat MR 780", "amplifier")
-        val ids = setOf("cd", "coax1", "tape", "aux1")
-        assertEquals(listOf(cd to "cd", deck to "tape"), suggestions(listOf(cd, deck, amp), AmpSettings(), ids))
-        // Linked already: not offered again; its input taken: the next one that suits.
-        assertEquals(listOf(deck to "tape"), suggestions(listOf(cd, deck), AmpSettings(links = mapOf("cd" to "CDS300-1A2B")), ids))
-        val other = cd.copy(name = "CDS300-9999")
-        assertEquals(listOf(other to "coax1"), suggestions(listOf(other), AmpSettings(links = mapOf("cd" to "CDS300-1A2B")), ids))
-        // Another amplifier plays into no input: never offered. Nor is a device the owner dismissed.
-        val sp103 = FoundBridge("SP103-D4FE", "sp103", "192.168.1.40", "Acoustic Solutions SP103", "amplifier")
-        val oceano = FoundBridge("OCEANO-5631", "oceano", "192.168.1.41", "Oceano SP103", "streamer")
-        assertEquals(listOf(cd to "cd", oceano to "coax1"), suggestions(listOf(cd, sp103, oceano), AmpSettings(), ids))
-        val dismissed = setOf("OCEANO-5631", "GONE-0000")
-        assertEquals(listOf(cd to "cd"), suggestions(listOf(cd, sp103, oceano), AmpSettings(), ids, dismissed))
-        assertEquals("Yamaha CD-S300", nameFor(cd))
-        assertTrue(inputsFor("turntable") == listOf("phono"))
+    fun `a device most likely plays into the inputs that suit its kind`() {
+        assertEquals("cd", inputsFor("cd_player").first())
+        assertEquals(listOf("tape"), inputsFor("tape_deck"))
+        assertEquals(listOf("phono"), inputsFor("turntable"))
         assertFalse("phono" in inputsFor("cd_player"))
+        assertEquals("Yamaha CD-S300", nameFor(FoundBridge("CDS300-1A2B", "cds300", "192.168.1.31", "Yamaha CD-S300", "cd_player")))
     }
 }

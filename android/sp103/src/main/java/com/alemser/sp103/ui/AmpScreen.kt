@@ -1,6 +1,7 @@
 package com.alemser.sp103.ui
 
 import android.app.Activity
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,15 +40,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alemser.amplink.core.AMPLIFIER
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.Dismissed
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.LocalNetwork
 import com.alemser.amplink.core.discover
 import com.alemser.amplink.core.Opened
 import com.alemser.amplink.core.Siblings
-import com.alemser.sp103.amp.AMPLIFIER
+import com.alemser.sp103.PREFS
 import com.alemser.sp103.amp.Amp
 import com.alemser.sp103.amp.MODEL
 import com.alemser.sp103.amp.OwnRoutes
@@ -134,6 +137,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
             else Siblings.open(activity, linkModel, linkedDevice?.ip, NAME, MODEL)
         }
     } else null
+    val dismissed = remember { Dismissed(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)) }
     // The way back to the app that opened this one (core Siblings.kt), when one did.
     val back: Pair<String, () -> Unit>? = if (opened != null && activity != null) opened.from to { Siblings.back(activity) } else null
 
@@ -143,7 +147,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, onSound = { tab = Tab.SOUND }, onDisplay = { tab = Tab.DISPLAY },
                 onSource = { tab = Tab.SOURCE }, modifier = page, updates = updates, back = back, linked = linked,
                 onOpenLinked = openLinked)
-            Tab.SOURCE -> SourceScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
+            Tab.SOURCE -> SourceScreen(amp, state, feed, remote, owner, neighbours, modifier = page, dismissed = dismissed.names,
+                onDismiss = dismissed::add)
             Tab.SOUND -> SoundScreen(amp, state, feed, remote, modifier = page)
             Tab.DISPLAY -> DisplayScreen(state, owner, modifier = page, updates = updates)
         }

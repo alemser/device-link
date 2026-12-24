@@ -42,11 +42,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alemser.amplink.core.AMPLIFIER
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.SelectOption
-import com.alemser.sp103.amp.AMPLIFIER
+import com.alemser.amplink.core.suggestions
 import com.alemser.sp103.amp.AMP_NAME
 import com.alemser.sp103.amp.Amp
 import com.alemser.sp103.amp.AmpState
@@ -56,14 +57,14 @@ import com.alemser.sp103.amp.Remote
 import com.alemser.sp103.amp.inputsFor
 import com.alemser.sp103.amp.lcdText
 import com.alemser.sp103.amp.nameFor
-import com.alemser.sp103.amp.suggestions
 
 /**
  * The amp's six inputs, each under the owner's name for it and with the DeviceLink device that plays into it. The
  * one the amp is on is lit; touching another sends the amp there. A long touch opens the input: its name, as the
  * display will show it, and the device on the network that plays into it. Devices found on the network and not linked
- * yet are offered at the top, each with the input it most likely belongs to. Under the inputs, what a linked device
- * starting to play does to the amp (devices/sp103/firmware/wake.py).
+ * yet are offered at the top, each with the input it most likely belongs to, until linked or dismissed ([dismissed], the
+ * devices' names; [onDismiss] adds one). Under the inputs, what a linked device starting to play does to the amp
+ * (devices/sp103/firmware/wake.py).
  */
 @Composable
 fun SourceScreen(
@@ -74,6 +75,8 @@ fun SourceScreen(
     owner: Owner,
     neighbours: List<FoundBridge>,
     modifier: Modifier = Modifier,
+    dismissed: Set<String> = emptySet(),
+    onDismiss: (String) -> Unit = {},
 ) {
     val enabled = feed is Feed.Live && state?.standby != true && remote.pressing == null
     var editing by remember { mutableStateOf<SelectOption?>(null) }
@@ -95,9 +98,14 @@ fun SourceScreen(
         )
 
         if (owner.links) {
-            suggestions(neighbours, links, amp.inputs.map { it.id }).forEach { (device, input) ->
+            val offers = suggestions(neighbours, links, amp.inputs.map { it.id }, dismissed, ::inputsFor)
+            if (offers.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Print("On the network", color = Panel.PrintDim)
+            }
+            offers.forEach { (device, input) ->
                 val option = amp.inputs.first { it.id == input }
-                Suggestion(device, owner.nameOf(option), enabled = !owner.saving) {
+                Suggestion(device, owner.nameOf(option), enabled = !owner.saving, onDismiss = { onDismiss(device.name) }) {
                     owner.input(input, owner.named(input).ifEmpty { nameFor(device) }, device.name)
                 }
             }
@@ -177,16 +185,20 @@ private fun OnPlaySwitch(title: String, what: String, on: Boolean, enabled: Bool
     }
 }
 
-/** A device on the network that isn't linked yet, and where it most likely plays in. */
+/**
+ * A device on the network that isn't linked yet, and where it most likely plays in: linked in one touch, or
+ * dismissed when it does not belong here.
+ */
 @Composable
-private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onLink: () -> Unit) {
+private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onDismiss: () -> Unit, onLink: () -> Unit) {
     Glass(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Light(on = true, color = Panel.PowerLight, size = 5.dp)
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                Text(device.title, style = body(Panel.Print, 15), maxLines = 1)
-                Text("Found on the network · plays into $input?", style = body(Panel.PrintDim, 12))
+                Text(device.title, style = body(Panel.Print, 15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Plays into $input?", style = body(Panel.PrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            TextButton(onClick = onDismiss) { Print("Dismiss", size = 11.sp, color = Panel.PrintDim) }
             TextButton(onClick = onLink, enabled = enabled) { Print("Link", size = 11.sp, color = Panel.Lit) }
         }
     }

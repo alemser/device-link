@@ -5,7 +5,6 @@ import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.Wire
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -118,16 +117,12 @@ class AmpTest {
     }
 
     @Test
-    fun `a device found on the network is offered the input it most likely plays into`() {
-        val cd = FoundBridge("CDS300-D85E", "cds300", "192.168.178.116", "Yamaha CD-S300", "cd_player")
-        val deck = FoundBridge("KX393-D7A2", "kx393", "192.168.178.118", "Yamaha KX-393", "tape_deck")
-        val other = FoundBridge("MR780-D8A4", "mr780", "192.168.178.117", "Magnat MR 780", "amplifier")
+    fun `a device most likely plays into the inputs that suit its kind`() {
         val ids = amp.inputs.map { it.id }
-        assertEquals(listOf(cd to "cd", deck to "tape_aux"), suggestions(listOf(cd, deck, other), emptyMap(), ids))
-        // Linked already: not offered again; its input taken: the next likely one.
-        assertEquals(listOf(deck to "tape_aux"), suggestions(listOf(cd, deck), mapOf("cd" to "CDS300-D85E"), ids))
-        assertEquals(listOf(cd to "dvd"), suggestions(listOf(cd), mapOf("cd" to "SOMETHING-0001"), ids))
-        assertEquals("Yamaha CD-S300", nameFor(cd))
+        assertEquals("cd", inputsFor("cd_player").first())
+        assertEquals(listOf("tape_aux"), inputsFor("tape_deck"))
+        assertTrue(listOf("cd_player", "tape_deck", "turntable", "tuner", "streamer", "dac", "").all { ids.containsAll(inputsFor(it)) })
+        assertEquals("Yamaha CD-S300", nameFor(FoundBridge("CDS300-D85E", "cds300", "192.168.178.116", "Yamaha CD-S300", "cd_player")))
         assertTrue(ids.all { it in AMP_NAME })
     }
 

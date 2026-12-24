@@ -47,7 +47,7 @@ class PicturesTest {
 
     private enum class Page { PANEL, SOURCE, SOUND, DISPLAY }
 
-    private fun picture(name: String, state: String?, page: Page = Page.PANEL) {
+    private fun picture(name: String, state: String?, page: Page = Page.PANEL, dismissed: Set<String> = emptySet()) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         val amp = Amp(Wire.decodeFromString<Description>(resource("sp103-device.json")))
         val settings = Wire.parseToJsonElement(resource("sp103-settings.json")) as JsonObject
@@ -64,7 +64,7 @@ class PicturesTest {
                         Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, onSound = {}, onDisplay = {}, onSource = {},
                             linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null,
                             onOpenLinked = if (shown?.inputId == "cd") ({}) else null)
-                        Page.SOURCE -> SourceScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
+                        Page.SOURCE -> SourceScreen(amp, shown, feed, remote, owner, NEIGHBOURS, dismissed = dismissed)
                         Page.SOUND -> SoundScreen(amp, shown, feed, remote)
                         Page.DISPLAY -> DisplayScreen(shown, owner)
                     }
@@ -88,6 +88,10 @@ class PicturesTest {
 
     @Test
     fun source() = picture("source", CD_PLAYING, Page.SOURCE)
+
+    /** The device on offer dismissed: nothing is left above the inputs. */
+    @Test
+    fun sourceDismissed() = picture("source-dismissed", CD_PLAYING, Page.SOURCE, dismissed = NEIGHBOURS.map { it.name }.toSet())
 
     @Test
     fun sound() = picture("sound", PLAYING, Page.SOUND)

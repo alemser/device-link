@@ -105,23 +105,6 @@ fun inputsFor(kind: String): List<String> = when (kind) {
     else -> listOf("dvd", "tape_aux", "dab")
 }
 
-/**
- * For each device found and not linked yet, the first free input it most likely plays into: the suggestions the
- * Source page offers in one touch. Other amplifiers, and inputs already linked, are left out. [links] is the device
- * linked to each input, by input id.
- */
-fun suggestions(found: List<FoundBridge>, links: Map<String, String>, inputIds: List<String>): List<Pair<FoundBridge, String>> {
-    val taken = links.keys.toMutableSet()
-    return found.filter { it.kind != AMPLIFIER && it.name !in links.values }.mapNotNull { device ->
-        inputsFor(device.kind).firstOrNull { it in inputIds && it !in taken }?.let { input ->
-            taken += input
-            device to input
-        }
-    }
-}
-
-const val AMPLIFIER = "amplifier"
-
 /** The name a linked device gives its input: its full name, made to fit the display. */
 fun nameFor(device: FoundBridge): String = lcdText(device.title)
 

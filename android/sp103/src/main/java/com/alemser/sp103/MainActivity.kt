@@ -61,5 +61,5 @@ private fun Root(activity: Activity, opened: Opened?) {
     }
 }
 
-private const val PREFS = "sp103"
+internal const val PREFS = "sp103"
 private const val HOST = "host"
