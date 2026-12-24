@@ -302,8 +302,14 @@ Connection test (`connection-test-guide/`), unplugged, 200 Ω:
 | First start with nobody watching, on PHONO | the stylus's wear on line 2: `Stylus  136h 14%` |
 | The board's sensor over the first half hour on | 24.1 to 32.9 °C, still rising |
 
-That demo is the test of the fault that lost the Pico: meters running while a file is saved. **Not tested on this
-firmware: the meters with real music.**
+That demo is the test of the fault that lost the Pico: meters running while a file is saved.
+
+**2026-12-24, firmware `fe720786`, meters with AirPlay playing** (`tools/vu_check.py`, the relay's log, the owner):
+
+| What | Result |
+|---|---|
+| `b1`, the relay on the detector's PCM socket | **blank**; L and R arrive (21.6 frames a second), no bands: the detector silences that socket during a stream |
+| `b1`, the relay on the live PCM socket | **works**, seen by the owner; 21.6 frames a second, all 16 bands there, no timeout in the relay's log in 4 minutes |
 
 **2026-12-24, firmware `92e577a7` after 27 hours on, then `fe720786`** (the app stuttered, seen by the owner):
 

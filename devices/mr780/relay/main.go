@@ -5,7 +5,8 @@
 //
 //   - the VU socket: 16 bytes a frame, ~21.5 a second (float32 L, float32 R, uint64 sample_index);
 //   - the gate file: whether music is playing ("state": "programme", or a stream named in "playback_source");
-//   - the PCM socket, only while a Pico asks: 8-byte sample_index + S16_LE stereo. The bands come from it.
+//   - the live PCM socket, only while a Pico asks: 8-byte sample_index + S16_LE stereo. The bands come from it. Not
+//     the plain PCM socket: the detector silences that one while AirPlay or Bluetooth plays.
 //
 // Protocol (UDP port 7092):
 //
@@ -290,7 +291,7 @@ func (r *relay) pumpBands(sockPath string, chunkFrames int, rate float64) {
 func main() {
 	listen := flag.String("listen", ":7092", "UDP address for the Pico's requests")
 	vuSock := flag.String("vu", "/tmp/groove-vu.sock", "groove-detector VU socket")
-	pcmSock := flag.String("pcm", "/tmp/groove-pcm.sock", "groove-detector PCM socket")
+	pcmSock := flag.String("pcm", "/tmp/groove-pcm-live.sock", "groove-detector live PCM socket")
 	chunk := flag.Int("chunk-frames", 2048, "frames in one PCM chunk (the detector's buffer_frames)")
 	rate := flag.Float64("rate", 44100, "the PCM's sample rate")
 	gate := flag.String("gate", "/tmp/groove-gate.json", "groove-detector gate file")

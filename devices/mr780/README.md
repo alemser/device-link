@@ -15,7 +15,7 @@ its own, publishes the state on the network and controls the amp over Wi-Fi.
 | DIRECT and the brightness, which the remote doesn't have | Work | `docs/interposer.md` |
 | The owner's names for the inputs, on the display | Works | `firmware/glass.py` |
 | The stylus's wear on line 2 | Works | `docs/stylus.md` |
-| Meters on the display while music plays | Work; **switched off** by the owner's setting. Known defects open | `docs/vu.md`, `docs/plan.md` |
+| Meters on the display while music plays | Work, with real music too (2026-12-24). Known defects open | `docs/vu.md`, `docs/plan.md` |
 | A linked device that starts playing turns the amp on and selects its input | Works | `firmware/wake.py` |
 | Bass, treble, balance over Wi-Fi | No: analogue knobs | `docs/plan.md` |
 
