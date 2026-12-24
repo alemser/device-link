@@ -289,8 +289,12 @@ def send_main(host, st):
         sys.exit("Send the program first (tools/send.py): the new main.py must find this version running.")
     with open(os.path.join(FIRMWARE, "main.py"), "rb") as f:
         want = sha(f.read())
-    if st["files"].get("main.py") == want:
-        print("Nothing changed: the Pico already has this main.py.")
+    with open(os.path.join(FIRMWARE, "boot.py"), "rb") as f:
+        guard = sha(f.read())
+    same = st["files"].get("main.py") == want
+    unguarded = st["gate"]["boot.py"] != guard or not st["gate"]["guarded"]
+    if same and not unguarded:
+        print("Nothing changed: the Pico already has this main.py, and its guard.")
         return True
     # A Pico at the edge of its memory may not start again, and nothing here would bring it back (2026-12-23, the SP103).
     memory = request(host, "GET", "/wifi").get("health", {}).get("memory") or {}
@@ -299,9 +303,7 @@ def send_main(host, st):
     if memory["piece"] < MIN_PIECE:
         sys.exit("Only %d KB free in one piece on the Pico, and %d are needed. Nothing was changed." % (
             memory["piece"] // 1024, MIN_PIECE // 1024))
-    with open(os.path.join(FIRMWARE, "boot.py"), "rb") as f:
-        guard = sha(f.read())
-    if st["gate"]["boot.py"] != guard or not st["gate"]["guarded"]:
+    if unguarded:
         print("\nThe guard, and a restart to see it run:")
         was_up = [st["gate"]["guarded"]]    # an older guard answers "guarded" until the restart
 
@@ -314,6 +316,9 @@ def send_main(host, st):
             print("The Pico didn't come back guarded within %d s. main.py was not touched." % WAIT_S)
             return False
         print("  guarded")
+    if same:
+        print("The Pico already has this main.py.")
+        return True
     print("\nmain.py, on trial until the Pico has been a minute on the network with it:")
     put_gate(host, "main.py")
 
