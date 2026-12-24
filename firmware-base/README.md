@@ -106,7 +106,7 @@ don't count.
 `main.py` goes with `python3 tools/send.py --main`, after the program: first `boot.py` and a restart that shows it runs,
 then the new `main.py`, on trial. The computer confirms it once the Pico has been a minute on the network with it. If it
 never does, the Pico restarts after 5 minutes with the old one, kept as `main.old`; so does cutting its power once. The
-apps don't send it.
+apps don't send it. A Pico that already has this `main.py` but not its guard gets `boot.py` alone.
 
 Never sent over Wi-Fi: `secrets.py` (refused), and the bridge's own data (`wifi.json`, settings, names).
 

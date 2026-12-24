@@ -309,6 +309,13 @@ check(ok is True and read("main.py") == NEW and gate() == "ok" and read("boot.py
       "send.py --main: the guard, the new main.py, confirmed")
 check(send_main()[1].startswith("Nothing changed"), "again: nothing to do")
 programmed()
+write("main.py", NEW)                   # put there over USB, without the guard: the MR 780's Pico, 2026-12-24
+start(told=False)
+ok, said = send_main()
+check(ok is True and os.path.exists("boot.py") and read("boot.py") == BOOT.encode() and "guarded" in said
+      and not os.path.exists("main.json") and not os.path.exists("main.old"),
+      "main.py already there: the guard alone, and main.py not on trial")
+programmed()
 Pico.broken = True
 ok, said = send_main()
 check(ok is False and read("main.py") == OLD and "back on the old one" in said, "a bad main.py: the old one, and said")
