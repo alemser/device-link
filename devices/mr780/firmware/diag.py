@@ -164,29 +164,32 @@ class Store:
         except (OSError, AttributeError):
             return 1 << 30
 
-    def write(self, text):
-        """Appends text (whole lines). False if it could not be written."""
-        if not text:
+    def write(self, lines):
+        """Appends the lines, one by one: joined, they would need a piece of memory as long as all of them, and a
+        bridge that has run for a day may have none. False if they could not be written."""
+        if not lines:
             return True
+        size = sum(len(line) for line in lines)
         name = "%04d.jsonl" % self.n
-        if self.n == 0 or self._size(name) + len(text) > self.file_bytes:
+        if self.n == 0 or self._size(name) + size > self.file_bytes:
             self.n += 1
             name = "%04d.jsonl" % self.n
         names = self.names()
-        while names and (sum(self._size(n) for n in names) + len(text) > self.max_bytes
-                         or self._free() - len(text) < self.reserve):
+        while names and (sum(self._size(n) for n in names) + size > self.max_bytes
+                         or self._free() - size < self.reserve):
             if names[0] == name:
                 break
             os.remove(at(self.dir + "/" + names.pop(0)))
-        if self._free() - len(text) < self.reserve:
-            self.dropped += text.count("\n")
+        if self._free() - size < self.reserve:
+            self.dropped += len(lines)
             return False
         try:
             with open(at(self.dir + "/" + name), "a") as f:
-                f.write(text)
+                for line in lines:
+                    f.write(line)
             return True
         except OSError:
-            self.dropped += text.count("\n")
+            self.dropped += len(lines)
             return False
 
     def read(self, name, offset):
@@ -243,7 +246,7 @@ class Diag:
 
     def flush(self):
         if self.buf:
-            self.store.write("".join(self.buf))
+            self.store.write(self.buf)
             self.buf, self.buf_len = [], 0
 
     def _boot_number(self):

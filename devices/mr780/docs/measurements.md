@@ -305,6 +305,19 @@ Connection test (`connection-test-guide/`), unplugged, 200 Ω:
 That demo is the test of the fault that lost the Pico: meters running while a file is saved. **Not tested on this
 firmware: the meters with real music.**
 
+**2026-12-24, firmware `92e577a7` after 27 hours on, then `fe720786`** (the app stuttered, seen by the owner):
+
+| What | `92e577a7` | `fe720786` |
+|---|---|---|
+| Silences over 5 s on `/events`, from the music board's log | 8 between 16:11 and 16:29, the amp in use | none in the first 2 minutes, in standby, after the restart's own two |
+| The recorder | 12,265 bytes waiting, no save working, 255 lines lost | saving, none lost |
+| Largest free piece of memory | not readable on it (8 KB in the emulator) | 186 KB, 201 KB two minutes later |
+| `/events` for 50 s, nothing playing | longest gap 1.2 s | longest gap 1.1 s |
+
+On a Pico on the bench with its memory in small pieces, the old save of 12,265 bytes failed (`MemoryError`) and the new
+one, line by line, took 72 ms. **Inferred, not measured**: that the memory in pieces caused the silences. **Not known**:
+whether they are gone with the amp in use.
+
 ## Wi-Fi
 
 - The first bridge, behind the display board, amp closed, standby: its network at **−44 dBm** (12-13).
