@@ -25,7 +25,9 @@ ONLY = {"firmware/clocked_bus.py": ("cds300", "mr780"),
         "firmware/hold.py": ("cds300", "kx393"),    # the sources that can be held (docs/contract-v2.md, Hold)
         "tools/test_hold.py": ("cds300", "kx393"),
         "firmware/client.py": ("mr780", "sp103"),   # the bridges that ask other bridges (the amps' wake.py)
-        "tools/test_client.py": ("mr780", "sp103")}
+        "tools/test_client.py": ("mr780", "sp103"),
+        "firmware/ntp.py": ("mr780", "sp103"),      # the bridges with a clock, for their logs
+        "tools/test_ntp.py": ("mr780", "sp103")}
 
 
 def base_files():

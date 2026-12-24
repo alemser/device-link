@@ -129,9 +129,10 @@ A 1N5817 Schottky diode in the red wire (anode on the display, cathode on VSYS) 
 With the Pico inside the amp, update over Wi-Fi only (`firmware-base/README.md`, "Updates"). A program that can't start
 shows its error on the display. The custom texts live in `names.json`, which updates leave alone.
 
-**Down since 2026-12-23, 23:31**, display "Error, rebooting / memory allocation": the program sent that day finds no
-large enough piece of memory as it starts (reproduced on `firmware-base/emulator/` and, on 2026-12-24, on a spare
-Pico), and the `main.py` it has, the first one, only tries again. It needs the USB once, with the red wire off.
+Since 2026-12-24 the Pico runs the base's `main.py` with its guard, put on over USB (`2a4bca1d`; `f7ee7115` followed
+over Wi-Fi). The program before it could not start for want of memory in one piece (`firmware-base/firmware/room.py`).
+Measured inside the amp on its own supply, 99 s after the start: 209,280 bytes free, 168,672 bytes in one piece,
+`busy_high` 0.
 
 ## Without the Pico
 
@@ -145,7 +146,7 @@ same number (11 jumpers).
   - `reads` and `writes`: controller reads and writes since the Pico booted.
   - `busy_high`: reads in which the controller saw "busy" after the Pico was already answering. **Must stay at 0.** At
     boot, the controller waits a few milliseconds while the Pico starts; those reads do not count.
-- **Bus log:** the last 8192 words (about 50 screens), with timestamps (the Pico sets its clock from the internet).
+- **Bus log:** the last 8192 words (about 50 screens), with timestamps (the time comes from the router or the internet, `ntp.py`).
   `GET /bus.json` returns the statistics.
   1. Clear the log: `curl -X POST http://sp103.local/bus/clear`.
   2. Do what you want to study on the amp and note the time.
