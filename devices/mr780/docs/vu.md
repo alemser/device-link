@@ -27,13 +27,16 @@ same relay for the levels (`levels_from` in `/state`) and moves and draws them w
 ## Where the levels come from
 
 The Oceano board hears the music and already publishes its levels (groove-detector). `relay/` (`mr780-vu-relay`)
-reads them and sends them to the Pico; the detector does not change and does not know the amp exists.
+reads them and sends them to the Pico; the detector does not know the amp exists.
 
 ```
 groove-detector ── /tmp/groove-vu.sock (L, R, ~21.5/s) ──┐
                 ── /tmp/groove-gate.json (music or not) ──┼─► mr780-vu-relay ── UDP 7092 ──► Pico (levels.py)
-                ── /tmp/groove-pcm.sock (only while asked)┘        16 bands by FFT
+                ── /tmp/groove-pcm-live.sock (while asked)┘        16 bands by FFT
 ```
+
+The bands need a groove-detector that has the live PCM socket (its DET-PUB-030). Without it the relay still sends L
+and R, and `b1` stays blank.
 
 The same relay answers the Pico's requests for the stylus's wear, on the same port (`stylus.md`).
 

@@ -41,8 +41,6 @@ Seen once in the demo of 2026-12-23: the meters stopped for 2.3 s, once in 553 u
 
 ## Open: the rest
 
-- **The meters with real music on the present firmware.** They worked with music on 2026-12-22, and in the demo on
-  2026-12-23 (`measurements.md`). The switch is off in the amp's settings.
 - **Setup network:** it opens by itself after 2 minutes without the home Wi-Fi, its key is public, and it takes
   firmware. All bridges (`firmware-base/`).
 - **Q20**, removed in the repair, has no replacement yet (`repair-2026-12.md`).
