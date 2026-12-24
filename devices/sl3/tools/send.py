@@ -40,6 +40,7 @@ LOCKED = ("main.py", "boot.py", "secrets.py")     # the same as ota.py
 
 sys.path.insert(0, FIRMWARE)
 from device import NAME   # noqa: E402  (this bridge's name in discovery and on the network)
+from room import MIN_PIECE  # noqa: E402
 TRIAL_S = 180                   # the same as main.py
 WAIT_S = TRIAL_S + 90           # restart + Wi-Fi + trial
 GUARD_S = 300                   # the same as boot.py
@@ -291,6 +292,13 @@ def send_main(host, st):
     if st["files"].get("main.py") == want:
         print("Nothing changed: the Pico already has this main.py.")
         return True
+    # A Pico at the edge of its memory may not start again, and nothing here would bring it back (2026-12-23, the SP103).
+    memory = request(host, "GET", "/wifi").get("health", {}).get("memory") or {}
+    if not memory.get("piece"):
+        sys.exit("The Pico hasn't measured its memory yet: it does a minute after it starts. Try again then.")
+    if memory["piece"] < MIN_PIECE:
+        sys.exit("Only %d KB free in one piece on the Pico, and %d are needed. Nothing was changed." % (
+            memory["piece"] // 1024, MIN_PIECE // 1024))
     with open(os.path.join(FIRMWARE, "boot.py"), "rb") as f:
         guard = sha(f.read())
     if st["gate"]["boot.py"] != guard or not st["gate"]["guarded"]:

@@ -226,7 +226,8 @@ The bridge side is `ota.py`: `GET /update` gives the running version, each file'
 its own update's outcome from an older one); the upload routes take
 files, apply them, and roll back by themselves if the new version doesn't confirm within 3 minutes. **No password**
 (decided 2026-11-16): the routes are on the home LAN only, like the rest of the contract, and the rollback protects
-against a bad version. `main.py` and `secrets.py` go only by USB.
+against a bad version. `secrets.py` never goes over Wi-Fi, and `main.py`
+only from `tools/send.py` (`firmware-base/README.md`, "Updates"), never from an app: `GET /update` tells of it under `gate`.
 
 1. A bridge's firmware is a GitHub release where `/device` `firmware` says. Every device lives in the device-link
    repository (`devices/<device>/`), so `firmware` is `alemser/device-link/<device>` and its releases are tagged

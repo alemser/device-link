@@ -42,7 +42,7 @@ DIR = "diaglog"                 # NOT "diag": a folder named like a module hides
 ON_FILE = DIR + "/off"          # present = recording stopped by the owner
 FILE_BYTES = 64 * 1024
 MAX_BYTES = 1536 * 1024
-RESERVE_BYTES = 384 * 1024
+RESERVE_BYTES = 640 * 1024      # an update whole in new/ (about 400 KB: 41 files in blocks of 4 KB), and half as much again
 FLUSH_S = 60
 BUFFER_MAX = 12 * 1024          # unwritten text kept at most; above it, lines are dropped and counted
 CHUNK = 4096

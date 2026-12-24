@@ -6,7 +6,8 @@ saved network, or unable to connect for OPEN_SETUP_AFTER_S, the Pico opens the s
 "DeviceLink-<PREFIX>-XXXX" (WPA2, key SETUP_KEY) and keeps trying; connected, it closes after CLOSE_SETUP_AFTER_S.
 
     GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}; health: uptime_s,
-                            reset, watchdog, drops, last_drop, slow_writes, backlog, lwip, last_stall, last_crash
+                            reset, watchdog, drops, last_drop, slow_writes, backlog, lwip, last_stall, last_crash,
+                            memory: {free, piece} in bytes (room.py)
     GET    /wifi/networks   [{"ssid", "rssi", "secure"}, ...], strongest first
     PUT    /wifi            {"ssid": "...", "psk": "..."}: switches network (empty psk = open network).
                             Only with the setup network open. If the new one fails, back to the previous one.
@@ -32,6 +33,7 @@ import network
 import asyncio
 import socket
 
+import room
 import udp
 from flash import at, tell_main
 
@@ -463,6 +465,7 @@ class Wifi:
     async def task(self, on_first_result=None):
         """Connects and keeps the Wi-Fi up, in the background; never raises. on_first_result(ok, info) is called
         once: on connecting, or when the quick attempts run out (info = the IP or the reason)."""
+        room.running()
         tries = 0
         reported = False
         while True:
@@ -538,6 +541,7 @@ class Wifi:
             with open(at(path), "w") as f:      # a bridge that works
                 json.dump({"boots": 0}, f)
             self.healthy = True
+            room.measure()
 
     def _supervise(self):
         """Opens the setup network when Wi-Fi is missing, and closes it when no longer needed."""
@@ -675,7 +679,7 @@ class Wifi:
                 "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "watchdog": watching, "drops": self.drops,
                            "last_drop": self.last_drop, "slow_writes": _slow_writes(), "backlog": _backlog(),
                            "lwip": _lwip(), "last_stall": note(STALL_FILE),
-                           "last_crash": note(CRASH_FILE)}}
+                           "last_crash": note(CRASH_FILE), "memory": room.status()}}
 
     async def handle(self, req, writer):
         from web import reply_json, not_found, discard, MAX_BODY, BODY_S

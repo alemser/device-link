@@ -7,8 +7,7 @@ Pins 1–3, 15 and 16 were soldered back to the board; pins 4–14 no longer go 
 - **Display side**: the wires soldered to the top ends of the display pins (the same ones as the old sniffer, same
   colours).
 
-Program: `firmware/proxy.py`. `main.py` imports `escuta.py`, which only imports `proxy.py`, because `main.py` can only
-be replaced over the cable.
+Program: `firmware/proxy.py`. `main.py` imports `ponte.py` (the first one imported `escuta.py`), which starts it.
 
 ## Wiring
 
@@ -127,9 +126,12 @@ first**.
 
 A 1N5817 Schottky diode in the red wire (anode on the display, cathode on VSYS) would remove this rule.
 
-With the Pico inside the amp, update over Wi-Fi only (`firmware-base/README.md`, "Updates"). This amp's `main.py` is its own:
-a version that fails as it starts shows its error on the display for 30 s before the Pico goes back, and there is no
-rescue. The custom texts live in `names.json`, which updates leave alone.
+With the Pico inside the amp, update over Wi-Fi only (`firmware-base/README.md`, "Updates"). A program that can't start
+shows its error on the display. The custom texts live in `names.json`, which updates leave alone.
+
+**Down since 2026-12-23, 23:31**, display "Error, rebooting / memory allocation": the program sent that day finds no
+large enough piece of memory as it starts (reproduced on `firmware-base/emulator/` and, on 2026-12-24, on a spare
+Pico), and the `main.py` it has, the first one, only tries again. It needs the USB once, with the red wire off.
 
 ## Without the Pico
 

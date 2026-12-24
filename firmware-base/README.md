@@ -9,7 +9,9 @@ MicroPython runs the copy.
 | File | What it does |
 |---|---|
 | `firmware/wifi.py` | The home network, the `DeviceLink-…` setup network and discovery (`docs/contract-v2.md`, Discovery). How the setup works: [`wifi.md`](wifi.md). Also the hardware watchdog: a program that stops running restarts the Pico, in 8 s when the firmware itself is dead and after 25 s when the loop is only held up (a write can sit 10 s in lwIP). `/wifi`'s health tells what happened: `reset`, `last_stall` (the task that held the loop), `last_crash` (main.py's traceback), `slow_writes`, `backlog` and, on the build of `micropython/`, `lwip` (lwIP's memory). The stall is noted in registers that outlive the restart, and the loop writes it to the flash later. Not started while the Pico is on USB, so the bench's REPL is left alone |
-| `firmware/main.py` | The gatekeeper: it starts the bridge, takes a version on trial back to `old/` if it doesn't confirm, and starts the rescue ("Updates", below). It changes only over USB. At every start it moves any `.mpy`, and any file named as a built-in module, to `stray/`: such a file would stand in for the module |
+| `firmware/main.py` | The gatekeeper: it starts the bridge, takes a version on trial back to `old/` if it doesn't confirm, and starts the rescue ("Updates", below). It has its own way over Wi-Fi, below. At every start it moves any `.mpy`, and any file named as a built-in module, to `stray/`: such a file would stand in for the module |
+| `firmware/boot.py`, `firmware/gatekeeper.py` | What lets `main.py` itself change over Wi-Fi: `boot.py` runs before it and takes a new one back unless it is confirmed; `gatekeeper.py` puts both in place, in the order that keeps a way back |
+| `firmware/room.py` | Keeps the memory in one piece, measures the largest free piece (`memory` in `/wifi`'s health) and refuses to confirm a version that leaves too little |
 | `firmware/ota.py` | Receives an update, applies it, goes back (`GET /update`) |
 | `firmware/flash.py` | Absolute paths (`at()`), and the names the flash lists but can't find |
 | `firmware/waits.py`, `firmware/udp.py`, `firmware/pio_ring.py` | Waiting without holding the loop; reading a UDP socket without waiting; a PIO's output kept by DMA in a ring |
@@ -20,7 +22,9 @@ MicroPython runs the copy.
 | `firmware/hold.py` | Only for sources that can be held (`ONLY`; the CD-S300 and the KX-393 today): announces "playing" and waits when an amplifier asks (`docs/contract-v2.md`, Announcements and Hold). The device gives its own pause and resume; one with no pause waits stopped (`waits_stopped`) |
 | `firmware/client.py` | Only for bridges that ask other bridges (`ONLY`; the MR 780 and the SP103): one HTTP request on a socket of its own, tried every 30 ms, whole at its `Content-Length` and always closed: no stream is left cancelled in the event loop when the other bridge is late |
 | `tools/send.py` | Sends the new program to the Pico over Wi-Fi; `--publish` makes the GitHub release the device's app updates from |
-| `tools/test_*.py` | The base's tests, on the computer (`test_main.py` not on the SP103, which keeps its own `main.py` and so has no rescue) |
+| `tools/test_*.py` | The base's tests, on the computer |
+| `emulator/` | Starts the real programs on an emulated Pico, to measure the memory they need ([its README](emulator/README.md)) |
+| `check_gate_on_micropython.py` | A change of `main.py` cut at every write to the flash, on MicroPython's littlefs |
 | `tools/test_clocked_bus.py` | `clocked_bus.py`'s PIO program run on the computer, instruction by instruction, against a drawn bus in both pin orders |
 
 ## Rules for a bridge's program
@@ -33,6 +37,8 @@ MicroPython runs the copy.
    write leaves it cut short. A power cut does not (measured 2026-12-23 on MicroPython 1.29.0's littlefs, on the
    computer: cut at every step of a save, the old file or the new one was there, written directly or not).
 4. A time from `ticks_ms()` is right for 6 days only: clear a deadline once it has passed.
+5. **`import room` comes before the rest of the program**, and a large buffer is taken early, while the memory is empty.
+   Free memory in small holes is no use: the SP103 could not start with over 200 KB free (2026-12-23).
 
 Either of the first two prevents the fault that lost the MR 780's Pico on 2026-12-22
 (`devices/mr780/docs/history/pico-lost-2026-12-22.md`; reproduced by `repro_flash_names.py`). `tools/test_timers.py`
@@ -56,8 +62,8 @@ python3 firmware-base/copy_base.py --all --check   # only checks (before a commi
 
 Never change a copy: the next copy overwrites it, and `--check` reports it.
 
-The program file keeps its Portuguese name, `ponte.py` ("bridge"; the SP103's is `escuta.py`, "listener"): a Pico's
-`main.py` imports it and only changes over USB, so renaming it means re-copying `main.py` to every Pico by USB first.
+The program file keeps its Portuguese name, `ponte.py` ("bridge"): a Pico's `main.py` imports it, so another name means
+changing every Pico's `main.py` first. The SP103's `ponte.py` goes through `escuta.py`, the name its first `main.py` imports.
 
 ## Tests
 
@@ -77,7 +83,7 @@ mpremote fs cp firmware/*.py : + reset
 ```
 
 With no saved network the Pico opens its own, `DeviceLink-<DEVICE>-XXXX` (key `amplink-setup`): join it and open
-`http://192.168.4.1/`. After that everything but `main.py` goes over Wi-Fi.
+`http://192.168.4.1/`. After that everything goes over Wi-Fi.
 
 ## Updates
 
@@ -96,13 +102,16 @@ to `old/`, and the 6th boot starts a **rescue** that only joins the home Wi-Fi a
 starts it (a minute on the network clears the count). Starts the update itself explains
 don't count.
 
-Never sent over Wi-Fi: `main.py` and `secrets.py` (refused), and the bridge's own data (`wifi.json`, settings, names).
+`main.py` goes with `python3 tools/send.py --main`, after the program: first `boot.py` and a restart that shows it runs,
+then the new `main.py`, on trial. The computer confirms it once the Pico has been a minute on the network with it. If it
+never does, the Pico restarts after 5 minutes with the old one, kept as `main.old`; so does cutting its power once. The
+apps don't send it.
+
+Never sent over Wi-Fi: `secrets.py` (refused), and the bridge's own data (`wifi.json`, settings, names).
 
 **What to check before sending, how to publish, what each failure means and how to get a Pico back: the `pico-update`
 skill** (`.claude/skills/pico-update/SKILL.md`). Read it before any send.
 
 ## Who uses it
 
-All five devices. The SP103 keeps a `main.py` of its own (`KEEP` in `copy_base.py`): it imports `escuta.py`, shows errors on
-the LCD, and has only the trial's way back: **no count of failed boots and no rescue**. Every Pico but the MR 780's still
-runs the `main.py` it was installed with, older than the one here, until its next USB session.
+All five devices, with the same files. What each Pico runs today is in the `pico-update` skill's table.

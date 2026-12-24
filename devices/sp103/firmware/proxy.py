@@ -16,6 +16,7 @@ Run from the computer:  .venv/bin/mpremote run firmware/proxy.py
 
 # First of all: the controller sits still, asking "busy?", until the Pico answers.
 # The Sniffer comes before the Responder (see busy.py).
+import room                             # noqa: F401  before anything else: the memory stays in one piece (room.py)
 from sniffer import Sniffer
 sniffer = Sniffer()
 import busy
@@ -25,6 +26,11 @@ import ir
 remote = ir.Remote()
 import panel
 front_panel = panel.Panel()
+# The log's two large pieces (48 KB) while the memory is still empty.
+from hd44780 import Bus, RW
+from buslog import BusLog
+bus = Bus()
+log = BusLog(bus)
 
 import time
 import asyncio
@@ -39,9 +45,7 @@ import settings
 import sp103_screens as s
 import vu as vu_meter
 from amp_state import AmpState
-from buslog import BusLog
 from control import Control
-from hd44780 import Bus, RW
 import chip as chip_mod
 from lcd1602 import Lcd1602
 from source import Source
@@ -61,10 +65,8 @@ texts = names.load()                    # custom texts (names.py)
 state = AmpState(texts["inputs"])
 remote.standby = lambda: state.power == "standby"
 control = Control(state, remote, front_panel)
-bus = Bus()
 # The Pico may power up after the controller has written the characters: start with the ones from the captures.
 bus.lcd.cgram[:] = bytes(b for rows in s.CGRAM for b in rows)
-log = BusLog(bus)
 net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),   # home network, setup, discovery
            label=device.MODEL, kind=device.KIND, api=device.API)
 device.net = net
