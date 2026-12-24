@@ -392,6 +392,69 @@ def check_stream(path):
     return fails
 
 
+UDP_MAX = 5                     # MicroPython's, on this Pico (lwipopts_common.h: 4, and one for sp103.local)
+UDP_SYSTEM = 3                  # the address (DHCP), sp103.local, and discovery (wifi.py)
+
+
+def check_clock():
+    """The clock is set with every UDP socket the Pico has in use, as on the SP103 on 2026-12-24 (never set: the server's
+    name could not even be looked up, error -1), and the loop is never stopped for it."""
+    proxy, open_socks, asked, now = load_proxy(), [], [], [5000]
+
+    class Limited:
+        def __init__(self, *a):
+            if len(open_socks) + UDP_SYSTEM >= UDP_MAX:
+                raise OSError(12)
+            open_socks.append(self)
+            self.queue = []
+
+        def setblocking(self, f):
+            assert f is False
+
+        def setsockopt(self, *a):
+            pass
+
+        def sendto(self, data, addr):
+            if addr[1] == 123:
+                asked.append(addr[0])
+                assert len(data) == 48 and data[0] & 7 == 3, "a client's request"
+                if addr[0] != "192.168.178.1":              # this router doesn't tell the time
+                    answer = bytes([0x24]) + bytes(39) + (3_980_000_000).to_bytes(4, "big") + b"\x80" + bytes(3)
+                    self.queue += [(bytes(answer[:40]) + bytes(8), ("192.168.178.50", 123)), (answer, addr)]
+
+        def recvfrom(self, n):
+            if not self.queue:
+                raise OSError(11)
+            return self.queue.pop(0)
+
+        def close(self):
+            open_socks.remove(self)
+
+    fake = types.SimpleNamespace(socket=Limited, **SOCK)
+    proxy.vu_meter.socket = proxy.info_feed.socket = fake
+    proxy.vu.configure({"on": True, "auto": True, "layout": "bars"})
+    proxy.info.configure(True)
+    proxy.net = types.SimpleNamespace(sta=types.SimpleNamespace(
+        ifconfig=lambda: ("192.168.178.108", "255.255.255.0", "192.168.178.1", "192.168.178.1")))
+    proxy.time = types.SimpleNamespace(ticks_ms=lambda: now[0], ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b)
+    proxy.asyncio = types.SimpleNamespace(sleep=_tick)
+    task = proxy.clock_task()
+    for _ in range(200):                # what listen() does between the clock's turns
+        proxy.vu.poll(now[0])
+        proxy.info.poll(now[0])
+        if proxy.log.clock:
+            break
+        task.send(None)
+        now[0] += 100
+    task.close()
+    # Half a second had gone when the answer was read, two turns of 100 ms ago at most.
+    ok = proxy.log.clock is not None and proxy.log.clock[0] == 3_980_000_000 - 2_208_988_800 \
+        and 500 <= now[0] - proxy.log.clock[1] <= 700
+    print("%-5s the clock is set with all %d UDP sockets in use: %s, asked %s"
+          % ("ok" if ok else "FAIL", UDP_MAX, proxy.log.clock, asked))
+    return not ok
+
+
 def main():
     paths = sorted(glob.glob(os.path.join(HERE, "..", "captures", "*.lac")))
     fails = 0
@@ -446,6 +509,8 @@ def main():
     fails += check_info(os.path.join(HERE, "..", "captures", "05-tuner.lac"))
     print("\n5. Streaming on the DAB input (09-dab.lac)")
     fails += check_stream(os.path.join(HERE, "..", "captures", "09-dab.lac"))
+    print("\n6. The clock, with no UDP socket left")
+    fails += check_clock()
     print("\nall good" if not fails else "\n%d failure(s)" % fails)
     sys.exit(1 if fails else 0)
 

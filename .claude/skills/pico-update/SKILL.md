@@ -87,7 +87,7 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
   - Three restarts in a row that are not power cycles, each before the bridge was a minute on the network, take a
     confirmed version back ("boot loop"): `mpremote reset` counts. On the bench, wait a minute between them, or
     write `{"boots": 0}` to `health.json` first (close the file: an unclosed write is lost at the reset).
-  - Tell him exactly what to do, one step at a time, and name the power state. **Not on the SP103** (below).
+  - Tell him exactly what to do, one step at a time, and name the power state.
 - **USB:** the Pico out of its socket and on the computer only (never with VSYS fed). Copy everything off the flash
   first (`diag-logs/<what>-<date>/`, not in git: it holds the Wi-Fi password), then look (`os.listdir()`,
   `os.stat(name)`: mode `0x4000` is a folder and `0x8000` is a file), then mend. Write down what was found in the device's
@@ -110,10 +110,7 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
 | KX-393 | base, with `boot.py`, over Wi-Fi on 2026-12-23 | the deck's `+5V`, there in standby: its mains | no tape playing |
 | CD-S300 | base, with `boot.py`, over Wi-Fi on 2026-12-23 | `D+5` on `CB301`: the player's mains | no disc playing |
 | SL-3 | base | the turntable's own weak 5 V (`Q1`): its mains | the arm at rest; the plan allows no update unless the deck is idle (rail) |
-| SP103 | its first one: trial rollback only. **Down since 2026-12-23** (`devices/sp103/docs/installation.md`) | the display's 5 V, there in standby | idle |
-
-**SP103:** until its `main.py` is the base's, it has no boot-loop count and no rescue: `send.py --rescue` gets nothing from
-it, and a Pico that stops coming back after a confirmed version needs USB, with the red wire off first.
+| SP103 | base | the display's 5 V, there in standby | idle |
 
 ## The two rules about the flash
 

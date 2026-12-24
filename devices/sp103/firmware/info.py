@@ -5,6 +5,9 @@ every 5 s:
 
     "NP" 0x01 flags  field 0x1F field ...     (flags: bit 0 = playing, bit 1 = the side has ended)
 
+The clock's question goes out by this socket too (ask_time): MicroPython has five UDP sockets in all, and this bridge
+uses every one (DHCP, sp103.local, discovery, the VU, this one).
+
 Only the stream's name is used (screens.py puts it on the amp screen's input line); the other fields are read and
 ignored. Empty field = None.
 """
@@ -12,6 +15,7 @@ ignored. Empty field = None.
 import socket
 import time
 
+import ntp
 import udp
 from source import Source
 
@@ -37,6 +41,8 @@ class Info:
         self.packets = 0
         self.playing = False
         self.data = {name: None for name in FIELDS}
+        self.time = None                # (Unix seconds, the ticks_ms they began at): the answer to ask_time()
+        self._time_host = None          # who was asked
         self.stream_seq = 0             # changes when the streaming (AirPlay, Bluetooth) or the quality changes
 
     def configure(self, on):
@@ -51,6 +57,16 @@ class Info:
             self.sock = None
             self._poll = None
         self.last_packet = None
+
+    def ask_time(self, host):
+        """Asks an NTP server for the time; poll() puts the answer in self.time."""
+        self.time = None
+        self._time_host = host
+        if self.sock is not None:
+            try:
+                self.sock.sendto(ntp.REQUEST, (host, ntp.PORT))
+            except OSError:
+                pass                    # Wi-Fi down: no answer, and the caller asks again later
 
     def poll(self, now):
         """Subscribes and reads the packets (without waiting). True if a new packet arrived."""
@@ -76,6 +92,12 @@ class Info:
                 packet, sender = self.sock.recvfrom(512)
             except OSError:
                 break                   # nothing in the queue
+            if sender[1] == ntp.PORT:
+                secs = ntp.unix(packet) if sender[0] == self._time_host else None
+                if secs is not None:    # the fraction of the second that had gone, in 1/256
+                    self.time = (secs, time.ticks_add(now, -(packet[44] * 1000 >> 8)))
+                    self._time_host = None
+                continue
             if len(packet) >= 4 and packet[:3] == b"NP\x01" and self.source.heard(sender[0], now):
                 try:
                     self.feed(packet, now)

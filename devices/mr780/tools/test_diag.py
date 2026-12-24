@@ -106,15 +106,11 @@ assert diag.DIR not in modules and diag.DIR not in ("old", "new"), diag.DIR
 # 2026-12-23 ntptime.time() did both inside one call: 7 to 14 s frozen every 10 minutes with the internet down.
 import asyncio   # noqa: E402
 import types     # noqa: E402
-src = open(os.path.join(FW, "diag.py")).read()
-assert "ntptime" not in src.replace("ntptime.time()", "") and "getaddrinfo" not in src
+import ntp       # noqa: E402
+assert not re.search(r"import ntptime|getaddrinfo", open(os.path.join(FW, "diag.py")).read())
 pkt = bytearray(48)
 pkt[0] = 0x24                           # version 4, mode 4: a server's answer
 pkt[40:44] = (3_980_000_000).to_bytes(4, "big")
-assert diag.ntp_unix(bytes(pkt)) == 3_980_000_000 - 2_208_988_800
-assert diag.ntp_unix(b"short") is None and diag.ntp_unix(bytes(48)) is None
-assert diag.ntp_unix(bytes([0x23]) + bytes(pkt[1:])) is None, "a client's packet is no answer"
-assert diag.ntp_unix(bytes([0x24]) + bytes(39) + (1000).to_bytes(4, "big") + bytes(4)) == (1 << 32) + 1000 - 2_208_988_800
 
 
 class NtpSock:
@@ -147,8 +143,8 @@ NtpSock.answers = [None, bytes(pkt)]    # nothing yet, then the answer
 assert asyncio.run(diag.Diag._ntp(None, "192.168.1.1")) == 3_980_000_000 - 2_208_988_800
 sock = NtpSock.made[-1]
 assert sock.sent == [(b"\x1b" + bytes(47), ("192.168.1.1", 123))] and sock.closed and sock.blocking is False
-NtpSock.answers = []                    # no answer at all: None after NTP_WAIT_MS, and the loop turned all the while
-diag.NTP_WAIT_MS = 300
+NtpSock.answers = []                    # no answer at all: None after WAIT_MS, and the loop turned all the while
+ntp.WAIT_MS = 300
 turns = [0]
 
 
@@ -164,7 +160,5 @@ async def no_answer():
 
 assert asyncio.run(no_answer()) is None and turns[0] > 10 and NtpSock.made[-1].closed
 sys.modules["socket"] = real_socket
-me = types.SimpleNamespace(net=types.SimpleNamespace(sta=types.SimpleNamespace(ifconfig=lambda: ("1.2.3.4", "", "192.168.1.1", ""))))
-assert diag.Diag._ntp_hosts(me)[0] == "192.168.1.1" and all(h[0].isdigit() for h in diag.Diag._ntp_hosts(me))
 
 print("all good")
