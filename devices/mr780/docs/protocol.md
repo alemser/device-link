@@ -88,6 +88,13 @@ Measured on the tube on 2026-12-22, with the owner's photos: **each line has 8 o
 | FM, after ~7 s | `FM    100.75MHz ` | (blank) | — |
 
 Line 1 names the input; line 2 shows what last changed, and goes blank within about 5 s (Mute On and No Signal stay).
+
+**Mute On can come back by itself, for a moment** (measured 2026-12-25, on FM): `Mute Off`, 2.9 s later `Mute On` for
+57 ms, then the station's name, with the amp playing. So the reader takes the sound as on once another text stands in
+`Mute On`'s place; the volume, DIRECT and PHONES only pass over it and say nothing. Not known: whether a station's name
+replaces `Mute On` while the amp really is muted. On TAPE, on 2026-12-24, `Mute On` went blank after 2.9 s, and the next mute
+key showed `Mute On` again, which fits the sound being on in between (inferred).
+
 The volume is in dB, right-aligned, one step per key press (−37 to −36 dB). While the input selector is open, line 1
 shows the input between `<` and `>`; the first next/prev press only opens it (`firmware/inputs.py`).
 

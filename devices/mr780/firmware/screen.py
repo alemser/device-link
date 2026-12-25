@@ -18,11 +18,13 @@ SHOWN = {"USB AUDIO": "usb_audio", "BLUETOOTH": "bluetooth", "PHONO": "phono", "
          "DIGITAL COAX1": "coax1", "DIGITAL COAX2": "coax2"}
 FM_PREFIX, FM_UNIT = "FM ", "MHz"
 
-# Line 2: what last changed, for a few seconds. Mute On stays while muted.
+# Line 2: what last changed, for a few seconds. Mute On stays while muted: any other text in its place means the sound
+# is on, but for the volume, DIRECT and PHONES, which only pass over it.
 VOLUME_PREFIX, VOLUME_UNIT = "Volume", "dB"    # "   Volume  -36dB"
 # The on/off texts line 2 shows for a key, and the Screen field each sets.
 SWITCHES_SHOWN = {"Mute On": ("muted", True), "Mute Off": ("muted", False),
                   "Direct on": ("direct", True), "Direct off": ("direct", False)}
+PHONES = "PHONES"                               # headphones going in, for ~3 s
 WARM_UP_PREFIX = "WARM UP"                      # "  WARM UP  19   ", counting down after power-on
 # The panel's DIM: a 2-byte frame, BRIGHTNESS_COMMAND then the level, sent only when it changes.
 BRIGHTNESS_COMMAND = 0x50
@@ -120,6 +122,8 @@ class Screen:
         switch = SWITCHES_SHOWN.get(text.strip())
         if switch is not None:
             setattr(self, switch[0], switch[1])
+        elif self.muted and volume is None and text.strip() != PHONES:
+            self.muted = False          # unmuted on FM, the amp puts an old Mute On back for 57 ms (docs/protocol.md)
         self.warmup_s = warm_up_shown(text)
         return True
 
