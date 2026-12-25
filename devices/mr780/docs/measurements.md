@@ -343,6 +343,11 @@ On a Pico on the bench with its memory in small pieces, the old save of 12,265 b
 one, line by line, took 72 ms. **Inferred, not measured**: that the memory in pieces caused the silences. **Not known**:
 whether they stay away after a day or more on, since a restart alone also clears the memory.
 
+**2026-12-25, mute, from the recorder** (firmware `bb3ef5b8`): muted and unmuted from the app on FM, line 2 went `Mute On`,
+`Mute Off`, 2.9 s later `Mute On` for 57 ms, then the station, and `/state` said muted for hours of music
+(`protocol.md`, "Screens seen"). Firmware `c386a87d` takes the station as the sound being on: right on the replay of that
+record; on the amp it started well, and **the mute has not been tried on it yet**.
+
 ## Wi-Fi
 
 - The first bridge, behind the display board, amp closed, standby: its network at **−44 dBm** (12-13).
