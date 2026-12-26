@@ -26,7 +26,8 @@ from flash import at
 
 ADC_PIN = 27                    # hole 32
 RATE_HZ = 20_000
-RING_BITS = 15                  # 32 KB: 16384 readings, 0.8 s (the most a DMA ring can hold)
+RING_BITS = 14                  # chosen: 16 KB, 8192 readings, 0.4 s. Aligned it asks for 32 KB in one piece, the
+                                # most a bridge may ask for (room.py)
 RING_MS = (1 << RING_BITS) // 2 * 1000 // RATE_HZ
 BLOCK_MS = 50
 FULL = 4095
