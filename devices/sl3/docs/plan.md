@@ -173,8 +173,8 @@ Read at 5 V or less, by direct wires (`research.md`, "What the pins add up to").
 Nine wires for everything; the first two alone already tell playing from stopped, and the last three (record,
 size, speed) can wait or be left out.
 
-**The synchro-rec jack needs no soldering at all**: a mono cable from the jack to a Pico pin and ground reads
-"playing". Good for a first test from outside the cabinet, if this unit has the jack.
+**The Pico goes inside from the start** (the owner, 2026-12-26): no version outside the cabinet, on the synchro-rec
+jack. "Playing" is read on the main board, at `FC301` pin 1.
 
 ## The wiring
 

@@ -15,7 +15,7 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | Requirement | Status |
 |---|---|
 | A Pico 2 W fits inside | Very likely: a service video shows about 40 × 90 mm of bare floor under the platter, right of the spindle. First choice is the front, by the main board's right-hand end, if it has the room; both are measured on opening (`docs/research.md`, "Room for a Pico 2 W") |
-| Know the state | Planned, and the wiring reviewed against the schematic: nine direct wires at 5 V or less (playing, rest, arm in and out, the arm's position, record, repeat, size, speed). The synchro-rec jack gives "playing" with no soldering |
+| Know the state | Planned, and the wiring reviewed against the schematic: nine direct wires at 5 V or less (playing, rest, arm in and out, the arm's position, record, repeat, size, speed). |
 | Control over Wi-Fi | Planned: start, stop, cueing, repeat, with no parts: the Pico follows the key scan and drives the key's input line during its pulse (the matrix is read from the schematic: four keys on four nets). One bench test decides it: whether the inputs take 3.3 V as high |
 | Power over Wi-Fi | Not possible: the power switch cuts everything. The switch stays in and the turntable idles |
 | Easy to undo | Planned: the Pico and fifteen wires on existing joints, nothing added and nothing removed |

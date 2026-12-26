@@ -254,8 +254,7 @@ the stylus down** and open otherwise. The operating instructions connect it to a
 synchro-rec facility, and warn not to plug the phono ground wire into it.
 
 It is a ready-made "playing" signal: an open collector to the turntable's ground with no pull-up of its own, which
-a Pico pin with its pull-up reads directly. From outside, with a mono cable, for a first test with no soldering;
-for good, from `FC301` pin 1 on the main board, at the microcontroller's end of it.
+a Pico pin with its pull-up reads directly, from `FC301` pin 1 on the main board, at the microcontroller's end of it.
 
 The service manual says the jack is not fitted in some areas. If this unit has no jack, look whether `Q309` is on
 the board all the same. If it is not, pin 25 swings the full 0 to 5 V (nothing clamps it) and is read at the pin.
@@ -347,7 +346,7 @@ platter off again: what is left of the ball is the gap. The Pico needs 4 mm of i
 **The order to try them in (review, 2026-12-12): the front first, if it has the room.** It wins on everything but
 room: shorter wires, no aluminium over the antenna, and no belt or platter to foul. If it has no pocket of
 55 × 25 × 8 mm, then the floor under the platter, at its front end, just behind the compartment's wall on the
-right: the wires still come to under 15 cm. The Pico outside on the back with a thin cable is the last resort.
+right: the wires still come to under 15 cm.
 
 Wherever it goes, **the listening test comes before the glue**: amplifier on phono at a loud setting, stylus up and
 then down on a silent groove, while the bridge takes an update over Wi-Fi. Any ticking or buzzing that comes and
