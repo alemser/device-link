@@ -164,3 +164,16 @@ the solder side.
 - 2026-12-23: the firmware of the power stage written (`rail.py`, `Wifi(max_dbm, delay_s, pm)`), every test passing on the
   computer, not run on a Pico. The restore guide has the order of the work and a form for the points and voltages (its
   section 5B). The owner cleans and measures first; nothing is soldered yet.
+- 2026-12-26, the owner, opened for cleaning: platter and belt off, cartridge out, the key cover still on. **The cartridge's
+  mounting screw was missing** (it came out by pulling): to be looked for inside the cabinet before the next power-up, and
+  replaced before regular use (parts list, from the OCR, to be checked on the page: screw `SFPEV00502`, nut `SFXN623-1`).
+  Five photos in `docs/images/2026-12-26-*.jpg` (full size in `docs/images-original/`, local only):
+  - `aberto-geral`: everything from the front. White beads, which look like packing foam, by the phono sockets, by the
+    harness and behind the record detector; those by the sockets and the detector are gone in the later photos.
+  - `placa-motor`: the platter motor's board (`SFDP C02N02`), `CN101`, `VR101` (33) and `VR102` (45). Brown deposit on the
+    pulley and specks around it.
+  - `trafo-fusivel`: the transformer (`SLT48DT15E`), rust along its core; the fuse board, marked T400mA.
+  - `saida-rca`: the phono sockets' solder side and the small green board beside them.
+  - `centro-piso`: spindle plate, the floor to its right with the harness in its clips (a candidate place for the Pico), the
+    main board's back edge with `CN303`, `C304` and `BT101`. Orange, aged-looking grease on the record detector.
+  Seen on photos only: no reading taken.
