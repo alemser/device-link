@@ -177,3 +177,10 @@ the solder side.
   - `centro-piso`: spindle plate, the floor to its right with the harness in its clips (a candidate place for the Pico), the
     main board's back edge with `CN303`, `C304` and `BT101`. Orange, aged-looking grease on the record detector.
   Seen on photos only: no reading taken.
+- 2026-12-26, the owner: the key cover is off. **Two more screws hold it from under the turntable, near the front**, which
+  the service manual (Fig. 6) does not show. Photo of the main board in place, `docs/images/2026-12-26-placa-principal.jpg`
+  (`SFDPC02N01(A)`, `IC301` MN1421FPC, `IC1` AN78M12): all the parts of the seventeen points are where the board drawing
+  has them, by their printed names, `FC301` under the harness; the guide's map (section 5B) is now this photo. No beep and no
+  reading yet. `C4`'s negative lead is hardly visible from above, so the guide takes ground at the aluminium heat sink,
+  after a beep to `IC301` pin 1. Where Fig. 8 draws the board's screw 6 (front left) the photo seems to show an empty post:
+  asked. A white bead, like packing foam, sits by `C4`.
