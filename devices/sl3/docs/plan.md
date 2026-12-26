@@ -467,7 +467,8 @@ per record and side, the radius at which the provider saw each track begin the l
   (signal wires of 12 to 27 cm, power about 35 cm); otherwise under the platter, at the front end of the bare floor
   (16 to 27 cm, power about 35 cm). Drawn in `pico-placement.html`. The wiring is the same for both.
   **2026-12-26: the front is out** (the owner, with the cover off). Recommended: the floor right of the spindle, USB to
-  the front (`images/2026-12-26-pico-piso.jpg`), if the clay leaves 6 mm; then the reach and listening tests.
+  the front (`images/2026-12-26-pico-piso.jpg`), if the clay leaves 8 mm (the owner's foam tape
+  takes 2; no header, wires soldered straight on); then the reach and listening tests.
 - The Pico's power: the 5 V rail with nothing added if the power test passes; otherwise the capacitor on the
   Pico's pads, then a salvaged step-down from the 12 V.
 - Whether to keep the power switch in for good.

@@ -188,3 +188,9 @@ the solder side.
   no room. `images/2026-12-26-pico-piso.jpg`: on the floor right of the spindle, USB to the front, it lies clear, about 1 cm
   from the harness (scaled from the Pico's own width). `pico-lateral`: between the harness and the outer wall it also fits, but
   every wire would cross the harness. `pico-sobre-placa`: across the main board, for size only. Still to do: the clay.
+- 2026-12-26, the owner, photos of the underside (`images/2026-12-26-fundo.jpg`, `-tomada-ac`, `-tomadas-phono`; the serial
+  number is covered in the repository's copy), nothing measured. The model is SL-3-EH, 220 V 50 Hz. The ground is a plug-in
+  socket, the round hole beside the left phono jack (owner's manual: "ground socket"); the synchro-rec jack is there, beside
+  the right one. In the photo of 2026-12-20 the red wire seems to leave from the synchro-rec side, which the owner's manual
+  warns against: to be checked. The rear foot on the synchro-rec side differs from the other three: a disc with a hole
+  inside it, white crumbs round its edge. A torn metal foil under the motor's side; none under the Pico's place.

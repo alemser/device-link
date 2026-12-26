@@ -215,7 +215,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
     </ul>
     <figure class="card" style="max-width:640px;margin:14px 0 0;background:#fff">
       <img src="manual-fig/foto-traseira.jpg" alt="Traseira do SL-3 no manual: tomada synchro-rec à esquerda, saídas phono R e L, terra, e a entrada de força à direita; o parafuso de ajuste de posição de início no alto à direita." style="width:100%;display:block">
-      <p class="small" style="color:#555;margin:6px 0 0">Traseira: a tomada <em>synchro-rec</em> fica à esquerda das saídas phono; o manual de serviço avisa que ela não existe em todas as versões. O parafuso no alto à direita é o ajuste do ponto de pouso da agulha: não mexer. O fio de terra vai no borne “ground”, nunca na tomada synchro-rec.</p>
+      <p class="small" style="color:#555;margin:6px 0 0">Traseira: a tomada <em>synchro-rec</em> fica à esquerda das saídas phono; o manual de serviço avisa que ela não existe em todas as versões. O parafuso no alto à direita é o ajuste do ponto de pouso da agulha: não mexer. O fio de terra vai no furo redondo do painel preto, ao lado do RCA branco (L), nunca na tomada synchro-rec, que fica ao lado do vermelho (R). Na foto de 20/12 o fio vermelho parece estar do lado da synchro-rec: confira na volta.</p>
     </figure>
   </div>
 </section>
@@ -435,7 +435,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
         <ol>
           <li>Massinha de uns 15 mm no piso, à direita do eixo, perto da parede da frente.</li>
           <li>Prato de volta no eixo (sem correia) e uma volta completa com a mão.</li>
-          <li>Tire o prato e meça a massinha. O Pico precisa de 6 mm aqui.</li>
+          <li>Tire o prato e meça a massinha. O Pico precisa de 8 mm aqui, com a fita de espuma de 2 mm.</li>
           <li>Foto do piso com uma régua ao lado.</li>
         </ol>
       </div>
@@ -453,7 +453,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:14px}
         <label class="row" style="gap:8px"><input type="checkbox" id="has_q309"> Achei <code>Q309</code> e <code>FC301</code> na ponta direita da placa</label>
       </div>
       <div id="verdict" class="verdict">Preencha as medidas para ver o lugar.</div>
-      <p class="small muted">A regra: a frente se couber 55 × 25 com 8 mm de altura; senão debaixo do prato, se houver 6 mm; senão me mande as fotos. A escolha fica salva e a página da solda usa ela para o comprimento dos fios.</p>
+      <p class="small muted">A regra: a frente se couber 55 × 25 com 8 mm de altura; senão debaixo do prato, se houver 8 mm (com a fita de 2 mm); senão me mande as fotos. A escolha fica salva e a página da solda usa ela para o comprimento dos fios.</p>
     </div>
     <figure class="card" style="background:#fff;margin:18px 0 0">
       <img src="video-fig/v-piso.jpg" alt="Foto do vídeo: o piso do gabinete sem o prato, de perto, frente embaixo. No centro a chapa do mancal com o eixo; à esquerda a placa do motor; à direita o chicote de fios preto preso em garras brancas e um pilar redondo; o piso tem nervuras e pequenos pilares; embaixo aparece a borda da placa principal." style="display:block;width:100%;height:auto">
@@ -800,7 +800,7 @@ function place(){const L=num('front_len'),W=num('front_wid'),H=num('front_h'),F=
   const frontOk=L!==null&&W!==null&&H!==null&&Math.max(L,W)>=55&&Math.min(L,W)>=25&&H>=8;
   if(frontOk)return'front';
   const frontKnown=L!==null&&W!==null&&H!==null;
-  if(F!==null&&F>=6)return frontKnown?'floor':'floor?';
+  if(F!==null&&F>=8)return frontKnown?'floor':'floor?';
   if(frontKnown&&F!==null)return'none';
   return null}
 function verdict(){const p=place(),v=$('verdict');v.className='verdict';
