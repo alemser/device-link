@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
     s = diag.Store(d, file_bytes=100, max_bytes=350, reserve=0)
     line = "x" * 39 + "\n"
     for _ in range(20):
-        assert s.write(line)
+        assert s.write([line])
     sizes = s.files()
     assert sum(z for _, z in sizes) <= 350, sizes
     assert all(z <= 100 for _, z in sizes), sizes
@@ -81,6 +81,40 @@ with tempfile.TemporaryDirectory() as tmp:
     assert s2.n == s.n
     s.clear()
     assert s.files() == []
+
+# Saving never needs the whole buffer in one piece of memory: on 2026-12-24 the amp's bridge had no 12 KB piece free, so
+# no save worked again and every later line was lost. Each write to the file is one line.
+with tempfile.TemporaryDirectory() as tmp:
+    real_open, writes = open, []
+
+    class Watched:
+        def __init__(self, f):
+            self.f = f
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.f.close()
+
+        def write(self, text):
+            writes.append(len(text))
+            return self.f.write(text)
+
+    rec = diag.Diag.__new__(diag.Diag)
+    rec.store, rec.on, rec.counts, rec.lost, rec.buf, rec.buf_len = diag.Store(os.path.join(tmp, "d")), True, {}, 0, [], 0
+    for i in range(200):
+        rec.log({"e": "remote", "n": i})
+    text = "".join(rec.buf)
+    diag.open = lambda *a: Watched(real_open(*a))
+    try:
+        rec.flush()
+    finally:
+        del diag.open
+    name, size = rec.store.files()[-1]
+    assert max(writes) < 100, max(writes)
+    assert size == len(text) and real_open(os.path.join(tmp, "d", name)).read() == text
+    assert rec.buf == [] and rec.buf_len == 0
 
 # SAFETY: diag.py only reads. No output, no pull, no pin value written, no interrupt on a pin.
 src = open(os.path.join(FW, "diag.py")).read()
@@ -102,4 +136,63 @@ assert not re.search(r"^    from diag import", p.split("def _diag")[0], re.M)
 # instead of diag.py on the next start, and the bridge restarted in a loop.
 modules = {n[:-3] for n in os.listdir(FW) if n.endswith(".py")}
 assert diag.DIR not in modules and diag.DIR not in ("old", "new"), diag.DIR
+# The time, asked without ever stopping the bridge: no name looked up, the answer polled for between sleeps. Until
+# 2026-12-23 ntptime.time() did both inside one call: 7 to 14 s frozen every 10 minutes with the internet down.
+import asyncio   # noqa: E402
+import types     # noqa: E402
+import ntp       # noqa: E402
+assert not re.search(r"import ntptime|getaddrinfo", open(os.path.join(FW, "diag.py")).read())
+pkt = bytearray(48)
+pkt[0] = 0x24                           # version 4, mode 4: a server's answer
+pkt[40:44] = (3_980_000_000).to_bytes(4, "big")
+
+
+class NtpSock:
+    made = []
+
+    def __init__(self, *a):
+        self.sent, self.inbox, self.closed, self.blocking = [], [], False, True
+        NtpSock.made.append(self)
+
+    def setblocking(self, on):
+        self.blocking = on
+
+    def sendto(self, data, addr):
+        self.sent.append((data, addr))
+        self.inbox = list(NtpSock.answers)
+
+    def recv(self, n):
+        if not self.inbox or self.inbox[0] is None:
+            del self.inbox[:1]
+            raise OSError(11)
+        return self.inbox.pop(0)
+
+    def close(self):
+        self.closed = True
+
+
+real_socket = sys.modules.get("socket")
+sys.modules["socket"] = types.SimpleNamespace(socket=NtpSock, AF_INET=2, SOCK_DGRAM=2)
+NtpSock.answers = [None, bytes(pkt)]    # nothing yet, then the answer
+assert asyncio.run(diag.Diag._ntp(None, "192.168.1.1")) == 3_980_000_000 - 2_208_988_800
+sock = NtpSock.made[-1]
+assert sock.sent == [(b"\x1b" + bytes(47), ("192.168.1.1", 123))] and sock.closed and sock.blocking is False
+NtpSock.answers = []                    # no answer at all: None after WAIT_MS, and the loop turned all the while
+ntp.WAIT_MS = 300
+turns = [0]
+
+
+async def no_answer():
+    async def turning():
+        while True:
+            turns[0] += 1
+            await asyncio.sleep(0.01)
+    other = asyncio.create_task(turning())
+    got = await diag.Diag._ntp(None, "192.168.1.1")
+    other.cancel()
+    return got
+
+assert asyncio.run(no_answer()) is None and turns[0] > 10 and NtpSock.made[-1].closed
+sys.modules["socket"] = real_socket
+
 print("all good")

@@ -16,6 +16,7 @@ Run from the computer:  .venv/bin/mpremote run firmware/proxy.py
 
 # First of all: the controller sits still, asking "busy?", until the Pico answers.
 # The Sniffer comes before the Responder (see busy.py).
+import room                             # noqa: F401  before anything else: the memory stays in one piece (room.py)
 from sniffer import Sniffer
 sniffer = Sniffer()
 import busy
@@ -25,6 +26,11 @@ import ir
 remote = ir.Remote()
 import panel
 front_panel = panel.Panel()
+# The log's two large pieces (48 KB) while the memory is still empty.
+from hd44780 import Bus, RW
+from buslog import BusLog
+bus = Bus()
+log = BusLog(bus)
 
 import time
 import asyncio
@@ -32,6 +38,7 @@ import asyncio
 import config_page
 import info as info_feed
 import names
+import ntp
 import device
 import ota
 import screens as screens_mod
@@ -39,9 +46,7 @@ import settings
 import sp103_screens as s
 import vu as vu_meter
 from amp_state import AmpState
-from buslog import BusLog
 from control import Control
-from hd44780 import Bus, RW
 import chip as chip_mod
 from lcd1602 import Lcd1602
 from source import Source
@@ -53,7 +58,8 @@ QUIET_US = 2000
 REFRESH_MS = 30_000                     # redraw everything now and then (noise on the wires)
 AMP_HOLD_MS = 3000                      # with the VU on, the amp screen stays 3 s after each redraw
 PICK_MS = 100                           # choose the screen at most every 100 ms (or on each frame/packet)
-CLOCK_EVERY_S = 6 * 3600                # set the clock from the internet every 6 h
+CLOCK_EVERY_S = 6 * 3600                # ask for the time again every 6 h
+CLOCK_RETRY_S = 60                      # and when nobody answered
 D7 = 1 << 10                            # D7 in the sniffer word (hd44780.py)
 
 lcd = Lcd1602()                         # already clears the display
@@ -61,10 +67,8 @@ texts = names.load()                    # custom texts (names.py)
 state = AmpState(texts["inputs"])
 remote.standby = lambda: state.power == "standby"
 control = Control(state, remote, front_panel)
-bus = Bus()
 # The Pico may power up after the controller has written the characters: start with the ones from the captures.
 bus.lcd.cgram[:] = bytes(b for rows in s.CGRAM for b in rows)
-log = BusLog(bus)
 net = Wifi(model=device.NAME, hostname=device.NAME, prefix=device.NAME.upper(),   # home network, setup, discovery
            label=device.MODEL, kind=device.KIND, api=device.API)
 device.net = net
@@ -318,21 +322,19 @@ def wifi_result(ok, info):
 
 
 async def clock_task():
-    """Set the clock from the internet (NTP), so the bus log has timestamps."""
-    import ntptime
+    """Gives the bus log the time from the network (ntp.py), so it has timestamps."""
     while True:
-        try:
-            ntptime.settime()                   # the Pico's clock runs in UTC
-            # time.time() has only seconds: wait for the second to tick over to match ticks_ms.
-            t0 = time.time()
-            while time.time() == t0:
-                await asyncio.sleep_ms(5)
-            log.set_clock(time.time(), time.ticks_ms())
-            print("clock set (UTC):", time.gmtime()[:6])
-            await asyncio.sleep(CLOCK_EVERY_S)
-        except Exception as e:                  # no internet: try again in 1 min
-            print("clock:", e)
-            await asyncio.sleep(60)
+        for host in ntp.hosts(net):
+            info.ask_time(host)
+            for _ in range(ntp.WAIT_MS // 100):
+                await asyncio.sleep(0.1)
+                if info.time:
+                    break
+            if info.time:
+                break
+        if info.time:
+            log.set_clock(*info.time)
+        await asyncio.sleep(CLOCK_EVERY_S if info.time else CLOCK_RETRY_S)
 
 
 async def confirm_update():

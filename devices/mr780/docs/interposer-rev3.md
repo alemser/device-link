@@ -120,7 +120,7 @@ F1 and would load the standby 5 V until it is unplugged.
 - Silkscreen: "J1 CN8", "J2 DISPLAY", "GND", "USB", "ANT" on the front; "MR780 PONTE r3.2", the connector notes,
   "NO COPPER: ANTENNA" and "M3" on the back.
 - The rev 2.2 floor spot was 45 mm; the 44 mm side fits it with 0.5 mm to spare each side. Whether 54 mm fits the
-  spot, or the mount on the bracket (`interposer-mount` branch), needs the owner's measurement.
+  spot, or the steel bracket, needs the owner's measurement.
 
 ## Pin map, Pico 2 W
 
@@ -186,7 +186,7 @@ Before rev 3 is used:
 
 From `hardware/interposer-rev3/`, KiCad 10 (`KP` = KiCad's Python):
 `python3 gen_schematic.py`, `python3 check_schematic.py`, `python3 set_netclasses.py`, `KP gen_pcb.py`,
-`KP route.py --export`, `./freeroute.sh` (or Freerouting on `interposer.dsn`), `KP route.py --import`, DRC,
+`KP route.py --export`, `freeroute.sh` (or Freerouting on `interposer.dsn`), `KP route.py --import`, DRC,
 `KP check_pcb.py`, `KP make_fab.py`, `python3 lcsc_stock.py 10`.
 
 ## Ordering notes

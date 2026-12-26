@@ -99,4 +99,11 @@ t = 80_300 + stylus.STALE_MS
 st.poll(t)
 assert st.text(t) is None and st.ip is None
 assert s.sent[-1] == (b"MRS1", ("192.168.1.255", 7092))
+# After 6.2 days ticks_diff comes out negative: a reading that old is not fresh, and the question goes out again
+st.read_at, st.asked_at, st.heard_at, st.ip = 0, 0, 0, "192.168.1.20"
+assert not st._fresh(-469_000_000)
+n = len(s.sent)
+st.poll(-469_000_000)
+assert len(s.sent) == n + 1 and st.ip is None
+
 print("all good")

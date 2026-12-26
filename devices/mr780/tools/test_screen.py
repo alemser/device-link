@@ -114,6 +114,22 @@ assert scr.direct is False and scr.muted is None
 scr.apply(line_frame(1, "   Direct on    "))
 assert scr.direct is True
 
+# Mute, as line 2 showed it on FM on 2026-12-25: 2.9 s after Mute Off the amp put its old Mute On back for 57 ms, then
+# the station's name. The amp was playing, and the bridge went on saying muted.
+def muted_after(*texts):
+    scr = screen.Screen()
+    for text in texts:
+        scr.apply(line_frame(1, text))
+    return scr.muted
+
+
+MUTE_ON, MUTE_OFF, STATION, VOLUME = "    Mute On     ", "    Mute Off    ", "  XMAS          ", "   Volume  -49dB"
+assert muted_after(STATION, MUTE_ON, MUTE_OFF, MUTE_ON, STATION) is False
+for texts, want in (((MUTE_ON,), True), ((MUTE_ON, BLANK), False), ((STATION,), None),
+                    ((MUTE_ON, VOLUME), True), ((MUTE_ON, VOLUME, MUTE_ON), True), ((MUTE_ON, VOLUME, BLANK), False),
+                    ((MUTE_ON, "   Direct on    "), True), ((MUTE_ON, "    PHONES      "), True)):
+    assert muted_after(*texts) is want, (texts, want)
+
 # DIM, one press at a time from the lowest, as the amp sent it (2026-11-23): medium, high, low. It shows in
 # GET /display only: not a change of the text.
 assert scr.debug()["brightness"] is None

@@ -4,7 +4,7 @@ valves. For every device linked to an input (settings.py: "links", and the "on_p
     a linked device announces "playing", the amp in standby (or still warming up), on_play.power on
       -> the device is asked to hold (POST /control?target=hold&on=1)
       -> the amp is turned on (power_toggle, only from standby) and the warm-up runs (~30 s, read off the display)
-      -> with on_play.input, the amp is put on that device's input (checked on the display, sent again if short)
+      -> with on_play.input, the amp is put on that device's input (inputs.py checks it on the display)
       -> the device is let go (target=hold&on=0)
 
 An amp that is on and warm is left alone, whatever its input: someone may be listening to it. Every step that fails
@@ -28,11 +28,9 @@ WARMUP_GUESS_MS = 32000         # when the display never shows the countdown: th
 STEP_MS = 100                   # how often the amp's own state is looked at while waiting
 SETTLE_MS = 1500                # after the countdown leaves the display, before the first key: the amp ignores the
                                 # remote while it warms up (a select sent on "0" stopped one input short, rig 2026-12-13)
-SELECT_TRIES = 3                # the select is checked on the display and sent again when it stopped short
-SELECT_SHOWN_MS = 2500          # the display shows the input it landed on within ~1 s of the last step
 MARK = "wake.txt"
 ASK_MS = 6000                   # a source answers once its keys are out: a track's digits and play took ~3 s
-POWER_TRIES = 5                 # "busy" (a key going out): tried again, 300 ms apart
+KEY_TRIES = 5                   # "busy" (a key going out): tried again, 300 ms apart
 
 
 def linked(links, name):
@@ -148,12 +146,18 @@ class Wake:
             await self.sleep(STEP_MS)
         return True
 
-    async def _power_on(self):
-        for _ in range(POWER_TRIES):
-            if await self.amp.power_on():
+    async def _key(self, send):
+        """Sends a key of the amp's, again while it is refused; not once the amp went back to standby mid-wait."""
+        for _ in range(KEY_TRIES):
+            if await send():
                 return True
+            if self.gone:
+                break
             await self.sleep(300)
         return False
+
+    async def _select(self, iid):
+        return not self._off() and await self.amp.select(iid)
 
     async def _run(self, ip):
         self.gone = False
@@ -163,7 +167,7 @@ class Wake:
             await self._hold(ip, True)
             if self.amp.power() == "standby":
                 self._step("power")
-                if not await self._power_on():
+                if not await self._key(self.amp.power_on):
                     return
                 if not await self._until(lambda: self.amp.power() == "on", POWER_MS):
                     return
@@ -181,10 +185,7 @@ class Wake:
             if self.settings.cfg["on_play"]["input"] and iid is not None and self.amp.input_id() != iid:
                 self._step("input")
                 await self.sleep(SETTLE_MS)
-                for _ in range(SELECT_TRIES):
-                    await self.amp.select(iid)
-                    if await self._until(lambda: self.amp.input_id() == iid or self._off(), SELECT_SHOWN_MS):
-                        break
+                await self._key(lambda: self._select(iid))
         except Exception as e:          # a fault here must not leave a source waiting, nor the next play unheard
             print("wake:", repr(e))
         finally:

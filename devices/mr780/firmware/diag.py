@@ -35,6 +35,7 @@ import json
 import os
 import time
 
+import ntp
 from screen import scrolled
 from flash import at
 
@@ -42,7 +43,7 @@ DIR = "diaglog"                 # NOT "diag": a folder named like a module hides
 ON_FILE = DIR + "/off"          # present = recording stopped by the owner
 FILE_BYTES = 64 * 1024
 MAX_BYTES = 1536 * 1024
-RESERVE_BYTES = 384 * 1024
+RESERVE_BYTES = 640 * 1024      # an update whole in new/ (about 400 KB: 41 files in blocks of 4 KB), and half as much again
 FLUSH_S = 60
 BUFFER_MAX = 12 * 1024          # unwritten text kept at most; above it, lines are dropped and counted
 CHUNK = 4096
@@ -55,6 +56,7 @@ DIP_V, DIP_END_V = 4.4, 4.5     # line 18 normally reads 4.67 to 4.77 V through 
 BUS_SILENT_MS = 3000
 SUMMARY_S = 60
 NTP_EVERY_S = 600
+
 
 # A two-contact encoder steps through 00 01 11 10 one way and the reverse the other. (prev << 2 | now) -> step.
 _STEP = {0b0001: 1, 0b0111: 1, 0b1110: 1, 0b1000: 1, 0b0010: -1, 0b1011: -1, 0b1101: -1, 0b0100: -1}
@@ -162,29 +164,32 @@ class Store:
         except (OSError, AttributeError):
             return 1 << 30
 
-    def write(self, text):
-        """Appends text (whole lines). False if it could not be written."""
-        if not text:
+    def write(self, lines):
+        """Appends the lines, one by one: joined, they would need a piece of memory as long as all of them, and a
+        bridge that has run for a day may have none. False if they could not be written."""
+        if not lines:
             return True
+        size = sum(len(line) for line in lines)
         name = "%04d.jsonl" % self.n
-        if self.n == 0 or self._size(name) + len(text) > self.file_bytes:
+        if self.n == 0 or self._size(name) + size > self.file_bytes:
             self.n += 1
             name = "%04d.jsonl" % self.n
         names = self.names()
-        while names and (sum(self._size(n) for n in names) + len(text) > self.max_bytes
-                         or self._free() - len(text) < self.reserve):
+        while names and (sum(self._size(n) for n in names) + size > self.max_bytes
+                         or self._free() - size < self.reserve):
             if names[0] == name:
                 break
             os.remove(at(self.dir + "/" + names.pop(0)))
-        if self._free() - len(text) < self.reserve:
-            self.dropped += text.count("\n")
+        if self._free() - size < self.reserve:
+            self.dropped += len(lines)
             return False
         try:
             with open(at(self.dir + "/" + name), "a") as f:
-                f.write(text)
+                for line in lines:
+                    f.write(line)
             return True
         except OSError:
-            self.dropped += text.count("\n")
+            self.dropped += len(lines)
             return False
 
     def read(self, name, offset):
@@ -241,7 +246,7 @@ class Diag:
 
     def flush(self):
         if self.buf:
-            self.store.write("".join(self.buf))
+            self.store.write(self.buf)
             self.buf, self.buf_len = [], 0
 
     def _boot_number(self):
@@ -419,21 +424,47 @@ class Diag:
         self.log(e)
         self._minute()
 
+    async def _ntp(self, host):
+        """Unix seconds from one NTP server, or None after ntp.WAIT_MS. No call here waits (ntp.py says why)."""
+        import asyncio
+        import socket
+        import udp
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setblocking(False)
+            poll = udp.poller(sock)
+            sock.sendto(ntp.REQUEST, (host, ntp.PORT))
+            for _ in range(ntp.WAIT_MS // 100):
+                await asyncio.sleep(0.1)
+                if not udp.ready(poll):
+                    continue
+                try:
+                    data = sock.recv(64)
+                except OSError:
+                    continue
+                return ntp.unix(data)
+        except OSError:
+            pass
+        finally:
+            if sock is not None:
+                sock.close()
+        return None
+
     async def _clock(self):
         """The wall time of this start, from NTP, without setting the Pico's clock."""
         import asyncio
         while self.epoch_at_boot is None:
             if self.wifi:
-                try:
-                    import ntptime
-                    t = ntptime.time()
-                    if t < 1_500_000_000:          # an epoch of 2000
-                        t += 946_684_800
-                    self.epoch_at_boot = t - time.ticks_ms() // 1000
-                    self.log({"e": "clock", "epoch_at_boot": self.epoch_at_boot})
-                    return
-                except Exception:
-                    pass
+                for host in ntp.hosts(self.net):
+                    try:
+                        t = await self._ntp(host)
+                    except Exception:
+                        t = None
+                    if t is not None:
+                        self.epoch_at_boot = t - time.ticks_ms() // 1000
+                        self.log({"e": "clock", "epoch_at_boot": self.epoch_at_boot})
+                        return
             await asyncio.sleep(NTP_EVERY_S if self.wifi else 10)
 
     async def task(self):

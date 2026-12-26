@@ -19,7 +19,7 @@ groove-rig (the amplifier's "state provider") can rely on; changes to it must al
 | `GET /ir` | Accepted commands, sends made, and readings of the IR line and the volume knob |
 | `POST /ir/send?cmd=volume_up` | Sends a command to the amp over the IR line |
 | `POST /control?target=bass&dir=up` | Adjusts the amp directly, without the client dealing with menus (see "Direct settings") |
-| `/wifi` | The Pico's Wi-Fi network and cable-free setup (`docs/wifi.md`). To find the Pico without a fixed IP: UDP broadcast `DEVICELINK?` on port 47800 |
+| `/wifi` | The Pico's Wi-Fi network and cable-free setup (`firmware-base/wifi.md`). To find the Pico without a fixed IP: UDP broadcast `DEVICELINK?` on port 47800 |
 
 The JSON from `/state` and `/events` is the same. Example:
 
@@ -70,7 +70,7 @@ is turned on: a client that needs to know must treat `null` as "don't know", nev
   and 3 in total: a new connection from the same IP drops the old one, and when the limit is reached the oldest goes.
 - `sp103.local` works on iOS and macOS. groove-rig (Go without cgo) does **not** resolve `.local` names: use the IP,
   which is fixed by the router (`http://192.168.178.108/events`).
-- In groove-rig, this is the SP103 profile's "state provider": the generic contract is in its `docs/state-provider.md`.
+- In groove-rig, this is the SP103 profile's "state provider": the generic contract is in its state-provider page.
 
 ## Linked devices
 

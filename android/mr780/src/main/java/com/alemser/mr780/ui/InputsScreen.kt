@@ -37,20 +37,23 @@ import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.SelectOption
+import com.alemser.amplink.core.suggestions
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpState
 import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.byFamily
+import com.alemser.mr780.amp.inputsFor
 import com.alemser.mr780.amp.nameFor
-import com.alemser.mr780.amp.suggestions
 
 /**
  * The amp's inputs, by family, each under the owner's name for it and with the device that plays into it. The one
  * the amp is on is lit; touching another sends the amp there, which takes a few seconds (the bridge steps the amp's
  * cycle one input at a time), and that one pulses until the amp arrives. A long touch opens the input: its name, as
  * the display will show it, and the device on the network that plays into it. Devices found on the network and not
- * linked yet are offered at the top, each with the input it most likely belongs to.
+ * linked yet are offered at the top, each with the input it most likely belongs to. One that is not wanted there
+ * is dismissed ([dismissed], the devices' names, kept on the phone; [onDismiss] adds one): it is not offered again,
+ * and stays in every input's own list, which is where it is linked from then on.
  */
 @Composable
 fun InputsScreen(
@@ -61,6 +64,8 @@ fun InputsScreen(
     owner: Owner,
     neighbours: List<FoundBridge>,
     modifier: Modifier = Modifier,
+    dismissed: Set<String> = emptySet(),
+    onDismiss: (String) -> Unit = {},
 ) {
     val enabled = feed is Feed.Live && state?.standby != true && remote.pressing == null
     var editing by remember { mutableStateOf<SelectOption?>(null) }
@@ -81,10 +86,15 @@ fun InputsScreen(
         )
 
         if (settings != null) {
-            val offers = suggestions(neighbours, settings, amp.inputs.map { it.id }.toSet())
+            val offers = suggestions(neighbours, settings.links, amp.inputs.map { it.id }, dismissed, ::inputsFor)
+            if (offers.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Print("On the network", color = Panel.PrintDim)
+            }
             offers.forEach { (device, input) ->
                 val option = amp.inputs.first { it.id == input }
-                Suggestion(device, owner.nameOf(input, option.name), enabled = !owner.saving) {
+                Suggestion(device, owner.nameOf(input, option.name), enabled = !owner.saving,
+                    onDismiss = { onDismiss(device.name) }) {
                     owner.input(input, settings.inputs[input] ?: nameFor(device), device.name)
                 }
             }
@@ -163,20 +173,25 @@ private fun OnPlaySwitch(title: String, what: String, on: Boolean, enabled: Bool
     }
 }
 
-/** A device on the network that isn't linked yet, and where it most likely plays in. */
+/**
+ * A device on the network that isn't linked yet, and where it most likely plays in: linked in one touch, or
+ * dismissed when it does not belong here.
+ */
 @Composable
-private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onLink: () -> Unit) {
+private fun Suggestion(device: FoundBridge, input: String, enabled: Boolean, onDismiss: () -> Unit, onLink: () -> Unit) {
     Glass(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Light(on = true, color = Panel.PowerLight, size = 5.dp)
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                Text(device.title, style = body(Panel.Print, 15), maxLines = 1)
-                Text("Found on the network · plays into $input?", style = body(Panel.PrintDim, 12), maxLines = 1)
+                Text(device.title, style = body(Panel.Print, 15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Plays into $input?", style = body(Panel.PrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            TextButton(onClick = onDismiss) { Print("Dismiss", size = 11.sp, color = Panel.PrintDim) }
             TextButton(onClick = onLink, enabled = enabled) { Print("Link", size = 11.sp, color = Panel.Ink) }
         }
     }
 }
+
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -14,7 +14,8 @@ on GP26-GP28. Powered on VSYS from flat line 18.
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see the README)
 """
 
-import hold                             # noqa: F401  first: the interposer's output pins low (hold.py)
+import hold                             # noqa: F401  first of all: the interposer's output pins low (hold.py)
+import room                             # noqa: F401  before anything else: the memory stays in one piece (room.py)
 
 import time
 import asyncio

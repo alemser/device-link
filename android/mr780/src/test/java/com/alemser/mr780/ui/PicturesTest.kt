@@ -55,7 +55,10 @@ class PicturesTest {
 
     private enum class Page { PANEL, SOURCE, VALVES, DISPLAY }
 
-    private fun picture(name: String, bridge: String, state: String?, page: Page = Page.PANEL, owned: AmpSettings? = OWNED) {
+    private fun picture(
+        name: String, bridge: String, state: String?, page: Page = Page.PANEL, owned: AmpSettings? = OWNED,
+        dismissed: Set<String> = emptySet(),
+    ) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         val amp = amp(bridge)
         compose.setContent {
@@ -71,7 +74,7 @@ class PicturesTest {
                         Page.PANEL -> PanelScreen(amp, shown, feed, remote, owner, sleep, onInputs = {}, onValves = {},
                             linked = if (shown?.inputId == "cd") "Yamaha CD-S300  ·  04  02:31" else null,
                             onOpenLinked = if (shown?.inputId == "cd") ({}) else null)
-                        Page.SOURCE -> InputsScreen(amp, shown, feed, remote, owner, NEIGHBOURS)
+                        Page.SOURCE -> InputsScreen(amp, shown, feed, remote, owner, NEIGHBOURS, dismissed = dismissed)
                         Page.VALVES -> ValvesScreen(amp, shown, owner, alerts = true, onAlerts = {}, preset = Triple(JOURNAL, DAY, SUPPLY.takeIf { amp.hasTemperature }))
                         Page.DISPLAY -> DisplayScreen(amp, shown, feed, remote, owner)
                     }
@@ -113,6 +116,14 @@ class PicturesTest {
 
     @Test
     fun inputs() = picture("source", "board", PLAYING, Page.SOURCE)
+
+    /** The one device on offer dismissed: nothing is left above the inputs. */
+    @Test
+    fun inputsDismissed() = picture("source-dismissed", "board", PLAYING, Page.SOURCE, dismissed = setOf("NODE-0F12"))
+
+    /** Nothing linked yet: every device found is offered, each with Dismiss beside Link. */
+    @Test
+    fun inputsOffers() = picture("source-offers", "board", PLAYING, Page.SOURCE, owned = AmpSettings())
 
     /** The whole Source page on a tall screen: what a linked device's play does sits at its foot. */
     @Test

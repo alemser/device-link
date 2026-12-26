@@ -190,7 +190,7 @@ class Settings:
         self.on_change = on_change
 
     async def handle(self, req, writer):
-        from web import MAX_BODY, discard, not_found, reply_json
+        from web import MAX_BODY, discard, not_found, read_some, reply_json
         if req.path != "/settings":
             await discard(req)
             return await not_found(writer)
@@ -205,7 +205,7 @@ class Settings:
             return await reply_json(writer, {"error": "too long"}, "413 Payload Too Large")
         body = b""
         while len(body) < req.length:
-            chunk = await req.reader.read(req.length - len(body))
+            chunk = await read_some(req, req.length - len(body))
             if not chunk:
                 break
             body += chunk

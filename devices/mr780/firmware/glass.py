@@ -356,9 +356,18 @@ class Glass:
         second = stylus_line(main, self.turntables, self.stylus.text(now) if self.stylus is not None else None)
         return [first, second], first != main[0] or second != main[1]
 
+    def _expire(self, now):
+        """Forgets the two "not before" times once they are passed. Left standing, each came out as still to come
+        6.2 days later (ticks_diff wraps), for 6.2 days: no meters. step() runs all the time, so they never stand."""
+        if self.amp_until is not None and time.ticks_diff(now, self.amp_until) >= 0:
+            self.amp_until = None
+        if self.quiet_until is not None and time.ticks_diff(now, self.quiet_until) >= 0:
+            self.quiet_until = None
+
     async def step(self):
         from writer import frame
         now = time.ticks_ms()
+        self._expire(now)
         lines, needed = self.wanted(now)
         on = self._on()
         if needed and on:

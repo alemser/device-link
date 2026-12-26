@@ -6,7 +6,8 @@ saved network, or unable to connect for OPEN_SETUP_AFTER_S, the Pico opens the s
 "DeviceLink-<PREFIX>-XXXX" (WPA2, key SETUP_KEY) and keeps trying; connected, it closes after CLOSE_SETUP_AFTER_S.
 
     GET    /wifi            {"state", "detail", "ip", "ssid", "setup": {"open", "ssid"}, "health"}; health: uptime_s,
-                            reset, watchdog, drops, last_drop, slow_writes, backlog, lwip, last_stall, last_crash
+                            reset, watchdog, drops, last_drop, slow_writes, backlog, lwip, last_stall, last_crash,
+                            memory: {free, piece} in bytes (room.py)
     GET    /wifi/networks   [{"ssid", "rssi", "secure"}, ...], strongest first
     PUT    /wifi            {"ssid": "...", "psk": "..."}: switches network (empty psk = open network).
                             Only with the setup network open. If the new one fails, back to the previous one.
@@ -32,6 +33,7 @@ import network
 import asyncio
 import socket
 
+import room
 import udp
 from flash import at, tell_main
 
@@ -68,8 +70,11 @@ def _load(path=NET_FILE):
     try:
         with open(at(path)) as f:
             net = json.load(f)
-        if net.get("ssid"):
-            return net
+        # Only an object with a name: anything else the flash may hold ([], null, a number) is a missing file, and
+        # raised here it stopped the bridge from ever joining a network or opening its setup network.
+        if isinstance(net, dict) and isinstance(net.get("ssid"), str) and net["ssid"]:
+            psk = net.get("psk")
+            return {"ssid": net["ssid"], "psk": psk if isinstance(psk, str) else ""}
     except (OSError, ValueError):
         pass
     try:
@@ -368,6 +373,7 @@ class Wifi:
         self.quick_tries = quick_tries
         self.sta = None
         self.ap = None
+        self._watched = False           # the watchdog's task is started (task())
         self.name = prefix              # "MR780-D85E" once the chip is up: the name in discovery
         self.setup_ssid = SETUP_PREFIX + prefix
         self.status = {"state": "idle", "detail": "", "ip": ""}
@@ -472,6 +478,7 @@ class Wifi:
     async def task(self, on_first_result=None):
         """Connects and keeps the Wi-Fi up, in the background; never raises. on_first_result(ok, info) is called
         once: on connecting, or when the quick attempts run out (info = the IP or the reason)."""
+        room.running()
         tries = 0
         reported = False
         self._keep_limits()
@@ -481,19 +488,27 @@ class Wifi:
             result = None
             try:
                 if self.sta is None:
-                    network.hostname(self.hostname)
-                    self.sta = network.WLAN(network.STA_IF)
-                    self.sta.active(True)
-                    self.sta.config(pm=self.pm)
-                    self._read_full()
-                    self.ap = network.WLAN(network.AP_IF)
-                    self._limit()
-                    self.ap.active(False)           # may have been left open from before a soft reset
-                    mac = self.sta.config("mac")
-                    self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
-                    self.setup_ssid = SETUP_PREFIX + self.name
+                    if not self._watched:           # first, and once: a chip that fails to start must not leave
+                        self._watched = True        # the bridge running with no watchdog
+                        asyncio.create_task(watchdog())
+                    try:
+                        network.hostname(self.hostname)
+                        self.sta = network.WLAN(network.STA_IF)
+                        self.sta.active(True)
+                        self.sta.config(pm=self.pm)
+                        self._read_full()
+                        self.ap = network.WLAN(network.AP_IF)
+                        self._limit()
+                        self.ap.active(False)       # may have been left open from before a soft reset
+                        mac = self.sta.config("mac")
+                        self.name = "%s-%02X%02X" % (self.prefix, mac[-2], mac[-1])
+                        self.setup_ssid = SETUP_PREFIX + self.name
+                    except Exception:
+                        # The whole start-up again next round. With sta left set, a call that failed once here
+                        # was never made again: no discovery, and before 2026-12-23 no watchdog either.
+                        self.sta = None
+                        raise
                     asyncio.create_task(self._discovery())
-                    asyncio.create_task(watchdog())
                 if self.pending:
                     ssid, psk = self.pending
                     self.pending = None
@@ -543,6 +558,7 @@ class Wifi:
             with open(at(path), "w") as f:      # a bridge that works
                 json.dump({"boots": 0}, f)
             self.healthy = True
+            room.measure()
 
     def _supervise(self):
         """Opens the setup network when Wi-Fi is missing, and closes it when no longer needed."""
@@ -706,16 +722,16 @@ class Wifi:
                 "health": {"uptime_s": self.up_ms // 1000, "reset": self.reset, "watchdog": watching, "drops": self.drops,
                            "last_drop": self.last_drop, "slow_writes": _slow_writes(), "backlog": _backlog(),
                            "lwip": _lwip(), "last_stall": note(STALL_FILE),
-                           "last_crash": note(CRASH_FILE)}}
+                           "last_crash": note(CRASH_FILE), "memory": room.status()}}
 
     async def handle(self, req, writer):
-        from web import reply_json, not_found, discard, MAX_BODY
+        from web import reply_json, not_found, discard, MAX_BODY, BODY_S
         path, method = req.path.rstrip("/"), req.method
         # The body is always read before answering: unread bytes make lwIP send a reset, and the answer is lost.
         if req.length > MAX_BODY:
             await discard(req)
             return await reply_json(writer, {"error": "request too large"}, "400 Bad Request")
-        body = await req.reader.readexactly(req.length) if req.length else b""
+        body = await asyncio.wait_for(req.reader.readexactly(req.length), BODY_S) if req.length else b""
         if path == "/wifi" and method == "GET":
             return await reply_json(writer, self.describe())
         if path == "/wifi/networks" and method == "GET":

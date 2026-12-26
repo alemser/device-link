@@ -11,6 +11,8 @@ turntable is tried before its 5 V wire goes on: out of reach, only USB could bri
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
 
+import room                             # noqa: F401  before anything else: the memory stays in one piece (room.py)
+
 import time
 import asyncio
 

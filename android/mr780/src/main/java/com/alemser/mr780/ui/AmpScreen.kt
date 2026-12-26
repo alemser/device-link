@@ -47,6 +47,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
+import com.alemser.amplink.core.Dismissed
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.FoundBridge
 import com.alemser.amplink.core.LocalNetwork
@@ -103,7 +104,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
     BackHandler(enabled = tab != Tab.PANEL) { tab = Tab.PANEL }
 
     LaunchedEffect(owner, feed is Feed.Live) { sleep.load() }
-    val updates = remember(client) { Updates(client, description.firmware, description.bridgeVersion, scope) }
+    val updates = remember(client) { updatesFor(client, description.firmware, description.bridgeVersion, scope) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(updates, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.look() } }
     LaunchedEffect(owner, tab, feed is Feed.Live) { owner.load() }
@@ -152,6 +153,7 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
         prefs.edit { putBoolean(ALERTS, on) }
         HeatWatch.watch(context, on)
     }
+    val dismissed = remember { Dismissed(prefs) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> alertsOn(granted) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -160,7 +162,8 @@ private fun Screens(client: BridgeClient, amp: Amp, local: LocalNetwork?, descri
             Tab.PANEL -> PanelScreen(amp, state, feed, remote, owner, sleep, onInputs = { tab = Tab.SOURCE },
                 onValves = { tab = Tab.VALVES }, modifier = page, linked = linked, updates = updates,
                 onOpenLinked = openLinked, back = back)
-            Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page)
+            Tab.SOURCE -> InputsScreen(amp, state, feed, remote, owner, neighbours, modifier = page,
+                dismissed = dismissed.names, onDismiss = dismissed::add)
             Tab.VALVES -> ValvesScreen(amp, state, owner, alerts, onAlerts = { on ->
                 if (on && !HeatWatch.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)

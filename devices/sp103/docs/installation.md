@@ -7,8 +7,7 @@ Pins 1–3, 15 and 16 were soldered back to the board; pins 4–14 no longer go 
 - **Display side**: the wires soldered to the top ends of the display pins (the same ones as the old sniffer, same
   colours).
 
-Program: `firmware/proxy.py`. `main.py` imports `escuta.py`, which only imports `proxy.py`, because `main.py` can only
-be replaced over the cable.
+Program: `firmware/proxy.py`. `main.py` imports `ponte.py` (the first one imported `escuta.py`), which starts it.
 
 ## Wiring
 
@@ -127,7 +126,13 @@ first**.
 
 A 1N5817 Schottky diode in the red wire (anode on the display, cathode on VSYS) would remove this rule.
 
-With the Pico inside the amp, update over Wi-Fi only (`wifi-update.md`).
+With the Pico inside the amp, update over Wi-Fi only (`firmware-base/README.md`, "Updates"). A program that can't start
+shows its error on the display. The custom texts live in `names.json`, which updates leave alone.
+
+Since 2026-12-24 the Pico runs the base's `main.py` with its guard, put on over USB (`2a4bca1d`; `f7ee7115` followed
+over Wi-Fi). The program before it could not start for want of memory in one piece (`firmware-base/firmware/room.py`).
+Measured inside the amp on its own supply, 99 s after the start: 209,280 bytes free, 168,672 bytes in one piece,
+`busy_high` 0.
 
 ## Without the Pico
 
@@ -141,7 +146,7 @@ same number (11 jumpers).
   - `reads` and `writes`: controller reads and writes since the Pico booted.
   - `busy_high`: reads in which the controller saw "busy" after the Pico was already answering. **Must stay at 0.** At
     boot, the controller waits a few milliseconds while the Pico starts; those reads do not count.
-- **Bus log:** the last 8192 words (about 50 screens), with timestamps (the Pico sets its clock from the internet).
+- **Bus log:** the last 8192 words (about 50 screens), with timestamps (the time comes from the router or the internet, `ntp.py`).
   `GET /bus.json` returns the statistics.
   1. Clear the log: `curl -X POST http://sp103.local/bus/clear`.
   2. Do what you want to study on the amp and note the time.
@@ -163,5 +168,10 @@ same number (11 jumpers).
 
 ## Open
 
+**Closed by the owner on 2026-12-23**: the device is complete as it is. What follows is known and left undone; none of it
+is planned.
+
+- **The VU layout "Level history"** (`vu.md`): the owner doesn't like its columns scrolling across the display, and would
+  rather have columns that stay in place.
 - **Knowing the state right after a restart.** Standby comes from the screens (`api-state.md`), so it stays `null`
   until the amp changes state. Reading the front LED (chip legs 26 and 27, a read-only wire on GP13) would solve this.
