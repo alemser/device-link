@@ -184,3 +184,7 @@ the solder side.
   reading yet. `C4`'s negative lead is hardly visible from above, so the guide takes ground at the aluminium heat sink,
   after a beep to `IC301` pin 1. Where Fig. 8 draws the board's screw 6 (front left) the photo seems to show an empty post:
   asked. A white bead, like packing foam, sits by `C4`.
+- 2026-12-26, the owner, with a bare Pico 2 W laid in three places (photos only, nothing measured): the front, by the keys, has
+  no room. `images/2026-12-26-pico-piso.jpg`: on the floor right of the spindle, USB to the front, it lies clear, about 1 cm
+  from the harness (scaled from the Pico's own width). `pico-lateral`: between the harness and the outer wall it also fits, but
+  every wire would cross the harness. `pico-sobre-placa`: across the main board, for size only. Still to do: the clay.
