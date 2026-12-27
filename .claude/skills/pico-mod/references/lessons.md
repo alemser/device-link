@@ -18,7 +18,7 @@ As of 2026-12-20. Each line is a mistake or a finding, then the rule it left. De
 | CD-S300, MR 780 | VFD buses read by sniffing CS/CLK/DATA with PIO (`clocked_bus.py`) | Reading a display bus is cheap and safe. Writing to it is not |
 | All bridges | A phone that stopped ACKing `/events` filled lwIP's 8 KB heap, and every write blocked for 10 s | `backlog.py`: write only to a connection that confirmed its last packet. Recheck offsets on a new MicroPython |
 | All bridges | A bridge stuck in a write never restarted itself | Watchdog in `wifi.py`, with `/wifi` health saying why it restarted |
-| SP103 | File system damaged (a folder inside itself, `wifi.json` gone). Probable cause: the stall note written from a timer during an update | Flash writes only from the loop (e3ce09a). To recover, reformat over USB with VSYS off |
+| SP103 | File system damaged (a folder inside itself, `wifi.json` gone). Probable cause: the stall note written from a timer during an update | Flash writes only from the loop (36950bf). To recover, reformat over USB with VSYS off |
 | SP103, CD-S300 | Older releases installed over newer ones: GitHub's list came sorted by tag, not date | Apps take the newest by date (fixed 2026-12-19, app 206). Check `send.py --status` before installing |
 | SL-3 (plan) | The first review asked for nine resistors, four optocouplers and more, all at once and as requirements. The owner refused | Offer the parts, but beside a Pico-and-wires path with its risks spelled out, and let the owner choose (rule changed 2026-12-20) |
 | SL-3 (plan) | Pin 25 is open drain and only reaches about 1.4 V | Read after the transistor (Q309's collector, `FC301` pin 1) |

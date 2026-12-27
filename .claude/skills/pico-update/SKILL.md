@@ -58,7 +58,7 @@ run on the real Pico.
 | What you see | What it means | What to do |
 |---|---|---|
 | `The Pico refused (400): ... syntax error` | the file doesn't compile; nothing was applied | fix it, run again |
-| `The Pico refused (400): [Errno 2] ENOENT` | `new/` takes no file. Since 9999771 `ota.py` moves a broken `new/` to `stray/` and makes it again; older firmware can't | the Pico's `ota.py` is older: it needs the rescue or USB below, **once** |
+| `The Pico refused (400): [Errno 2] ENOENT` | `new/` takes no file. Since b441275 `ota.py` moves a broken `new/` to `stray/` and makes it again; older firmware can't | the Pico's `ota.py` is older: it needs the rescue or USB below, **once** |
 | `... takes no file, even made again: the flash needs a look over USB` | the file system itself refuses | USB, with the Pico out of the device; read before writing anything |
 | `state: rolled_back` | the new version didn't prove healthy | read `why`, `/wifi` `last_crash`, the device's `/diag`; fix, never resend as is |
 | the Pico doesn't answer at all after an update | it crashes before the Wi-Fi (2026-12-22: a file `time.mpy` stood in for the `time` module) | wait: `main.py` goes back to `old/` at the 3rd crash or hang in a row and starts the rescue at the 6th boot; then `send.py --rescue` |
@@ -77,7 +77,7 @@ worse (the SP103's file system needed a reformat, 2026-12-19).
   - The owner can bring it on by cutting the supply the Pico lives on 6 times, about 20 s on each time (the table
     below says which switch). Power cycles never roll back a confirmed version: only crashes and hangs count for
     that.
-  - Since 0417477 the rescue clears the count as it starts, gives the Wi-Fi 3 min and waits 30 min for files, all
+  - Since 6458b0c the rescue clears the count as it starts, gives the Wi-Fi 3 min and waits 30 min for files, all
     under a watchdog. Whatever happens, the next start is the program's.
   - **Before that main.py, the rescue could stay off the network for ever, and every power-up went back to it:**
     the MR 780, 2026-12-22, recovered only over USB. Check `main.py` on the Pico is the base's (send.py prints a note
