@@ -7,7 +7,7 @@ line (docs/plan.md, "The wiring"). In /state as `stylus`:
 Kept in stylus.json. The SL-3's power switch cuts the Pico without warning, so the file is written when the stylus
 lifts and every SAVE_EVERY_MS while it is down.
 
-Not wired into ponte.py yet; update() is to be called every TICK_MS by the state reader.
+update() is called every TICK_MS by lines.py.
 """
 
 import json
@@ -44,7 +44,7 @@ class Stylus:
         self.down_ms, self.total_ms = _load(path)
         self._unsaved = 0           # ms counted since the last write
         self._was_down = False
-        self.writes = 0             # for the tests and a /lines page: how often the file was written
+        self.writes = 0             # for the tests: how often the file was written
 
     def update(self, playing):
         """One tick of the state reader: `playing` is the "playing" line's meaning (True: the stylus is down)."""

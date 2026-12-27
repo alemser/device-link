@@ -7,12 +7,15 @@ import com.alemser.sl3.ui.hoursText
 import com.alemser.sl3.ui.sideTime
 import com.alemser.sl3.ui.typedHours
 import com.alemser.sl3.ui.words
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class TurntableTest {
     private fun state(json: String) = turntableState(Wire.parseToJsonElement(json) as JsonObject)
@@ -42,6 +45,46 @@ class TurntableTest {
         assertFalse(s.known)
         assertFalse(s.turning)
         assertEquals("On" to "state not read yet", words(s, live("{}")))
+    }
+
+    @Test
+    fun switchedOffAtTheTurntable() {
+        val s = state("""{"power": "standby", "transport": null, "record": {"on": null, "size_cm": null}, "speed_select": "auto"}""")
+        assertTrue(s.off)
+        assertEquals("Off" to "at its power switch", words(s, live("{}")))
+        assertFalse(state("""{"power": "on", "transport": "stopped"}""").off)
+    }
+
+    /** What went to the bridge, in order. */
+    private class Line(val fail: Set<String> = emptySet()) : Link {
+        val sent = mutableListOf<String>()
+        override suspend fun press(key: String) { sent += key; if (key in fail) throw IOException("lost") }
+        override suspend fun stylusHours(hours: Float) = Unit
+        override suspend fun seek(radiusMm: Float) = Unit
+    }
+
+    @Test
+    fun aHeldKeyIsAlwaysLetGo() = runBlocking {
+        val line = Line()
+        val remote = Remote(line, this)
+        remote.hold("search_in")
+        yield()
+        assertEquals(listOf("search_in"), line.sent)
+        assertEquals("search_in", remote.pressing)
+        remote.press("play")                        // another key waits for the finger to be off
+        yield()
+        assertEquals(listOf("search_in"), line.sent)
+        remote.letGo()
+        while (remote.pressing != null) yield()
+        assertEquals(listOf("search_in", SEARCH_END), line.sent)
+
+        // The start's answer lost: the bridge may be holding the key all the same, so the end goes out.
+        val bad = Line(fail = setOf("search_out"))
+        val second = Remote(bad, this)
+        second.hold("search_out")
+        while (second.pressing != null) yield()
+        assertEquals(listOf("search_out", SEARCH_END), bad.sent)
+        assertEquals("lost", second.error)
     }
 
     @Test
@@ -81,7 +124,8 @@ class TurntableTest {
     fun theKeysTheBridgeLists() {
         fun keys(file: String) = Keys(Wire.decodeFromString<Description>(checkNotNull(javaClass.getResource(file)).readText()))
         val wired = keys("/sl3-device.json")
-        for (key in listOf("play", "stop", "cue", "repeat")) assertTrue(key, wired.has(key))
+        for (key in SAID.keys + SEARCH_END) assertTrue(key, wired.has(key))
+        for (key in SAID.keys + SEARCH_END) assertTrue(key, Demo.KEYS.has(key))
         assertFalse(keys("/sl3-today-device.json").has("play"))
     }
 }

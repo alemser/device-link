@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -32,8 +35,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +61,7 @@ import kotlin.math.min
  * cover, the track under the stylus and how far into it), and under it the side's tracks. Touching a track sends the arm to
  * where it begins ([onTrack]), for the tracks whose place can be worked out ([reach]). Then the arm by hand: a step
  * towards the spindle (forward in the music) or away from it ([onStep]: +1 forward, -1 back), and on to whatever
- * follows this track ([onNext]). Like the keys of the turntable itself, these buttons are always there: out of reach
+ * follows this track ([onNext]); held down, those two search. Like the keys of the turntable itself, these buttons are always there: out of reach
  * ([over] false) while the arm cannot be sent, which is at rest, on its way, or with a bridge that does not move it.
  *
  * [provider] is who names the record ("Oceano"), found by the app with nothing set: a lamp and its name beside the
@@ -68,7 +75,11 @@ fun RecordSection(
     over: Boolean,
     reach: (Int) -> Boolean,
     onTrack: (Int) -> Unit,
+    steps: Boolean,
     onStep: (Int) -> Unit,
+    searches: Boolean,
+    onSearch: (Int) -> Unit,
+    onSearchEnd: () -> Unit,
     onNext: (() -> Unit)?,
     provider: String? = null,
     idle: String? = null,
@@ -107,10 +118,43 @@ fun RecordSection(
 
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // The arrows are the arm's own, as on the keys: towards the spindle is forward in the music.
-        Chip("◁ Forward", over) { onStep(1) }
-        Chip("Back ▷", over) { onStep(-1) }
+        ArmChip("◁ Forward", steps, { onStep(1) }, searches, { onSearch(1) }, onSearchEnd)
+        ArmChip("Back ▷", steps, { onStep(-1) }, searches, { onSearch(-1) }, onSearchEnd)
         Spacer(Modifier.weight(1f))
         Chip("Next", over && onNext != null) { onNext?.invoke() }
+    }
+    Text("A touch: a small step, with the stylus up. Held: the arm goes on until you let go.",
+        Modifier.padding(top = 8.dp), style = body(Panel.PrintDim, 12))
+}
+
+/**
+ * One of the arm's two buttons, with the two uses of the turntable's own keys: a touch is a step ([onStep]), and held down
+ * it searches ([onSearch]) until the finger is off ([onSearchEnd]).
+ */
+@Composable
+private fun ArmChip(words: String, steps: Boolean, onStep: () -> Unit, searches: Boolean, onSearch: () -> Unit, onSearchEnd: () -> Unit) {
+    // The gesture outlives the drawings in between (a search puts the buttons out of reach): it reads the latest of each.
+    val canStep by rememberUpdatedState(steps)
+    val canSearch by rememberUpdatedState(searches)
+    val step by rememberUpdatedState(onStep)
+    val search by rememberUpdatedState(onSearch)
+    val end by rememberUpdatedState(onSearchEnd)
+    Box(
+        Modifier
+            .pointerInput(Unit) {
+                var searching = false
+                detectTapGestures(
+                    onPress = { tryAwaitRelease(); if (searching) { searching = false; end() } },
+                    onLongPress = { if (canSearch) { searching = true; search() } },
+                    onTap = { if (canStep) step() },
+                )
+            }
+            .semantics { role = Role.Button; onClick(words) { if (canStep) step(); canStep } }
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.08f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Print(words, size = 10.sp, color = if (steps || searches) Panel.Print else Panel.PrintOff)
     }
 }
 

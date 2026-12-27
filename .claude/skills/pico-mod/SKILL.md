@@ -86,7 +86,7 @@ The steps, in order:
   so the two come and go together.
 - **Power budget:** work out what the device's 5 V can spare. Wi-Fi bursts draw about 250 mA. On a weak rail
   (the SL-3: a zener and a 39 Ω), delay Wi-Fi after power-up, turn power saving on with low transmit power, allow
-  no update unless the device is idle, and let the Pico measure its own rail on an ADC pin (`/rail`, lowest
+  no update unless the device is idle, and let the Pico measure its own rail on an ADC pin (its lowest
   reading). Pass/fail figures go in the plan before the test.
 - **With VSYS fed by the device, never plug the Pico's USB into a computer.** Updates go over Wi-Fi. If USB is
   needed, unsolder or disconnect the VSYS wire first.
@@ -139,8 +139,4 @@ awkward values. He trusts the page at the bench, so a wrong expectation reads as
 
 ## Technics SL-3, where it stands
 
-Start from `devices/sl3/docs/plan.md` ("Safety", "The wiring", "Steps") and `measurements.md`. Ask whether the unit
-has arrived and plays: the notes were written before it did. What is already there: the bridge skeleton (no pins),
-`stylus.py` with tests, and the app `android/sl3` with demo, sleeve and tracks. Open: the Pico's place, the 5 V budget
-test (`/rail`, never under 4.5 V; then twenty power cycles), the 3.3 V key test on pin 7's net, the arm's
-millimetres per pulse, and `POST /arm`.
+Start from `devices/sl3/README.md` ("Status") and `docs/plan.md` ("Safety", "Steps", "Open decisions").

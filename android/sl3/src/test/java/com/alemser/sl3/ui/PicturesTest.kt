@@ -68,7 +68,7 @@ class PicturesTest {
         compose.onRoot().captureRoboImage("build/pictures/$name.png")
     }
 
-    /** What the bridge says today, with no wire in: it is alive, so the turntable is on, and nothing else. */
+    /** A bridge that reads nothing and lists no key (firmware from before 2026-12-27). */
     @Test
     fun today() = picture("turntable-today", """{"power": null, "updated_at": 1, "version": 0}""", pressing = keys("/sl3-today-device.json"))
 
@@ -199,6 +199,18 @@ class PicturesTest {
     fun newStylus() = picture("turntable-new-stylus",
         """{"transport": "stopped", "record": {"on": false}, "arm": {"radius_mm": 151.5}, "repeat": false, "stylus": {"down_s": 2134800, "total_s": 2170000}}""",
         stylusEditor = "0")
+
+    /** The bridge as it is: no arm radius yet, a speed held, the stylus up. The arm's two buttons are the turntable's own. */
+    @Test
+    fun noRadius() = picture("turntable-no-radius",
+        """{"power": "on", "transport": "paused", "record": {"on": true, "size_cm": 30}, "speed_rpm": 45, "speed_select": "45", "repeat": false,
+            "media": {"elapsed_s": 781}, "stylus": {"down_s": 4200, "total_s": 4200}}""", sent = "cue")
+
+    /** The turntable's switch is off and its bridge, on a supply of its own, still answers. */
+    @Test
+    fun standby() = picture("turntable-standby",
+        """{"power": "standby", "transport": null, "record": {"on": null, "size_cm": null}, "speed_rpm": null, "speed_select": "auto", "repeat": null,
+            "media": {"elapsed_s": null}, "stylus": {"down_s": 4200, "total_s": 4200}}""")
 
     /** Switched off while the app was open: the bridge went with it. */
     @Test

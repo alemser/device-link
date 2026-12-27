@@ -6,10 +6,13 @@ import androidx.compose.runtime.setValue
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Wire
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -20,12 +23,13 @@ import java.io.IOException
 const val MODEL = "sl3"
 
 /**
- * The turntable's state, as its bridge will publish it once the wires are in (devices/sl3/docs/plan.md, "What the
- * bridge publishes"): each field null while the bridge doesn't know it. There is no `power` to read: the SL-3's switch
- * cuts the bridge too, so a bridge that answers is a turntable that is on.
+ * The turntable's state, as its bridge publishes it (devices/sl3/docs/plan.md, "What the bridge publishes"): each
+ * field null while the bridge doesn't know it.
  */
 @Serializable
 data class TurntableState(
+    /** `standby`: the bridge answers (it has a supply of its own) and the turntable's power switch is off. */
+    val power: String? = null,
     /**
      * `stopped` (arm at rest), `starting` (arm on its way to the record), `playing`, `paused` (cueing up), `searching`
      * (stylus up, the arm on its way to another place on the record) or `returning`.
@@ -35,11 +39,15 @@ data class TurntableState(
     val record: Record? = null,
     /** 33 (for 33⅓) or 45. */
     val speedRpm: Int? = null,
+    /** The speed the bridge holds: `33`, `45`, or `auto` while the turntable's own selector decides. */
+    val speedSelect: String? = null,
     val repeat: Boolean? = null,
     val media: Media? = null,
     val stylus: Stylus? = null,
 ) {
     val known get() = transport != null || arm != null || record != null || speedRpm != null || repeat != null || media != null || stylus != null
+
+    val off get() = power == STANDBY
 
     /** The platter turns from the moment the arm leaves its rest until it is back. */
     val turning get() = transport != null && transport != STOPPED
@@ -69,6 +77,7 @@ data class Stylus(val downS: Long? = null, val totalS: Long? = null) {
 @Serializable
 data class Record(val on: Boolean? = null, val sizeCm: Int? = null)
 
+const val STANDBY = "standby"
 const val STOPPED = "stopped"
 const val STARTING = "starting"
 const val PLAYING = "playing"
@@ -116,11 +125,16 @@ class BridgeLink(private val client: BridgeClient) : Link {
 }
 
 /** What the turntable was last told, in the words printed on its keys. */
-val SAID: Map<String, String> = mapOf("play" to "START", "stop" to "STOP", "cue" to "CUEING", "repeat" to "REPEAT")
+val SAID: Map<String, String> = mapOf("play" to "START", "stop" to "STOP", "cue" to "CUEING", "repeat" to "REPEAT",
+    "step_in" to "STEP IN", "step_out" to "STEP OUT", "search_in" to "SEARCH IN", "search_out" to "SEARCH OUT",
+    "speed_auto" to "AUTO", "speed_33" to "33", "speed_45" to "45")
 
 /** What [Remote.pressing] holds while the stylus's hours are being set, or the arm sent somewhere: not the turntable's keys. */
 const val STYLUS = "stylus_hours"
 const val ARM = "arm"
+
+/** Ends a search (devices/sl3/firmware/control.py). */
+const val SEARCH_END = "search_end"
 
 /** A key that went out, and when (ms since the epoch). */
 data class Sent(val key: String, val atMs: Long)
@@ -131,6 +145,7 @@ data class Sent(val key: String, val atMs: Long)
  */
 class Remote(private val link: Link, private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
     private val line = Mutex()
+    private var held: CompletableDeferred<Unit>? = null
 
     var pressing by mutableStateOf<String?>(null)
         private set
@@ -155,6 +170,39 @@ class Remote(private val link: Link, private val scope: CoroutineScope, private 
                 pressing = null
             }
         }
+    }
+
+    /**
+     * A key held down: the arm searches from here until [letGo]. The end always goes out, even when the start's answer was
+     * lost on the way; should the end be lost too, the bridge lets go by itself after some seconds.
+     */
+    fun hold(key: String) {
+        if (pressing != null) return
+        pressing = key
+        error = null
+        val released = CompletableDeferred<Unit>().also { held = it }
+        scope.launch {
+            try {
+                line.withLock {
+                    try {
+                        link.press(key)
+                        last = Sent(key, now())
+                        released.await()
+                    } finally {
+                        withContext(NonCancellable) { link.press(SEARCH_END) }
+                    }
+                }
+            } catch (e: IOException) {
+                error = e.message ?: "The turntable's bridge didn't answer"
+            } finally {
+                pressing = null
+            }
+        }
+    }
+
+    /** The finger is off the key that [hold] pressed. */
+    fun letGo() {
+        held?.complete(Unit)
     }
 
     /**

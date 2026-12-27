@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """An SL-3 on the computer, for working on its app without the turntable: it answers discovery and serves /device,
-/state, /events and /control as the bridge will once its wires are in (docs/plan.md, "What the bridge publishes"),
-with a turntable that behaves like the operating instructions say the SL-3 does.
+/state, /events and /control as the bridge does (docs/plan.md, "What the bridge publishes"), and /arm, which it doesn't
+yet, with a turntable that behaves like the operating instructions say the SL-3 does.
 
     python3 tools/simulator.py                  # a 30 cm record on the platter, the arm at rest
-    python3 tools/simulator.py --today          # the bridge as its firmware is today: nothing read, no keys
     python3 tools/simulator.py --port 8783      # another port (the app then needs the address typed in: ip:8783)
     python3 tools/simulator.py --fast 20        # a side goes by 20 times quicker (the arm's own travel does not)
 
@@ -13,9 +12,8 @@ with a turntable that behaves like the operating instructions say the SL-3 does.
 
 With the phone on a USB cable and not on this Wi-Fi: `adb reverse tcp:8783 tcp:8783`, then 127.0.0.1:8783 in the app.
 
-The wired description is the app's own test file (android/sl3/src/test/resources/sl3-device.json), and the stylus's
-hours are the firmware's own counter (firmware/stylus.py) on a file in this computer's temporary folder, so neither
-can drift from the simulator. What the turntable itself does here (how fast the arm travels, where a side ends) is
+The description, the names of the keys and the stylus's hours are the firmware's own (firmware/device.py, control.py,
+stylus.py, on a file in this computer's temporary folder), so none of them can drift from the simulator. What the turntable itself does here (how fast the arm travels, where a side ends) is
 made up to look right; each such number says so.
 """
 
@@ -31,6 +29,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 
+import control  # noqa: E402
 import device   # noqa: E402
 import stylus   # noqa: E402
 
@@ -38,25 +37,25 @@ NAME = "SL3-SIM0"
 VERSION = "simulator"
 DISCOVERY_PORT = 47800
 PROBE = b"DEVICELINK?"
-WIRED = os.path.join(HERE, "..", "..", "..", "android", "sl3", "src", "test", "resources", "sl3-device.json")
 
 TICK_S = stylus.TICK_MS / 1000
 # Made up, to look right: none of these is measured on a turntable yet.
 REST_MM = 151.5             # the stylus's distance from the spindle with the arm on its rest (the app draws it there)
 ARM_MM_S = 18.0             # the arm's travel between its rest and the record
+STEP_MM = 1.0               # a short start or stop with the stylus up (the owner's manual: about 1 mm)
 LEAD_IN_MM = 4.0            # where a side begins, in from the record's edge
 SIDE_END_MM = {30: 60.0, 25: 60.0, 17: 52.0}       # where the run-out groove sends the arm home
 SIDE_S = {30: 20 * 60, 25: 13 * 60, 17: 4 * 60}     # a full side, at this turntable's --fast 1
 
 
 class Turntable:
-    def __init__(self, wired, fast):
-        self.wired = wired
+    def __init__(self, fast):
         self.fast = fast
         self.transport = "stopped"
         self.record = 30            # its diameter in cm, or None: nothing on the platter
         self.radius = REST_MM
         self.repeat = False
+        self.select = "auto"        # the speed selector, as the bridge holds it
         self.elapsed = 0.0
         self.stylus = stylus.Stylus(os.path.join(tempfile.gettempdir(), "sl3-simulator-stylus.json"))
         self.version = 0
@@ -64,15 +63,14 @@ class Turntable:
 
     @property
     def speed(self):
-        """The speed the turntable picks by itself: 45 for a 17 cm record, 33 for the others."""
-        return None if self.record is None else 45 if self.record == 17 else 33
+        """The speed asked for, or the one the turntable picks: 45 for a 17 cm record, 33 for the others."""
+        return int(self.select) if self.select != "auto" else 45 if self.record == 17 else 33
 
     def state(self):
-        if not self.wired:
-            return {"power": None, "version": self.version}
-        return {"transport": self.transport,
+        return {"power": "on", "transport": self.transport,
                 "record": {"on": self.record is not None, "size_cm": self.record},
-                "speed_rpm": self.speed if self.transport != "stopped" else None,
+                "speed_rpm": self.speed,
+                "speed_select": self.select,
                 "repeat": self.repeat,
                 "arm": {"radius_mm": round(self.radius, 1), "seek": True},
                 "media": {"elapsed_s": int(self.elapsed) if self.transport in ("playing", "paused", "searching") else None},
@@ -80,18 +78,19 @@ class Turntable:
                 "version": self.version}
 
     def description(self):
-        if not self.wired:
-            return device.describe(VERSION, NAME)
-        with open(WIRED) as f:
-            return dict(json.load(f), name=NAME, bridge_version=VERSION)
+        return device.describe(VERSION, NAME)
 
     def touch(self):
         self.version += 1
         self.changed.set()
 
     def key(self, name):
-        """The four keys, as the operating instructions describe a short press of each."""
-        if name == "play":
+        """What the bridge does for each of control.NAMES, on a turntable as the operating instructions describe it."""
+        if name not in control.NAMES:
+            raise ValueError("unknown key")
+        if name == "play" and self.transport == "paused":
+            self.transport = "playing"              # the bridge presses cueing
+        elif name == "play":
             if self.record is not None:             # with no record, start does nothing
                 self.transport = "starting"         # during play too: back to the start of the side
                 self.elapsed = 0.0
@@ -104,17 +103,33 @@ class Turntable:
                 self.transport = "paused" if self.transport == "playing" else "playing"
         elif name == "repeat":
             self.repeat = not self.repeat
+        elif name in control.STEPS:
+            if self.transport != "paused":
+                raise ValueError("the stylus has to be up, over the record")
+            self.radius = self.kept(self.radius + (STEP_MM if name == "step_out" else -STEP_MM))
+        elif name in control.SEARCHES:
+            if self.record is None or self.transport not in ("playing", "paused"):
+                raise ValueError("the stylus is not over a record")
+            self.transport, self.lands = "searching", False
+            self.target = self.kept(0 if name == "search_in" else REST_MM)
+        elif name == "search_end":
+            if self.transport == "searching" and not self.lands:
+                self.transport = "paused"
         else:
-            raise ValueError("no such key: %s" % name)
+            self.select = name[len("speed_"):]
         self.touch()
 
     def seek(self, radius):
         """The bridge's own /arm: the stylus up, the arm to a radius, the stylus down. Only over the record's music."""
         if self.record is None or self.transport not in ("playing", "paused"):
             raise ValueError("the stylus is not over a record")
-        self.target = min(self.record * 5 - LEAD_IN_MM, max(SIDE_END_MM[self.record] + 1, radius))
-        self.transport = "searching"
+        self.target = self.kept(radius)
+        self.transport, self.lands = "searching", True
         self.touch()
+
+    def kept(self, radius):
+        """The nearest place over the record's music."""
+        return min(self.record * 5 - LEAD_IN_MM, max(SIDE_END_MM[self.record] + 1, radius))
 
     def place(self, record):
         """A hand changes what is on the platter: the arm goes home first, as nobody does it with the stylus down."""
@@ -144,7 +159,8 @@ class Turntable:
             step = ARM_MM_S * TICK_S
             if abs(self.radius - self.target) <= step:
                 self.radius = self.target
-                self.transport = "playing"
+                if self.lands:
+                    self.transport = "playing"
             else:
                 self.radius += step if self.radius < self.target else -step
         elif self.transport == "returning":
@@ -221,8 +237,6 @@ async def serve(table, reader, writer):
             await reply(writer, {"version": VERSION, "state": "ok", "files": {}})
         elif url.path == "/sim":
             await sim(table, query, writer)
-        elif not table.wired:
-            await reply(writer, {"error": "not found"}, "404 Not Found")
         elif url.path == "/control" and method == "POST" and query.get("target") == "key":
             try:
                 table.key(query.get("name", ""))
@@ -279,12 +293,11 @@ class Discovery(asyncio.DatagramProtocol):
 async def main():
     args = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     args.add_argument("--port", type=int, default=80)
-    args.add_argument("--today", action="store_true", help="the bridge as its firmware is today: nothing read, no keys")
     args.add_argument("--fast", type=float, default=1, help="how many times quicker a side goes by")
     args.add_argument("--no-discovery", action="store_true", help="answer only at the address typed into the app")
     opts = args.parse_args()
 
-    table = Turntable(wired=not opts.today, fast=opts.fast)
+    table = Turntable(fast=opts.fast)
     server = await asyncio.start_server(lambda r, w: serve(table, r, w), "0.0.0.0", opts.port)
     if not opts.no_discovery:
         try:
@@ -293,7 +306,7 @@ async def main():
         except OSError as e:
             print("No discovery (%s): type the address into the app" % e)
     asyncio.create_task(table.run())
-    print("SL-3 simulator on port %d, %s" % (opts.port, "wired" if table.wired else "as its firmware is today"))
+    print("SL-3 simulator on port %d" % opts.port)
     async with server:
         await server.serve_forever()
 

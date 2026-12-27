@@ -9,9 +9,9 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * An SL-3 inside the app, for seeing the app with no turntable on the Wi-Fi: before the bridge is wired, or away from
- * home. It takes the four keys as the operating instructions describe a short press of each, sends its arm where it
- * is told, and publishes the state the wired bridge will (devices/sl3/docs/plan.md, "What the bridge publishes").
+ * An SL-3 inside the app, for seeing the app with no turntable on the Wi-Fi, such as away from
+ * home. It takes the bridge's keys, on a turntable that does what the operating instructions say, sends its arm where it
+ * is told, and publishes the state the bridge does (devices/sl3/docs/plan.md, "What the bridge publishes").
  * Nothing leaves the phone.
  *
  * It is the same turntable as devices/sl3/tools/simulator.py, with one difference: a side here lasts minutes, not
@@ -30,6 +30,8 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
     private var radius = REST_MM
     private var target = REST_MM        // where the arm is going, while starting or searching
     private var repeat = false
+    private var select = AUTO
+    private var lands = true            // a search sent to a place lowers the stylus there; one held by a key doesn't
     private var elapsedMs = 0L
     private var loweringMs = 0L
     private var downMs = stylusS * 1000
@@ -58,10 +60,10 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
         arm(radiusMm)
     }
 
-    /** A short press of one of the four keys. */
+    /** What the bridge does for each of its keys (devices/sl3/firmware/control.py). */
     fun key(name: String) {
         when (name) {
-            "play" -> record?.let {                 // with no record, start does nothing
+            "play" -> if (transport == PAUSED) transport = PLAYING else record?.let {                 // with no record, start does nothing
                 transport = STARTING                // during play too: back to the start of the side
                 target = leadIn(it)
                 elapsedMs = 0
@@ -77,7 +79,21 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
                 else -> transport
             }
             "repeat" -> repeat = !repeat
-            else -> throw IOException("no such key: $name")
+            "step_in", "step_out" -> {
+                val size = record
+                if (transport != PAUSED || size == null) throw IOException("the stylus has to be up, over the record")
+                radius = kept(size, radius + if (name == "step_out") STEP_MM else -STEP_MM)
+            }
+            "search_in", "search_out" -> {
+                val size = record
+                if (transport != PAUSED && transport != PLAYING || size == null) throw IOException("the stylus is not over a record")
+                target = kept(size, if (name == "search_in") 0f else REST_MM)
+                lands = false
+                transport = SEARCHING
+            }
+            SEARCH_END -> if (transport == SEARCHING && !lands) transport = PAUSED
+            "speed_auto", "speed_33", "speed_45" -> select = name.removePrefix("speed_")
+            else -> throw IOException("unknown key")
         }
         publish()
     }
@@ -86,7 +102,8 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
     fun arm(radiusMm: Float) {
         val size = record ?: return
         if (transport != PLAYING && transport != PAUSED) return
-        target = radiusMm.coerceIn(sideEnd(size) + 1f, leadIn(size))
+        target = kept(size, radiusMm)
+        lands = true
         transport = SEARCHING
         loweringMs = LOWER_MS
         publish()
@@ -123,7 +140,7 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
                 if (abs(radius - target) <= step) {
                     radius = target
                     loweringMs -= ms
-                    if (loweringMs <= 0) transport = PLAYING
+                    if (loweringMs <= 0 && (lands || transport == STARTING)) transport = PLAYING
                 } else {
                     radius += if (radius < target) step else -step
                 }
@@ -166,8 +183,9 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
         transport = transport,
         arm = Arm(Math.round(radius * 10) / 10f, seek = true),
         record = Record(on = record != null, sizeCm = record),
-        // The speed the turntable picks by itself: 45 for a 17 cm record, 33 for the others.
-        speedRpm = record?.takeIf { transport != STOPPED }?.let { if (it == 17) 45 else 33 },
+        // Left on auto, the turntable picks it: 45 for a 17 cm record, 33 for the others.
+        speedRpm = record?.takeIf { transport != STOPPED }?.let { select.toIntOrNull() ?: if (it == 17) 45 else 33 },
+        speedSelect = select,
         repeat = repeat,
         media = Media((elapsedMs / 1000).toInt().takeIf { transport == PLAYING || transport == PAUSED || transport == SEARCHING }),
         stylus = Stylus(downS = downMs / 1000, totalS = totalMs / 1000),
@@ -195,7 +213,8 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
 
     companion object {
         /** Every key of the wired bridge: the demo is the app as it will be. */
-        val KEYS = Keys(setOf("play", "stop", "cue", "repeat"))
+        val KEYS = Keys(setOf("play", "stop", "cue", "repeat", "step_in", "step_out", "search_in", "search_out", SEARCH_END,
+            "speed_auto", "speed_33", "speed_45"))
 
         /** Chosen: a stylus part-way through its life, so the hours read like hours. */
         const val STYLUS_S = 476_640L
@@ -209,15 +228,20 @@ class Demo(stylusS: Long = STYLUS_S) : Link {
         ), "A")))
         val SINGLE = Album("demo-single", "Demo Single", "The Turntable", listOf(Side(listOf(Track("Forty-Five", 90)), "A")))
 
+        private const val AUTO = "auto"
         private const val TICK_MS = 100L
         private const val KEY_MS = 250L
 
         // Made up, to look right, as in devices/sl3/tools/simulator.py.
         private const val ARM_MM_S = 18f
+        private const val STEP_MM = 1f              // the owner's manual: "approximately 1 mm"
         private const val LEAD_IN_MM = 4f
         private const val LOWER_MS = 2_000L         // the stylus coming down, once the arm is where it was going
 
         private fun leadIn(size: Int) = size * 5 - LEAD_IN_MM
         private fun sideEnd(size: Int) = if (size == 17) 52f else 60f
+
+        /** The nearest place over the record's music. */
+        private fun kept(size: Int, radius: Float) = radius.coerceIn(sideEnd(size) + 1f, leadIn(size))
     }
 }

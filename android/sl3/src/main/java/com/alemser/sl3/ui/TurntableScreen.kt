@@ -67,9 +67,9 @@ fun TurntableScreen(
     provider: String? = null,
     idle: String? = null,
 ) {
-    fun reach(key: String) = keys.has(key) && feed is Feed.Live && remote.pressing == null
+    fun reach(key: String) = keys.has(key) && feed is Feed.Live && state?.off != true && remote.pressing == null
     fun key(key: String) = { remote.press(key) }
-    val on = feed is Feed.Live
+    val on = feed is Feed.Live && state?.off != true
     val (title, detail) = words(state, feed)
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -96,28 +96,36 @@ fun TurntableScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text(said(remote, state, on), Modifier.fillMaxWidth(), style = body(Panel.PrintDim, 12), textAlign = TextAlign.End)
+        SpeedSelector(state?.speedSelect.takeIf { on }, ::reach, remote::press)
 
         // The record, when someone names it, and the arm sent across it: only with the stylus over the record.
         seeker?.note(playing, state)
         val radius = state?.arm?.radiusMm
         val size = state?.record?.sizeCm
         // The arm is sent only over a record. Its buttons stay on the page all the same, as a turntable's own do.
-        val over = on && state?.arm?.seek == true && radius != null && size != null && remote.pressing == null &&
-            (state.transport == PLAYING || state.transport == PAUSED)
+        val overRecord = on && (state?.transport == PLAYING || state?.transport == PAUSED)
+        val over = overRecord && state?.arm?.seek == true && radius != null && size != null && remote.pressing == null
+        // Without a radius to send it to, a step is the turntable's own: a short start or stop with the stylus up.
+        val steps = over || (state?.transport == PAUSED && reach(STEP_IN))
         RecordSection(
             playing?.takeIf { on },
             over = over,
             reach = { track -> over && playing != null && seeker?.radiusOf(track, playing, size!!, radius) != null },
             onTrack = { track -> if (over && playing != null) seeker?.radiusOf(track, playing, size!!, radius)?.let(remote::seek) },
-            onStep = { way -> if (over) remote.seek(radius!! - way * ARM_STEP_MM) },
+            steps = steps,
+            onStep = { way -> if (over) remote.seek(radius!! - way * ARM_STEP_MM) else remote.press(if (way > 0) STEP_IN else STEP_OUT) },
+            searches = overRecord && reach(SEARCH_IN),
+            onSearch = { way -> remote.hold(if (way > 0) SEARCH_IN else SEARCH_OUT) },
+            onSearchEnd = remote::letGo,
             onNext = if (over && playing != null && seeker != null) seeker.next(playing, size!!, radius!!)?.let { { remote.seek(it) } } else null,
             provider = provider.takeIf { on },
             idle = idle.takeIf { on },
         )
 
-        state?.stylus?.takeIf { on }?.let { StylusSection(it, enabled = remote.pressing == null, onSet = remote::stylusHours, opened = stylusEditor) }
+        // The bridge knows the hours with the turntable switched off too.
+        state?.stylus?.takeIf { feed is Feed.Live }?.let { StylusSection(it, enabled = remote.pressing == null, onSet = remote::stylusHours, opened = stylusEditor) }
 
-        // No answer is this turntable's ordinary "off" (its switch cuts the bridge too): said plainly, not as an alarm.
+        // No answer may be this turntable's ordinary "off": said plainly, not as an alarm.
         if (feed is Feed.Lost) {
             Spacer(Modifier.height(14.dp))
             Text("Switched off, or out of the Wi-Fi's reach. This page comes back by itself when the turntable answers.",
@@ -143,6 +151,7 @@ fun TurntableScreen(
 fun words(state: TurntableState?, feed: Feed): Pair<String, String?> {
     if (feed is Feed.Lost) return "Off" to "or out of reach"
     if (feed is Feed.Connecting) return "SL-3" to "connecting"
+    if (state?.off == true) return "Off" to "at its power switch"
     if (state?.known != true) return "On" to "state not read yet"
     val title = when (state.transport) {
         STOPPED -> when (state.record?.on) {
@@ -213,3 +222,7 @@ private const val START = "play"
 private const val STOP = "stop"
 private const val CUE = "cue"
 private const val REPEAT = "repeat"
+private const val STEP_IN = "step_in"
+private const val STEP_OUT = "step_out"
+private const val SEARCH_IN = "search_in"
+private const val SEARCH_OUT = "search_out"

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SL-3: conferir as soldas do Pico</title>
+<link rel="stylesheet" href="bancada.css">
+</head>
+<body><main>
+<a href="pico-solda.html#lado-soldas">← Voltar às soldas</a>
+<h1>Conferir as soldas do Pico</h1>
+<p>Tudo aqui é com o aparelho <strong>fora da tomada</strong> e o medidor em <strong>200 Ω</strong>. Escreva o número como aparece na tela. <code>1</code> sozinho quer dizer “sem ligação”.</p>
+<p class="warn"><strong>Não ligue o toca-discos ainda</strong>, mesmo com tudo certo aqui. Me mande os números primeiro. O fio branco do furo 32 pode ficar, desde que a medida 32 a 39 dê <code>1</code>.</p>
+<section><h2>1 · Com a placa no lugar: por cima</h2>
+<p>Meça na <strong>placa do SL-3, por cima</strong>, nas pernas de metal das peças. Os fios ligam esses pontos ao Pico, então uma ponte lá aparece aqui. O número é o do furo do Pico.</p>
+<img src="foto/conferir-cima.jpg" alt="A placa principal vista por cima, com a frente para você, e os treze pontos de medir marcados com o número do furo do Pico.">
+<p><strong>4 e terra</strong> são as duas pernas do <code>C309</code>, embaixo dos cabos: afaste os cabos sem puxar. <strong>16 e 17</strong> são duas pernas vizinhas do chip, a oitava e a sétima contando do fundo: não deixe as pontas se tocarem.</p>
+<p>Já feitas no Pico, todas <code>1</code>: 39 a 38, 32 a 39 e 32 a 31.</p>
+<p>O esperado é <code>1</code> ou um número alto. Um número baixo pode ser ponte, ou só duas chaves do toca-discos fechadas ao mesmo tempo: anote e me mande.</p>
+<div class="scroll"><table><thead><tr><th>De</th><th>Até</th><th>O certo</th><th>Deu</th><th></th></tr></thead><tbody id="t0"></tbody></table></div></section>
+<section><h2>2 · Só se a placa sair de novo</h2>
+<p>Cada fio até o pino do chip. Com a placa montada, <strong>pule esta parte</strong>: o Pico pode conferir a maior parte depois, ligado, pelo Wi-Fi.</p>
+<div class="two"><img src="foto/conferir-pinos.jpg" alt="As duas fileiras de soldas do IC301, com os pinos usados numerados."><img src="foto/conferir-fc301.jpg" alt="As duas soldas do FC301, a do fio azul e a vizinha, e o terminal C do Q309."></div>
+<p>As fotos estão com as teclas em cima, a placa virada.</p>
+<div class="scroll"><table><thead><tr><th>Furo do Pico</th><th>Até</th><th>O certo</th><th>Deu</th><th></th></tr></thead><tbody id="t1"></tbody></table></div></section>
+<section><h2>Copiar para o chat</h2><label for="notes">Algo estranho:</label><textarea id="notes"></textarea>
+<button id="copy" type="button">Copiar para o chat</button><pre id="out"></pre></section>
+</main>
+<script>
+{
+// kind: 'touch' the probes, 'join' must connect, 'apart' must not. Limits in ohms, chosen: this meter's leads read 0.7 to 0.8.
+const JOIN_MAX_OHM=2,APART_MIN_OHM=5;
+const T=[
+[['p0','Uma ponta','a outra ponta','touch'],['p2','1: <b>4</b> C309, esquerda','<b>terra</b> C309, direita','apart'],['n4','2: <b>4</b> C309, esquerda','<b>5</b> R335, direita','apart'],['n5','3: <b>5</b> R335, direita','<b>6</b> R302, esquerda','apart'],['n6','4: <b>6</b> R302, esquerda','<b>7</b> R303, esquerda','apart'],['n9','5: <b>9</b> R339, esquerda','<b>10</b> R342, direita','apart'],['n10','6: <b>10</b> R342, direita','<b>11</b> R308, esquerda','apart'],['n11','7: <b>11</b> R308, esquerda','<b>12</b> R343, direita','apart'],['n14','8: <b>14</b> D305, direita','<b>15</b> D303, atrás','apart'],['n15','9: <b>15</b> D303, atrás','<b>16</b> chip, 8ª perna','apart'],['n16','10: <b>16</b> chip, 8ª perna','<b>17</b> chip, 7ª perna','apart']],
+[['j39','<b>39</b> vermelho','pino 27','join'],['j38','<b>38</b> preto','pino 1','join'],['j32','<b>32</b> branco','pino 17','join'],['j31','<b>31</b> azul','pino 23','join'],['j1','<b>1</b> azul','pino 4','join'],['j4','<b>4</b> azul','C do Q309 (segunda foto)','join'],['j5','<b>5</b> roxo','pino 13','join'],['j6','<b>6</b> verde','pino 15','join'],['j7','<b>7</b> verde','pino 16','join'],['j9','<b>9</b> cinza','pino 22','join'],['j10','<b>10</b> marrom','pino 14','join'],['j11','<b>11</b> azul','pino 24','join'],['j12','<b>12</b> branco','pino 12','join'],['j14','<b>14</b> amarelo','pino 6','join'],['j15','<b>15</b> laranja','pino 5','join'],['j16','<b>16</b> vermelho','pino 8','join'],['j17','<b>17</b> laranja','pino 7','join']]];
+const GOOD={touch:'00.7 ou 00.8',join:'00.7 a 01.5',apart:'<code>1</code>, ou alto'};
+const read=s=>{s=s.trim().replace(',','.');if(!s)return null;if(/^-?1\.?$/.test(s))return Infinity;return /^\d*\.?\d+$/.test(s)?Number(s):NaN};
+const judge=(k,s)=>{const v=read(s);if(v===null)return['',0];if(Number.isNaN(v))return['escreva só o número',1];
+if(k==='apart')return v===Infinity?['ok',0]:v<APART_MIN_OHM?['baixo: me mande antes de seguir',1]:['anotado: eu confiro',0];
+return v===Infinity?['não liga',1]:v<=JOIN_MAX_OHM?['ok',0]:['alto: repita',1]};
+const KEY='sl3-conferir-v1',$=i=>document.getElementById(i),ALL=T.flat();
+T.forEach((rows,i)=>$('t'+i).innerHTML=rows.map(([id,a,b,k])=>`<tr><td>${a}</td><td>${b}</td><td>${GOOD[k]}</td><td><input type="text" inputmode="decimal" id="${id}" aria-label="${(a+' até '+b).replace(/<[^>]+>/g,'')}"></td><td class="v" id="v-${id}"></td></tr>`).join(''));
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+for(const id of [...ALL.map(r=>r[0]),'notes'])if(st[id])$(id).value=st[id];
+const show=()=>{const plain=x=>x.replace(/<[^>]+>/g,'');let o='SL-3, conferir as soldas (200 ohms, fora da tomada)';
+for(const [id,a,b,k] of ALL){const s=$(id).value,[m,bad]=judge(k,s);$('v-'+id).textContent=m;$('v-'+id).className='v'+(bad?' bad':'');o+=`\n${plain(a)} - ${plain(b)}: ${s.trim()||'--'}${m?' ('+m+')':''}`}
+if($('notes').value.trim())o+='\nnotas: '+$('notes').value.trim();return $('out').textContent=o};
+document.addEventListener('input',e=>{st[e.target.id]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(x){}show()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(show());$('copy').textContent='Copiado'}catch(e){const r=document.createRange();r.selectNodeContents($('out'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Selecionado: copie'}});
+show();
+}
+</script>
+</body></html>

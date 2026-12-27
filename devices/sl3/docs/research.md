@@ -91,6 +91,13 @@ average fits and the bursts do not: unbuffered, a burst pulls the 5 V down for m
 microcontroller shares that rail. (Its reset watches the 12 V through a zener, not the 5 V, so a dip would not
 reset it cleanly: it could just misbehave.)
 
+**The start is worse than the bursts** (2026-12-26, read after the rail was found held at 1.70 V, `measurements.md`). The Pico 2 W's
+converter is an RT6154 (Pico 2 W datasheet, 3.4); it wakes as its input passes 1.7 V (1.6 to 1.8), lets go at 1.6 V, and starts with a
+current limit of 1 A (Richtek DS6154AB-05, "Soft-Start", "Undervoltage-Lockout"). The rail can give at most (12 − 1.7) ÷ 39 = 264 mA there.
+So the converter can hold the rising rail at its own threshold for ever: inferred, it fits the reading. Its enable, hole 37, has
+100 kΩ to VSYS. And with the Pico's 3.3 V missing, its pins take 3.63 V, not 5.5 V (RP2350 datasheet, "Fault Tolerant"): the turntable
+is not to be run on a full 5 V with the Pico wired and unpowered.
+
 **`Q1`'s collector is a free ammeter**: total current = (12 − collector volts) ÷ 39. One meter reading with the
 Pico running says whether this works (`plan.md`, step 2).
 

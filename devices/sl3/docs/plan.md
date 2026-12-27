@@ -40,8 +40,9 @@ stands until he reopens a choice. What it gives up is said where it applies. Som
   synchro-rec line, which needs the Pico's pull-up). A state pin turned into an output by mistake would fight
   `IC301`'s output with nothing in between: the firmware never makes one an output, and the tests say so.
 - **The two key lines (pins 7 and 8) are the delicate ones.** They are held low by 33 kΩ only, so a leaking pad
-  can lift them: that is start, cueing and stop pressed by nobody. Their two Pico pins are outputs that are either
-  high or released, **never inputs and never low**, with the input buffer off from the first line of the program.
+  can lift them: that is start, cueing and stop pressed by nobody. Their two Pico pins are either
+  high or released, **never low**, with the input buffer off from the start of the program but for the instant the speed
+  selector is read (`firmware/keys.py`).
   Checked on the bench before a record goes on: under 0.1 V on both with the bridge running.
 - **Never solder on `IC301`'s legs.** Each wire goes on the pad of a resistor, diode or connector on the same net
   (`research.md`, "The main board, seen in place"). The chip cannot be bought.
@@ -71,13 +72,13 @@ What automation cannot do on this turntable: put a record on, turn it over, or s
 
 ### 1. Power: no standby
 
-The power switch cuts everything, the microcontroller included. So the bridge cannot switch the turntable on, and
-is itself off whenever the switch is.
+The power switch cuts everything, the microcontroller included. So the bridge cannot switch the turntable on. On a
+supply of its own ("Open decisions") it stays on the network with the switch off, and says `standby`.
 
 **Planned: leave the power switch in.** The turntable then idles stopped (7 W at most, the power LED lit) and the
-bridge is always there. `power` in the state is simply `on` while the bridge answers.
+bridge is always there.
 
-**The Pico's power: from the turntable's own 5 V, nothing added.** Two wires, `Q1`'s emitter to `VSYS` and
+**The Pico's power: from the turntable's own 5 V, nothing added.** Two wires, the 5 V (`C304`'s +, fed by `Q1`'s emitter) to `VSYS` and
 `IC1` pin 2 to ground, both from the regulator's end of the board (the left, from above) so that the Pico's current
 never shares a track with the microcontroller's.
 
@@ -88,8 +89,7 @@ some 250 mA for a fraction of a millisecond each time it transmits. Each burst p
 it lasts, and `IC301` is on that rail. How far, and whether `IC301` minds, the manual cannot say: it may well
 work, and only the turntable can tell.
 
-What the firmware does about it, at no cost (written on 2026-12-23 but for the update guard and the lower clock;
-tested on the computer only, not yet on a Pico):
+What the firmware does about it, at no cost (the update guard and the lower clock are not written):
 
 - **Wi-Fi starts three seconds after power-on**, when the turntable's own start is over.
 - **Power saving on, a transmit power that is never passed** (4 dBm: `Wifi(max_dbm=4, delay_s=3, pm=PM_SAVE)`), not
@@ -98,16 +98,10 @@ tested on the computer only, not yet on a Pico):
   USB charger, lying in its place, before any wire goes on. A lower clock is left for later: a small gain.
 - **No update and nothing bulky unless the arm is at rest** (pin 13). While the stylus is down the bridge only
   answers short requests.
-- **The bridge measures the rail itself** during the tests: pin 17 sits at 2.2 V while the arm is stopped, and that
-  is the 5 V rail through a divider that is already on the board (`R304` 1 kΩ, then 470 Ω into the base of one
-  of the bridge's lower transistors). One test wire
-  from `R304` to an analogue pin (32, GP27) and a `/rail` page (`firmware/rail.py`; `/rail/page` for the phone) with the lowest reading: the Pico is its own
-  oscilloscope, at 20,000 readings a second. The wire can stay or go afterwards. **Before it is soldered, that pad is measured with the arm
-  stopped, moving in and returning**: the schematic prints 2.2 V and 0.2 V there, but the fault-finding chart
-  (service manual, pages 26 and 27) prints 4.9 V on pin 17 during the return, and an analogue pin takes 3.3 V
-  ("Safety"). Over 3.3 V in any state: the wire goes on `R305` (pin 18; the chart gives 2.2, 2.2 and 0.2 V) after
-  the same three readings, or gets a 10 kΩ resistor in series (a part: the owner's choice), or is left out. The
-  reading only means "the rail" while the arm is stopped.
+- **Hole 32 watches `R304`'s point** (pin 17: 2.2 V with the arm stopped, 0.2 V moving in). It was the rail's meter; with
+  the Pico off that rail, its highest reading on `/lines` is there because the fault-finding chart (service manual,
+  pages 26 and 27) prints 4.9 V on pin 17 during the return, and an analogue pin takes 3.3 V ("Safety"). Not seen so far:
+  2.27 V at most (`measurements.md`, 2026-12-26).
 
 **Passing** is the rail never under 4.5 V with the Pico joining the network, idle, and taking an update, and the
 turntable behaving through all of step 2. A wrong behaviour during the tests cannot burn anything by itself, but
@@ -135,18 +129,12 @@ A key joins a scan line to an input line (`research.md`, "The keys"):
 
 Four keys, four nets. **The way with no parts: follow the scan.** The Pico listens to the two scan outputs (pins
 6 and 5) and, to press a key, drives that key's input line (pin 8 or 7) high only while the key's scan output is
-high: a PIO program of a few instructions, which reacts in under a microsecond to a pulse of 600. Between pulses
+high: a PIO program of a few instructions, which reacts in under a microsecond to a pulse of 64. Between pulses
 and between presses the pin is released, and the 33 kΩ brings the line back. The real keys keep working: the
 diodes keep the two apart.
 
-It rests on one thing the manual does not say: **that the inputs take the Pico's 3.3 V as high** (a real key gives
-them about 4 V). The bench test for it harms nothing, and comes before any key wire is soldered: the Pico's 3.3 V
-pin (36), through any resistor of about 1 kΩ held in the fingers, touched for a moment on pin 7's net with the
-turntable on and stopped. That is stop and repeat pressed together: **if the repeat LED changes, 3.3 V counts as
-high** and this way works.
-
-If it does not: one chip, a 74HCT4066 (the HCT one: its control inputs take 3.3 V), with its four switches across
-the four keys and the Pico on its four control pins. Or four optocouplers. Bought only then.
+The inputs take the Pico's 3.3 V as high (a real key gives them about 4 V): measured on 2026-12-27
+(`measurements.md`). No chip is needed.
 
 What this way gives up against a switch across each key: nothing stands between the Pico and the two input lines,
 so their good behaviour is the firmware's ("Safety"), and a long wire on a line held by 33 kΩ sits beside a Wi-Fi
@@ -231,9 +219,8 @@ listen-only wire does both:
 
 With it, and the selector left on auto, the bridge holds `AI2` (33) or `AI3` (45) high during every `CO7` pulse for
 as long as the speed is to be forced, and reads the selector's own position by sampling `AI2` and `AI3` during
-that pulse while it drives neither. Not known until the bench: whether the microcontroller takes a held selector
-from the Pico as it takes a key (the same 3.3 V question), and what it does if the real selector and the Pico
-disagree, so the bridge forces a speed only while it reads the selector on auto. The owner decides whether the
+that pulse while it drives neither. The microcontroller takes it
+(2026-12-27). Not known: what it does if the real selector and the Pico disagree, so the bridge forces a speed only while it reads the selector on auto. The owner decides whether the
 wire goes in; the solder page (`docs/restore-guide/pico-solda.html`) carries it as an optional seventeenth wire.
 
 **What the owner's manual adds about the keys** (read on 2026-12-20):
@@ -286,49 +273,52 @@ wire goes in; the solder page (`docs/restore-guide/pico-solda.html`) carries it 
 
 | Wire | Solder at | Pico pin |
 |---|---|---|
-| 5 V | `Q1`'s emitter | 39 (VSYS) |
-| Ground | `IC1` pin 2 (or `C4`'s −) | 38 (GND) |
+| 5 V | `C304`'s + (the same net as `Q1`'s emitter; first choice since 2026-12-26: beside the Pico, large pads) | 39 (VSYS) |
+| Ground | `C304`'s −, the pad beside it | 38 (GND) |
 | Rail meter (for the tests) | `R304` (pin 17's net) | 32 (GP27, analogue) |
 
-Thirteen joints at the right-hand end of the board (nine state, four for the keys) and two at the left. Fifteen
-thin wires in all, and the test wire. Nothing else.
+The tracks between `Q1` and `C304` then carry the Pico's current too: their drop is not measured; the power test reads the
+rail at `C304`. Second choice: `Q1`'s emitter (its neighbour is the 9.6 V collector) and `C4`'s −, about 35 cm away.
+
+Thirteen joints for the state and the keys, and these two. Fifteen thin wires in all, and the test wire. Nothing else.
 
 ## What the bridge publishes
 
-Settled on 2026-12-12, before any wire, so that the turntable's own app (`android/sl3`) could be written against it.
-The firmware does not say any of this yet (`firmware/device.py` lists no state and no key until the wires are in: a
-bridge must not offer a key it cannot press). The app's pictures are drawn from this description
-(`android/sl3/src/test/resources/sl3-device.json`).
+`firmware/table.py` decides the state and `control.py` the keys; both work on the turntable since 2026-12-27
+(`measurements.md` has what was tried and what was not). `/lines` shows the
+raw levels, the last changes and hole 32's highest voltage. `arm` and `POST /arm` are not in the firmware. The app's
+pictures are drawn from this description (`android/sl3/src/test/resources/sl3-device.json`).
 
 `/state` and `/events`, every field `null` until it is read:
 
 | Field | Values | From ("The wiring") |
 |---|---|---|
 | `transport` | `stopped` (arm at rest), `starting` (on its way to the record), `playing`, `paused` (cueing up), `searching` (stylus up, the arm sent elsewhere on the record: "Tracks" below), `returning` | Rest, playing, arm in, arm out |
-| `record.on` | `true`, `false` | Record on |
-| `record.size_cm` | `30`, `25` or `17` | Size (which of the smaller two, the bench has to show: the size line only says "not 30") |
+| `power` | `on`, or `standby` with the turntable's switch off | Arm in and arm out: both low only without power |
+| `record.on` | `true`, `false`; `null` until a start has turned the platter | Record on |
+| `record.size_cm` | `30` or `17` (a 25 cm record in its adaptor reads as 30) | Size |
 | `speed_rpm` | `33` (for 33⅓) or `45` | Speed |
+| `speed_select` | `33` or `45` while the bridge holds that speed, else `auto`: the turntable's own selector decides | The bridge itself |
 | `repeat` | `true`, `false` | Repeat |
-| `arm.radius_mm` | The stylus's distance from the spindle | Arm pulses, counted up going in and down going out, zero at rest; millimetres per pulse and the rest's radius are measured in step 6 |
+| `arm.radius_mm` | The stylus's distance from the spindle | Arm pulses, counted up going in and down going out, zero at rest; millimetres per pulse and the rest's radius are measured in step 6. Not published until then |
 | `arm.seek` | `true` once the bridge can send the arm to a radius ("Tracks" below) | The key lines and the arm pulses, both working |
 | `media.elapsed_s` | Seconds the stylus has been down on this side (the contract's field for a CD's time) | The bridge's own clock, running while `playing` |
 | `stylus.down_s` | Seconds the stylus fitted now has been down on a record; the owner sets it (below) | `firmware/stylus.py`, counting while `playing` |
 | `stylus.total_s` | The same count since the bridge went in, never set back: an odometer | The same |
 
-There is no `power` to report: the switch cuts the bridge too, so a bridge that answers is a turntable that is on,
-and the app shows "off" when it does not answer.
-
-`/control`, the four keys of "Keys (following the scan)":
+`/control` (`firmware/control.py` has what each does and what it refuses):
 
 | Key | The turntable's key | Group |
 |---|---|---|
-| `play` | Start | `transport` |
-| `stop` | Stop | `transport` |
+| `play` | Start; with the stylus up, cueing, because a short start there is only a step | `transport` |
+| `stop` | Stop; with the stylus up, cueing, a wait for it to land, then stop | `transport` |
 | `cue` | Cueing (labelled "Cueing") | `transport` |
 | `repeat` | Repeat | `modes` |
+| `step_in`, `step_out` | With the stylus up, a short start or stop: about 1 mm | `arm` |
+| `search_in`, `search_out` | Start or stop held, until `search_end` or 10 s | `arm` |
+| `speed_auto`, `speed_33`, `speed_45` | The selector, only while the turntable's own stands at auto | `speed` |
 
-**The stylus's hours** (`firmware/stylus.py`, tested by `tools/test_stylus.py`, not wired into `ponte.py` until the
-"playing" wire is in). The Oceano already follows a stylus's wear, but works it out from the records it recognises
+**The stylus's hours** (`firmware/stylus.py`, tested by `tools/test_stylus.py`). The Oceano already follows a stylus's wear, but works it out from the records it recognises
 (groove-catalog, `docs/stylus-policy.md`); the turntable's own "playing" line gives the real time, to the second, with
 nothing else switched on. So the bridge counts it by itself:
 
@@ -341,12 +331,6 @@ nothing else switched on. So the bridge counts it by itself:
   turntable only counts.
 - Kept in `stylus.json` on the Pico, which updates leave alone; written when the stylus lifts and every five minutes
   while it is down, because the power switch cuts the Pico without warning: a cut loses five minutes at most.
-
-Each is a short press, but `stop` while `paused` or `searching`, which is cueing and then stop ("What the owner's
-manual adds"). The held presses (start held moves the arm inward, stop held moves it outward) and the single
-steps are left for after the short ones work on the turntable. **The app's demo and `tools/simulator.py` still
-send the arm home on one `stop` from `paused`**: to be changed with the keys, so that neither promises what the
-turntable does not do.
 
 What the bridge could add that the turntable lacks, noted on 2026-12-20 and not planned: repeat for a 25 cm record
 (the bridge knows the radius the stylus went down at, and can send the arm there again when it comes home), a
@@ -468,9 +452,14 @@ per record and side, the radius at which the provider saw each track begin the l
   (16 to 27 cm, power about 35 cm). Drawn in `pico-placement.html`. The wiring is the same for both.
   **2026-12-26: the front is out** (the owner, with the cover off). Recommended: the floor right of the spindle, USB to
   the front (`images/2026-12-26-pico-piso.jpg`), if the clay leaves 8 mm (the owner's foam tape
-  takes 2; no header, wires soldered straight on); then the reach and listening tests.
-- The Pico's power: the 5 V rail with nothing added if the power test passes; otherwise the capacitor on the
-  Pico's pads, then a salvaged step-down from the 12 V.
+  takes 2; no header, wires soldered straight on). The owner skipped the reach test before soldering (2026-12-26): the
+  signal is read in step 2's power test, platter on, with the listening test.
+- **The Pico's power, open again (2026-12-26): not from the 5 V rail as it was.** Fed from it, the Pico holds it at 1.70 V, and at
+  1.68 V with 4.7 µF on hole 37; on a supply of its own both work (`measurements.md`; why: `research.md`, "The start is worse than the bursts").
+  Proposed: a 7805 (linear, so no switching noise; 0.33 µF in, 0.1 µF out) from the 12 V at `TP3`, for the Pico alone, into the red wire's Pico
+  end; the rail's end stays insulated. Second choice: a Traco TSR 1-2450. To settle before it goes in: its output alone on the meter, that it starts
+  as fast as the rail does (the pins' limit with the 3.3 V missing), its heat after an hour (0.35 W at 50 mA, derived), its noise by ear.
+  Until then a phone charger on the Pico's USB: **charger on first and off last**, never left on unattended. Nothing is taken from the mains inside.
 - Whether to keep the power switch in for good.
 
 Settled on 2026-12-12: the Pico alone with direct wires and nothing added (the owner's choice; parts can be offered again beside it, as said at the top); the keys by

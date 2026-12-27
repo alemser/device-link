@@ -56,6 +56,29 @@ class DemoTest {
     }
 
     @Test
+    fun theArmStepsAndSearchesWithTheStylusUp() {
+        val demo = Demo()
+        demo.key("play")
+        demo.wait(10)
+        demo.key("cue")
+        val at = demo.state.arm!!.radiusMm!!
+        demo.key("step_in")
+        assertEquals(at - 1f, demo.state.arm!!.radiusMm!!, 0.11f)
+        demo.key("search_in")
+        demo.wait(1)
+        assertEquals(SEARCHING, demo.state.transport)
+        demo.key(SEARCH_END)
+        assertEquals(PAUSED, demo.state.transport)
+        assertTrue(demo.state.arm!!.radiusMm!! < at - 10f)
+        demo.key("play")                            // lowers it there
+        assertEquals(PLAYING, demo.state.transport)
+        demo.key("speed_45")
+        assertEquals(45, demo.state.speedRpm)
+        demo.key("speed_auto")
+        assertEquals(33, demo.state.speedRpm)
+    }
+
+    @Test
     fun theSideEndsAndTheArmGoesHome() {
         val demo = Demo()
         demo.key("play")

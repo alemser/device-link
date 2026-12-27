@@ -194,3 +194,123 @@ the solder side.
   the right one. In the photo of 2026-12-20 the red wire seems to leave from the synchro-rec side, which the owner's manual
   warns against: to be checked. The rear foot on the synchro-rec side differs from the other three: a disc with a hole
   inside it, white crumbs round its edge. A torn metal foil under the motor's side; none under the Pico's place.
+- 2026-12-26, the owner, first readings: unplugged, 200 Ω range, main board in place, key cover off. Probes together 00.7.
+  `IC301` pin 1 to the aluminium heat sink 02.2; pin 1 to the silver screw of `IC1` 01.4, so 0.7 Ω over the leads. Both are
+  joined to ground; the screw is the reference for the readings that follow (a contact through metal, not a solder point).
+- 2026-12-26, the owner, the seventeen points (guide, section 5B). Unplugged, 200 Ω, main board in place, from above, front
+  towards the owner; "left" and "right" are as seen **from above** (mirrored on the solder side). Probes together 0.8. The leg
+  that reads low to its `IC301` pin; the other leg read `1` wherever both were noted:
+
+  | Pico hole | Part | Pin | Leg | Reading |
+  |---|---|---|---|---|
+  | 32 | `R304` | 17 | left | 00.7 (first written "0.07"; the owner: a slip) |
+  | 7 | `R303` | 16 | left | 01.0 |
+  | 6 | `R302` | 15 | left | 00.8 |
+  | 9 | `R339` | 22 | left | 01.6 |
+  | 11 | `R308` | 24 | left | 00.9 |
+  | 12 | `R343` | 12 | right | 00.8 |
+  | 5 | `R335` | 13 | right | 00.9 |
+  | 10 | `R342` | 14 | right | 01.2 (02.9 the first time, a poor contact) |
+  | 31 | `R301` | 23 | right | 01.1 (`1` on both legs the first time; the owner wrote "D301", taken as `R301`, the part asked for) |
+  | 15 | `D303` | 5 | rear | 01.0 |
+  | 1 | `D304` | 4 | right | 00.9 |
+  | 16 | `S301` | 8 | left | 01.0 |
+  | 17 | `S302` | 7 | left | 01.0 |
+  | 14 | `D305` | 6 | right | beeps, as the schematic has it (the anode); the first note, "left 01.0", is **withdrawn** |
+  | 38 | `C4` − | 1 | | 01.2 |
+
+  Not found, left for the solder side: `Q1`'s emitter (pin 27), legs out of reach from above; `FC301`,
+  `Q309`'s middle leg out of reach. 5 V to ground: ".781 on 2000k, or 2k with the diode sign" (the range is not certain; not a
+  short; the figure to compare after soldering, same range, same way round). Lengths: 18.4 cm is the owner's
+  shortest Dupont wire, meant for every point, not a measured path; `C4` − 27 cm.
+  With the power on, arm at rest: the 5 V 4.93 V, `R304` 2.25 V. `Q1`'s collector out of reach.
+- 2026-12-26, the Pico on the bench, unplugged, its 17 wires soldered (holes checked on photos), free ends apart. After holes 38,
+  39, 32 and 31 were redone: 38 to 39, at the wires' free ends, `1` on 200 Ω, no short; the wire in 39 holds when pulled. The
+  other neighbours were not measured. 3M VHB tape is on the underside, its red film still on.
+- 2026-12-26, the same Pico (chip `eb47379c67372305`, `DeviceLink-SL3-A81B`) on USB, nothing wired to the turntable: official
+  MicroPython 1.29.0 flashed, file system formatted, the 17 files of `firmware/` copied and identical by SHA-256. It started
+  without an error in 40 s of its serial output and opened its set-up network. Then, still on USB:
+  on the home Wi-Fi at the 4 dBm limit; found by name (`sl3.local`) and by discovery; largest free piece of memory 235 KB; the
+  whole program (15 files) sent over Wi-Fi with `send.py --force`, on trial and confirmed, the previous one kept (the same
+  version, `e7b7564a`, so a going back to a different one is not shown). Not tried yet: the reach under the platter, `/rail`.
+- 2026-12-26, the main board out, photo of the solder side (names printed). On this unit six screws held it, not seven: Fig. 8's
+  screw 6 was absent. `FC301`'s cable is soldered to the board. Read off the photo, to be proved with the beeper: `C304`'s + and
+  − pads are on the 5 V and the ground. The green varnish is scraped across several tracks between `Q304`, `R321` and `S306`;
+  whether any copper is cut is not known, nor when it was done.
+- 2026-12-26, photos of the wires soldered to the main board (turntable not yet powered with the Pico in it). Seen on the pads
+  planned: 39, 38, 4, 1, 14, 17, 16, 10, 5, 12, 9, 11, 32 and the two greens (6, 7; which is which not seen). Not seen: 31 and 15.
+  No joint proved with the meter yet. To redo, from the photos: 39 (loose strand, spike), 38, 9 and 4 (beside `FC301`'s other
+  lead). 32 is on `R304` before its reading with the arm moving: not to be powered so.
+- 2026-12-26, after the joints were redone, power off: 39 to 38 `1` on 200 Ω, no short on the 5 V. Photo of the board back in
+  place: the white wire of `R304` still goes to the Pico (hole 32). Holes 31 and 15 now seen on their pads.
+  A loose brass washer turned up: where it belongs is not known. (Withdrawn: that it came from under screw 5.)
+- 2026-12-26: the owner can't solder hole 32 again; its wire stays, uncut. Inferred: pin 17 is open drain, so its high comes only
+  from `R304` (1 kΩ to the 5 V) into 470 Ω and `Q403`'s base, the same with the arm stopped (2.25 V, measured) and returning. The
+  chart's 4.9 V would need that path open. Before the power: 32 to 39 must not read as joined (`R304`'s other pad is the 5 V).
+  At the first power-up, hole 32 is read with the arm moving in and returning; over 3.3 V, the wire is cut.
+- 2026-12-26, power off, 200 Ω, at the Pico: 32 to 39 `1`, 32 to 31 `1`. No bridge from hole 32 to the 5 V or to 31.
+- 2026-12-26: photo of the red-varnished screw 5 out of the set: the ring seen under its head is its own flange, and it carries a
+  toothed washer. Another screw stands in its place on the heatsink; which one is not known.
+- 2026-12-26: the board is back on its six screws, and the record detector on its own (no washer, as in the morning's photos). The brass washer is still unplaced.
+- 2026-12-26: shorts between neighbouring wires, power off, 200 Ω, board in place, read from above at the parts' legs
+  (probes together 01.1). All `1`: `C309` left (4) to `C309` right (ground, inferred from the tracks), 4–5, 5–6, 6–7, 9–10,
+  10–11, 11–12, 14–15, 15–16, 16–17. This shows no bridge; it does not prove each wire's joint at the Pico.
+- 2026-12-26, **first power-up with the Pico wired: fault.** Seen by the owner: the platter's drive keeps turning, stop does not
+  stop it; with the cover closed a clack about once a second, which ends when the cover is opened. The Pico was not found on the
+  network by name or by discovery (the three other bridges answered). Cause not known. To be checked first: whether the Pico has
+  its ground and its 5 V. An unpowered RP2350 may load the lines wired to it.
+- 2026-12-26, after the fault, power off, 200 Ω: the Pico's USB shell to the aluminium plate 01.3. Its ground wire is good.
+- 2026-12-26, after the fault, power off, 200 Ω: hole 39 on the Pico to `R302`'s right leg (the 5 V) 01.0. The 5 V wire is good too, so an unpowered Pico is no longer the likely cause; the voltage there with the power on is not measured.
+- 2026-12-26, after the fault, power off, arm at rest, 200 Ω: `R335`'s right leg (pin 13) to `R302`'s right leg (5 V) 06.8 (probes
+  about 01.1). The rest switch, its cable and `CN301` conduct; a little high, perhaps a dirty contact (inferred). The owner adds
+  that the platter's drive starts by itself 2 to 4 s after the power key, with no key pressed.
+- 2026-12-26, power on, Pico wired, cover open: the 5 V at `R302`'s right leg **1.70 V, steady** (4.93 V the same day without the
+  Pico). Under the 1.8 V the Pico needs, so it can't have run, and too low for `IC301`: enough to explain both the drive that
+  starts by itself and the missing Pico (inferred). Not known: whether something shorts the rail, or the Pico's converter, starting
+  as the rail rises, asks for more than `Q1` and its 39 Ω can give and holds it there. Not to be powered again before that is known.
+- 2026-12-26, after that, power off a minute, 200 Ω: `R302`'s right leg (5 V) to the aluminium plate `1`. No short on the rail with the Pico wired: the 1.70 V needs the power on.
+- 2026-12-26: the 39 Ω resistor by `TP3` looked at after the 1.70 V: no darkening, no crack (the owner's eye, not measured).
+- 2026-12-26: a 4.7 µF 50 V electrolytic soldered on the Pico from hole 37 (+) to 28 (−), its stripe on 28's side (photos). Power
+  off, 200 Ω: across its legs `1`; its 28 leg to the USB shell 01.2. Hole 37's joint is under tape, not seen or proved.
+- 2026-12-26, power on, with that capacitor: the 5 V at `R302` 1.68 V. **It did not cure it.** Either hole 37's joint is bad, or the converter still pulls the rail down once it wakes, or the load is not the Pico at all: none of the three is excluded.
+- 2026-12-26, power on, same state: `R3` (39 Ω) 12.08 V on the `TP3` side, 3.8 V on `Q1`'s collector. So (12.08 − 3.8) ÷ 39 =
+  **212 mA**, against 62 mA by the manual's voltages: the 5 V is overloaded, its supply is not dead, the 12 V is good. The rail reads
+  open (over 200 Ω) with the power off, so the load is an active one; the Pico's converter fits (inferred, the rail was right
+  before the Pico). `R3` dissipates 1.76 W in this state, for 1 W: seconds only.
+- 2026-12-26, power off, 200k: the capacitor's hole 37 leg to `R302`'s right leg `1`, where the Pico's 100 kΩ from VSYS should show. First read as a joint at 37 that never took; **that conclusion is withdrawn the same day**: a wrong range or a probe not touching gives the same `1`, and the owner sees a good joint.
+- 2026-12-26, **the Pico on a supply of its own**: its red wire (hole 39) cut midway, the Pico on a phone charger by its USB, every other
+  wire on. On the Wi-Fi within seconds, no crash noted. Its USB shell to the plate about 01.3 (200 Ω, power off): the ground wire survived the cut.
+- 2026-12-26, the first try in that state: 0 V at `R302`, and hole 32 never rose either. The turntable most likely had no power (inferred: the
+  power LED was not looked at; `R302`'s right leg to the plate `1` afterwards, so no short).
+- 2026-12-26, second try, arm at rest, no key pressed: the power LED lit, the platter's drive still, **the 5 V at `R302` 4.92 V**. Hole 32, read by the
+  Pico, 2.25 V and steady for a minute (2.25 V by the meter before the Pico). So the turntable's 5 V is good, and it was the Pico fed from it that held it
+  at 1.7 V; the drive that started by itself came with the low rail. Not read yet: hole 32 with the arm moving; the keys and the other wires.
+- 2026-12-26: the 4.7 µF capacitor on holes 37 and 28 taken off by the owner; the Pico starts and joins the Wi-Fi without it.
+- 2026-12-26, provisional supply: the Pico on a 5 V 2 A phone charger through a USB cable lengthened by a splice (red to pink, black to light blue; the
+  pink measured as + with the meter), out by the opening in the bottom, away from the mains inlet. Turntable on, no platter, arm at rest: hole 32
+  2.24 to 2.25 V over a minute, no restart, no Wi-Fi drop. One switch-off and on by the power key inside that minute: hole 32 under 1 V for about 1.2 s, then
+  back. `/rail` counts a turntable that is off as "the arm is moving in" (`arm_blocks`): it can't tell the two apart.
+- 2026-12-26, from a photo: brown and blue go from the mains inlet straight to the transformer, so its soldered terminals are live whenever the lead is
+  in, with the power key off too (inferred, not measured). A thin thread between the two, probably dried glue, was removed by the owner.
+- 2026-12-26, 23:36 to 23:38, **the turntable used normally with the Pico wired and on the charger**: the owner tried its functions and reports that
+  all worked as expected. Hole 32 watched through `/rail` about twice a second: 2.21 to 2.27 V, or under 1 V for spells of up to some 18 s (the arm driven in, or
+  the turntable switched off: not told apart); **never near the chart's 4.9 V**. `/rail` gives a smoothed level, so a peak well under a second would not show.
+  `drop_v` 2.08 there is most likely the edge of such a spell, not the rail (inferred). The Pico: no restart, no Wi-Fi drop. Noise in the sound: not reported on yet.
+- 2026-12-27, night: **the bridge reads the turntable and presses its keys.** Program `dac56312` over Wi-Fi, the Pico on the
+  charger, a 30 cm record on, the amplifier off, nobody at the turntable: all of this was read through the bridge itself.
+  - **The inputs take the Pico's 3.3 V as high.** Start, stop, cueing, repeat, the steps and the searches both ways did what
+    they should; the speed line followed 33 (0.02 V) and 45 (0.67 V) held by the bridge, with the platter still.
+  - **The key scan**: pulses of 64 us, `CO5`, `CO6`, `CO7`, 25 us apart, every 0.55 ms; a pulse with a key down lasts 79 us.
+    `AI3` is low again within 2 us of its pulse.
+  - **A key let go in the middle of a pulse was another key**: repeat also cancelled itself (a stop) in 5 of 23 presses that lit
+    it. Its release came too late; since the fix (`keys.py`, `RELEASE`), none in the 15 seen.
+  - **Times**: start to the arm moving 6 s, to the stylus down 7.5 s; from the middle of a side 8 and 10 s. Stylus up to the
+    arm going home 1.6 s. Cueing to the stylus down 2.0 to 2.9 s. Cueing pressed 0.5 and 1.0 s after the stylus is up is
+    ignored; at 2.0 and 2.8 s it is taken. Repeat's lamp blinks 0.5 s once as a side starts again.
+  - **The arm is driven in bursts**, many of about 20 ms, up to 0.7 s apart. Recorded:
+    `captures/2026-12-27-start-cue-start-stop.json`.
+  - **The arm's pulses** (hole 9), counted from the rest: 14 to 16 at the lead-in, 461 where this record's side ended by itself,
+    and 1 left on the way back at the rest. A step is 2 or 3. About 0.2 mm each, **inferred** from an LP's usual size, not
+    measured: the groove scale would give it.
+  - Hole 32: 2.29 V at most. No restart and no Wi-Fi drop but for the updates.
+  - Not tried: a 17 cm record, no record, repeat at the end of a side, the sound, the app on a phone.

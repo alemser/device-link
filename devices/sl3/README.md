@@ -2,32 +2,30 @@
 
 The fifth modified device, after the SP103 (`devices/sp103`), the MR 780 (`devices/mr780`), the CD-S300
 (`devices/cds300`) and the KX-393 (`devices/kx393`): the **Technics SL-3**, a jacket-size linear-tracking automatic
-turntable. A Raspberry Pi Pico 2 W inside it will publish the turntable's state on the network and press its keys
+turntable. A Raspberry Pi Pico 2 W inside it publishes the turntable's state on the network and presses its keys
 over Wi-Fi.
 
 It joins the **DeviceLink contract** (`api` 2, `device-link/docs/contract-v2.md`) as a `turntable`: found on the
 network, it describes itself, and its own app (`android/sl3`) is drawn from what it says it has.
 
-## Status (2026-12-12)
-
-**Started away from the turntable**: both manuals read, no photos or measurements yet.
+## Status (2026-12-27)
 
 | Requirement | Status |
 |---|---|
-| A Pico 2 W fits inside | Very likely: a service video shows about 40 × 90 mm of bare floor under the platter, right of the spindle. First choice is the front, by the main board's right-hand end, if it has the room; both are measured on opening (`docs/research.md`, "Room for a Pico 2 W") |
-| Know the state | Planned, and the wiring reviewed against the schematic: nine direct wires at 5 V or less (playing, rest, arm in and out, the arm's position, record, repeat, size, speed). |
-| Control over Wi-Fi | Planned: start, stop, cueing, repeat, with no parts: the Pico follows the key scan and drives the key's input line during its pulse (the matrix is read from the schematic: four keys on four nets). One bench test decides it: whether the inputs take 3.3 V as high |
-| Power over Wi-Fi | Not possible: the power switch cuts everything. The switch stays in and the turntable idles |
-| Easy to undo | Planned: the Pico and fifteen wires on existing joints, nothing added and nothing removed |
-| DeviceLink | In code, not on a Pico yet: `/device`, discovery, Wi-Fi setup and updates from the shared base. No state field and no key until the wires are in |
+| A Pico 2 W inside | In, on the floor right of the spindle, all its wires soldered (`docs/plan.md`, "The wiring") |
+| Its power | A phone charger for now, on first and off last; a regulator of its own is proposed (`docs/plan.md`, "Open decisions") |
+| Know the state | Works (2026-12-27, `docs/measurements.md`); a 17 cm record and an empty platter not tried yet |
+| Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed. Not yet tried from the app |
+| Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
+| Easy to undo | Wires on existing joints, nothing removed |
+| The arm sent to a track | In the app and its demo; the bridge's part waits for the arm's millimetres per pulse |
 
-Next: `docs/plan.md`, step 1 (does it play, does a Pico fit, the photos).
+Next: the app on a phone, the listening test, and the arm's millimetres per pulse (`docs/plan.md`, step 6).
 
 ## Its own app
 
-`android/sl3` is the SL-3's own app ("SL-3" on the phone), written on 2026-12-12 **ahead of the bridge**: against the
-state and the keys the bridge will publish once the wires are in (`docs/plan.md`, "What the bridge publishes"), and
-never yet run against a turntable. Where the other devices' apps are black front panels, this one is the silver
+`android/sl3` is the SL-3's own app ("SL-3" on the phone), written **ahead of the bridge**, against
+`docs/plan.md`, "What the bridge publishes", and never yet run against the turntable. Where the other devices' apps are black front panels, this one is the silver
 turntable seen from above:
 
 - **The record** is there when the turntable's sensor finds one, at the size it measured, and turns at the speed in
@@ -36,24 +34,26 @@ turntable seen from above:
   the groove scale's window. Off the record (at rest, on its way, cueing up) it throws a shadow.
 - **The upper cabinet's printing** says what the turntable is doing (no record, ready, starting, playing, stylus up,
   returning), the record's size and speed, and how long this side has played.
-- **The front edge**, under it: the power switch (only shown: it cuts the bridge too) and repeat, cueing, start and
+- **The front edge**, under it: the power switch (only shown: no key can press it) and repeat, cueing, start and
   stop in the turntable's order, with repeat's lamp. A key is out of reach until the bridge lists it.
+- **The speed**: auto, 33 or 45, held by the bridge while the turntable's own selector stands at auto.
 - **The stylus's hours**, counted by the bridge from the turntable's own "playing" line (`firmware/stylus.py`): to
   the second, and without the Oceano, which estimates the same from the records it recognises. "New stylus" sets
   them to zero, "Correct" to the hours a used stylus came with.
 - **The record's tracks**, when a "now playing" provider names the record: the side's tracks with the one under the
   stylus lit, and a touch on a track sends the arm to where it begins. "Forward" and "Back" move the arm a step by
-  hand, "Next" to whatever follows this track; the three stay on the page like the turntable's own keys, dimmed
-  while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
+  hand and, held down, search until the finger is off; "Next" goes to whatever follows this track; the three stay on the
+  page like the turntable's own keys, dimmed while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
   where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
-  waits for the wires; until then this works in the demo, whose record is its own.
+  is not written; until then a touch on a track and "Next" work in the demo only, whose record is its own.
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
   nothing to set, no screen for it. The record it names shows as a sleeve (cover, track, side, how far into it) over
   the side's tracks, with a lamp and "Oceano" beside the heading; without one the app is the same, less the record.
   In the demo that record takes the place of the demo's made-up one.
-- **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does.
+- **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does. A bridge that
+  answers with the turntable's switch off says "Off, at its power switch".
 - **A demo**, from the page that looks for the turntable ("See a demo"): the app over an SL-3 inside it
-  (`turntable/Demo.kt`), for seeing it before the turntable is wired. Its keys do what the turntable's do, a side
+  (`turntable/Demo.kt`), for seeing it away from the turntable. Its keys do what the turntable's do, a side
   lasts three minutes so that its end is seen (the screen stays on while the record turns), and a plate at the top
   says it is a demo and changes what is on the platter. The app opens on it until it is left; when the real turntable answers on the Wi-Fi, the plate offers it.
 - **The amp and the turntable, one touch apart** (`android/core` `Siblings.kt`): the MR 780's phono input, linked to
@@ -64,7 +64,7 @@ turntable seen from above:
 
 `android/gradlew -p android :sl3:testDebugUnitTest` draws its pages to `android/sl3/build/pictures/`, without a phone
 and without the turntable. On a phone it runs against `tools/simulator.py`, an SL-3 on the computer that serves what
-the wired bridge will (`python3 tools/simulator.py --port 8783 --fast 20`, then `adb reverse tcp:8783 tcp:8783` and
+the bridge does (`python3 tools/simulator.py --port 8783 --fast 20`, then `adb reverse tcp:8783 tcp:8783` and
 `127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours,
 and the demo on the same phone (the keys, a whole side to its end, a single, an empty platter).
 The colours (a silver cabinet, red lamps) and the sizes in the drawing come from the manuals' photographs, to be
@@ -86,21 +86,21 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
 ## Folders
 
 - `firmware/`: the Pico's program (MicroPython).
-  - This project's: `ponte.py` (the program), `device.py` (`/device`), `rail.py` (`/rail`: the weak 5 V, watched by
-    the Pico) and `stylus.py` (the stylus's hours counter,
-    not used by the program until the "playing" wire is in).
+  - This project's: `ponte.py` (the program), `device.py` (`/device`), `lines.py` (reads the wires; `/lines`),
+    `table.py` (what the turntable is doing), `keys.py` (presses the keys, by PIO), `control.py` (`/control`, `/stylus`) and
+    `stylus.py` (the stylus's hours).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
-    `room.py`, `gatekeeper.py`, `flash.py`, `udp.py`, `listeners.py`, `backlog.py`, `waits.py`, `pio_ring.py`, `boot.py`
+    `room.py`, `gatekeeper.py`, `flash.py`, `udp.py`, `listeners.py`, `backlog.py`, `waits.py`, `pio_ring.py`, `pads.py`, `boot.py`
     and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
 - `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
-  updates from). All but `test_device.py`, `test_rail.py` and `test_stylus.py` come from the base.
+  updates from). `test_device.py`, `test_table.py`, `test_keys.py`, `test_control.py` and `test_stylus.py` are this project's; the rest come from the base.
 - `captures/`: logic-analyzer captures, when there are any.
 
 ## Test on the computer
 
 ```sh
-for t in wifi listeners backlog web device rail stylus; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog web device table keys control stylus timers; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

@@ -85,8 +85,21 @@ fun CapKey(
 }
 
 /**
- * The power switch, which the app can only look at: it cuts the turntable's whole supply, the bridge's too. Drawn
- * pushed in with its lamp lit while the bridge answers.
+ * The turntable's speed selector: auto, 33 or 45, the one in force ([select]) printed dark. It works while the selector on
+ * the turntable itself stands at auto; otherwise the bridge says so.
+ */
+@Composable
+fun SpeedSelector(select: String?, reach: (String) -> Boolean, onKey: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Print("Speed", Modifier.weight(1f), size = 9.sp, color = Panel.PrintDim)
+        listOf("auto" to "Auto", "33" to "33⅓", "45" to "45").forEach { (value, words) ->
+            Chip(words, enabled = reach("speed_$value"), strong = select == value) { onKey("speed_$value") }
+        }
+    }
+}
+
+/**
+ * The power switch, which the app can only look at. Drawn pushed in with its lamp lit while the turntable is on.
  */
 @Composable
 fun PowerSwitch(on: Boolean, modifier: Modifier = Modifier) {
