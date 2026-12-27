@@ -1,16 +1,16 @@
 package main
 
-// The stylus's wear, for the bottom line of the MR 780's display on the inputs with a turntable (docs/stylus.md).
+// The stylus's wear, for the bottom line of the MR 780's display on the inputs with a turntable (docs/stylus.md):
+// what is read from groove-catalog, when, and the answer to "MRS1". The answer to "MRS2", the wear on each input, is in
+// stylus_inputs.go.
 //
-// groove-catalog keeps the stylus's hours and wear (GET /catalog/stylus). The relay reads it at most once a minute,
-// and only while a Pico has asked in the last few minutes, and answers each request with what it last read:
+// The catalog is read at most once a minute, and only while a Pico has asked in the last few minutes; each request is
+// answered at once, to whoever asked, with what was last read.
 //
-//	Pico  -> relay  "MRS1"
+//	Pico  -> relay  "MRS1"                                     a Pico whose firmware knows of one stylus only
 //	relay -> Pico   "MS" 0x01 flags  uint16 hours  uint8 wear      7 bytes, little-endian
 //	                flags: bit 0 the catalog was read, bit 1 a stylus is mounted (only then hours and wear count)
 //	                hours rounded, at most 65535; wear the percentage rounded, at most 255
-//
-// The answer goes back to whoever asked, at once: there is no subscription. The Pico asks every minute.
 
 import (
 	"encoding/binary"
@@ -33,7 +33,7 @@ const (
 	stylusMounted = 1 << 1
 )
 
-var stylusMsg = []byte("MRS1")
+const stylusMsg = "MRS1"
 
 // stylusReading is the catalog's answer, as it goes to the Pico.
 type stylusReading struct {
@@ -49,10 +49,19 @@ func (s stylusReading) packet() []byte {
 	}
 	if s.mounted {
 		p[3] |= stylusMounted
-		binary.LittleEndian.PutUint16(p[4:], uint16(clamp(s.hours, 0xFFFF)))
-		p[6] = byte(clamp(s.wear, 0xFF))
+		s.putNumbers(p[4:])
 	}
 	return p
+}
+
+func (s stylusReading) String() string {
+	return fmt.Sprintf("read=%v mounted=%v %d h %d %%", s.read, s.mounted, s.hours, s.wear)
+}
+
+// putNumbers writes the hours and the wear, 3 bytes, as both answers carry them.
+func (s stylusReading) putNumbers(p []byte) {
+	binary.LittleEndian.PutUint16(p, uint16(clamp(s.hours, 0xFFFF)))
+	p[2] = byte(clamp(s.wear, 0xFF))
 }
 
 func clamp(v, top int) int {
@@ -67,84 +76,101 @@ func clamp(v, top int) int {
 
 // catalogStylus is the part of groove-catalog's GET /catalog/stylus the display needs.
 type catalogStylus struct {
-	Active  bool `json:"active"`
-	Metrics struct {
-		Hours float64 `json:"stylus_hours_total"`
-		Wear  float64 `json:"wear_percent"`
-	} `json:"metrics"`
+	Active  bool          `json:"active"`
+	Metrics stylusMetrics `json:"metrics"`
 }
 
-type stylus struct {
-	url    string
-	client *http.Client
+type stylusMetrics struct {
+	Hours float64 `json:"stylus_hours_total"`
+	Wear  float64 `json:"wear_percent"`
+}
+
+func (m stylusMetrics) reading() stylusReading {
+	return stylusReading{read: true, mounted: true, hours: int(math.Round(m.Hours)), wear: int(math.Round(m.Wear))}
+}
+
+// cached is something of the catalog's, read again only while a Pico asks for it.
+type cached[T fmt.Stringer] struct {
+	fetch func() (T, error)
 
 	mu      sync.Mutex
-	reading stylusReading
+	reading T // the zero T: not read
 	readAt  time.Time
 	askedAt time.Time
 	kick    chan struct{}
 }
 
-func newStylus(catalog string) *stylus {
-	return &stylus{url: catalog + "/catalog/stylus", client: &http.Client{Timeout: 2 * time.Second},
-		kick: make(chan struct{}, 1)}
+func newCached[T fmt.Stringer](fetch func() (T, error)) *cached[T] {
+	return &cached[T]{fetch: fetch, kick: make(chan struct{}, 1)}
 }
 
-// asked records a Pico's request and gives the answer: the last reading. A reading older than stylusEvery is renewed
-// in the background; the Pico gets the new one at its next request.
-func (s *stylus) asked(now time.Time) []byte {
-	s.mu.Lock()
-	s.askedAt = now
-	stale := s.readAt.IsZero() || now.Sub(s.readAt) >= stylusEvery
-	p := s.reading.packet()
-	s.mu.Unlock()
-	if stale {
+// asked records a Pico's request and gives the last reading. One older than stylusEvery is renewed in the
+// background; the Pico gets the new one at its next request.
+func (c *cached[T]) asked(now time.Time) T {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.askedAt = now
+	if c.readAt.IsZero() || now.Sub(c.readAt) >= stylusEvery {
 		select {
-		case s.kick <- struct{}{}:
+		case c.kick <- struct{}{}:
 		default:
 		}
 	}
-	return p
-}
-
-func (s *stylus) fetch() (stylusReading, error) {
-	resp, err := s.client.Get(s.url)
-	if err != nil {
-		return stylusReading{}, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return stylusReading{}, fmt.Errorf("%s: %s", s.url, resp.Status)
-	}
-	var c catalogStylus
-	if err := json.NewDecoder(resp.Body).Decode(&c); err != nil {
-		return stylusReading{}, err
-	}
-	r := stylusReading{read: true, mounted: c.Active}
-	if c.Active {
-		r.hours, r.wear = int(math.Round(c.Metrics.Hours)), int(math.Round(c.Metrics.Wear))
-	}
-	return r, nil
+	return c.reading
 }
 
 // refresh reads the catalog when asked to, and only while someone asked lately.
-func (s *stylus) refresh() {
-	for range s.kick {
-		s.mu.Lock()
-		interested := time.Since(s.askedAt) < stylusInterest
-		s.mu.Unlock()
+func (c *cached[T]) refresh() {
+	for range c.kick {
+		c.mu.Lock()
+		interested := time.Since(c.askedAt) < stylusInterest
+		c.mu.Unlock()
 		if !interested {
 			continue
 		}
-		r, err := s.fetch()
+		r, err := c.fetch()
 		if err != nil {
 			log.Printf("stylus: %v", err)
 		}
-		s.mu.Lock()
-		if err == nil && r != s.reading {
-			log.Printf("stylus: mounted=%v %d h %d %%", r.mounted, r.hours, r.wear)
+		c.mu.Lock()
+		if err == nil && r.String() != c.reading.String() {
+			log.Printf("stylus: %s", r)
 		}
-		s.reading, s.readAt = r, time.Now() // a failed read answers "not read" until the next one
-		s.mu.Unlock()
+		c.reading, c.readAt = r, time.Now() // a failed read answers "not read" until the next one
+		c.mu.Unlock()
 	}
+}
+
+// catalog is groove-catalog's HTTP address.
+type catalog struct {
+	url    string
+	client *http.Client
+}
+
+func newCatalog(url string) catalog {
+	return catalog{url: url, client: &http.Client{Timeout: 2 * time.Second}}
+}
+
+func (c catalog) get(path string, into any) error {
+	resp, err := c.client.Get(c.url + path)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: %s", c.url+path, resp.Status)
+	}
+	return json.NewDecoder(resp.Body).Decode(into)
+}
+
+// stylus reads the one stylus the catalog gives a client that knows nothing of turntables.
+func (c catalog) stylus() (stylusReading, error) {
+	var s catalogStylus
+	if err := c.get("/catalog/stylus", &s); err != nil {
+		return stylusReading{}, err
+	}
+	if !s.Active {
+		return stylusReading{read: true}, nil
+	}
+	return s.Metrics.reading(), nil
 }

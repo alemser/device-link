@@ -1,0 +1,22 @@
+{
+ "active": true,
+ "profile": {
+  "id": 1,
+  "catalog_id": 10,
+  "brand": "Ortofon",
+  "model": "2M Bronze",
+  "stylus_profile": "Fine Line",
+  "lifetime_hours": 1000,
+  "initial_used_hours": 120,
+  "installed_at": "2026-11-07T14:40:06.644256996Z",
+  "is_custom": false,
+  "state": "mounted"
+ },
+ "metrics": {
+  "vinyl_hours_since_install": 15.87,
+  "stylus_hours_total": 135.87,
+  "remaining_hours": 864.13,
+  "wear_percent": 13.59,
+  "state": "healthy"
+ }
+}

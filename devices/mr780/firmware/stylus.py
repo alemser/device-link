@@ -1,13 +1,16 @@
 """The stylus's wear, from the Oceano board on the network, for the display's line 2 on the inputs with a turntable
 (glass.py; docs/stylus.md).
 
-The board's groove-catalog counts the stylus's hours and wear; its relay (mr780-vu-relay, the one that sends the
-meters' levels) answers a request on the same port. Nobody types the board's address: the request goes to the whole
+The board's groove-catalog counts each stylus's hours and wear, and knows which turntable plays into which input of
+this amp; its relay (mr780-vu-relay, the one that sends the meters' levels) answers a request on the same port. Nobody types the board's address: the request goes to the whole
 network until a board answers, then to that board alone; with no answer for LOST_MS the Pico asks everyone again.
 
-    request   Pico -> board     "MRS1"
-    answer    board -> Pico     "MS" 0x01 flags  uint16 hours  uint8 wear      (7 bytes, little-endian; flags: bit 0
-                                the catalog was read, bit 1 a stylus is mounted: only then hours and wear count)
+    request   Pico -> board     "MRS2" name     (the bridge's name in discovery: the board may serve another amp too)
+    answer    board -> Pico     "MS" 0x02 flags  then for each input with a stylus:
+                                uint8 length  the input's id  uint16 hours  uint8 wear
+                                (little-endian; flags: bit 0 the catalog was read. An id of length 0: every input)
+
+The wear of every input is kept, so the line is right as soon as the input changes.
 
 Asked every ASK_MS once a reading came, every SEARCH_MS until then. Always on: with no board on the network nothing
 shows, and a request every 10 s is all it costs. A reading older than STALE_MS is dropped (the board went away).
@@ -19,9 +22,11 @@ import time
 import udp
 
 PORT = 7092                     # the relay's port (levels.py)
-REQUEST = b"MRS1"
-ANSWER_SIZE = 7
-FLAG_READ, FLAG_MOUNTED = 1, 2
+REQUEST = b"MRS2"
+HEAD = b"MS\x02"
+ANSWER_MAX = 256                # derived: eight inputs of at most 9 letters take 4 + 8 * 13 bytes
+FLAG_READ = 1
+ANY_INPUT = ""                  # the owner has one stylus on and named no turntable
 ASK_MS = 60_000                 # wear moves a few hundredths of a percent an hour: a minute is plenty
 SEARCH_MS = 10_000              # until a reading came: no board yet, or its first answer came before its first read
 LOST_MS = 200_000               # three requests a minute apart unanswered: ask the whole network again
@@ -44,8 +49,25 @@ def line(hours, wear):
     return lr("Stylus", "%dh %d%%" % (hours, wear))
 
 
+def parse(data):
+    """The answer's {input id: (hours, wear)}; None when the board hasn't read its catalog. ValueError: no answer."""
+    if len(data) < 4 or data[:3] != HEAD:
+        raise ValueError("not an answer")
+    if not data[3] & FLAG_READ:
+        return None
+    readings, at = {}, 4
+    while at < len(data):
+        numbers = at + 1 + data[at]
+        if numbers + 3 > len(data):
+            raise ValueError("cut short")
+        readings[data[at + 1:numbers].decode()] = struct.unpack("<HB", data[numbers:numbers + 3])
+        at = numbers + 3
+    return readings
+
+
 class Stylus:
-    def __init__(self, broadcast=lambda: "255.255.255.255", sock_factory=None):
+    def __init__(self, name, broadcast=lambda: "255.255.255.255", sock_factory=None):
+        self.name = name                # () -> the bridge's name, read at each request: the chip gives its end
         self.broadcast = broadcast      # () -> the network's broadcast address, read at each request
         self.sock_factory = sock_factory
         self.sock = None
@@ -53,8 +75,8 @@ class Stylus:
         self.ip = None                  # the board, once one answered
         self.heard_at = None            # its last answer
         self.asked_at = None
-        self.reading = None             # (hours, wear) while a stylus is mounted; None: none, or not known
-        self.read_at = None             # when the catalog's last reading came (mounted or not)
+        self.readings = {}              # {input id: (hours, wear)}, replaced whole
+        self.read_at = None             # when the catalog's last reading came (with a stylus or not)
         self.answers = 0
         self.found = 0
 
@@ -86,16 +108,18 @@ class Stylus:
         if self.asked_at is None or not 0 <= time.ticks_diff(now, self.asked_at) < every:
             self.asked_at = now
             try:
-                self.sock.sendto(REQUEST, (self.ip or self.broadcast(), PORT))
+                self.sock.sendto(REQUEST + self.name().encode(), (self.ip or self.broadcast(), PORT))
             except OSError:
                 pass                    # no Wi-Fi yet: again later
         new = False
         while udp.ready(self._poll):
             try:
-                data, sender = self.sock.recvfrom(32)
+                data, sender = self.sock.recvfrom(ANSWER_MAX)
             except OSError:
                 break
-            if len(data) != ANSWER_SIZE or data[:3] != b"MS\x01":
+            try:
+                readings = parse(data)
+            except ValueError:          # UnicodeError is one too
                 continue
             if self.ip is None:
                 self.ip = sender[0]
@@ -104,24 +128,24 @@ class Stylus:
                 continue                # another board's
             self.heard_at = now
             self.answers += 1
-            flags, hours, wear = struct.unpack("<BHB", data[3:])
-            if flags & FLAG_READ:       # unread: the catalog failed or isn't read yet; the last reading stays
-                self.reading = (hours, wear) if flags & FLAG_MOUNTED else None
+            if readings is not None:    # unread: the catalog failed or isn't read yet; the last reading stays
+                self.readings = readings
                 self.read_at = now
                 new = True
         return new
 
-    def text(self, now):
-        """Line 2 for an input with a turntable, or None: no board, no stylus mounted, or the reading too old."""
-        if self.reading is None or not self._fresh(now):
+    def text(self, now, iid):
+        """Line 2 for this input, or None: no board, no stylus known on its turntable, or the reading too old."""
+        reading = self.readings.get(iid) or self.readings.get(ANY_INPUT)
+        if reading is None or not self._fresh(now):
             return None
-        return line(*self.reading)
+        return line(*reading)
 
     def status(self, now):
         def age(t):
             return None if t is None else time.ticks_diff(now, t)
-        return {"board": self.ip, "hours": self.reading[0] if self.reading else None,
-                "wear": self.reading[1] if self.reading else None, "line": self.text(now),
+        return {"board": self.ip,
+                "inputs": {i: {"hours": h, "wear": w, "line": self.text(now, i)} for i, (h, w) in self.readings.items()},
                 "last_answer_ms": age(self.heard_at), "last_reading_ms": age(self.read_at),
                 "answers": self.answers, "found": self.found}
 

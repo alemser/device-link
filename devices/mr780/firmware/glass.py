@@ -16,8 +16,8 @@ before the first frame (captures, 2026-12-02), so the tube's start-up frames alw
 THE MIRROR. While the display is taken, the main board's frames reach nothing, so the Pico passes on what they say:
 line 1 as the owner named it (rewrite()), line 2 as it is, each only when it changes (the tube keeps what it was
 sent), and DIM's brightness frames. Line 2 left blank by the amp on an input with a turntable (PHONO, and those the
-owner chose) shows the stylus's wear instead, while the Oceano board has one (stylus.py, stylus_line()); whatever
-the amp puts there (the volume, Mute On) still wins. Any other frame (seen only at power-on so far) gives the display back at once:
+owner chose) shows the wear of that turntable's stylus instead, while the Oceano board has one (stylus.py,
+stylus_input()); whatever the amp puts there (the volume, Mute On) still wins. Any other frame (seen only at power-on so far) gives the display back at once:
 the Pico doesn't pass on what it doesn't know. Each send is read back from the writer's own pins; a mismatch gives
 the display back and stops the mirror until the Pico restarts.
 
@@ -104,15 +104,13 @@ def rewrite(text, names, welcome):
     return centred(name)
 
 
-def stylus_line(main, turntables, text):
-    """Line 2 with the stylus's wear (text, from stylus.py) when line 1 names an input with a turntable and the amp
-    left line 2 blank; otherwise line 2 as the amp has it."""
-    if text is None or main[1].strip():
-        return main[1]
+def stylus_input(main, turntables):
+    """The input whose stylus line 2 has room for: line 1 names it, a turntable plays into it and the amp left line 2
+    blank. Otherwise None: line 2 stays as the amp has it."""
+    if main[1].strip():
+        return None
     iid = input_shown(main[0])
-    if iid != "phono" and iid not in turntables:
-        return main[1]
-    return (text + " " * COLUMNS)[:COLUMNS]
+    return iid if iid == "phono" or iid in turntables else None
 
 
 def _keeper():
@@ -353,7 +351,8 @@ class Glass:
         if not self.mirror or self.stopped:
             return list(main), False
         first = rewrite(main[0], self.names, self.welcome)
-        second = stylus_line(main, self.turntables, self.stylus.text(now) if self.stylus is not None else None)
+        iid = stylus_input(main, self.turntables) if self.stylus is not None else None
+        second = (self.stylus.text(now, iid) if iid else None) or main[1]
         return [first, second], first != main[0] or second != main[1]
 
     def _expire(self, now):

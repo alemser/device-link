@@ -1,0 +1,68 @@
+{
+ "items": [
+  {
+   "id": "amplifier",
+   "label": "Magnat MR 780",
+   "physical_format": "unspecified"
+  },
+  {
+   "id": "devicelink_cds300_d85e",
+   "label": "Yamaha CD-S300",
+   "physical_format": "cd",
+   "input_ids": [
+    "cd"
+   ],
+   "inputs_by_profile": {
+    "devicelink_mr780_d8a4": [
+     "cd"
+    ],
+    "devicelink_sp103_d4fe": [
+     "cd"
+    ],
+    "magnat_mr780": [
+     "cd"
+    ]
+   }
+  },
+  {
+   "id": "devicelink_kx393_d7a2",
+   "label": "Yamaha KX-393",
+   "physical_format": "tape",
+   "input_ids": [
+    "tape"
+   ],
+   "inputs_by_profile": {
+    "devicelink_mr780_d8a4": [
+     "tape"
+    ],
+    "devicelink_sp103_d4fe": []
+   }
+  },
+  {
+   "id": "devicelink_sl3_a81b",
+   "label": "Technics SL-3",
+   "physical_format": "vinyl",
+   "input_ids": [
+    "phono"
+   ],
+   "inputs_by_profile": {
+    "devicelink_mr780_d8a4": [
+     "phono"
+    ]
+   }
+  },
+  {
+   "id": "rega_plana_2",
+   "label": "Rega Plana 2",
+   "physical_format": "vinyl",
+   "input_ids": [
+    "aux1"
+   ],
+   "inputs_by_profile": {
+    "devicelink_mr780_d8a4": [
+     "aux1"
+    ]
+   }
+  }
+ ]
+}

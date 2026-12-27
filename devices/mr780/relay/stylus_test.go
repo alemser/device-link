@@ -49,32 +49,32 @@ func catalogServer(t *testing.T, body *string, calls *int) *httptest.Server {
 
 func TestStylusFetch(t *testing.T) {
 	body, calls := `{"active":true,"metrics":{"stylus_hours_total":135.74,"wear_percent":13.57,"state":"healthy"}}`, 0
-	s := newStylus(catalogServer(t, &body, &calls).URL)
-	r, err := s.fetch()
+	s := newCatalog(catalogServer(t, &body, &calls).URL)
+	r, err := s.stylus()
 	if err != nil || r != (stylusReading{read: true, mounted: true, hours: 136, wear: 14}) {
 		t.Fatalf("%+v %v", r, err)
 	}
 	body = `{"active":false,"metrics":{"stylus_hours_total":0,"wear_percent":0}}`
-	if r, err = s.fetch(); err != nil || r != (stylusReading{read: true}) {
+	if r, err = s.stylus(); err != nil || r != (stylusReading{read: true}) {
 		t.Fatalf("no stylus: %+v %v", r, err)
 	}
 	body = ""
-	if _, err = s.fetch(); err == nil {
+	if _, err = s.stylus(); err == nil {
 		t.Fatal("a failed catalog read without an error")
 	}
 }
 
 func TestStylusAskedRefreshes(t *testing.T) {
 	body, calls := `{"active":true,"metrics":{"stylus_hours_total":10,"wear_percent":1}}`, 0
-	s := newStylus(catalogServer(t, &body, &calls).URL)
+	s := newCached(newCatalog(catalogServer(t, &body, &calls).URL).stylus)
 	go s.refresh()
-	if p := s.asked(time.Now()); p[3] != 0 {
+	if p := s.asked(time.Now()).packet(); p[3] != 0 {
 		t.Fatalf("first answer before any read: % x", p)
 	}
 	deadline := time.Now().Add(2 * time.Second)
 	var p []byte
 	for time.Now().Before(deadline) {
-		if p = s.asked(time.Now()); p[3] == stylusRead|stylusMounted {
+		if p = s.asked(time.Now()).packet(); p[3] == stylusRead|stylusMounted {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)

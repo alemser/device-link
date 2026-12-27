@@ -190,7 +190,7 @@ def _glass(writer):
     g.levels = Levels(Live(), _broadcast)
     g.levels.want(g.vu["on"])
     from stylus import Stylus
-    g.stylus = Stylus(_broadcast)       # the wear on line 2 of the inputs with a turntable
+    g.stylus = Stylus(lambda: net.name, _broadcast)     # the wear on line 2 of the inputs with a turntable
     g.turntables = tuple(settings.cfg["turntables"])
     g.quiet(glass_mod.BOOT_QUIET_MS)    # no meters while the Wi-Fi joins and an update confirms
     state.display.on_frame = g.on_frame

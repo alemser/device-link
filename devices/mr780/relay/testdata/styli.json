@@ -1,0 +1,70 @@
+{
+ "styli": [
+  {
+   "profile": {
+    "id": 3,
+    "brand": "Technics",
+    "model": "P24",
+    "stylus_profile": "Eliptical",
+    "lifetime_hours": 300,
+    "initial_used_hours": 0,
+    "installed_at": "2026-12-26T23:54:50.389640888Z",
+    "is_custom": true,
+    "state": "mounted"
+   },
+   "metrics": {
+    "vinyl_hours_since_install": 1.87,
+    "stylus_hours_total": 1.87,
+    "remaining_hours": 298.13,
+    "wear_percent": 0.62,
+    "state": "healthy"
+   },
+   "inferred_vinyl_hours": 0.65,
+   "mounts": [
+    {
+     "id": 5,
+     "turntable_id": "devicelink_sl3_a81b",
+     "mounted_at": "2026-12-27T10:40:00Z",
+     "vinyl_hours": 1.87
+    }
+   ]
+  },
+  {
+   "profile": {
+    "id": 1,
+    "catalog_id": 10,
+    "brand": "Ortofon",
+    "model": "2M Bronze",
+    "stylus_profile": "Fine Line",
+    "lifetime_hours": 1000,
+    "initial_used_hours": 120,
+    "installed_at": "2026-11-07T14:40:06.644256996Z",
+    "is_custom": false,
+    "state": "mounted"
+   },
+   "metrics": {
+    "vinyl_hours_since_install": 15.87,
+    "stylus_hours_total": 135.87,
+    "remaining_hours": 864.13,
+    "wear_percent": 13.59,
+    "state": "healthy"
+   },
+   "inferred_vinyl_hours": 0.02,
+   "mounts": [
+    {
+     "id": 4,
+     "turntable_id": "rega_plana_2",
+     "mounted_at": "2026-12-27T10:40:00Z",
+     "vinyl_hours": 0.02
+    },
+    {
+     "id": 1,
+     "turntable_id": "rega_plana_2",
+     "mounted_at": "2026-11-07T14:40:06.644256996Z",
+     "unmounted_at": "2026-12-27T10:40:00Z",
+     "vinyl_hours": 15.86
+    }
+   ]
+  }
+ ]
+}

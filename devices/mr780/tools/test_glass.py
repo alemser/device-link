@@ -663,17 +663,17 @@ async def run():
     g.vu = {"on": False, "model": "a1"}
     # The stylus's wear (stylus.py): on PHONO and the inputs the owner chose, on line 2 while the amp leaves it
     # blank; the amp's own line 2 (the volume) wins; nothing without a reading.
-    wear = ["Stylus  136h 14%"]
-    g.stylus = types.SimpleNamespace(text=lambda now: wear[0], status=lambda now: {})
+    wear = {"phono": "Stylus     2h 1%", "dvd": "Stylus  136h 14%"}
+    g.stylus = types.SimpleNamespace(text=lambda now, iid: wear.get(iid), status=lambda now: {})
     main("     PHONO      ")
     await steps(2)
-    assert g.taken and lines_sent() == [(0, "     PHONO      "), (1, "Stylus  136h 14%")], lines_sent()
+    assert g.taken and lines_sent() == [(0, "     PHONO      "), (1, "Stylus     2h 1%")], lines_sent()
     main("     PHONO      ", "   Volume  -30dB")
     await steps()
     assert lines_sent() == [(1, "   Volume  -30dB")], "the amp's line 2 wins"
     main("     PHONO      ")
     await steps()
-    assert lines_sent() == [(1, "Stylus  136h 14%")], "back once the amp blanks it"
+    assert lines_sent() == [(1, "Stylus     2h 1%")], "back once the amp blanks it"
     main("      DVD       ")
     for _ in bounded():
         if not g.taken:
@@ -683,7 +683,13 @@ async def run():
     g.turntables = ("dvd",)
     await steps(2)
     assert g.taken and g.shown() == ["      DVD       ", "Stylus  136h 14%"]
-    wear[0] = None                                     # no board, no stylus mounted, or the reading too old
+    main("     PHONO      ")
+    await steps()
+    assert g.shown() == ["     PHONO      ", "Stylus     2h 1%"], "the other turntable's stylus with the input"
+    main("      DVD       ")
+    await steps()
+    lines_sent()
+    wear.clear()                                       # no board, no stylus known there, or the reading too old
     await steps()
     assert lines_sent() == [(1, " " * 16)]
     for _ in bounded():
@@ -718,16 +724,13 @@ assert glass.rewrite("Onic 80s        ", names, "") == "Onic 80s        "
 assert glass.rewrite(" MAGNAT  MR780  ", names, "") == " MAGNAT  MR780  "
 assert glass.rewrite("    STANDBY     ", names, "Hi") == "    STANDBY     "
 
-# stylus_line(): PHONO always, the chosen inputs, the selector open, never over the amp's own line 2
-W = "Stylus  136h 14%"
-assert glass.stylus_line(["     PHONO      ", " " * 16], (), W) == W
-assert glass.stylus_line(["<    PHONO     >", " " * 16], (), W) == W
-assert glass.stylus_line(["     AUX 1      ", " " * 16], ("aux1",), W) == W
-assert glass.stylus_line(["     AUX 1      ", " " * 16], (), W) == " " * 16
-assert glass.stylus_line(["     PHONO      ", "    Mute On     "], (), W) == "    Mute On     "
-assert glass.stylus_line(["     PHONO      ", " " * 16], (), None) == " " * 16
-assert glass.stylus_line([" MAGNAT  MR780  ", " " * 16], ("aux1",), W) == " " * 16
-assert glass.stylus_line(["FM    100.75MHz ", " " * 16], ("aux1",), W) == " " * 16
+# stylus_input(): PHONO always, the chosen inputs, the selector open, never over the amp's own line 2
+for line1, line2, turntables, iid in (
+        ("     PHONO      ", "", (), "phono"), ("<    PHONO     >", "", (), "phono"),
+        ("     AUX 1      ", "", ("aux1",), "aux1"), ("     AUX 1      ", "", (), None),
+        ("     PHONO      ", "    Mute On     ", (), None), (" MAGNAT  MR780  ", "", ("aux1",), None),
+        ("FM    100.75MHz ", "", ("aux1",), None)):
+    assert glass.stylus_input([line1, line2 or " " * 16], turntables) == iid, (line1, line2, turntables)
 
 # SAFETY: the program never sets S, has no other way to the pins, and no interrupt is turned off
 src = open(os.path.join(FW, "glass.py")).read()
