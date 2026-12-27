@@ -12,7 +12,7 @@ SAFETY: there is no resistor in these wires, so the pins are inputs with no pull
 this file may call Pin.init(Pin.OUT) or value(x) on them.
 
 The RP2350's pads leak while their input buffer is on (erratum RP2350-E9), enough to hold the capstan motor's driver
-on. So the three level pins keep their input buffer OFF except for the instant of each reading (listen()).
+on. So the three level pins keep their input buffer OFF except for the instant of each reading (pads.py).
 
 KEY1 (GP7, panel.py) is read here too: low while the bridge isn't pressing it is a key on the deck's panel.
 """
@@ -20,31 +20,15 @@ KEY1 (GP7, panel.py) is read here too: low while the bridge isn't pressing it is
 import time
 import asyncio
 
-from machine import Pin, mem32
+from machine import Pin
 
 from deck import TICK_MS
+from pads import level
 
 PINS = (("motor", 8), ("bias", 10), ("rec_pb", 12))
 REEL_PIN = 13
 SAMPLE_MS = 50
 LOG = 40                        # changes kept for /lines
-
-
-PADS_BANK0 = 0x40038000         # RP2350; pad n at +4 + 4n; +0x2000 sets bits, +0x3000 clears them
-PAD_IE = 0x40                   # the pad's input buffer
-
-
-def listen(n, on):
-    """Switches GPIO n's input buffer on or off, leaving the rest of the pad as it is."""
-    mem32[PADS_BANK0 + 4 + 4 * n + (0x2000 if on else 0x3000)] = PAD_IE
-
-
-def level(pin, n):
-    listen(n, True)
-    v = pin.value()
-    v = pin.value()             # the input passes a two-stage synchroniser: the second reading is the settled one
-    listen(n, False)
-    return v
 
 
 class Lines:
