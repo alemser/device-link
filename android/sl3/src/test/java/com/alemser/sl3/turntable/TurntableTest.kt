@@ -107,6 +107,7 @@ class TurntableTest {
             words(state("""{"transport": "playing", "record": {"on": true, "size_cm": 17}, "speed_rpm": 45, "repeat": true}"""), feed))
         assertEquals("Stylus up" to "33⅓ rpm", words(state("""{"transport": "paused", "speed_rpm": 33}"""), feed))
         assertEquals("Off" to "or out of reach", words(null, Feed.Lost("no route")))
+        assertEquals("Connecting" to null, words(null, Feed.Connecting))
         assertNull(words(state("""{"transport": "returning"}"""), feed).second)
     }
 
@@ -125,7 +126,6 @@ class TurntableTest {
         fun keys(file: String) = Keys(Wire.decodeFromString<Description>(checkNotNull(javaClass.getResource(file)).readText()))
         val wired = keys("/sl3-device.json")
         for (key in SAID.keys + SEARCH_END) assertTrue(key, wired.has(key))
-        for (key in SAID.keys + SEARCH_END) assertTrue(key, Demo.KEYS.has(key))
         assertFalse(keys("/sl3-today-device.json").has("play"))
     }
 }

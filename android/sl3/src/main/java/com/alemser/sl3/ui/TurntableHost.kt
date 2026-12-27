@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -41,13 +42,16 @@ import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
 import com.alemser.amplink.core.LocalNetwork
+import com.alemser.amplink.core.OceanoFinder
 import com.alemser.amplink.core.discover
+import com.alemser.sl3.R
 import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Keys
 import com.alemser.sl3.turntable.Listening
 import com.alemser.sl3.turntable.MODEL
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.Seeker
+import com.alemser.sl3.turntable.hearing
 import com.alemser.sl3.turntable.turntableState
 import kotlinx.coroutines.delay
 import java.io.IOException
@@ -57,7 +61,7 @@ import java.io.IOException
  * the bridge's `/events` open, and only while the app is on show (docs/contract-v2.md, "For the app").
  */
 @Composable
-fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listening?, onAmp: (String) -> Unit, onLookAgain: () -> Unit) {
+fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listening, finder: OceanoFinder, onAmp: (String) -> Unit, onLookAgain: () -> Unit) {
     val client = remember(host) { BridgeClient(host) }
     var description by remember(client) { mutableStateOf<Description?>(null) }
     var error by remember(client) { mutableStateOf<String?>(null) }
@@ -77,14 +81,14 @@ fun TurntableHost(host: String, way: Way?, own: AppUpdates?, listening: Listenin
     if (found == null) {
         Off(host, error, way, onLookAgain, own)
     } else {
-        Live(client, remember(found) { Keys(found) }, found, way, own, listening, onAmp)
+        Live(client, remember(found) { Keys(found) }, found, way, own, listening, finder, onAmp)
     }
 }
 
 @Composable
 private fun Live(
-    client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?, listening: Listening?,
-    onAmp: (String) -> Unit,
+    client: BridgeClient, keys: Keys, description: Description, way: Way?, own: AppUpdates?, listening: Listening,
+    finder: OceanoFinder, onAmp: (String) -> Unit,
 ) {
     val stream = remember(client) { client.feed() }
     val feed by stream.collectAsStateWithLifecycle(Feed.Connecting)
@@ -99,12 +103,16 @@ private fun Live(
     val gate = remember(client) { AmpGate(description.name, { discover(open = local::wifiSocket) }) }
     val shown = LocalLifecycleOwner.current
     LaunchedEffect(gate, shown) { shown.repeatOnLifecycle(Lifecycle.State.STARTED) { gate.amp()?.let { onAmp(it.model) } } }
-    // What the provider hears is this turntable's record only while its platter turns: the Oceano hears the CD too.
+    // The Oceano hears the whole system: it is looked for and asked only while this turntable plays.
+    val hearing = hearing(state)
+    LaunchedEffect(listening, finder, hearing, shown) {
+        shown.repeatOnLifecycle(Lifecycle.State.STARTED) { listening.follow(hearing, finder::watch) }
+    }
     val seeker = remember(client) { Seeker() }
     TurntableScreen(
         keys, state, feed, remote, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), way, updates, own,
-        playing = listening?.live()?.takeIf { state?.turning == true }, seeker = seeker,
-        provider = PROVIDER.takeIf { listening?.answer != null }, idle = listening?.answer?.says,
+        playing = listening.live(), seeker = seeker,
+        provider = PROVIDER.takeIf { listening.answer != null }, idle = listening.answer?.says,
     )
 }
 
@@ -122,10 +130,10 @@ fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit, own: A
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Plinth(null, if (error == null) "SL-3" else "Off", if (error == null) "opening" else null, Modifier.fillMaxWidth(0.82f), powered = false)
+            Plinth(null, if (error == null) "Opening" else "Off", null, Modifier.fillMaxWidth(0.82f), powered = false)
             Spacer(Modifier.height(26.dp))
             if (error == null) {
-                Print("Opening the turntable at $host", color = Panel.PrintDim)
+                Print("${stringResource(R.string.app_name)}, at $host", color = Panel.PrintDim)
             } else {
                 Text("The turntable is switched off.", style = body(Panel.Print, 15), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
@@ -141,17 +149,17 @@ fun Off(host: String, error: String?, way: Way?, onLookAgain: () -> Unit, own: A
 
 /**
  * The first time: the app asks the Wi-Fi who is a DeviceLink bridge until an SL-3 answers (docs/contract-v2.md,
- * Discovery), or takes an address typed in. With no turntable to find, [onDemo] opens the one inside the app.
+ * Discovery), or takes an address typed in.
  */
 @Composable
-fun FindScreen(local: LocalNetwork, own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
+fun FindScreen(local: LocalNetwork, own: AppUpdates?, onFound: (String) -> Unit) {
     LaunchedEffect(Unit) { onFound(find(local)) }
-    FindPage(own, onFound, onDemo)
+    FindPage(own, onFound)
 }
 
 /** The search's page, which asks the Wi-Fi nothing itself. */
 @Composable
-fun FindPage(own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
+fun FindPage(own: AppUpdates?, onFound: (String) -> Unit) {
     var address by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp),
@@ -159,9 +167,9 @@ fun FindPage(own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         UpdateStrip(own)
-        Plinth(null, "SL-3", "looking", Modifier.fillMaxWidth(0.82f), powered = false)
+        Plinth(null, "Looking", null, Modifier.fillMaxWidth(0.82f), powered = false)
         Spacer(Modifier.height(26.dp))
-        Print("Looking for the turntable on this Wi-Fi", color = Panel.PrintDim)
+        Print("Looking for the ${stringResource(R.string.app_name)}", color = Panel.PrintDim)
         Spacer(Modifier.height(32.dp))
         OutlinedTextField(
             value = address,
@@ -182,14 +190,12 @@ fun FindPage(own: AppUpdates?, onFound: (String) -> Unit, onDemo: () -> Unit) {
         Text("The turntable must be switched on, its bridge on the same Wi-Fi as this phone.",
             style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
-        Chip("See a demo", true, onClick = onDemo)
-        Spacer(Modifier.height(20.dp))
         Print(APP_VERSION, size = 9.sp, color = Panel.PrintOff)
     }
 }
 
-/** Asks the Wi-Fi who is a DeviceLink bridge, again and again with [rest] between, until an SL-3 answers: its address. */
-suspend fun find(local: LocalNetwork, rest: Long = RETRY_MS): String {
+/** Asks the Wi-Fi who is a DeviceLink bridge, again and again, until an SL-3 answers: its address. */
+private suspend fun find(local: LocalNetwork): String {
     while (true) {
         val found = try {
             discover(open = local::wifiSocket).firstOrNull { it.model == MODEL }
@@ -197,7 +203,7 @@ suspend fun find(local: LocalNetwork, rest: Long = RETRY_MS): String {
             null
         }
         if (found != null) return found.ip
-        delay(rest)
+        delay(RETRY_MS)
     }
 }
 

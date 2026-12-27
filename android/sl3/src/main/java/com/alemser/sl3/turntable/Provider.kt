@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.looksLikeOceano
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -34,7 +36,8 @@ import kotlin.coroutines.resumeWithException
  *   `duration_ms`, `track_id`), or `{}` when it has none. A route of the Oceano's own services: it may change.
  *
  * The Oceano names a track some seconds after it starts, and listens to everything the amplifier plays: a CD or a
- * tape shows here too, and is told apart by `media_format`.
+ * tape shows here too, and is told apart by `media_format`. So it is asked only while the turntable plays ([hearing]):
+ * then what the room hears is most likely this turntable.
  */
 data class Answer(
     /** The record that is playing; null when nothing plays, or what plays is not a record. */
@@ -193,14 +196,36 @@ internal suspend fun OkHttpClient.get(url: String): String = suspendCancellableC
     })
 }
 
+/** What to do about the provider, by what the turntable is doing. */
+enum class Hearing {
+    /** The stylus is down: ask who is playing. */
+    ASK,
+
+    /** The stylus is up or the arm on its way, the same record on the platter: ask nothing, keep what was said. */
+    KEEP,
+
+    /** At rest, switched off or not known: ask nothing, and what was said is of a record that may be gone. */
+    FORGET,
+}
+
+fun hearing(state: TurntableState?): Hearing = when {
+    state?.transport == PLAYING -> Hearing.ASK
+    state?.turning == true -> Hearing.KEEP
+    else -> Hearing.FORGET
+}
+
 /**
  * The Oceanos found on the Wi-Fi, and what they last said. A home may have more than one board: the one that names a
  * record is heard, else the first that answers. [saved] and [save] keep the addresses between runs, so the app does
  * not wait for the Wi-Fi's announcements every time; one that stops answering is dropped, and found again by its
- * announcement if it is still there under another address. Asked every few seconds for as long as [run] is
- * collected: while the app is on show.
+ * announcement if it is still there under another address. Looked for and asked only while [follow] is told to.
  */
-class Listening(saved: List<String>, private val save: (List<String>) -> Unit, private val open: (String) -> OceanoProvider = { OceanoProvider(it) }) {
+class Listening(
+    saved: List<String>,
+    private val save: (List<String>) -> Unit,
+    private val open: (String) -> OceanoProvider = { OceanoProvider(it) },
+    private val now: () -> Long = { System.nanoTime() / 1_000_000 },
+) {
     private val providers = LinkedHashMap<String, OceanoProvider>().apply { saved.forEach { put(it, open(it)) } }
     private val misses = HashMap<String, Int>()
     private val said = HashMap<String, Answer>()
@@ -214,6 +239,12 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
     /** When [answer] was heard, on the phone's running clock, in milliseconds: its place in the track is from then. */
     var heardMs by mutableStateOf(0L)
         private set
+
+    /** Since when nobody is asked, on the same clock: the music stands still with the stylus up. Null while asking. */
+    private var heldMs by mutableStateOf<Long?>(null)
+
+    /** How long the music has gone on since [answer] was heard, in milliseconds. */
+    val sinceMs: Long get() = (heldMs ?: now()) - heardMs
 
     val addresses: List<String> get() = providers.keys.toList()
 
@@ -246,22 +277,34 @@ class Listening(saved: List<String>, private val save: (List<String>) -> Unit, p
             }
         }
         val heard = providers.keys.firstOrNull { said[it]?.playing != null } ?: providers.keys.firstOrNull { it in said }
-        if (heard == null || heard in fresh) heardMs = System.nanoTime() / 1_000_000
+        if (heard == null || heard in fresh) heardMs = now()
         answer = heard?.let(said::get)
         from = heard
     }
 
-    suspend fun run(): Nothing {
-        while (true) {
-            ask()
-            delay(EVERY_MS)
+    /** Does what [hearing] says until cancelled. [watch] looks for Oceanos and calls back with each one's address. */
+    suspend fun follow(hearing: Hearing, watch: suspend ((String) -> Unit) -> Unit) {
+        when (hearing) {
+            Hearing.ASK -> try {
+                heldMs?.let { heardMs += now() - it }
+                heldMs = null
+                coroutineScope {
+                    launch { watch(::found) }
+                    while (true) {
+                        ask()
+                        delay(EVERY_MS)
+                    }
+                }
+            } finally {
+                heldMs = now()
+            }
+            Hearing.KEEP -> Unit
+            Hearing.FORGET -> {
+                said.clear()
+                answer = null
+                from = null
+            }
         }
-    }
-
-    /** For the pictures: as if the Oceano at [base] had said [told]. */
-    internal fun preset(base: String, told: Answer) {
-        from = base
-        answer = told
     }
 
     private companion object {

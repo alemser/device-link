@@ -14,8 +14,6 @@ class TracksTest {
     fun aSideKnowsWhenItsTracksBegin() {
         assertEquals(listOf(0, 200, 500), side.starts)
         assertEquals(1200, side.durationS)
-        assertEquals(1, side.trackAt(250f))
-        assertEquals(2, side.trackAt(500f))
         assertEquals(450f, Playing(album, 0, 1, 250f).sideS)
     }
 

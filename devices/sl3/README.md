@@ -15,17 +15,17 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | A Pico 2 W inside | In, on the floor right of the spindle, all its wires soldered (`docs/plan.md`, "The wiring") |
 | Its power | A phone charger for now, on first and off last; a regulator of its own is proposed (`docs/plan.md`, "Open decisions") |
 | Know the state | Works (2026-12-27, `docs/measurements.md`); a 17 cm record and an empty platter not tried yet |
-| Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed. Not yet tried from the app |
+| Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed; from the app too, on the owner's phone |
 | Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
 | Easy to undo | Wires on existing joints, nothing removed |
-| The arm sent to a track | In the app and its demo; the bridge's part waits for the arm's millimetres per pulse |
+| The arm sent to a track | In the app; the bridge's part waits for the arm's millimetres per pulse |
 
-Next: the app on a phone, the listening test, and the arm's millimetres per pulse (`docs/plan.md`, step 6).
+Next: the listening test and the arm's millimetres per pulse (`docs/plan.md`, step 6).
 
 ## Its own app
 
-`android/sl3` is the SL-3's own app ("SL-3" on the phone), written **ahead of the bridge**, against
-`docs/plan.md`, "What the bridge publishes", and never yet run against the turntable. Where the other devices' apps are black front panels, this one is the silver
+`android/sl3` is the SL-3's own app ("Technics SL-3" on the phone), written against `docs/plan.md`, "What the bridge
+publishes", and working with the turntable since 2026-12-27. Where the other devices' apps are black front panels, this one is the silver
 turntable seen from above:
 
 - **The record** is there when the turntable's sensor finds one, at the size it measured, and turns at the speed in
@@ -45,28 +45,23 @@ turntable seen from above:
   hand and, held down, search until the finger is off; "Next" goes to whatever follows this track; the three stay on the
   page like the turntable's own keys, dimmed while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
   where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
-  is not written; until then a touch on a track and "Next" work in the demo only, whose record is its own.
+  is not written; until then the tracks only show and "Next" stays dimmed.
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
-  nothing to set, no screen for it. The record it names shows as a sleeve (cover, track, side, how far into it) over
+  nothing to set, no screen for it. It is looked for and asked only while the stylus is down on a record, when what
+  the speakers play is most likely this turntable. The record it names shows as a sleeve (cover, track, side, how far into it) over
   the side's tracks, with a lamp and "Oceano" beside the heading; without one the app is the same, less the record.
-  In the demo that record takes the place of the demo's made-up one.
+  With the stylus up the record stays as it was last heard; at rest it is forgotten.
 - **Switched off** is what the app shows when the bridge does not answer; it opens by itself when it does. A bridge that
   answers with the turntable's switch off says "Off, at its power switch".
-- **A demo**, from the page that looks for the turntable ("See a demo"): the app over an SL-3 inside it
-  (`turntable/Demo.kt`), for seeing it away from the turntable. Its keys do what the turntable's do, a side
-  lasts three minutes so that its end is seen (the screen stays on while the record turns), and a plate at the top
-  says it is a demo and changes what is on the platter. The app opens on it until it is left; when the real turntable answers on the Wi-Fi, the plate offers it.
 - **The amp and the turntable, one touch apart** (`android/core` `Siblings.kt`): the MR 780's phono input, linked to
   this turntable, opens this app; "‹ MR 780" goes back.
 - **Updates:** of itself (releases `app-sl3-<n>`, `python3 tools/publish_app.py --app sl3`) and of the bridge
-  (releases `sl3-<version>`). Its own update needs no turntable: the search, the demo and "switched off" offer it
-  too, so the app is brought up to date over the internet before the bridge exists.
+  (releases `sl3-<version>`). Its own update needs no turntable: the search and "switched off" offer it too.
 
 `android/gradlew -p android :sl3:testDebugUnitTest` draws its pages to `android/sl3/build/pictures/`, without a phone
 and without the turntable. On a phone it runs against `tools/simulator.py`, an SL-3 on the computer that serves what
 the bridge does (`python3 tools/simulator.py --port 8783 --fast 20`, then `adb reverse tcp:8783 tcp:8783` and
-`127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours,
-and the demo on the same phone (the keys, a whole side to its end, a single, an empty platter).
+`127.0.0.1:8783` typed into the app): tried that way on a Galaxy S26 on 2026-12-12, every key and the stylus's hours.
 The colours (a silver cabinet, red lamps) and the sizes in the drawing come from the manuals' photographs, to be
 checked against the turntable when it arrives.
 

@@ -252,7 +252,8 @@ internal object Covers {
 
 /**
  * The provider's record with its place moved on by the phone's clock between two answers, so that the time runs
- * instead of stepping every few seconds. It never runs past the track's end, nor far past the last answer.
+ * instead of stepping every few seconds, and stands still while the stylus is up. It never runs past the
+ * track's end, nor far past the last answer.
  */
 @Composable
 fun Listening.live(): Playing? {
@@ -264,7 +265,7 @@ fun Listening.live(): Playing? {
         val length = said.track?.let { said.tracks.getOrNull(it)?.durationS }?.toFloat()
         while (true) {
             delay(500)
-            val on = min((System.nanoTime() / 1_000_000 - heard) / 1000f, RUN_ON_S)
+            val on = min(sinceMs / 1000f, RUN_ON_S)
             value = said.copy(positionS = if (length != null) min(from + on, length) else from + on)
         }
     }.value

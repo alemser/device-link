@@ -336,7 +336,7 @@ What the bridge could add that the turntable lacks, noted on 2026-12-20 and not 
 (the bridge knows the radius the stylus went down at, and can send the arm there again when it comes home), a
 count of repeats, and a guard that ends a pause left with the platter turning (cueing, then stop).
 
-**Tracks: the arm sent to a place on the record** (asked for by the owner on 2026-12-12; in the app and its demo,
+**Tracks: the arm sent to a place on the record** (asked for by the owner on 2026-12-12; in the app,
 not in the firmware). A turntable has no "next track": what it has is the search (start held moves the arm towards
 the spindle, stop held away from it) and a count of where the arm is. Three parts, each knowing one thing:
 
@@ -352,15 +352,17 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   key (it is what the groove apps read), gives the track, `position_ms`, `duration_ms`, `media_format` and
   `track_position` ("A1": the side is its letter), and `playing_edition` once it has settled which pressing is on the
   platter; that pressing's track list is behind `GET /internal/v1/tracklists`, a route of the Oceano's own services
-  that may change (`{}` for a pressing with no list). The app asks every three seconds while it is on show.
-  **Nothing is set**: the app finds the Oceanos by itself (`turntable/Finder.kt`), the way the Groove app does:
+  that may change (`{}` for a pressing with no list). The app looks for it and asks, every three seconds,
+  **only while the turntable's `transport` is `playing`** and the app is on show (the owner's rule, 2026-12-27: then what the
+  speakers play is most likely the SL-3). With the stylus up it keeps the last answer; at rest it forgets it.
+  **Nothing is set**: the app finds the Oceanos by itself (`android/core`, `OceanoFinder.kt`), the way the Groove app does:
   each announces itself on the Wi-Fi as plain HTTP (`_http._tcp`), so whatever does is asked for `/status`, and what
   answers with `catalog_schema_version` is one. Their addresses are kept between runs and dropped after three
   missed answers. With more than one board, the one naming a record is heard. All that shows of it is a lamp and
   its name beside the record it names: the record's sleeve on a plate of the panel's silver (the cover, from `artwork_url`; the
   track, the side, a line that fills as it plays) and the side's tracks under it. Without an Oceano there is no
-  sleeve and no tracks, and the rest of the app is as it was. What the Oceano names counts as this turntable's record only while
-  its platter turns and the format is not a CD's or a tape's: the Oceano hears the whole system. It names a track
+  sleeve and no tracks, and the rest of the app is as it was. What the Oceano names counts as this turntable's record only
+  when the format is not a CD's or a tape's: the Oceano hears the whole system. It names a track
   some seconds after it starts (7 to about 20), and has to hear the music again after the arm moves.
 - **The app joins the two** (`android/sl3`, `turntable/Tracks.kt`). A track's beginning becomes a radius counted
   from where the stylus is now, by how many seconds of music lie between (what is left of this track, for "Next"),
@@ -368,17 +370,13 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   moments a minute apart (where the music was, from the provider, against where the stylus was, from the bridge);
   then it is the side's own. The arm is sent a little before the place (six seconds). With no track list the side is
   partial: only the track that plays (back to its beginning) and the next can be reached. Written, and tested
-  against the demo's record and against answers written from groove-catalog's types.
+  against answers written from groove-catalog's types.
 
 Tried on 2026-12-12 on a Galaxy S26: the app found both boards of the house by itself within twelve seconds of
 opening. On 2026-12-13, with a record playing on the owner's turntable, the app showed what the Oceano named, and
 the board's answers were captured: `playing_edition`, the pressing's eight tracks on sides A and B with their
 lengths, and a cover. Those answers are now a test (`ProviderTest`, "a record as the board said it"). The sleeve
 drawn from them has been seen only in the app's pictures, with a made-up record, not yet on a phone.
-
-**In the demo** a record the Oceano names is lent to the demo's turntable in place of its made-up one: with the
-demo's arm on its rest the page shows what the house is hearing; once the demo's stylus is down, the place in the
-record is the demo's own, and touching a track moves the demo's arm, not the music in the room.
 
 How close it lands is not known and cannot be before the turntable is here. On an LP a millimetre is about a quarter
 of a minute of music, a loud passage is cut wider than a quiet one, and the gap between two tracks is narrower than

@@ -2,7 +2,12 @@ package com.alemser.sl3.turntable
 
 import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.looksLikeOceano
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -191,6 +196,46 @@ class ProviderTest {
         assertEquals(listOf("Standing On The Corner Of The Third World", "Swords And Knives", "Year Of The Knife", "Famous Last Words"), playing.tracks.map { it.title })
         assertEquals(333 + 187.364f, playing.sideS!!, 0.01f)
         assertEquals(1399, playing.album.sides[1].durationS)
+    }
+
+    /** The Oceano hears the whole system: only with this turntable's stylus down is what it names this record. */
+    @Test
+    fun theOceanoIsAskedOnlyWhileTheTurntablePlays() {
+        assertEquals(Hearing.ASK, hearing(TurntableState(power = "on", transport = PLAYING)))
+        for (up in listOf(STARTING, PAUSED, SEARCHING, RETURNING)) assertEquals(up, Hearing.KEEP, hearing(TurntableState(transport = up)))
+        for (still in listOf(null, TurntableState(), TurntableState(transport = STOPPED), TurntableState(power = STANDBY)))
+            assertEquals("$still", Hearing.FORGET, hearing(still))
+    }
+
+    @Test
+    fun aRecordIsKeptWithTheStylusUpAndForgottenAtRest() = runBlocking {
+        MockWebServer().use { board ->
+            board.dispatcher = answering(vinyl)
+            var clock = 1_000L
+            var watches = 0
+            val listening = Listening(listOf(board.base()), {}, now = { clock })
+            suspend fun follow(hearing: Hearing) = listening.follow(hearing) { watches++ }
+
+            follow(Hearing.FORGET)
+            follow(Hearing.KEEP)
+            assertEquals(0, board.requestCount)             // nothing asked, nothing looked for
+            assertEquals(0, watches)
+
+            val playing = launch { follow(Hearing.ASK) }
+            withTimeout(5_000) { while (listening.answer == null) delay(5) }
+            clock += 2_000
+            playing.cancelAndJoin()                         // the stylus goes up, two seconds later
+            val asked = board.requestCount
+            assertEquals(1, watches)
+            follow(Hearing.KEEP)
+            clock += 60_000
+            assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
+            assertEquals(2_000L, listening.sinceMs)         // the music stands still meanwhile
+
+            follow(Hearing.FORGET)
+            assertNull(listening.answer)
+            assertEquals(asked, board.requestCount)
+        }
     }
 
     private fun MockWebServer.base() = url("/").toString().trimEnd('/')

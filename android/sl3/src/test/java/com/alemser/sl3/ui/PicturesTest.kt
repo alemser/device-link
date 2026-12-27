@@ -25,10 +25,10 @@ import com.alemser.sl3.R
 import com.alemser.sl3.turntable.Album
 import com.alemser.sl3.turntable.Keys
 import com.alemser.sl3.turntable.Playing
+import com.alemser.sl3.turntable.Seeker
 import com.alemser.sl3.turntable.Side
 import com.alemser.sl3.turntable.Track
 import com.alemser.sl3.turntable.BridgeLink
-import com.alemser.sl3.turntable.Demo
 import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.turntableState
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -53,7 +53,8 @@ class PicturesTest {
     /** The bridge with every wire in (devices/sl3/docs/plan.md, "What the bridge publishes"). */
     private val wired = keys("/sl3-device.json")
 
-    private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null, pressing: Keys = wired, stylusEditor: String? = null) {
+    private fun picture(name: String, state: String?, sent: String? = null, way: Way? = null, pressing: Keys = wired, stylusEditor: String? = null,
+        playing: Playing? = null, idle: String? = null) {
         val feed = state?.let { Feed.Live(Wire.parseToJsonElement(it) as JsonObject) } ?: Feed.Lost("no route to host")
         compose.mainClock.autoAdvance = false       // the record turns for ever while a side plays
         compose.setContent {
@@ -61,7 +62,8 @@ class PicturesTest {
                 Faceplate(Modifier.fillMaxSize()) {
                     val remote = Remote(BridgeLink(BridgeClient("127.0.0.1:9")), rememberCoroutineScope())
                     if (sent != null) remote.preset(sent, 1_765_140_000_000)
-                    TurntableScreen(pressing, (feed as? Feed.Live)?.state?.let(::turntableState), feed, remote, way = way, stylusEditor = stylusEditor)
+                    TurntableScreen(pressing, (feed as? Feed.Live)?.state?.let(::turntableState), feed, remote, way = way, stylusEditor = stylusEditor,
+                        playing = playing, seeker = Seeker(), provider = PROVIDER.takeIf { idle != null }, idle = idle)
                 }
             }
         }
@@ -90,7 +92,7 @@ class PicturesTest {
             "media": {"elapsed_s": 462}, "stylus": {"down_s": 476640, "total_s": 512000}}""",
         sent = "play", way = Way("MR 780", back = true) {})
 
-    /** The search, with its way into the demo, the day a newer app is on GitHub: offered with no turntable at all. */
+    /** The search, the day a newer app is on GitHub: offered with no turntable at all. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
     fun find() {
@@ -98,48 +100,33 @@ class PicturesTest {
             TurntableTheme {
                 Faceplate(Modifier.fillMaxSize()) {
                     val own = AppUpdates(rememberCoroutineScope()).apply { preset(AppRelease(999, "https://example.invalid/sl3-999.apk", "")) }
-                    FindPage(own, onFound = {}, onDemo = {})
+                    FindPage(own, onFound = {})
                 }
             }
         }
         compose.onRoot().captureRoboImage("build/pictures/find.png")
     }
 
-    /** The demo, a minute into a side, on the narrower phone: its plate must fit there too. */
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
-    fun demo() = demoPicture("demo", found = false) { key("play"); repeat(630) { tick(100) } }
-
-    /** The demo's record named, its third track playing: a tall page, to see the tracks and the arm's steps whole. */
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h1100dp-480dpi")
-    fun tracks() = demoPicture("demo-tracks", found = false) { key("play"); repeat(1000) { tick(100) } }
-
-    /** The demo at rest with a single on the platter, the day the real turntable answers. */
-    @Test
-    fun demoFound() = demoPicture("demo-found", found = true) { place(17) }
-
-    /**
-     * The demo at rest in a house where a record plays and an Oceano names it: the record's sleeve and its side, the
-     * track the house hears with its lamp. The record and its cover are made up.
-     */
+    /** A side playing and an Oceano naming it: the sleeve, the side's tracks, the one under the stylus lit. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h1300dp-480dpi")
-    fun record() = demoPicture("demo-record", found = false, real = Playing(sleeved(), side = 1, track = 1, positionS = 52f), provider = "Oceano") {}
+    fun record() = picture("turntable-record", """{"power": "on", "transport": "playing", "record": {"on": true, "size_cm": 30}, "speed_rpm": 33,
+        "speed_select": "auto", "repeat": false, "media": {"elapsed_s": 385}, "stylus": {"down_s": 4200, "total_s": 4200}}""",
+        way = Way("MR 780", back = true) {}, playing = Playing(sleeved(), side = 1, track = 1, positionS = 52f), idle = "")
 
-    /** The same record lent to the demo and played there: the place in it is the demo's stylus, the tracks can be touched. */
+    /** The same with a bridge that sends the arm to a place: the tracks and "Next" can be touched. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h1300dp-480dpi")
-    fun recordPlayed() = sleeved().let { album ->
-        demoPicture("demo-record-played", found = false, real = Playing(album, side = 1, track = 1, positionS = 52f), provider = "Oceano") {
-            lend(album, 1); key("play"); repeat(400) { tick(100) }
-        }
-    }
+    fun recordSeek() = picture("turntable-record-seek", """{"power": "on", "transport": "playing", "record": {"on": true, "size_cm": 30}, "speed_rpm": 33,
+        "speed_select": "auto", "repeat": false, "media": {"elapsed_s": 385}, "arm": {"radius_mm": 121.5, "seek": true}, "stylus": {"down_s": 4200, "total_s": 4200}}""",
+        playing = Playing(sleeved(), side = 1, track = 1, positionS = 52f), idle = "")
 
-    /** An Oceano found and nothing playing. */
+    /** A side playing, an Oceano found, and nothing named yet. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h1100dp-480dpi")
-    fun recordNone() = demoPicture("demo-record-none", found = false, provider = "Oceano", idle = "Nothing playing") {}
+    fun recordNone() = picture("turntable-record-none", """{"power": "on", "transport": "playing", "record": {"on": true, "size_cm": 30}, "speed_rpm": 33,
+        "speed_select": "auto", "repeat": false, "media": {"elapsed_s": 5}, "stylus": {"down_s": 4200, "total_s": 4200}}""",
+        idle = "Something is playing, not named yet")
 
     /** A made-up record with a made-up cover, already fetched. */
     private fun sleeved(): Album {
@@ -157,19 +144,6 @@ class PicturesTest {
             Side(listOf(Track("First Song", 391), Track("Second Song", 512), Track("Third Song", 379)), "A"),
             Side(listOf(Track("A Song With A Rather Long Name To It", 333), Track("Fifth Song", 372), Track("Sixth Song", 428), Track("Last Song", 266)), "B"),
         ), url)
-    }
-
-    private fun demoPicture(name: String, found: Boolean, real: Playing? = null, provider: String? = null, idle: String? = null, setUp: Demo.() -> Unit) {
-        val demo = Demo().apply(setUp)
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            TurntableTheme {
-                Faceplate(Modifier.fillMaxSize()) {
-                    DemoScreen(demo, Remote(demo, rememberCoroutineScope()), onOpen = ({}).takeIf { found }, real = real, provider = provider, idle = idle)
-                }
-            }
-        }
-        compose.onRoot().captureRoboImage("build/pictures/$name.png")
     }
 
     /** A narrower phone (360 dp, a Galaxy S): the keys still fit their words. */

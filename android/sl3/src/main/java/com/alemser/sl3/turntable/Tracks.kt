@@ -167,6 +167,3 @@ class Seeker {
     /** The beginning of whatever comes after the track that plays, listed or not: by what is left of this one. */
     fun next(playing: Playing, sizeCm: Int, radiusMm: Float): Float? = playing.remainingS?.let { map(playing, sizeCm).from(radiusMm, it) }
 }
-
-/** The track that [sideS] falls in. */
-fun Side.trackAt(sideS: Float): Int? = starts.indexOfLast { it != null && it <= sideS }.takeIf { it >= 0 }

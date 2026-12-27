@@ -19,11 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alemser.amplink.core.Feed
+import com.alemser.sl3.R
 import com.alemser.sl3.turntable.Keys
 import com.alemser.sl3.turntable.PAUSED
 import com.alemser.sl3.turntable.PLAYING
@@ -45,7 +47,7 @@ import java.util.Date
  * itself: the record, the arm and its pointer, the words and the side's time on the upper cabinet, the speed by the
  * selector, repeat's lamp. A key is drawn pushed in while it goes out; under the front edge, what the app last sent.
  * Then the stylus's hours (Stylus.kt), when the bridge counts them. [stylusEditor] opens that section's editor, for
- * the pictures; [above] is the demo's plate (DemoScreen.kt). [playing] is what a provider says is on the platter and
+ * the pictures. [playing] is what a provider says is on the platter and
  * [seeker] what the app has seen of that side: with them the record's tracks show, and the arm goes to one
  * (RecordSection.kt). [provider] is the name of who names the record, found by the app by itself, and [idle] what it
  * says while it names none.
@@ -61,7 +63,6 @@ fun TurntableScreen(
     updates: Updates? = null,
     own: AppUpdates? = null,
     stylusEditor: String? = null,
-    above: (@Composable () -> Unit)? = null,
     playing: Playing? = null,
     seeker: Seeker? = null,
     provider: String? = null,
@@ -74,7 +75,6 @@ fun TurntableScreen(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
         UpdateStrip(own, updates)
-        above?.invoke()
         Nameplate(feed, way)
         Spacer(Modifier.height(18.dp))
 
@@ -150,7 +150,7 @@ fun TurntableScreen(
  */
 fun words(state: TurntableState?, feed: Feed): Pair<String, String?> {
     if (feed is Feed.Lost) return "Off" to "or out of reach"
-    if (feed is Feed.Connecting) return "SL-3" to "connecting"
+    if (feed is Feed.Connecting) return "Connecting" to null
     if (state?.off == true) return "Off" to "at its power switch"
     if (state?.known != true) return "On" to "state not read yet"
     val title = when (state.transport) {
@@ -189,7 +189,7 @@ fun said(remote: Remote, state: TurntableState?, on: Boolean): String =
 private fun Nameplate(feed: Feed, way: Way?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("SL-3", style = TextStyle(color = Panel.Print, fontSize = 20.sp, letterSpacing = 3.sp))
+            Text(stringResource(R.string.app_name), style = TextStyle(color = Panel.Print, fontSize = 20.sp, letterSpacing = 3.sp))
             Print("DC Servo Automatic Turntable System", size = 8.sp, color = Panel.PrintDim)
         }
         if (way != null) WayChip(way)

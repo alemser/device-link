@@ -104,7 +104,7 @@ class Keys(private val keys: Set<String>) {
 /** Where the stylus is with the arm on its rest: 151.5 mm from the spindle. Chosen to look right, not measured yet. */
 const val REST_MM = 151.5f
 
-/** Where the keys go: to the turntable's bridge, or to the turntable inside the app (Demo.kt). */
+/** Where the keys go: to the turntable's bridge ([BridgeLink]), or to a test's own. */
 interface Link {
     suspend fun press(key: String)
 

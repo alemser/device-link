@@ -30,6 +30,7 @@ import com.alemser.amplink.core.Offer
 import com.alemser.amplink.core.UpdateStep
 import com.alemser.amplink.core.Updater
 import com.alemser.sl3.BuildConfig
+import com.alemser.sl3.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.File
@@ -37,7 +38,7 @@ import java.io.IOException
 
 /**
  * This app's own update, from GitHub (releases `app-sl3-<versionCode>`, tools/publish_app.py --app sl3). It needs no
- * turntable, so every page offers it: the search, the demo and "switched off" too, and the app can be brought up to
+ * turntable, so every page offers it: the search and "switched off" too, and the app can be brought up to
  * date before the bridge exists. One request to GitHub when the app comes on show, and not again within the hour.
  */
 class AppUpdates(private val scope: CoroutineScope, private val now: () -> Long = System::currentTimeMillis) {
@@ -160,7 +161,7 @@ private fun install(context: Context, apk: File): String? {
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        return "Allow installs from SL-3, then touch Update again"
+        return "Allow installs from ${context.getString(R.string.app_name)}, then touch Update again"
     }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
     context.startActivity(
