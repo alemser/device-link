@@ -13,14 +13,16 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | Requirement | Status |
 |---|---|
 | A Pico 2 W inside | In, on the floor right of the spindle, all its wires soldered (`docs/plan.md`, "The wiring") |
-| Its power | A phone charger for now, on first and off last; a regulator of its own is proposed (`docs/plan.md`, "Open decisions") |
+| Its power | A phone charger, on first and off last, until the owner buys the parts of the regulator proposed for it (`docs/plan.md`, "Open decisions") |
+| The sound with the Pico inside | Fine, by the owner's ear (2026-12-27) |
 | Know the state | Works (2026-12-27, `docs/measurements.md`); a 17 cm record and an empty platter not tried yet |
 | Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed; from the app too, on the owner's phone |
 | Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
 | Easy to undo | Wires on existing joints, nothing removed |
-| The arm sent to a track | In the app; the bridge's part waits for the arm's millimetres per pulse |
+| Where the stylus is | Published from the arm motor's pulses, and drawn by the app; tested on the computer only |
+| The arm sent to a track | In the app; the bridge's part (`POST /arm`) is not written |
 
-Next: the listening test and the arm's millimetres per pulse (`docs/plan.md`, step 6).
+Next: the arm's position against the lengths of a side's tracks, then `POST /arm` (`docs/plan.md`, "Tracks").
 
 ## Its own app
 

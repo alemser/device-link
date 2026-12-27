@@ -287,8 +287,8 @@ got = []
 class Table:
     transport, at_rest = None, False
 
-    def update(self, ms, levels, speed_v):
-        got.append((levels, speed_v))
+    def update(self, ms, levels, speed_v, pulses):
+        got.append((levels, speed_v, pulses))
         return False
 
     def published(self):
@@ -299,7 +299,7 @@ table = Table()
 reader = lines.Lines(table, None, None)
 chip.outside.update({2: 0, 3: 1, 4: 1, 5: 0, 7: 1, 8: 0, 9: 1, 26: 0.7, 27: 2.25})
 reader.sample()
-levels, speed_v = got[-1]
+levels, speed_v, _ = got[-1]
 assert levels == {"playing": 0, "rest": 1, "arm_in": 1, "arm_out": 0, "record": 1, "repeat": 0, "size": 1}, levels
 assert abs(speed_v - 0.7) < 0.01 and abs(reader.point_max_v - 2.25) < 0.01
 assert [n for n in (2, 3, 4, 5, 6, 7, 8, 9) if chip.buffer[n]] == [4, 5, 6]
@@ -329,6 +329,8 @@ turn(4)
 reader.arm_in.goes(1)
 turn(1)                                 # running on
 assert reader.pulses == 8 and reader.read()["pulses"] == 8 and len(reader.read()["log"]) == 7
+reader.sample()
+assert got[-1][2] == 8, "handed to the state reader"
 table.at_rest = True
 reader.sample()
 assert reader.pulses == 0

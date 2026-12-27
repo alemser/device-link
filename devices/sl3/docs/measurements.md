@@ -19,7 +19,7 @@ Wi-Fi from under the platter (the bridge on the bench first, then lying there wi
 Synchro-rec jack on this unit: yes / no. `Q309` and `FC301` on the main board (right-hand end): yes / no.
 
 Listening test (amplifier on phono, loud, stylus up and then on a silent groove, an update over Wi-Fi running),
-with the Pico in its place: 
+with the Pico in its place: **passed**, 2026-12-27 ("Log" below).
 
 ## Power supply
 
@@ -314,3 +314,5 @@ the solder side.
     measured: the groove scale would give it.
   - Hole 32: 2.29 V at most. No restart and no Wi-Fi drop but for the updates.
   - Not tried: a 17 cm record, no record, repeat at the end of a side, the sound, the app on a phone.
+- 2026-12-27, evening: **the listening test is done and the sound is fine**, reported by the owner: the Pico in its place, on the phone
+  charger. How it was done (volume, stylus up or in a silent groove, an update running) was not noted.

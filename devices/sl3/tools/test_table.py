@@ -24,6 +24,7 @@ class Bench:
         self.now = 0
         self.lines = dict(AT_REST)
         self.speed_v = 0.0
+        self.pulses = 0                 # the arm's, as lines.py counts them
         self.pulsed = None              # a line that is low for a part of each turn of the platter
         self.seen = []                  # the transports, in order
 
@@ -34,7 +35,7 @@ class Bench:
             look = dict(self.lines)
             if self.pulsed:
                 look[self.pulsed] = 0 if self.now % 1800 < 300 else 1
-            self.table.update(self.now, look, self.speed_v)
+            self.table.update(self.now, look, self.speed_v, self.pulses)
             if not self.seen or self.seen[-1] != self.table.transport:
                 self.seen.append(self.table.transport)
         return self.table.published()
@@ -77,7 +78,7 @@ for now in range(real["start"] - 3000, changes[-1][0] + 3000, STEP):
         name = keys.pop(0)[1]
         if name in ("play", "stop"):
             table.start_due(name == "play")
-    table.update(now, levels, 0.02)
+    table.update(now, levels, 0.02, 0)
     down_ms += STEP * table.down
     if not seen or seen[-1][0] != table.transport:
         seen.append((table.transport, now))
@@ -195,8 +196,36 @@ assert 800 <= b.table.on_ms <= 1000
 b = Bench()
 assert b.run(1, rest=0, playing=0)["transport"] == "playing"
 
+# Where the stylus is: 15 pulses at the lead-in and 461 at the side's end, counted on 2026-12-27 (docs/measurements.md).
+b = Bench()
+assert b.table.published()["arm"] == {"radius_mm": None}
+assert b.run(1)["arm"] == {"radius_mm": 151.5}
+b.pulses = 15
+assert b.start()["arm"] == {"radius_mm": 148.5}, "within a 30 cm record's edge, 150 mm"
+b.pulses = 461
+assert b.run(1)["arm"] == {"radius_mm": 59.3}
+# On the way home a pulse comes every 23 ms: told twice a second, not at each one.
+b.run(1.6, playing=1)
+told = []
+for _ in range(100):
+    b.pulses -= 1
+    told.append(b.run(0.02, arm_out=0)["arm"]["radius_mm"])
+assert 4 <= len(set(told)) <= 5, set(told)
+b.pulses = 1                                # one is left over at the rest
+assert b.run(1.5, arm_out=1, rest=1)["arm"] == {"radius_mm": 151.5}
+# Not known when the count has no beginning: the bridge started, or the power came back, with the arm off its rest.
+b = Bench()
+b.pulses = 40
+assert b.run(1, rest=0, playing=0)["arm"] == {"radius_mm": None}
+b = Bench()
+b.start()
+off = dict((name, 0) for name in AT_REST if name != "playing")
+assert b.run(1, **dict(off, playing=1))["arm"] == {"radius_mm": None}
+assert b.run(1, **dict(AT_REST, rest=0))["arm"] == {"radius_mm": None}
+assert b.run(1.5, rest=1)["arm"] == {"radius_mm": 151.5}
+
 # Nothing new, nothing published.
 b = Bench()
 b.run(1)
-assert b.table.update(b.now + STEP, dict(AT_REST), 0.0) is False
+assert b.table.update(b.now + STEP, dict(AT_REST), 0.0, 0) is False
 print("all good")

@@ -12,8 +12,8 @@ yet, with a turntable that behaves like the operating instructions say the SL-3 
 
 With the phone on a USB cable and not on this Wi-Fi: `adb reverse tcp:8783 tcp:8783`, then 127.0.0.1:8783 in the app.
 
-The description, the names of the keys and the stylus's hours are the firmware's own (firmware/device.py, control.py,
-stylus.py, on a file in this computer's temporary folder), so none of them can drift from the simulator. What the turntable itself does here (how fast the arm travels, where a side ends) is
+The description, the names of the keys, the arm's rest and the stylus's hours are the firmware's own (firmware/device.py,
+control.py, table.py, stylus.py, on a file in this computer's temporary folder), so none of them can drift from the simulator. What the turntable itself does here (how fast the arm travels, where a side ends) is
 made up to look right; each such number says so.
 """
 
@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 import control  # noqa: E402
 import device   # noqa: E402
 import stylus   # noqa: E402
+from table import REST_MM  # noqa: E402
 
 NAME = "SL3-SIM0"
 VERSION = "simulator"
@@ -40,7 +41,6 @@ PROBE = b"DEVICELINK?"
 
 TICK_S = stylus.TICK_MS / 1000
 # Made up, to look right: none of these is measured on a turntable yet.
-REST_MM = 151.5             # the stylus's distance from the spindle with the arm on its rest (the app draws it there)
 ARM_MM_S = 18.0             # the arm's travel between its rest and the record
 STEP_MM = 1.0               # a short start or stop with the stylus up (the owner's manual: about 1 mm)
 LEAD_IN_MM = 4.0            # where a side begins, in from the record's edge

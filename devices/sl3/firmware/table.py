@@ -7,6 +7,7 @@
     record              high with a record; without one, low for a part of each turn of the platter
     size                high with a small (17 cm) record; low, or with low pulses, with a 30 cm one
     repeat              low while repeat's lamp is lit
+    pulses              one per turn of the arm's motor, counted by lines.py: up going in, down going out, 0 at rest
 
 What the lines cannot tell:
 
@@ -34,6 +35,9 @@ LOWER_MS = 6000                 # chosen: the arm over the lead-in and the stylu
 START_MAX_MS = 12000            # a start's arm moves after 6 s, or 8 s from the middle of a side (measured); more: there is none
 TURN_MS = 2500                  # over one turn at 33 (1800 ms): a line with no low for this long has no low pulses
 BLINK_MS = 2000                 # repeat's lamp blinks 0.5 s (measured) as a side starts again: then a change must last this
+REST_MM = 151.5                 # chosen: the stylus from the spindle with the arm on its rest, just off a 30 cm record's edge
+MM_PER_PULSE = 0.2              # inferred: 446 pulses from an LP's lead-in to its side's end, some 90 mm (docs/measurements.md)
+ARM_EVERY_MS = 500              # chosen: a moving arm is told twice a second; its pulses are 23 ms apart going home
 FAST_V = 0.35                   # the speed line's middle, between 0.02 V (33) and 0.67 V (45), measured
 
 
@@ -60,6 +64,8 @@ class Table:
         self._due = None        # since when a start is expected to move the arm
         self.down = False       # the stylus is in a groove
         self.at_rest = False    # the arm is on its rest, and nothing moves it
+        self.radius_mm = None   # known once the arm has been at rest: the pulses are counted from there
+        self._told = None       # when radius_mm was last worked out
         self._now = None
 
     def _settled(self, line, level, now, before, need=SETTLE_MS):
@@ -69,8 +75,8 @@ class Table:
             was = self._raw[line] = (level, now)
         return level if self.since(now, was[1]) >= need else before
 
-    def update(self, now, lines, speed_v):
-        """One look at the lines ({name: 0 or 1}) and at the speed line's volts. True if anything published changed."""
+    def update(self, now, lines, speed_v, pulses):
+        """One look at the lines ({name: 0 or 1}), the speed line's volts and the arm's pulses. True if anything published changed."""
         was = self.published()
         self.power = self._settled("power", "on" if lines["arm_in"] or lines["arm_out"] else "standby", now, self.power)
         if self.power != "on":
@@ -85,6 +91,7 @@ class Table:
             if not lines[line]:
                 self._low[line] = now
         self._follow_arm(now, lines, step)
+        self._place_arm(now, pulses)
         self._read_sensors(now, lines, speed_v)
         return self.published() != was
 
@@ -130,6 +137,12 @@ class Table:
         if rest:
             self.elapsed_ms = 0
 
+    def _place_arm(self, now, pulses):
+        if self.at_rest:
+            self.radius_mm, self._told = REST_MM, now
+        elif self.radius_mm is not None and self.since(now, self._told) >= ARM_EVERY_MS:
+            self.radius_mm, self._told = round(REST_MM - pulses * MM_PER_PULSE, 1), now
+
     def _lately(self, line, now):
         return line in self._low and self.since(now, self._low[line]) < DRIVE_MS
 
@@ -156,5 +169,5 @@ class Table:
         over = self.transport in (PLAYING, PAUSED, SEARCHING)
         return {"power": self.power, "transport": self.transport,
                 "record": {"on": self.record_on, "size_cm": self.size_cm},
-                "speed_rpm": self.speed_rpm, "repeat": self.repeat,
+                "speed_rpm": self.speed_rpm, "repeat": self.repeat, "arm": {"radius_mm": self.radius_mm},
                 "media": {"elapsed_s": self.elapsed_ms // 1000 if over else None}}

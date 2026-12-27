@@ -286,7 +286,7 @@ Thirteen joints for the state and the keys, and these two. Fifteen thin wires in
 
 `firmware/table.py` decides the state and `control.py` the keys; both work on the turntable since 2026-12-27
 (`measurements.md` has what was tried and what was not). `/lines` shows the
-raw levels, the last changes and hole 32's highest voltage. `arm` and `POST /arm` are not in the firmware. The app's
+raw levels, the last changes and hole 32's highest voltage. `arm.seek` and `POST /arm` are not in the firmware. The app's
 pictures are drawn from this description (`android/sl3/src/test/resources/sl3-device.json`).
 
 `/state` and `/events`, every field `null` until it is read:
@@ -300,7 +300,7 @@ pictures are drawn from this description (`android/sl3/src/test/resources/sl3-de
 | `speed_rpm` | `33` (for 33⅓) or `45` | Speed |
 | `speed_select` | `33` or `45` while the bridge holds that speed, else `auto`: the turntable's own selector decides | The bridge itself |
 | `repeat` | `true`, `false` | Repeat |
-| `arm.radius_mm` | The stylus's distance from the spindle | Arm pulses, counted up going in and down going out, zero at rest; millimetres per pulse and the rest's radius are measured in step 6. Not published until then |
+| `arm.radius_mm` | The stylus's distance from the spindle | Arm pulses, counted up going in and down going out, zero at rest (`table.py`: `REST_MM`, `MM_PER_PULSE`). `null` until the arm has been at rest since the bridge or the turntable came on. The millimetres are inferred from an LP's usual size, so the drawing may be off by some; the count is exact, and a place found by its count needs no millimetres |
 | `arm.seek` | `true` once the bridge can send the arm to a radius ("Tracks" below) | The key lines and the arm pulses, both working |
 | `media.elapsed_s` | Seconds the stylus has been down on this side (the contract's field for a CD's time) | The bridge's own clock, running while `playing` |
 | `stylus.down_s` | Seconds the stylus fitted now has been down on a record; the owner sets it (below) | `firmware/stylus.py`, counting while `playing` |

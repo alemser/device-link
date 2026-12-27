@@ -74,7 +74,7 @@ class Lines:
         self.speed_v = self.speed.read_u16() * VOLTS
         self.point_v = self.point.read_u16() * VOLTS
         self.point_max_v = max(self.point_max_v, self.point_v)
-        changed = self.table.update(ms, now, self.speed_v)
+        changed = self.table.update(ms, now, self.speed_v, self.pulses)
         if self.table.at_rest:
             self.pulses = 0
         return changed
