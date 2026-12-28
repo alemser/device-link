@@ -286,7 +286,7 @@ Thirteen joints for the state and the keys, and these two. Fifteen thin wires in
 
 `firmware/table.py` decides the state and `control.py` the keys; both work on the turntable since 2026-12-27
 (`measurements.md` has what was tried and what was not). `/lines` shows the
-raw levels, the last changes and hole 32's highest voltage. `arm.seek` and `POST /arm` are written and tested on the computer, not yet on the turntable. The app's
+raw levels, the last changes and hole 32's highest voltage. `arm.seek` says that `POST /arm` is there. The app's
 pictures are drawn from this description (`android/sl3/src/test/resources/sl3-device.json`).
 
 `/state` and `/events`, every field `null` until it is read:
@@ -379,9 +379,8 @@ the board's answers were captured: `playing_edition`, the pressing's eight track
 lengths, and a cover. Those answers are now a test (`ProviderTest`, "a record as the board said it"). The sleeve
 drawn from them has been seen only in the app's pictures, with a made-up record, not yet on a phone.
 
-How close it lands: worked out on the one side recorded whole (`measurements.md`, 2026-12-28), "next" comes down between
-10 s before the track and 10 s into it, and "previous" more often early, by up to half a minute. On other records and
-on the turntable it is not known yet. One pulse is some 3 s of music, so nothing can be closer. What would make it better
+How close it lands: five jumps measured on the turntable, on one side (`measurements.md`, 2026-12-28), came down from 18 s
+before the track to 17 s into it, the furthest off being a jump of two tracks and one back. Other records are not measured yet. One pulse is some 3 s of music, so nothing can be closer. What would make it better
 is remembering, per pressing and side, the pulse at which each track began the last time it was played: in the Oceano,
 which knows the record and is always on, not on the Pico. Not built.
 

@@ -166,6 +166,14 @@ class Seeker {
         return if (lifted && behind(playing, at, radiusMm)) byArm(playing, radiusMm) else at
     }
 
+    /** [playing], with the track under the stylus where the arm has left the provider behind. */
+    fun placed(playing: Playing, radiusMm: Float): Playing {
+        val at = here(playing, radiusMm)?.takeIf { it != playing.sideS } ?: return playing
+        val starts = playing.album.sides[playing.side].starts
+        val track = starts.indexOfLast { it != null && it <= at }.coerceAtLeast(0)
+        return playing.copy(track = track, positionS = (at - (starts[track] ?: 0)).coerceAtLeast(0f))
+    }
+
     fun map(playing: Playing, sizeCm: Int) =
         GrooveMap(sizeCm, playing.album.sides.getOrNull(playing.side)?.durationS, listOfNotNull(first, last).distinct())
 

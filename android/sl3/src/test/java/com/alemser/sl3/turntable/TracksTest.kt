@@ -111,6 +111,28 @@ class TracksTest {
     }
 
     @Test
+    fun theTrackIsTheOneUnderTheStylusWhenTheProviderIsLeftBehind() {
+        // 2026-12-28, side A of a record on the turntable: "next" at 31 s of the first track, and 47 s after landing the
+        // Oceano still counted the first track, at 87 s.
+        val lengths = listOf(203, 215, 240, 183, 120, 304)
+        val record = Album("p", sides = listOf(Side(lengths.map { Track("$it", it) }, "A")))
+        fun state(mm: Float, transport: String = PLAYING) = TurntableState(transport = transport, arm = Arm(mm))
+        val seeker = Seeker()
+        seeker.note(Playing(record, 0, 0, 15f), state(147.9f))
+        seeker.note(Playing(record, 0, 0, 31f), state(146.7f))
+        seeker.note(Playing(record, 0, 0, 40f), state(140f, SEARCHING))
+        val stale = Playing(record, 0, 0, 87f)
+        seeker.note(stale, state(132.7f))
+        val here = seeker.placed(stale, 132.7f)
+        assertEquals(1, here.track)
+        assertEquals(2, Skipper { 0L }.target(here, 1))
+        assertEquals(1, Skipper { 0L }.target(here, -1))
+        // Nothing amiss: the provider's own word.
+        val fresh = Playing(record, 0, 0, 31f)
+        assertEquals(fresh, Seeker().placed(fresh, 146.7f))
+    }
+
+    @Test
     fun previousIsThisTrackAgainAndThenTheOneBefore() {
         val skipper = Skipper { 0L }
         assertEquals(1, skipper.target(Playing(album, 0, 1, 100f), -1))

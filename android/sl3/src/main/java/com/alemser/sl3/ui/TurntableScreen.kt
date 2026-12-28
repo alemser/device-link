@@ -118,6 +118,7 @@ fun TurntableScreen(
         val steps = state?.transport == PAUSED && reach(STEP_IN)
         // The touches of "previous" and "next" add up for a moment, and then the arm makes one journey.
         val skipper = remember(seeker) { Skipper() }
+        val target = { way: Int -> if (playing != null && radius != null) skipper.target(seeker?.placed(playing, radius) ?: playing, way) else null }
         var going by remember { mutableStateOf<Int?>(null) }
         var touches by remember { mutableIntStateOf(0) }
         val send by rememberUpdatedState { track: Int ->
@@ -142,8 +143,8 @@ fun TurntableScreen(
             searches = overRecord && reach(SEARCH_IN),
             onSearch = { way -> remote.hold(if (way > 0) SEARCH_IN else SEARCH_OUT) },
             onSearchEnd = remote::letGo,
-            skips = { way -> over && playing != null && skipper.target(playing, way)?.let { seeker?.skipTo(it, playing, size!!, radius!!) } != null },
-            onSkip = { way -> if (playing != null) skipper.target(playing, way)?.let { skipper.go(it, playing); going = it; touches++ } },
+            skips = { way -> over && playing != null && target(way)?.let { seeker?.skipTo(it, playing, size!!, radius!!) } != null },
+            onSkip = { way -> if (playing != null) target(way)?.let { skipper.go(it, playing); going = it; touches++ } },
             going = going?.let { playing?.tracks?.getOrNull(it)?.title ?: "the next track" },
             provider = provider.takeIf { on },
             idle = idle.takeIf { on },
