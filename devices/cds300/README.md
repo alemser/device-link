@@ -22,8 +22,23 @@ player is paused (the amp is off, nobody hears the second or two that played); l
 0:00 with the remote's number keys (paused, they only cue the track) and a play. The bridge knows nothing of the amplifier: no settings,
 no addresses, and a play is never refused. A hold ends by itself after 90 s, or when the person stops the player.
 
-What is still open is in `docs/plan.md` ("Open") and `docs/protocol.md` (icons still to map: repeat, random,
-A-B, program, USB mode, Pure Direct, dimmer).
+**A skip is announced** (`skip`, in the same section of the contract; `firmware/skip.py`), so whoever follows the music
+knows that what comes next does not continue it. What the bridge can tell:
+
+| The person | Announced |
+|---|---|
+| Presses next, previous or a number through the bridge (an app, `/control`) | Yes, as the key goes out |
+| Uses the remote or the panel to reach an earlier track, one further than the next, or the start of the same one; or any other track while paused | Yes, from what the display shows |
+| Presses next on the remote or the panel while it plays | **No**: the display shows the same as when the track ends |
+| Nobody: the bridge starts the track again after a hold | No |
+
+With an icon lit that isn't mapped, the display's jumps are not announced: in repeat, shuffle or a program the player
+jumps by itself. Repeat and shuffle light one, and so does the time remaining (`docs/protocol.md`); a program was not
+tried. A track of two digits from the remote shows two tracks, one after the other, and is announced twice. The rules were
+run on what the player really showed (`captures/2026-12-28-skips.json`); the remote and the panel themselves were not tried.
+
+What is still open is in `docs/plan.md` ("Open") and `docs/protocol.md` (icons still to map: A-B, program,
+USB mode, Pure Direct, dimmer).
 
 ## How it works
 
@@ -55,8 +70,7 @@ every bridge has (`/device`, `/state`, `/events`, `/control`, `/update`); the br
   amp's "Switch to its input" on (the MR 780 app, Source).
 - **Updates:** of itself (releases `app-cds300-<n>`, `python3 tools/publish_app.py --app cds300`) and of the bridge
   (releases `cds300-<version>`, `tools/send.py --publish`), offered at the top of the panel.
-- **To check on the device:** the number keys picking a track of two digits (sent one after the other, as the remote
-  would), and which of the display's other icons (REP, RNDM, PROG...) are lit: only ▶, ❚❚ and CD are mapped
+- **To check on the device:** which of the display's other icons (PROG, A-B...) are lit. The bridge reads only ▶, ❚❚ and CD
   (`firmware/vfd.py`), so the app draws the others unlit.
 
 ## Documents
@@ -103,11 +117,12 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 ## Folders
 
 - `firmware/`: the Pico's program; `ponte.py` starts it. The player's own files: `device.py` (`/device`), `display.py`
-  (the PIO sniffer), `vfd.py` (the display's text and the player's state), `ir.py` and `ir_codes.py` (the remote),
+  (the PIO sniffer), `vfd.py` (the display's text and the player's state), `skip.py` (when the music was sent elsewhere), `ir.py` and `ir_codes.py` (the remote),
   `control.py` (`/control`, `/ir`).
 - `tools/`: the tests, `send.py`, and `fl_decode.py` (reads logic-analyzer captures). `test_ir.py` compares the codes
   with `~/Projects/groove-rig`.
-- `captures/`: logic-analyzer captures.
+- `captures/`: logic-analyzer captures (`.lac`), and what the display showed through skips, modes and holds
+  (`2026-12-28-skips.json`, replayed by `test_skip.py`).
 
 Which files are copies of the shared base, how to test, install over USB and update over Wi-Fi:
 [`firmware-base/README.md`](../../firmware-base/README.md).

@@ -90,6 +90,18 @@ assert call(ctl, "GET", "/control?target=key&name=stop")[0] == 404
 assert remote.keys == ["play", "next"]
 remote.busy = False
 
+# Whoever follows the music hears of every key that went out, and whether a person asked for it over the network.
+asked = []
+ctl.on_key = lambda key, asked_for: asked.append((key, asked_for))
+call(ctl, "POST", "/control?target=key&name=next")
+call(ctl, "POST", "/ir/send?cmd=previous")
+call(ctl, "POST", "/control?target=key&name=nope")
+remote.busy = True
+call(ctl, "POST", "/control?target=key&name=next")
+remote.busy = False
+asyncio.run(ctl.keys(["digit_1"]))
+assert asked == [("next", True), ("previous", True), ("digit_1", False)], asked
+
 
 # The contract's hold: /control hands target=hold to hold.py, and the bridge's own keys go out one after the other.
 class FakeHold:

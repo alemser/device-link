@@ -346,7 +346,10 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   never lifted again to correct). It answers as the arm sets off, and `transport` is `searching` until it is there. It
   refuses unless the stylus is over a record (`playing` or `paused`) and the arm's place and the record's size are known,
   and keeps N over the size's music. `stop` on the way ends it; so does an arm that stands still, with the stylus left up.
-  `arm.seek` says the route is there. How the arm moves and stops: `measurements.md`, 2026-12-28.
+  `arm.seek` says the route is there. As the arm sets off the bridge announces `skip` (`docs/contract-v2.md`,
+  Announcements), once per journey: the music that follows does not continue what was playing, and a listener hears only
+  a silence. A search by hand moves the music as well, and is announced too; cueing in one place, start and stop are not
+  (`skip.py`). How the arm moves and stops: `measurements.md`, 2026-12-28.
 - **A "now playing" provider knows the music.** The Oceano is the first (`turntable/Provider.kt`), read as it is
   today with nothing changed there: groove-catalog's `GET /status` on port 7073, open on the home network with no
   key (it is what the groove apps read), gives the track, `position_ms`, `duration_ms`, `media_format` and

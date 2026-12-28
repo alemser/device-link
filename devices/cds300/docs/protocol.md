@@ -74,10 +74,25 @@ Mapped with the panel keys while the Pico logged every icon change (`GET /displa
 | `13.1.3` | Pause |
 | `13.1.2` | Disc in the tray (off with the tray open; back on at `LOADING`) |
 
+Read through the bridge on 2026-12-28, its keys pressed over the network (each dot is off again once the mode is):
+
+| Mode | Dots lit |
+|---|---|
+| Repeat, first press | `12.3.0` `12.3.1` |
+| Repeat, second press (the third turns it off) | `12.0.2` `12.3.1` |
+| Shuffle | `12.0.2` `12.2.1` |
+| Track's time remaining (`display`, first press; the text reads `1 -6:59`) | `12.0.1` |
+| Disc's time remaining (second press) | `12.0.1` `12.4.0` |
+
+`firmware/vfd.py` maps none of these: `firmware/skip.py` needs only to know that one is lit.
+
 Text: `track  elapsed` while playing or paused, `tracks  total` when stopped with a disc, `track  0:00` when a track is
 picked while stopped, `LOADING` after closing the tray. Next and previous change only the text.
+A track that ends by itself goes from its last second to `0:00` of the next, with no count before it; a track picked
+shows `0:00` for 2 to 6 s before it counts, and one of two digits shows the first digit's track in between
+(2026-12-28, `captures/2026-12-28-skips.json`).
 
 `vfd.Player` turns this into `/state`: `transport` (playing, paused, stopped, loading, open), `media` (track, elapsed)
 and `disc` (tracks, total, remembered from the stopped display until the tray opens).
 
-Still to map, with the remote: repeat, random, A-B, program, USB mode, Pure Direct, dimmer.
+Still to map, with the remote: A-B, program, USB mode, Pure Direct, dimmer.

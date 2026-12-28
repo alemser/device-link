@@ -169,6 +169,7 @@ async def test_left_alone():
             (Settings(power=False), {}, CD),                             # the owner did not turn it on
             (Settings(), {}, {"name": "SL3-0001", "event": "playing"}),  # not linked to any input
             (Settings(), {}, {"name": "CDS300-D85E", "event": "stopped"}),
+            (Settings(), {}, dict(CD, event="skip")),                    # it was playing already
             (Settings(), {"power": None}, CD)):                          # the amp's own state not known yet
         w, amp, sources, _ = make(settings, **amp_args)
         w.heard(msg, "192.168.178.116")
