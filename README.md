@@ -71,6 +71,9 @@ to `android/<app>/build/pictures/`, without a phone. The MR 780's and the SL-3's
 keep the copyright notices and [NOTICE](NOTICE), and say which files you changed. NOTICE also lists what in this
 repository is not the project's own.
 
+**A personal hobby, published as a record.** It was made for its owner's own equipment. Nobody is encouraged to do the
+same to theirs, and no help or support is promised.
+
 **At your own risk.** All of it comes as it is, with no warranty. It was made for one unit of each device, and other
 units of the same model may differ. These devices hold mains voltage, and some of them high voltage even after they are
 unplugged: a mistake can kill, start a fire or destroy the device. The readings and steps are a record of what was done
