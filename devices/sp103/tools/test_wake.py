@@ -168,7 +168,8 @@ async def test_the_owners_switches():
 async def test_only_linked_devices_and_only_playing():
     w, amp, sources, _ = make()
     w.heard({"name": "SL3-0001", "event": "playing"}, "192.168.178.120")
-    w.heard(dict(CD, event="stopped"), CD_IP)
+    for event in ("stopped", "skip"):
+        w.heard(dict(CD, event=event), CD_IP)
     assert w.task is None and amp.did == [] and sources.asked == []
 
 

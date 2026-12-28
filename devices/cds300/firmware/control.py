@@ -29,6 +29,7 @@ class Control:
         self.state = state
         self.remote = remote
         self.hold = None                # hold.Hold, set by ponte.py
+        self.on_key = lambda key: None  # a key asked for over the network has gone out; set by ponte.py
 
     async def keys(self, keys):
         """The player's keys one after the other, each once the line is free (the bridge's own presses)."""
@@ -64,5 +65,6 @@ class Control:
         error = self._press(key)
         if error:
             return await reply_json(writer, {"error": error}, "400 Bad Request")
+        self.on_key(key)
         await self._done()
         await reply_json(writer, self.state.to_dict() if req.path == "/control" else self.remote.status())

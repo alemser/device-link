@@ -138,6 +138,12 @@ b.run(0.6, arm_out=0)
 b.run(1.5, arm_out=1, rest=1)
 assert b.table.transport == "stopped"
 
+# Stop held on the turntable itself, from the groove: a return, until the arm stands still over the record.
+b.start()
+b.run(1, playing=1)
+assert b.run(2, arm_out=0)["transport"] == "returning"
+assert b.run(3, arm_out=1)["transport"] == "paused"
+
 # Repeat at the end of a side: home, and in again with no key pressed. Its lamp is lit all along.
 b = Bench()
 b.start()

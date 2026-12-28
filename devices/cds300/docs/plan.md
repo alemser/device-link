@@ -101,6 +101,9 @@ is planned.
 
 - The icons still to map (repeat, random, A-B, program, USB mode, Pure Direct, dimmer): one short session with the
   remote, reading `GET /display`'s `icon_changes`.
+- Next pressed on the remote, told apart from the track ending (`firmware/skip.py`). The Pico's pin 9 is on the receiver's
+  own output (`research.md`, "The receiver"), so the remote's codes should be there to read: inferred from the schematic, not
+  measured, and no program reads them. The panel's next would still look like the track ending.
 - The number keys picking a track of two digits, on the player.
 
 ## Wire log

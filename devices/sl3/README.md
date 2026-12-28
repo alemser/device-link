@@ -18,12 +18,10 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | Know the state | Works (2026-12-27, `docs/measurements.md`); an empty platter too; a 17 cm record not tried yet |
 | Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed; from the app too, on the owner's phone |
 | Previous and next track | The bridge's `POST /arm`, tried on the turntable (2026-12-28), and two buttons in the app, tested on the computer only (`docs/plan.md`, "Tracks") |
+| A skip announced on the Wi-Fi | `skip` (`docs/contract-v2.md`, Announcements) as the arm sets off for another place on the record: sent from an app, or by hand with start or stop held (`firmware/skip.py`). Stop held on the turntable itself is told only once the arm stands still, some 2 s after it is let go: until then it looks like a return. Tested on the computer, on the transports of nine real jumps |
 | Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
 | Easy to undo | Wires on existing joints, nothing removed |
 | Where the stylus is | Published from the arm motor's pulses, and drawn by the app; tested on the computer only |
-| The arm sent to a track | In the app; the bridge's part (`POST /arm`) is not written |
-
-Next: the arm's position against the lengths of a side's tracks, then `POST /arm` (`docs/plan.md`, "Tracks").
 
 ## Its own app
 
@@ -47,8 +45,7 @@ turntable seen from above:
   stylus lit, and a touch on a track sends the arm to where it begins. "Forward" and "Back" move the arm a step by
   hand and, held down, search until the finger is off; "Next" goes to whatever follows this track; the three stay on the
   page like the turntable's own keys, dimmed while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
-  where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks"). The bridge's part (`POST /arm`)
-  is not written; until then the tracks only show and "Next" stays dimmed.
+  where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks").
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
   nothing to set, no screen for it. It is looked for and asked only while the stylus is down on a record, when what
   the speakers play is most likely this turntable. The record it names shows as a sleeve (cover, track, side, how far into it) over
@@ -85,20 +82,20 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
 
 - `firmware/`: the Pico's program (MicroPython).
   - This project's: `ponte.py` (the program), `device.py` (`/device`), `lines.py` (reads the wires; `/lines`),
-    `table.py` (what the turntable is doing), `keys.py` (presses the keys, by PIO), `control.py` (`/control`, `/stylus`) and
-    `stylus.py` (the stylus's hours).
+    `table.py` (what the turntable is doing), `keys.py` (presses the keys, by PIO), `control.py` (`/control`, `/arm`, `/stylus`),
+    `stylus.py` (the stylus's hours) and `skip.py` (when the music was sent elsewhere).
   - **Copies of the shared base** (`firmware-base/` at the repository's root): `wifi.py`, `web.py`, `ota.py`,
     `room.py`, `gatekeeper.py`, `flash.py`, `udp.py`, `listeners.py`, `backlog.py`, `waits.py`, `pio_ring.py`, `pads.py`, `boot.py`
     and `main.py`. Change them there and copy with
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
 - `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
-  updates from). `test_device.py`, `test_table.py`, `test_keys.py`, `test_control.py` and `test_stylus.py` are this project's; the rest come from the base.
+  updates from). `test_device.py`, `test_table.py`, `test_keys.py`, `test_control.py`, `test_stylus.py` and `test_skip.py` are this project's; the rest come from the base.
 - `captures/`: logic-analyzer captures, when there are any.
 
 ## Test on the computer
 
 ```sh
-for t in wifi listeners backlog web device table keys control stylus timers; do python3 tools/test_$t.py; done
+for t in wifi listeners backlog web device table keys control stylus skip timers; do python3 tools/test_$t.py; done
 python3 ../../firmware-base/copy_base.py --check    # are the base copies up to date?
 ```
 

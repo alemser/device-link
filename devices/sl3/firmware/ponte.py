@@ -1,7 +1,7 @@
 """The SL-3 bridge: the program main.py imports when the Pico starts.
 
 Wi-Fi (wifi.py), updates (ota.py), /device, the state reader (lines.py, table.py: /state, and /lines raw), the keys
-(control.py, keys.py) and the stylus's hours (stylus.py).
+(control.py, keys.py), the stylus's hours (stylus.py) and the skips announced on the Wi-Fi (skip.py).
 
 The radio is held down (docs/plan.md, "Power"): it starts WIFI_DELAY_S after the power, when the turntable's own start
 is over, dozes between packets and never transmits above WIFI_DBM. At 4 dBm the KX-393's sound no longer picks the
@@ -20,6 +20,7 @@ import ota
 from control import Control
 from keys import Keys
 from lines import Lines
+from skip import Skips
 from stylus import Stylus
 from table import Table
 from web import Publisher
@@ -65,6 +66,7 @@ def publish():
 
 
 control = Control(state, keys, publish)
+skips = Skips()
 
 
 def changed():
@@ -72,6 +74,8 @@ def changed():
     if state.table.power != "on":
         control.powered_off()
     publish()
+    if skips.seen(state.table.transport):
+        asyncio.create_task(net.announce("skip"))
 
 
 lines = Lines(state.table, state.stylus, changed)

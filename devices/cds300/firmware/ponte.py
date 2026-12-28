@@ -2,7 +2,7 @@
 
 Wi-Fi (wifi.py), updates (ota.py), /device, the remote's keys (control.py, ir.py), the display reader (display.py,
 vfd.py: /state carries the display's 12 characters and the raw icon bits) and the hold (hold.py): held, the player
-is paused; let go, the track starts again from 0:00.
+is paused; let go, the track starts again from 0:00. A skip is announced on the Wi-Fi (skip.py).
 
 Run from the computer:  .venv/bin/mpremote run firmware/ponte.py   (or install and reset: see README)
 """
@@ -17,6 +17,7 @@ import ota
 from control import Control
 from hold import Hold
 from ir import Remote
+from skip import Skips
 from vfd import Player
 from web import Publisher
 from wifi import Wifi
@@ -73,6 +74,19 @@ async def hold_resume():
 
 hold = Hold(hold_pause, hold_resume, announce=net.announce, on_change=state_changed)
 control.hold = hold
+skips = Skips(time.ticks_diff)
+
+
+def announce_skip():
+    asyncio.create_task(net.announce("skip"))
+
+
+def key_out(key):
+    if skips.key(key, state.player.state["transport"], time.ticks_ms()):
+        announce_skip()
+
+
+control.on_key = key_out
 
 
 def wifi_result(ok, info):
@@ -87,6 +101,8 @@ def display_changed():
     state.player.update(s.text(), s.lit())
     state_changed()
     hold.seen(state.player.state["transport"])
+    if skips.seen(state.player, time.ticks_ms()):
+        announce_skip()
 
 
 def start_display():

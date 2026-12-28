@@ -22,6 +22,19 @@ player is paused (the amp is off, nobody hears the second or two that played); l
 0:00 with the remote's number keys (paused, they only cue the track) and a play. The bridge knows nothing of the amplifier: no settings,
 no addresses, and a play is never refused. A hold ends by itself after 90 s, or when the person stops the player.
 
+**A skip is announced** (`skip`, in the same section of the contract; `firmware/skip.py`), so whoever follows the music
+knows that what comes next does not continue it. What the bridge can tell:
+
+| The person | Announced |
+|---|---|
+| Presses next, previous or a number through the bridge (an app, `/control`) | Yes, as the key goes out |
+| Uses the remote or the panel to reach an earlier track, one further than the next, or the start of the same one; or any other track while paused | Yes, from what the display shows |
+| Presses next on the remote or the panel while it plays | **No**: the display shows the same as when the track ends |
+
+With an icon lit that isn't mapped, the display's jumps are not announced: in repeat, shuffle or a program the player
+jumps by itself. That those modes do light an icon there is inferred from the glass, and not seen yet. Tested on the
+computer only.
+
 What is still open is in `docs/plan.md` ("Open") and `docs/protocol.md` (icons still to map: repeat, random,
 A-B, program, USB mode, Pure Direct, dimmer).
 
@@ -103,7 +116,7 @@ The service manual stays in the local copy only, in `docs/manual/` (copyrighted,
 ## Folders
 
 - `firmware/`: the Pico's program; `ponte.py` starts it. The player's own files: `device.py` (`/device`), `display.py`
-  (the PIO sniffer), `vfd.py` (the display's text and the player's state), `ir.py` and `ir_codes.py` (the remote),
+  (the PIO sniffer), `vfd.py` (the display's text and the player's state), `skip.py` (when the music was sent elsewhere), `ir.py` and `ir_codes.py` (the remote),
   `control.py` (`/control`, `/ir`).
 - `tools/`: the tests, `send.py`, and `fl_decode.py` (reads logic-analyzer captures). `test_ir.py` compares the codes
   with `~/Projects/groove-rig`.

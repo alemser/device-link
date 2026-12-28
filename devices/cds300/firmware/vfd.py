@@ -14,6 +14,7 @@ from clocked_bus import MARKER, Framer   # noqa: F401  (MARKER: the tests build 
 ICON_PLAY = "13.0.3"
 ICON_PAUSE = "13.1.3"
 ICON_DISC = "13.1.2"            # lit while a disc is in; off with the tray open
+MAPPED = (ICON_PLAY, ICON_PAUSE, ICON_DISC)
 TEXT_LEN = 12
 ICON_POS = (12, 13)
 RAM_LEN = 16
@@ -39,6 +40,7 @@ class Player:
 
     def __init__(self):
         self.disc = None                    # (tracks, total seconds) of the disc in the tray
+        self.unmapped = False               # an icon is lit that isn't mapped: a mode, or another kind of time
         self.state = self._blank()
 
     @staticmethod
@@ -46,6 +48,7 @@ class Player:
         return {"transport": None, "track": None, "elapsed_s": None, "tracks": None, "total_s": None}
 
     def update(self, text, lit):
+        self.unmapped = any(dot not in MAPPED for dot in lit)
         words = text.split()
         clock = _clock(words[-1]) if words else None
         number = int(words[0]) if len(words) == 2 and words[0].isdigit() and clock is not None else None
