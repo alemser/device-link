@@ -8,7 +8,8 @@ Bridges for hi-fi equipment: a Raspberry Pi Pico 2 W inside each device, and an 
 
 - **Everything in the repository is in English**, except the bench pages the owner uses, which are in Portuguese.
 - **The repository is public.** Never commit a Wi-Fi password (`wifi.json`), a key, a recorder log
-  (`devices/mr780/diag-logs/`), a copyrighted manual, or a photo with its location in it.
+  (`devices/mr780/diag-logs/`), a copyrighted manual, a photo or drawing from a website or a manual (not even
+  annotated), or a photo with its location in it.
 - **Nothing goes to a real device without the owner's go-ahead**, and never while it plays. Read the `pico-update` skill
   before any `send.py`, and `hifi-repair` or `pico-mod` before anything touches a circuit.
 - **Never plug a Pico's USB into a computer while it is wired into a device.**
@@ -21,6 +22,7 @@ One home per fact; everywhere else links to it. A change updates its rows in the
 | Fact | Home |
 |---|---|
 | What the project is, how to build and publish the apps | `README.md` |
+| The licence; what here is someone else's, and its licence | `LICENSE`, `NOTICE` |
 | Routes, fields, discovery, announcements, updates as a client sees them | `docs/contract-v2.md` |
 | The shared program, its files, tests, installing, how an update goes back | `firmware-base/README.md` |
 | Wi-Fi setup on the bridge's side | `firmware-base/wifi.md` |

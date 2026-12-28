@@ -64,3 +64,19 @@ to `android/<app>/build/pictures/`, without a phone. The MR 780's and the SL-3's
 
 `core`'s tests run against a fake device (MockWebServer) with the SP103's real description
 (`android/core/src/test/resources/sp103-device.json`, written by `devices/sp103/firmware/device.py`).
+
+## Licence
+
+[Apache License 2.0](LICENSE). You may use, copy, change and sell what is here. If you pass it on, include the licence,
+keep the copyright notices and [NOTICE](NOTICE), and say which files you changed. NOTICE also lists what in this
+repository is not the project's own.
+
+**At your own risk.** All of it comes as it is, with no warranty. It was made for one unit of each device, and other
+units of the same model may differ. These devices hold mains voltage, and some of them high voltage even after they are
+unplugged: a mistake can kill, start a fire or destroy the device. The readings and steps are a record of what was done
+here, not instructions checked for safety.
+
+**Independent.** This project has no connection with Magnat, Yamaha, Technics, Rega, Acoustic Solutions or any other
+maker named here. It was made by looking at and measuring equipment its owner bought. It holds no manufacturer's
+firmware, and no manual or schematic of theirs: do not ask for them here. If something here is yours and should not be, open an
+issue and it will be looked at.
