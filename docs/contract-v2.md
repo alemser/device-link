@@ -85,8 +85,9 @@ DEVICELINK!{"name": "CDS300-D85E", "ip": "192.168.178.116", "event": "playing", 
     app), and not when the bridge itself resumed it after a hold.
   - `skip`: a source was sent somewhere else in the music: another track, or back to the beginning of this one. What
     comes next does not continue what was playing. Sent as the skip starts, not when the music is back. A track that
-    ends by itself, and a mode that jumps by itself (shuffle, repeat), are none. What a bridge can't tell from a track
-    ending it leaves out: each device's README says which.
+    ends by itself, a mode that jumps by itself (shuffle, repeat), and the bridge starting the track again after a
+    hold, are none. What a bridge can't tell from a track ending it leaves out: each device's README says which, and a
+    source that announces none says so there.
 - Nobody answers an announcement, and nothing depends on it arriving: it is a hint. Whoever acts on it reads the
   state it needs over HTTP.
 - A bridge only listens when it has a use for it (`wifi.py`, `on_announce`). The SP103's turns the amp on and

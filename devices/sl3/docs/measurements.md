@@ -333,7 +333,8 @@ the solder side.
     beginning asked for, five could be measured by the music itself (the Oceano, which was made to name it afresh by keeping the
     stylus up for 17 s after the jump): track 1 to 2, about +2 s (by the arm's place, 135.3 mm, where the track begins when played
     through); 2 to 4, +17 s; 3 to 4, -3 s; 4 to 3, -7 s and -18 s. After a jump shorter than some 12 s the Oceano went on counting
-    the old track, for as long as it was watched (45 s): the app goes by the arm then.
+    the old track, for as long as it was watched (45 s): the app goes by the arm then. Every transport told through these jumps:
+    `captures/2026-12-28-jumps.json`.
 - 2026-12-28, 11:41 to 11:53: **how the arm stops after a search** (program `3bfd10b3`, a 30 cm record, the amplifier in standby; read over Wi-Fi every
   0.03 to 0.5 s, so each figure is only as fine as that). Nine searches inward of 1.7 to 9.2 s and four outward of 2.5 to 3.6 s, from the groove.
   - **Run-on: none seen.** The count at the first reading after the key was let go (0.07 to 0.5 s later) was the final one, in twelve; in one outward, one pulse from it.

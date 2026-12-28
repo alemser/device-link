@@ -1,7 +1,8 @@
 """When the player is sent elsewhere on the disc: the contract's `skip` (docs/contract-v2.md, Announcements), for
 ponte.py to announce. No hardware here.
 
-    a key through the bridge    next, previous or a number, while a track plays or is paused: told as it goes out
+    a key through the bridge    next, previous or a number, while a track plays or is paused: told as it goes out. Not
+                                the bridge's own keys at the end of a hold (hold.py), which start the same track again
     the display (vfd.Player)    the remote and the panel: an earlier track, one further than the next, the start of the
                                 same one, or any other track while paused. Playing on gives none of these.
 
@@ -10,7 +11,9 @@ not told. With an icon lit that isn't mapped (docs/protocol.md) nothing is concl
 or a program the player jumps by itself, and with the time remaining the clock runs backwards.
 """
 
-SETTLE_MS = 3000                # chosen: what the display shows this soon after the bridge's own key is that key's doing
+# Chosen: what the display shows this soon after a key of the bridge's is that key's doing. hold.py has a SETTLE_MS of its
+# own, about another thing: how long the transport may still move after a pause.
+SETTLE_MS = 3000
 UNDER_WAY = ("playing", "paused")
 
 
@@ -19,15 +22,16 @@ class Skips:
         self.since = since              # since(later, earlier): ms between two times (time.ticks_diff)
         self._at = None                 # (track, seconds into it, paused) as the display last showed
         self._key_ms = None             # when a key that skips last went out through the bridge
+        self._digit = False             # that key was a number a person asked for: another one makes it two digits
 
-    def key(self, name, transport, now):
-        """A key asked for over the network has gone out. True when a skip starts."""
+    def key(self, name, transport, now, asked):
+        """A key has gone out, asked for over the network or the bridge's own. True when a person's skip starts."""
         digit = name.startswith("digit_")
         if transport not in UNDER_WAY or not (digit or name in ("next", "previous")):
             return False
-        again = digit and self._own(now)        # track 12 is two keys
-        self._key_ms = now
-        return not again
+        again = digit and self._digit and self._own(now)        # track 12 is two keys
+        self._key_ms, self._digit = now, digit and asked
+        return asked and not again
 
     def seen(self, player, now):
         """The display changed. True when it shows a skip that no key of the bridge's explains."""
@@ -42,8 +46,8 @@ class Skips:
         return was is not None and not own and _elsewhere(was, self._at)
 
     def _own(self, now):
-        if self._key_ms is not None and self.since(now, self._key_ms) >= SETTLE_MS:
-            self._key_ms = None                 # forgotten, not compared for days: ticks_diff would turn negative
+        if self._key_ms is not None and not 0 <= self.since(now, self._key_ms) < SETTLE_MS:
+            self._key_ms = None                 # long ago, also when ticks_diff turned negative (nothing asked for 6 days)
         return self._key_ms is not None
 
 

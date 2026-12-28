@@ -81,8 +81,8 @@ def announce_skip():
     asyncio.create_task(net.announce("skip"))
 
 
-def key_out(key):
-    if skips.key(key, state.player.state["transport"], time.ticks_ms()):
+def key_out(key, asked):
+    if skips.key(key, state.player.state["transport"], time.ticks_ms(), asked):
         announce_skip()
 
 

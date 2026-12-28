@@ -90,7 +90,8 @@ beside it. Both from archive.org (`manual_SL3_SM_TECHNICS`, `manual_SL3_OM_TECHN
     `python3 firmware-base/copy_base.py --all` from the repository's root, never here.
 - `tools/`: `simulator.py` (above), the tests on the computer and `send.py` (update over Wi-Fi; `--publish` makes the GitHub release the app
   updates from). `test_device.py`, `test_table.py`, `test_keys.py`, `test_control.py`, `test_stylus.py` and `test_skip.py` are this project's; the rest come from the base.
-- `captures/`: logic-analyzer captures, when there are any.
+- `captures/`: what was recorded on the turntable: the lines through a start, cueing and a stop, and every transport the
+  bridge told through real jumps (replayed by `test_skip.py`).
 
 ## Test on the computer
 

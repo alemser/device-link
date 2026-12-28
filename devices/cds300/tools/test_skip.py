@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Tests what counts as a skip on the CD-S300 (firmware/skip.py), through the display's own reader (vfd.Player). The
-texts are made up in the form captured and mapped on the device (docs/protocol.md).
+"""Tests what counts as a skip on the CD-S300 (firmware/skip.py), through the display's own reader (vfd.Player): on
+texts made up in the form captured and mapped on the device (docs/protocol.md), and on a capture of the player itself.
 
     python3 tools/test_skip.py
 """
 
+import json
 import os
 import sys
 
@@ -33,9 +34,9 @@ class Bench:
         self.player.update(text, lit)
         return self.skips.seen(self.player, self.now)
 
-    def key(self, name, after_ms=1000):
+    def key(self, name, after_ms=1000, asked=True):
         self.now += after_ms
-        return self.skips.key(name, self.player.state["transport"], self.now)
+        return self.skips.key(name, self.player.state["transport"], self.now, asked)
 
 
 def at(track, elapsed_s, lit=PLAYING):
@@ -87,6 +88,21 @@ b = at(5, 80)
 assert b.key("next") and b.key("next", after_ms=300), "two presses, two skips"
 b = at(5, 80)
 assert b.key("digit_1") and not b.key("digit_2", after_ms=300), "track 12: one skip"
+# The end of a hold (hold.py): the bridge itself keys the same track in again, then play. Nobody skipped.
+for track in (5, 12):
+    b = at(track, 2, PAUSED)
+    for digit in str(track):
+        assert not b.key("digit_" + digit, after_ms=150, asked=False), track
+    b.key("play", after_ms=150, asked=False)
+    assert not b.shows(track, 0, PAUSED, after_ms=400) and not b.shows(track, 0) and not b.shows(track, 1), track
+    assert b.key("digit_3", after_ms=300), "the person's own number, right after"
+    assert at(track, 2, PAUSED).shows(track, 0, PAUSED), "the same from the panel is one"
+# Long after a key, when the clock's difference has turned over (6 days, firmware-base/README.md), it explains nothing.
+b = at(5, 80)
+b.key("next")
+b.shows(6, 0)
+b.skips.since = lambda a, b: -1000
+assert b.shows(3, 0)
 # Not a skip: the other keys, and any key with nothing playing.
 for key in ("play", "pause", "stop", "rewind", "fast_forward", "repeat", "shuffle", "eject", "enter"):
     assert not at(5, 80).key(key), key
@@ -94,4 +110,46 @@ b = Bench()
 b.reads(TOTALS, STOPPED)
 assert not b.key("next") and not b.key("digit_3")
 assert not Bench().key("next"), "the display can't be read: nothing says it plays"
+
+
+# As the player really showed it (captures/2026-12-28-skips.json): the modes, a track that ends by itself, every skip, and
+# a hold on a track of one digit and of two.
+def replay(asked):
+    """The capture through the reader, its keys asked for through the bridge or, with asked False, from the remote (the
+    display alone). What was told, each with the last key or hold before it and the track showing."""
+    b, told, last = Bench(), [], None
+    for row in LOG:
+        b.now = row[0]
+        if row[1] == "shows":
+            b.player.update(row[2], _lit(row[3]))
+            if b.skips.seen(b.player, b.now):
+                told.append((last, b.player.state["track"]))
+            continue
+        last = row[1]
+        keys = [last[4:]] if last.startswith("key ") else []
+        if last == "hold on=0":
+            keys = ["digit_" + c for c in str(b.player.state["track"])] + ["play"]     # ponte.py, hold_resume
+        for key in keys:
+            by_person = last.startswith("key ")
+            if (asked or not by_person) and b.skips.key(key, b.player.state["transport"], b.now, by_person):
+                told.append((last, b.player.state["track"]))
+    return told
+
+
+def _lit(icons):
+    screen = vfd.Screen()
+    screen.ram[12], screen.ram[13] = 0, 1
+    screen.custom = {0: bytes.fromhex(icons)[:5], 1: bytes.fromhex(icons)[5:]}
+    return screen.lit()
+
+
+with open(os.path.join(HERE, "..", "captures", "2026-12-28-skips.json")) as f:
+    LOG = json.load(f)["log"]
+through = replay(asked=True)
+assert through == [("key next", 2), ("key previous", 3), ("key digit_1", 3), ("key digit_5", 12), ("key next", 5),
+                   ("key digit_5", 6), ("key digit_1", 5)], through
+# From the remote, all but the next that looks like the track ending. Two digits show two tracks: told twice.
+remote = replay(asked=False)
+assert remote == [("key previous", 3), ("key digit_1", 1), ("key digit_2", 12), ("key digit_5", 5), ("key next", 6),
+                  ("key digit_5", 5), ("key digit_1", 1), ("key digit_2", 12)], remote
 print("all good")

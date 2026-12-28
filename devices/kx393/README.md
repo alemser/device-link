@@ -31,6 +31,8 @@ keys as the deck pairs them: □ ▷, intro scan, ◁◁ ▷▷, the music searc
   STANDBY/ON and the panel's: `KEY1` going low that the bridge didn't pull, judged by what
   follows (nothing moving: STANDBY/ON; the panel's half not yet tried on the deck). A wind started on the panel has no direction, and the counter holds from a reset sent by the bridge.
   `tape`, `dolby` and the meter are not read: the display's lines sit at −21 V.
+- **No skip is announced** (`docs/contract-v2.md`, Announcements): a wind, or the music search, is not told to whoever
+  follows the music.
 - **The amp and the deck, one touch apart** (`android/core` `Siblings.kt`), as with the CD-S300: the MR 780's tape
   input, linked to this deck, opens this app; "‹ MR 780" goes back.
 - **Updates:** of itself (releases `app-kx393-<n>`, `python3 tools/publish_app.py --app kx393`) and of the bridge
