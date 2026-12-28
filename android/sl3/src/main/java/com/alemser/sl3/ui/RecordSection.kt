@@ -59,10 +59,11 @@ import kotlin.math.min
 /**
  * The record that is playing, when a "now playing" provider names it: its sleeve on a plate set into the silver (the
  * cover, the track under the stylus and how far into it), and under it the side's tracks. Touching a track sends the arm to
- * where it begins ([onTrack]), for the tracks whose place can be worked out ([reach]). Then the arm by hand: a step
- * towards the spindle (forward in the music) or away from it ([onStep]: +1 forward, -1 back), and on to whatever
- * follows this track ([onNext]); held down, those two search. Like the keys of the turntable itself, these buttons are always there: out of reach
- * ([over] false) while the arm cannot be sent, which is at rest, on its way, or with a bridge that does not move it.
+ * where it begins ([onTrack]), for the tracks whose place can be worked out ([reach]). Then the previous and the next
+ * track ([onSkip]: -1 or +1, while [skips] says there is one), with [going] the name of the one about to be gone to; and the arm by hand: a step
+ * towards the spindle (forward in the music) or away from it ([onStep]: +1 forward, -1 back); held down, it searches.
+ * Like the keys of the turntable itself, these buttons are always there: out of reach while the arm cannot be sent,
+ * which is at rest, on its way, or with a bridge that does not move it.
  *
  * [provider] is who names the record ("Oceano"), found by the app with nothing set: a lamp and its name beside the
  * heading are all that shows of it. [idle] is what it says while it names no record.
@@ -72,7 +73,6 @@ import kotlin.math.min
 @Composable
 fun RecordSection(
     playing: Playing?,
-    over: Boolean,
     reach: (Int) -> Boolean,
     onTrack: (Int) -> Unit,
     steps: Boolean,
@@ -80,7 +80,9 @@ fun RecordSection(
     searches: Boolean,
     onSearch: (Int) -> Unit,
     onSearchEnd: () -> Unit,
-    onNext: (() -> Unit)?,
+    skips: (Int) -> Boolean,
+    onSkip: (Int) -> Unit,
+    going: String? = null,
     provider: String? = null,
     idle: String? = null,
 ) {
@@ -116,12 +118,15 @@ fun RecordSection(
         Text(idle, Modifier.padding(bottom = 4.dp), style = body(Panel.PrintDim, 13))
     }
 
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        CapKey({ onSkip(-1) }, "previous track", Modifier.weight(1f), enabled = skips(-1), height = 44.dp)
+        CapKey({ onSkip(1) }, "next track", Modifier.weight(1f), enabled = skips(1), height = 44.dp)
+    }
+    Text(going?.let { "Going to $it" }.orEmpty(), Modifier.fillMaxWidth(), style = body(Panel.PrintDim, 12), maxLines = 1, overflow = TextOverflow.Ellipsis)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // The arrows are the arm's own, as on the keys: towards the spindle is forward in the music.
         ArmChip("◁ Forward", steps, { onStep(1) }, searches, { onSearch(1) }, onSearchEnd)
         ArmChip("Back ▷", steps, { onStep(-1) }, searches, { onSearch(-1) }, onSearchEnd)
-        Spacer(Modifier.weight(1f))
-        Chip("Next", over && onNext != null) { onNext?.invoke() }
     }
     Text("A touch: a small step, with the stylus up. Held: the arm goes on until you let go.",
         Modifier.padding(top = 8.dp), style = body(Panel.PrintDim, 12))
@@ -276,6 +281,3 @@ private const val RUN_ON_S = 10f
 
 /** Seconds as "3:07". */
 fun clock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
-
-/** One step of the arm by hand, in millimetres: on an LP, about half a minute of music. */
-const val ARM_STEP_MM = 2f

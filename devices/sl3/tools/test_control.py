@@ -16,7 +16,8 @@ import control   # noqa: E402
 import web       # noqa: E402
 
 # The waits, all 100 times shorter.
-for name in ("PRESS_MS", "GAP_MS", "LIFT_MAX_MS", "LAND_MAX_MS", "LANDED_MS", "SEARCH_END_MAX_MS", "HOLD_MAX_MS"):
+for name in ("PRESS_MS", "GAP_MS", "LIFT_MAX_MS", "LAND_MAX_MS", "LANDED_MS", "SEARCH_END_MAX_MS", "HOLD_MAX_MS", "BEFORE_CUE_MS",
+             "SEEK_STALL_MS"):
     setattr(control, name, max(10, getattr(control, name) // 100))
 
 
@@ -24,6 +25,7 @@ class Table:
     def __init__(self, transport):
         self.power, self.on_ms, self.transport, self.searching = "on", 60000, transport, False
         self.up, self.due = False, None
+        self.pulses, self.size_cm = 100, 30
 
     def lifting(self):
         return self.up
@@ -103,6 +105,16 @@ def bench(transport):
     state = State(transport)
     table = Turntable(state.table)
     return control.Control(state, table, lambda: None), table
+
+
+async def travel(table, stops):
+    """The arm on its way, a pulse at a time, until the bridge lets go of the key: that must be at pulse `stops`."""
+    way = 1 if stops > table.pulses else -1
+    while table.searching:
+        assert table.pulses != stops + way, "went past %d" % stops
+        table.pulses += way
+        await asyncio.sleep(0.012 if table.pulses == stops else 0)
+    assert table.pulses == stops, (table.pulses, stops)
 
 
 async def one(transport, name, lands=True):
@@ -188,6 +200,54 @@ async def main():
     await ask(ctl, key("search_in"))
     assert (await ask(ctl, key("stop")))[0] == 200
     assert table.sent == ["start", "cueing", "stop"] and table.down is None
+
+    # Sent to a place on the record: 130 mm is pulse 108, 140 mm pulse 58. The key is let go at the pulse, the stylus comes
+    # down once, and outward the arm goes on for the slack the landing takes back.
+    for radius, key_down, stops in ((130, "start", 108), (140, "stop", 58 - control.SLACK_PULSES),
+                                    (10, "start", 470), (151, "stop", 22 - control.SLACK_PULSES)):
+        for transport in ("playing", "paused"):
+            ctl, table = bench(transport)
+            status, body = await ask(ctl, "/arm?radius_mm=%s" % radius)
+            assert status == 200 and table.down == key_down and ctl.state.table.searching, (radius, body)
+            ctl.state.table.transport = "searching"
+            assert (await ask(ctl, key("cue")))[1]["error"] == "busy"
+            assert (await ask(ctl, "/arm?radius_mm=100"))[1]["error"] == "busy"
+            await travel(ctl.state.table, stops)
+            assert table.down is None and not ctl.state.table.searching and table.sent == [key_down], (radius, ctl.state.table.pulses)
+            ctl.state.table.transport = "paused"
+            await asyncio.sleep(0.15)
+            assert table.sent == [key_down, "cueing"] and ctl.state.table.transport == "playing" and not ctl.busy
+    # Already there: nothing moves.
+    ctl, table = bench("playing")
+    assert (await ask(ctl, "/arm?radius_mm=131.5"))[0] == 200 and table.sent == []
+    # Stop on the way: the turntable's own stop, and the bridge doesn't go on with the journey.
+    ctl, table = bench("playing")
+    await ask(ctl, "/arm?radius_mm=130")
+    ctl.state.table.transport = "paused"
+    assert (await ask(ctl, key("stop")))[0] == 200
+    ctl.state.table.pulses = 108
+    await asyncio.sleep(0.1)
+    assert table.sent == ["start", "cueing", "stop"] and table.down is None
+    # The arm doesn't move, or the power goes: the key is let go, and the stylus is not lowered.
+    for gone in (False, True):
+        ctl, table = bench("playing")
+        await ask(ctl, "/arm?radius_mm=130")
+        if gone:
+            ctl.state.table.pulses = None
+            ctl.powered_off()
+        ctl.state.table.transport = "paused"
+        await asyncio.sleep(0.2)
+        assert table.sent == ["start"] and table.down is None and not ctl.state.table.searching and not ctl.busy
+    # Refused, with nothing pressed.
+    for transport, change, query in (("stopped", {}, "130"), ("starting", {}, "130"), ("playing", {"pulses": None}, "130"),
+                                     ("playing", {"size_cm": None}, "130"), ("playing", {"up": True}, "130"),
+                                     ("playing", {"power": "standby"}, "130"), ("playing", {}, "abc"), ("playing", {}, "nan"),
+                                     ("playing", {}, "")):
+        ctl, table = bench(transport)
+        for name, value in change.items():
+            setattr(ctl.state.table, name, value)
+        status, body = await ask(ctl, "/arm?radius_mm=" + query)
+        assert status == 400 and body["error"] and table.sent == [], (transport, change, query)
 
     # The speed: only with the turntable's own selector at auto.
     ctl, table = bench("playing")

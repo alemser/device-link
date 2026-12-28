@@ -1,9 +1,8 @@
 package com.alemser.sl3.turntable
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TracksTest {
@@ -28,21 +27,25 @@ class TracksTest {
     @Test
     fun withNothingSeenASideRunsFromItsLeadInToATypicalEnd() {
         val map = GrooveMap(30, 1200)
-        assertFalse(map.measured)
         assertEquals(146f, map.radius(0f), 0.01f)               // never outside the lead-in
         // 81 mm of music in 1200 s: 600 s in is 40.5 mm in, less the six seconds aimed early.
         assertEquals(146f - 40.5f + 6 * 81f / 1200, map.radius(600f), 0.01f)
-        assertEquals(map.radius(600f), GrooveMap(30, null).radius(600f), 0.01f)     // no lengths: a side of twenty minutes
+        assertEquals(map.radius(600f), GrooveMap(30, null).radius(600f), 0.01f)     // no lengths: the same
+        assertEquals(map.pitch, GrooveMap(30, 700).pitch, 0.0001f)                  // a short side isn't cut wider
+        assertEquals(96f / 1800, GrooveMap(30, 1800).pitch, 0.0001f)                // a long one has to fit
     }
 
     @Test
-    fun twoSightingsOfTheSideGiveItsOwnLine() {
-        // A side cut to end at 80 mm: 66 mm in 1200 s. Seen 100 s and 400 s in.
-        val pitch = 66f / 1200
-        val map = GrooveMap(30, 1200, listOf(100f to 146f - 100 * pitch, 400f to 146f - 400 * pitch))
-        assertTrue(map.measured)
-        assertEquals(146f - (900 - 6) * pitch, map.radius(900f), 0.01f)
-        assertEquals(pitch, map.pitch, 0.0001f)
+    fun theMoreIsSeenOfTheSideTheMoreTheLineIsItsOwn() {
+        // A side cut to end at 80 mm: 66 mm in 1200 s. Seen from 100 s in, for five minutes and then for fifteen.
+        val own = 66f / 1200
+        val typical = 81f / 1200
+        fun seen(to: Float) = GrooveMap(30, 1200, listOf(100f to 146f - 100 * own, to to 146f - to * own))
+        assertEquals((typical + own) / 2, seen(400f).pitch, 0.0001f)
+        assertEquals(typical / 4 + own * 3 / 4, seen(1000f).pitch, 0.0001f)
+        assertEquals(146f - 400 * own - (500 - 6) * seen(400f).pitch, seen(400f).radius(900f), 0.01f)
+        // The pulses' coarseness in the first seconds hardly moves it.
+        assertEquals(typical, GrooveMap(30, 1200, listOf(10f to 145f, 15f to 144f)).pitch, typical * 0.04f)
     }
 
     @Test
@@ -59,7 +62,6 @@ class TracksTest {
         // Nothing seen, and the stylus not where the typical line would have it: counted from the stylus all the same.
         assertEquals(120f - (200 - 6) * 81f / 1200, seeker.radiusOf(2, playing, 30, 120f)!!, 0.01f)
         assertEquals(120f + (100 + 6) * 81f / 1200, seeker.radiusOf(1, playing, 30, 120f)!!, 0.01f)     // back to its beginning
-        assertEquals(seeker.radiusOf(2, playing, 30, 120f)!!, seeker.next(playing, 30, 120f)!!, 0.01f)
         assertNull(seeker.radiusOf(7, playing, 30, 120f))
     }
 
@@ -70,9 +72,9 @@ class TracksTest {
         assertNull(alone.sideS)
         assertEquals(180f, alone.remainingS!!, 0.01f)
         assertEquals(100f + (60 + 6) * 81f / 1200, seeker.radiusOf(0, alone, 30, 100f)!!, 0.01f)
-        assertEquals(100f - (180 - 6) * 81f / 1200, seeker.next(alone, 30, 100f)!!, 0.01f)
+        assertEquals(100f - (180 - 6) * 81f / 1200, seeker.skipTo(1, alone, 30, 100f)!!, 0.01f)
         seeker.note(alone, TurntableState(transport = PLAYING, arm = Arm(100f)))
-        assertFalse(seeker.map(alone, 30).measured)             // its place on the side is not known: no sighting
+        assertEquals(GrooveMap(30, null).radius(300f), seeker.map(alone, 30).radius(300f), 0.01f)   // its place on the side is not known: no sighting
     }
 
     @Test
@@ -80,9 +82,59 @@ class TracksTest {
         val seeker = Seeker()
         val state = TurntableState(transport = PLAYING, arm = Arm(140f))
         seeker.note(Playing(album, 0, 0, 100f), state)
-        assertTrue(seeker.map(Playing(album, 0, 0, 100f), 30).measured)
+        val typical = GrooveMap(30, 1200).radius(300f)
+        assertNotEquals(typical, seeker.map(Playing(album, 0, 0, 100f), 30).radius(300f), 0.1f)
         val other = Playing(album.copy(id = "y"), 0, 0, 5f)
         seeker.note(other, state.copy(transport = PAUSED))      // stylus up: where it hangs says nothing
-        assertFalse(seeker.map(other, 30).measured)
+        assertEquals(typical, seeker.map(other, 30).radius(300f), 0.01f)
+    }
+
+    @Test
+    fun onceTheStylusHasBeenUpAProviderLeftBehindIsNotBelieved() {
+        val pitch = 81f / 1200
+        fun radius(s: Float) = 146f - s * pitch
+        fun state(s: Float, transport: String = PLAYING) = TurntableState(transport = transport, arm = Arm(radius(s)))
+        val seeker = Seeker()
+        seeker.note(Playing(album, 0, 1, 10f), state(210f))
+        seeker.note(Playing(album, 0, 1, 180f), state(380f))
+        // "Two" from its beginning again. The Oceano goes on counting: 200 s in, with the stylus 10 s in.
+        seeker.note(Playing(album, 0, 1, 190f), state(300f, SEARCHING))
+        val stale = Playing(album, 0, 1, 200f)
+        seeker.note(stale, state(210f))
+        assertEquals(radius(500f - 6), seeker.radiusOf(2, stale, 30, radius(210f))!!, 0.2f)
+        // It finds the place again: believed again.
+        seeker.note(Playing(album, 0, 1, 30f), state(230f))
+        assertEquals(radius(500f - 6), seeker.radiusOf(2, Playing(album, 0, 1, 30f), 30, radius(230f))!!, 0.2f)
+        // The stylus down all along, and the provider names another track: it had been wrong.
+        seeker.note(Playing(album, 0, 2, 100f), state(235f))
+        assertEquals(radius(235f) + (100 + 6) * pitch, seeker.radiusOf(2, Playing(album, 0, 2, 100f), 30, radius(235f))!!, 0.2f)
+    }
+
+    @Test
+    fun previousIsThisTrackAgainAndThenTheOneBefore() {
+        val skipper = Skipper { 0L }
+        assertEquals(1, skipper.target(Playing(album, 0, 1, 100f), -1))
+        assertEquals(0, skipper.target(Playing(album, 0, 1, 5f), -1))
+        assertEquals(0, skipper.target(Playing(album, 0, 0, 5f), -1))       // the side again
+        assertEquals(2, skipper.target(Playing(album, 0, 1, 100f), 1))
+        assertNull(skipper.target(Playing(album, 0, 2, 100f), 1))           // nothing after the last
+        assertNull(skipper.target(Playing(album, 0, null), 1))
+        val alone = Playing(Album("z", sides = listOf(Side(listOf(Track("Only", 240)), "B", partial = true))), 0, 0, 60f)
+        assertEquals(1, skipper.target(alone, 1))                           // there may be one that the provider didn't list
+    }
+
+    @Test
+    fun touchesAddUpAndTheTrackAskedForCountsUntilItIsNamed() {
+        var now = 0L
+        val skipper = Skipper { now }
+        val playing = Playing(album, 0, 0, 100f)
+        skipper.go(skipper.target(playing, 1)!!, playing)
+        assertEquals(2, skipper.target(playing, 1))                         // two touches: two tracks on
+        now = 30_000                                                        // landed early: "One" is still named
+        assertEquals(2, skipper.target(playing, 1))
+        assertEquals(0, skipper.target(playing, -1))
+        assertEquals(1, skipper.target(playing.copy(album = album.copy(id = "y")), 1))
+        now = 60_000
+        assertEquals(1, skipper.target(playing, 1))
     }
 }

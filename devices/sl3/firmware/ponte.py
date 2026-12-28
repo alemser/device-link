@@ -40,6 +40,7 @@ class State:
     def to_dict(self):
         d = self.table.published()
         d["speed_select"] = str(keys.speed or "auto")
+        d["arm"]["seek"] = True         # control.py: POST /arm
         d["stylus"] = self.stylus.to_dict()
         d["updated_at"] = time.ticks_ms()
         d["version"] = self.version
@@ -102,7 +103,7 @@ async def main():
     global pub
     pub = Publisher(state, routes={"/update": ota.handle, "/device": device.handle,
                                    "/wifi": net.handle, "/": net.page, "/lines": lines.handle,
-                                   "/control": control.handle, "/stylus": control.handle})
+                                   "/control": control.handle, "/arm": control.handle, "/stylus": control.handle})
     asyncio.create_task(lines.task())
     asyncio.create_task(net.task(wifi_result))
     while net.sta is None:              # Wi-Fi comes up before the server opens its socket

@@ -15,6 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +44,9 @@ import com.alemser.sl3.turntable.SEARCHING
 import com.alemser.sl3.turntable.STARTING
 import com.alemser.sl3.turntable.STOPPED
 import com.alemser.sl3.turntable.Seeker
+import com.alemser.sl3.turntable.Skipper
 import com.alemser.sl3.turntable.TurntableState
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
@@ -105,19 +114,37 @@ fun TurntableScreen(
         // The arm is sent only over a record. Its buttons stay on the page all the same, as a turntable's own do.
         val overRecord = on && (state?.transport == PLAYING || state?.transport == PAUSED)
         val over = overRecord && state?.arm?.seek == true && radius != null && size != null && remote.pressing == null
-        // Without a radius to send it to, a step is the turntable's own: a short start or stop with the stylus up.
-        val steps = over || (state?.transport == PAUSED && reach(STEP_IN))
+        // A step is the turntable's own, a short start or stop with the stylus up: the stylus stays up after it.
+        val steps = state?.transport == PAUSED && reach(STEP_IN)
+        // The touches of "previous" and "next" add up for a moment, and then the arm makes one journey.
+        val skipper = remember(seeker) { Skipper() }
+        var going by remember { mutableStateOf<Int?>(null) }
+        var touches by remember { mutableIntStateOf(0) }
+        val send by rememberUpdatedState { track: Int ->
+            if (over && playing != null && seeker != null) {
+                // The first track begins where start puts the stylus down by itself.
+                val first = track == 0 && playing.album.sides.getOrNull(playing.side)?.partial == false
+                if (first) remote.press(START) else seeker.skipTo(track, playing, size!!, radius!!)?.let(remote::seek)
+            }
+        }
+        LaunchedEffect(touches) {
+            val track = going ?: return@LaunchedEffect
+            delay(TOUCHES_MS)
+            send(track)
+            going = null
+        }
         RecordSection(
             playing?.takeIf { on },
-            over = over,
             reach = { track -> over && playing != null && seeker?.radiusOf(track, playing, size!!, radius) != null },
             onTrack = { track -> if (over && playing != null) seeker?.radiusOf(track, playing, size!!, radius)?.let(remote::seek) },
             steps = steps,
-            onStep = { way -> if (over) remote.seek(radius!! - way * ARM_STEP_MM) else remote.press(if (way > 0) STEP_IN else STEP_OUT) },
+            onStep = { way -> remote.press(if (way > 0) STEP_IN else STEP_OUT) },
             searches = overRecord && reach(SEARCH_IN),
             onSearch = { way -> remote.hold(if (way > 0) SEARCH_IN else SEARCH_OUT) },
             onSearchEnd = remote::letGo,
-            onNext = if (over && playing != null && seeker != null) seeker.next(playing, size!!, radius!!)?.let { { remote.seek(it) } } else null,
+            skips = { way -> over && playing != null && skipper.target(playing, way)?.let { seeker?.skipTo(it, playing, size!!, radius!!) } != null },
+            onSkip = { way -> if (playing != null) skipper.target(playing, way)?.let { skipper.go(it, playing); going = it; touches++ } },
+            going = going?.let { playing?.tracks?.getOrNull(it)?.title ?: "the next track" },
             provider = provider.takeIf { on },
             idle = idle.takeIf { on },
         )
@@ -216,6 +243,9 @@ fun WayChip(way: Way) {
         Print(if (way.back) "‹  ${way.name}" else "${way.name}  ›", size = 10.sp)
     }
 }
+
+/** Chosen: how long the arm waits for another touch of "previous" or "next". */
+private const val TOUCHES_MS = 900L
 
 // The keys, by the names the bridge gives them (devices/sl3/docs/plan.md, "What the bridge publishes").
 private const val START = "play"

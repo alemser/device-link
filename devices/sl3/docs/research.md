@@ -397,3 +397,9 @@ watched with its narration transcribed. It is another unit, so details may diffe
   rectangle for a Pico is between them, to be measured.
 
 Frames from the video are in `docs/restore-guide/video-fig/` (local copy only, like the manual figures).
+
+## Where a record's music is
+
+From the tables of old standards at `https://www7a.biglobe.ne.jp/~yosh/recspecs.htm` (a private page; the standards themselves
+were not read). On a 30 cm record the music begins inside a radius of 146.5 mm (JIS S8502) and ends no nearer the spindle
+than 57.5 mm (DIN), 57.6 (JIS) or 60.3 (RIAA).

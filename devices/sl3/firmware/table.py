@@ -41,6 +41,16 @@ ARM_EVERY_MS = 500              # chosen: a moving arm is told twice a second; i
 FAST_V = 0.35                   # the speed line's middle, between 0.02 V (33) and 0.67 V (45), measured
 
 
+def radius_at(pulses):
+    """The stylus's distance from the spindle, in mm, with the arm's motor `pulses` from its rest."""
+    return round(REST_MM - pulses * MM_PER_PULSE, 1)
+
+
+def pulses_at(radius_mm):
+    """The other way round: the pulses from the rest to a radius."""
+    return round((REST_MM - radius_mm) / MM_PER_PULSE)
+
+
 class Table:
     def __init__(self, since):
         self.since = since      # since(later, earlier): ms between two times (time.ticks_diff)
@@ -66,6 +76,7 @@ class Table:
         self.at_rest = False    # the arm is on its rest, and nothing moves it
         self.radius_mm = None   # known once the arm has been at rest: the pulses are counted from there
         self._told = None       # when radius_mm was last worked out
+        self.pulses = None      # the arm's, at every look; None while radius_mm is not known
         self._now = None
 
     def _settled(self, line, level, now, before, need=SETTLE_MS):
@@ -141,7 +152,8 @@ class Table:
         if self.at_rest:
             self.radius_mm, self._told = REST_MM, now
         elif self.radius_mm is not None and self.since(now, self._told) >= ARM_EVERY_MS:
-            self.radius_mm, self._told = round(REST_MM - pulses * MM_PER_PULSE, 1), now
+            self.radius_mm, self._told = radius_at(pulses), now
+        self.pulses = None if self.radius_mm is None else pulses
 
     def _lately(self, line, now):
         return line in self._low and self.since(now, self._low[line]) < DRIVE_MS

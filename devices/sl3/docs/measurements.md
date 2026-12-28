@@ -328,3 +328,11 @@ the solder side.
   - The first 45 s played four times more: the stylus down at pulse 12 or 13, and pulses 15 to 30 reached within 3 s of each other every time.
     Whether the count repeats further in is not known.
   - The millimetres are still inferred.
+- 2026-12-28, 11:41 to 11:53: **how the arm stops after a search** (program `3bfd10b3`, a 30 cm record, the amplifier in standby; read over Wi-Fi every
+  0.03 to 0.5 s, so each figure is only as fine as that). Nine searches inward of 1.7 to 9.2 s and four outward of 2.5 to 3.6 s, from the groove.
+  - **Run-on: none seen.** The count at the first reading after the key was let go (0.07 to 0.5 s later) was the final one, in twelve; in one outward, one pulse from it.
+  - From the key going down to the arm moving: 1.0 to 1.7 s, the stylus lifting first. Inward about 6 pulses a second for 2.5 s, then 12; outward about 11.
+    Faster than that was not seen, nor tried for longer.
+  - Cueing to `playing`: 2.3 to 2.9 s. Four seconds after that the count was 0 to 3 higher after a search inward, music included, and
+    **4 or 5 higher after one outward**: 39 to 44, 70 to 74, 64 to 68, 45 to 49. Most likely slack in the drive (inferred): the bridge takes 4 off.
+  - Over Wi-Fi an answer took up to 2.6 s: a search that has to end at a pulse must be ended by the bridge itself.

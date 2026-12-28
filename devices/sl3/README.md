@@ -17,6 +17,7 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | The sound with the Pico inside | Fine, by the owner's ear (2026-12-27) |
 | Know the state | Works (2026-12-27, `docs/measurements.md`); an empty platter too; a 17 cm record not tried yet |
 | Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed; from the app too, on the owner's phone |
+| Previous and next track | Written, tested on the computer only (2026-12-28): the bridge's `POST /arm`, two buttons in the app (`docs/plan.md`, "Tracks") |
 | Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
 | Easy to undo | Wires on existing joints, nothing removed |
 | Where the stylus is | Published from the arm motor's pulses, and drawn by the app; tested on the computer only |

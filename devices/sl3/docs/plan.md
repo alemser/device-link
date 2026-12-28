@@ -286,7 +286,7 @@ Thirteen joints for the state and the keys, and these two. Fifteen thin wires in
 
 `firmware/table.py` decides the state and `control.py` the keys; both work on the turntable since 2026-12-27
 (`measurements.md` has what was tried and what was not). `/lines` shows the
-raw levels, the last changes and hole 32's highest voltage. `arm.seek` and `POST /arm` are not in the firmware. The app's
+raw levels, the last changes and hole 32's highest voltage. `arm.seek` and `POST /arm` are written and tested on the computer, not yet on the turntable. The app's
 pictures are drawn from this description (`android/sl3/src/test/resources/sl3-device.json`).
 
 `/state` and `/events`, every field `null` until it is read:
@@ -341,12 +341,12 @@ not in the firmware). A turntable has no "next track": what it has is the search
 the spindle, stop held away from it) and a count of where the arm is. Three parts, each knowing one thing:
 
 - **The bridge moves the arm, and knows nothing of music.** A route of its own, like the stylus's:
-  **`POST /arm?radius_mm=N`** lifts the stylus (cueing), holds start or stop until the pulse count says N, and lowers
-  it. `transport` is `searching` meanwhile. It refuses unless the stylus is over a record (`playing` or `paused`), and
-  keeps N between the lead-in of the size it measured and the smallest radius a record is cut to. `arm.seek` says the
-  route is there. Not written: it needs steps 6 and 7 done, and the bench has to show what the search really does
-  (whether the held key lifts the stylus by itself, how fast the arm goes, how far it runs on after the key is let
-  go, how many millimetres one pulse is).
+  **`POST /arm?radius_mm=N`** (`control.py`, `seek()`) holds start or stop, which lifts the stylus, until the pulse count
+  says N, lets go and lowers the stylus, **once**: wherever it lands, it plays (the owner's rule, 2026-12-28: the arm is
+  never lifted again to correct). It answers as the arm sets off, and `transport` is `searching` until it is there. It
+  refuses unless the stylus is over a record (`playing` or `paused`) and the arm's place and the record's size are known,
+  and keeps N over the size's music. `stop` on the way ends it; so does an arm that stands still, with the stylus left up.
+  `arm.seek` says the route is there. How the arm moves and stops: `measurements.md`, 2026-12-28.
 - **A "now playing" provider knows the music.** The Oceano is the first (`turntable/Provider.kt`), read as it is
   today with nothing changed there: groove-catalog's `GET /status` on port 7073, open on the home network with no
   key (it is what the groove apps read), gives the track, `position_ms`, `duration_ms`, `media_format` and
@@ -365,12 +365,13 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   when the format is not a CD's or a tape's: the Oceano hears the whole system. It names a track
   some seconds after it starts (7 to about 20), and has to hear the music again after the arm moves.
 - **The app joins the two** (`android/sl3`, `turntable/Tracks.kt`). A track's beginning becomes a radius counted
-  from where the stylus is now, by how many seconds of music lie between (what is left of this track, for "Next"),
-  at so many millimetres a second. That figure, the pitch, is a typical one until the app has seen this side at two
-  moments a minute apart (where the music was, from the provider, against where the stylus was, from the bridge);
-  then it is the side's own. The arm is sent a little before the place (six seconds). With no track list the side is
-  partial: only the track that plays (back to its beginning) and the next can be reached. Written, and tested
-  against answers written from groove-catalog's types.
+  from where the stylus is now, by how many seconds of music lie between, at so many millimetres a second. That figure,
+  the pitch, is a typical one that leans to the side's own as more of it is seen (where the music was, from the
+  provider, against where the stylus was, from the bridge). The arm is sent a little before the place (six seconds). With
+  no track list the side is partial: only the track that plays (back to its beginning) and the next can be reached.
+- **"Previous track" and "next track"** in the app: twenty seconds into a track "previous" is its beginning, before that
+  the track before; for a side's first track it is the turntable's own start. Touches within a second add up to one
+  journey. Nothing is kept between plays.
 
 Tried on 2026-12-12 on a Galaxy S26: the app found both boards of the house by itself within twelve seconds of
 opening. On 2026-12-13, with a record playing on the owner's turntable, the app showed what the Oceano named, and
@@ -378,10 +379,11 @@ the board's answers were captured: `playing_edition`, the pressing's eight track
 lengths, and a cover. Those answers are now a test (`ProviderTest`, "a record as the board said it"). The sleeve
 drawn from them has been seen only in the app's pictures, with a made-up record, not yet on a phone.
 
-How close it lands is not known and cannot be before the turntable is here. On an LP a millimetre is about a quarter
-of a minute of music, a loud passage is cut wider than a quiet one, and the gap between two tracks is narrower than
-a millimetre: expect the last seconds of the track before, not the gap. What would make it exact is remembering,
-per record and side, the radius at which the provider saw each track begin the last time it was played. Not built.
+How close it lands: worked out on the one side recorded whole (`measurements.md`, 2026-12-28), "next" comes down between
+10 s before the track and 10 s into it, and "previous" more often early, by up to half a minute. On other records and
+on the turntable it is not known yet. One pulse is some 3 s of music, so nothing can be closer. What would make it better
+is remembering, per pressing and side, the pulse at which each track began the last time it was played: in the Oceano,
+which knows the record and is always on, not on the Pico. Not built.
 
 ## Steps
 

@@ -1,5 +1,9 @@
 package com.alemser.sl3.turntable
 
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * What is on the platter, as someone who knows the record says it: the turntable itself only knows a record's size.
  * The app asks a "now playing" provider (Provider.kt) and, with the arm's position from the bridge, works out where
@@ -52,15 +56,14 @@ data class Playing(val album: Album, val side: Int = 0, val track: Int? = null, 
  * Where on a record's side a moment of its music is: the stylus's distance from the spindle, some seconds in.
  *
  * A groove is a spiral, so the radius falls as the side plays; how fast depends on how the side was cut, and differs
- * from record to record. The map is a straight line through what is known, in this order of worth:
+ * from record to record. The map is a straight line through the last moment of this very side seen while it played
+ * ([seen]: seconds into the side against the arm's radius), or through its lead-in groove when none was. Its slope is a
+ * typical record's, and leans to this side's own the more of it has been seen: a short stretch says little, as a loud
+ * passage is cut wider than a quiet one.
  *
- * 1. Two moments of this very side seen while it played ([seen]: seconds into the side against the arm's radius).
- * 2. One such moment, and a typical end for the side.
- * 3. Nothing seen: the side from its lead-in groove to a typical end, by its tracks' lengths (a typical length when
- *    they are not known).
- *
- * It is an estimate: a loud passage is cut wider than a quiet one, so the line is off by some grooves in the middle
- * of a side. A seek aims a little early ([EARLY_S]) so that the beginning of a track is not what gets lost.
+ * It is an estimate. On the one side recorded whole (2026-12-28, devices/sl3/docs/measurements.md) "next" would have
+ * landed from 10 s before the track to 10 s into it. A seek aims a little early ([EARLY_S]) so that the beginning of a
+ * track is not what gets lost.
  */
 class GrooveMap(private val sizeCm: Int, sideDurationS: Int?, seen: List<Pair<Float, Float>> = emptyList()) {
     private val leadIn = sizeCm * 5f - LEAD_IN_MM
@@ -73,19 +76,16 @@ class GrooveMap(private val sizeCm: Int, sideDurationS: Int?, seen: List<Pair<Fl
         val first = seen.minByOrNull { it.first }
         val last = seen.maxByOrNull { it.first }
         val small = sizeCm == 17
-        val typical = (leadIn - if (small) TYPICAL_END_17_MM else TYPICAL_END_MM) /
-            (sideDurationS?.takeIf { it > 0 }?.toFloat() ?: if (small) TYPICAL_SIDE_17_S else TYPICAL_SIDE_S)
-        val own = if (first != null && last != null && last.first - first.first >= APART_S) {
-            ((first.second - last.second) / (last.first - first.first)).takeIf { it > 0 }
-        } else {
-            null
-        }
-        pitch = own ?: typical
+        val typicalS = if (small) TYPICAL_SIDE_17_S else TYPICAL_SIDE_S
+        val typical = (leadIn - if (small) TYPICAL_END_17_MM else TYPICAL_END_MM) / typicalS
+        // A side longer than usual is cut finer: it has to fit.
+        val fits = sideDurationS?.takeIf { it > 0 }?.let { (leadIn - INNERMOST_MM) / it } ?: typical
+        val seenS = if (first != null && last != null) last.first - first.first else 0f
+        val seenMm = if (first != null && last != null) (first.second - last.second).coerceAtLeast(0f) else 0f
+        val weightS = typicalS * TYPICAL_WEIGHT
+        pitch = (min(typical, fits) * weightS + seenMm) / (weightS + seenS)
         start = last?.let { it.second + pitch * it.first } ?: leadIn
     }
-
-    /** True when the line comes from this side's own playing, not only from typical figures. */
-    val measured = seen.isNotEmpty()
 
     /** The radius to send the arm to for [sideS] seconds into the side: a little early, and kept on the record. */
     fun radius(sideS: Float): Float = (start - pitch * (sideS - EARLY_S)).coerceIn(INNERMOST_MM, leadIn)
@@ -110,8 +110,8 @@ class GrooveMap(private val sizeCm: Int, sideDurationS: Int?, seen: List<Pair<Fl
         private const val TYPICAL_SIDE_17_S = 240f
         const val INNERMOST_MM = 50f
 
-        /** Two sightings closer than this are one: the arm's pulses are too coarse to take a slope from them. */
-        private const val APART_S = 60f
+        /** Chosen: the typical slope counts as much as a quarter of a side seen (five minutes of an LP). */
+        private const val TYPICAL_WEIGHT = 0.25f
     }
 }
 
@@ -120,11 +120,16 @@ class GrooveMap(private val sizeCm: Int, sideDurationS: Int?, seen: List<Pair<Fl
  * music was (the provider) and where the stylus was (the bridge). From them, [GrooveMap] places the side's tracks.
  * Forgotten when another record or side comes up. A seek does not spoil it: where a moment of the music lies on the
  * record does not change with how the stylus got there.
+ *
+ * The provider can be left behind by the arm: when a track began again at once, the Oceano went on counting from its
+ * first beginning (2026-12-28). So once the stylus has been up, a place in the music far from where the arm is does not
+ * count, and the arm's own does ([here]). With the stylus down all along, it is the provider that has found its mistake.
  */
 class Seeker {
     private var side: Pair<String?, Int>? = null
     private var first: Pair<Float, Float>? = null
     private var last: Pair<Float, Float>? = null
+    private var lifted = false
 
     fun note(playing: Playing?, state: TurntableState?) {
         val now = playing?.let { it.album.id to it.side }
@@ -132,11 +137,33 @@ class Seeker {
             side = now
             first = null
             last = null
+            lifted = false
         }
+        if (state?.transport != PLAYING) lifted = true
         val at = playing?.sideS ?: return
         val radius = state?.arm?.radiusMm?.takeIf { state.transport == PLAYING } ?: return
+        if (behind(playing, at, radius)) {
+            if (lifted) return
+            first = null
+        }
+        lifted = false
         if (first == null) first = at to radius
         last = at to radius
+    }
+
+    /** Seconds into the side by the arm alone, from the last moment seen; null when none was. */
+    private fun byArm(playing: Playing, radiusMm: Float): Float? =
+        last?.let { (at, radius) -> at + (radius - radiusMm) / map(playing, LP_CM).pitch }
+
+    private fun behind(playing: Playing, at: Float, radiusMm: Float): Boolean {
+        val arm = byArm(playing, radiusMm) ?: return false
+        return abs(at - arm) > max(FAR_S, FAR_PART * abs(arm - last!!.first))
+    }
+
+    /** Seconds into the side where the stylus is: the provider's word, unless the arm has left it behind. */
+    private fun here(playing: Playing, radiusMm: Float): Float? {
+        val at = playing.sideS ?: return null
+        return if (lifted && behind(playing, at, radiusMm)) byArm(playing, radiusMm) else at
     }
 
     fun map(playing: Playing, sizeCm: Int) =
@@ -153,17 +180,67 @@ class Seeker {
         if (track !in side.tracks.indices) return null
         val map = map(playing, sizeCm)
         val start = side.starts[track]
-        val here = playing.sideS
+        val here = radiusMm?.let { here(playing, it) }
         val ahead: Float? = when {
             radiusMm == null || playing.track == null -> null
             start != null && here != null -> start - here
             track == playing.track -> playing.positionS?.let { -it }
-            track == playing.track + 1 -> playing.remainingS
             else -> null
         }
         return ahead?.let { map.from(radiusMm!!, it) } ?: start?.let { map.radius(it.toFloat()) }
     }
 
     /** The beginning of whatever comes after the track that plays, listed or not: by what is left of this one. */
-    fun next(playing: Playing, sizeCm: Int, radiusMm: Float): Float? = playing.remainingS?.let { map(playing, sizeCm).from(radiusMm, it) }
+    private fun next(playing: Playing, sizeCm: Int, radiusMm: Float): Float? = playing.remainingS?.let { map(playing, sizeCm).from(radiusMm, it) }
+
+    /** Where "previous" and "next" send the arm for [track], as [Skipper] gives it; null when that cannot be worked out. */
+    fun skipTo(track: Int, playing: Playing, sizeCm: Int, radiusMm: Float): Float? =
+        if (track == playing.tracks.size) next(playing, sizeCm, radiusMm) else radiusOf(track, playing, sizeCm, radiusMm)
+
+    companion object {
+        /** Chosen: the provider's place and the arm's further apart than this, or than this part of the way since both were seen, are two places. */
+        private const val FAR_S = 45f
+        private const val FAR_PART = 0.2f
+
+        /** A track begun again is a matter of an LP's side; on a single there is mostly one track. */
+        private const val LP_CM = 30
+    }
+}
+
+/**
+ * Which track "previous" and "next" mean. Touches add up: two of "next" go two tracks on, in one journey of the arm. The
+ * arm lands a little early and the provider needs some seconds to name what it hears, so for [GOAL_MS] after a touch the
+ * track asked for counts as the one that plays.
+ */
+class Skipper(private val now: () -> Long = System::currentTimeMillis) {
+    private var goal: Int? = null
+    private var side: Pair<String?, Int>? = null
+    private var atMs = 0L
+
+    /** The track to go to: [way] +1 for the next, -1 for the beginning of this one or, just after it, the one before. */
+    fun target(playing: Playing, way: Int): Int? {
+        val track = playing.track ?: return null
+        val asked = goal?.takeIf { side == playing.album.id to playing.side && now() - atMs < GOAL_MS }
+        val to = when {
+            asked != null -> asked + way
+            way < 0 && (playing.positionS ?: 0f) >= AGAIN_S -> track
+            else -> track + way
+        }.coerceAtLeast(0)
+        val partial = playing.album.sides.getOrNull(playing.side)?.partial == true
+        return to.takeIf { it < playing.tracks.size || (partial && it == track + 1) }
+    }
+
+    fun go(track: Int, playing: Playing) {
+        goal = track
+        side = playing.album.id to playing.side
+        atMs = now()
+    }
+
+    private companion object {
+        /** Chosen: about 15 s for the arm to get there and 7 to 20 for the Oceano to name the track, and some more. */
+        const val GOAL_MS = 45_000L
+
+        /** Chosen: this far into a track, "previous" is its beginning. Over the seconds the arm may land early or late. */
+        const val AGAIN_S = 20f
+    }
 }

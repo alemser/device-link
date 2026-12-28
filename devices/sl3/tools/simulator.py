@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """An SL-3 on the computer, for working on its app without the turntable: it answers discovery and serves /device,
-/state, /events and /control as the bridge does (docs/plan.md, "What the bridge publishes"), and /arm, which it doesn't
-yet, with a turntable that behaves like the operating instructions say the SL-3 does.
+/state, /events, /control and /arm as the bridge does (docs/plan.md, "What the bridge publishes"), with a turntable that
+behaves like the operating instructions say the SL-3 does.
 
     python3 tools/simulator.py                  # a 30 cm record on the platter, the arm at rest
     python3 tools/simulator.py --port 8783      # another port (the app then needs the address typed in: ip:8783)
@@ -40,8 +40,9 @@ DISCOVERY_PORT = 47800
 PROBE = b"DEVICELINK?"
 
 TICK_S = stylus.TICK_MS / 1000
-# Made up, to look right: none of these is measured on a turntable yet.
+# Made up, to look right, but for the one that says so.
 ARM_MM_S = 18.0             # the arm's travel between its rest and the record
+SEARCH_MM_S = 2.4           # not made up: 12 pulses a second, measured on 2026-12-28 (docs/measurements.md)
 STEP_MM = 1.0               # a short start or stop with the stylus up (the owner's manual: about 1 mm)
 LEAD_IN_MM = 4.0            # where a side begins, in from the record's edge
 SIDE_END_MM = {30: 60.0, 25: 60.0, 17: 52.0}       # where the run-out groove sends the arm home
@@ -156,7 +157,7 @@ class Turntable:
                 self.transport = "starting" if self.repeat else "returning"
                 self.elapsed = 0.0
         elif self.transport == "searching":
-            step = ARM_MM_S * TICK_S
+            step = SEARCH_MM_S * TICK_S
             if abs(self.radius - self.target) <= step:
                 self.radius = self.target
                 if self.lands:

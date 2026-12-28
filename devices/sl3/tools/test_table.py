@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 
-from table import Table  # noqa: E402
+from table import Table, pulses_at, radius_at  # noqa: E402
 
 STEP = 20
 AT_REST = dict(arm_in=1, arm_out=1, rest=1, playing=1, record=1, size=0, repeat=1)
@@ -198,7 +198,8 @@ assert b.run(1, rest=0, playing=0)["transport"] == "playing"
 
 # Where the stylus is: 15 pulses at the lead-in and 461 at the side's end, counted on 2026-12-27 (docs/measurements.md).
 b = Bench()
-assert b.table.published()["arm"] == {"radius_mm": None}
+assert b.table.published()["arm"] == {"radius_mm": None} and b.table.pulses is None
+assert all(pulses_at(radius_at(n)) == n for n in range(-8, 500))
 assert b.run(1)["arm"] == {"radius_mm": 151.5}
 b.pulses = 15
 assert b.start()["arm"] == {"radius_mm": 148.5}, "within a 30 cm record's edge, 150 mm"
@@ -210,6 +211,7 @@ told = []
 for _ in range(100):
     b.pulses -= 1
     told.append(b.run(0.02, arm_out=0)["arm"]["radius_mm"])
+    assert b.table.pulses == b.pulses, "the count itself is fresh at every look: a seek ends on it"
 assert 4 <= len(set(told)) <= 5, set(told)
 b.pulses = 1                                # one is left over at the rest
 assert b.run(1.5, arm_out=1, rest=1)["arm"] == {"radius_mm": 151.5}
