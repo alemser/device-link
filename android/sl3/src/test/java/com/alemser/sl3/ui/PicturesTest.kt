@@ -3,7 +3,7 @@ package com.alemser.sl3.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.view.ViewGroup
+import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -94,13 +94,15 @@ class PicturesTest {
         assertEquals(LicencesActivity::class.java.name, opened.component?.className)
     }
 
-    /** The page every app opens from there (core Licences.kt), with the texts packed into this app. */
+    /** The window every app opens from there (core Licences.kt), with the texts packed into this app. */
     @Test
     fun licences() {
         val page = Robolectric.buildActivity(LicencesActivity::class.java).setup().get()
-        val text = ((page.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup).getChildAt(0) as TextView).text
+        val text = page.findViewById<TextView>(android.R.id.text1).text
         assertTrue("Public Suffix List" in text && "OkHttp" in text && "END OF TERMS AND CONDITIONS" in text)
         page.window.decorView.captureRoboImage("build/pictures/licences.png")
+        page.findViewById<View>(android.R.id.closeButton).performClick()
+        assertTrue(page.isFinishing)
     }
 
     /** A bridge that reads nothing and lists no key (firmware from before 2026-12-27). */

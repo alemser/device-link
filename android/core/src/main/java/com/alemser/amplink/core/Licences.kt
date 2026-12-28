@@ -3,40 +3,52 @@ package com.alemser.amplink.core
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Opens the page with the app's licence, and the credits and licences of the libraries inside it. */
+/** Opens the app's licence, and the credits and licences of the libraries inside it, over the page on show. */
 fun openLicences(context: Context) = context.startActivity(Intent(context, LicencesActivity::class.java))
 
 /**
  * The repository's NOTICE and LICENSE, which core/build.gradle.kts packs into every app: the libraries' licences ask
- * that whoever receives the app receives them too. A plain page of text, the same in every app.
+ * that whoever receives the app receives them too. A window over the app, the same in every one: "Close", a touch
+ * outside it or Android's back closes it.
  */
 class LicencesActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val edge = (EDGE_DP * resources.displayMetrics.density).toInt()
         val text = TextView(this).apply {
+            id = android.R.id.text1
             text = FILES.joinToString("\n\n\n") { name -> reflow(assets.open(name).bufferedReader().use { it.readText() }) }
             textSize = TEXT_SP
-            setTextColor(Color.LTGRAY)
             setTextIsSelectable(true)
             setPadding(edge, edge, edge, edge)
         }
-        setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
-            setBackgroundColor(Color.BLACK)
-            addView(text)
+        val close = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            id = android.R.id.closeButton
+            setText(R.string.close)
+            setOnClickListener { finish() }
+        }
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(ScrollView(context).apply { addView(text) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(close, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
+        val screen = resources.displayMetrics
+        window.setLayout((screen.widthPixels * OF_THE_SCREEN).toInt(), (screen.heightPixels * OF_THE_SCREEN).toInt())
     }
 
     private companion object {
         val FILES = listOf("NOTICE", "LICENSE")
-        const val EDGE_DP = 20      // chosen: off the glass's rounded corners
-        const val TEXT_SP = 14f     // chosen: read comfortably at arm's length
+        const val EDGE_DP = 20              // chosen: the text off the window's edge
+        const val TEXT_SP = 13f             // chosen: small print, still read without zooming
+        const val OF_THE_SCREEN = 0.85f     // chosen: the app stays in sight around it
     }
 }
 
