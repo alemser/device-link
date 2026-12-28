@@ -316,3 +316,15 @@ the solder side.
   - Not tried: a 17 cm record, no record, repeat at the end of a side, the sound, the app on a phone.
 - 2026-12-27, evening: **the listening test is done and the sound is fine**, reported by the owner: the Pico in its place, on the phone
   charger. How it was done (volume, stylus up or in a silent groove, an update running) was not noted.
+- 2026-12-27, evening: **start pressed on the turntable with nothing on the platter** (the owner; program `3bfd10b3`). It clicked and stopped.
+  The record line went low once, for about 60 ms (looked at every 20 ms), and the state became "no record". The arm did not move: no drive in
+  or out, no pulse, the rest line high all along. With the platter still again the line is high, as it is with a record on: at rest it tells nothing.
+- 2026-12-28, morning: **the arm against the music**, a whole side read once a second (program `3bfd10b3`; The Police, *Synchronicity*, side B;
+  the starts are the Oceano's, a few seconds uncertain). No reading failed, and the count never went back while it played.
+  - Pulses at the start of B1 to B4: 16, 98, 188, 287; the music ended at 363, 18 min 33 s after B1 began (the lengths add up to 18 min 35 s).
+    Then the arm ran in to 392 or more and went home by itself.
+  - A pulse is 3.0, 3.3, 3.2 and 3.4 s of music in the four: the groove's pitch is not even. With one rate for the whole side, B2, B3 and B4
+    come out 16, 6 and 11 s wrong.
+  - The first 45 s played four times more: the stylus down at pulse 12 or 13, and pulses 15 to 30 reached within 3 s of each other every time.
+    Whether the count repeats further in is not known.
+  - The millimetres are still inferred.
