@@ -69,7 +69,8 @@ to `android/<app>/build/pictures/`, without a phone. The MR 780's and the SL-3's
 
 [Apache License 2.0](LICENSE). You may use, copy, change and sell what is here. If you pass it on, include the licence,
 keep the copyright notices and [NOTICE](NOTICE), and say which files you changed. NOTICE also lists what in this
-repository is not the project's own.
+repository, and in the apps, is not the project's own; every app shows both texts under "Licences". A library added to an
+app goes into NOTICE in the same change.
 
 **A personal hobby, published as a record.** It was made for its owner's own equipment. Nobody is encouraged to do the
 same to theirs, and no help or support is promised.

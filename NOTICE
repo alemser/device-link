@@ -1,26 +1,41 @@
 DeviceLink
+
 Copyright 2026 alemser and the DeviceLink contributors
+
 https://github.com/alemser/device-link
 
-Licensed under the Apache License, Version 2.0: see LICENSE. It covers everything in this repository that is the
+Licensed under the Apache License, Version 2.0: see LICENSE. It covers everything in the repository that is the
 project's own: firmware, apps, relays, tools, board designs, documents, photos and captures. It does not cover what is
 listed below.
 
-Third-party material in this repository
----------------------------------------
-- android/gradlew, android/gradlew.bat, android/gradle/wrapper/gradle-wrapper.jar
-  Gradle, by its authors. Apache License 2.0.
-- devices/sp103/tools/micropython/RPI_PICO2_W-20260824-v1.29.0.uf2
-  MicroPython 1.29.0, the official build, unmodified. Copyright (c) 2013-2026 Damien P. George. MIT License, in
-  LICENSES/MicroPython.txt, which also names the licences of the parts inside it.
-  Source: https://github.com/micropython/micropython/tree/v1.29.0
+It comes as it is, with no warranty. It is a personal hobby, published as a record.
 
-The apps are built with AndroidX and Jetpack Compose (The Android Open Source Project), Kotlin, kotlinx.coroutines and
-kotlinx.serialization (JetBrains), and OkHttp (Square), all under the Apache License 2.0. Their code is not in this
-repository; it is in the published APKs.
+In the apps
+-----------
+
+The published apps (APKs) contain these libraries, unmodified. Their code is not in the repository.
+
+- AndroidX and Jetpack Compose. Copyright The Android Open Source Project. Apache License 2.0.
+- Kotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations. Copyright JetBrains s.r.o. and
+  contributors. Apache License 2.0.
+- OkHttp and Okio. Copyright Square, Inc. Apache License 2.0.
+- ListenableFuture, from Guava. Copyright The Guava Authors. Apache License 2.0.
+- JSpecify. Copyright The JSpecify Authors. Apache License 2.0.
+- The Public Suffix List, inside OkHttp, in compiled form. Mozilla Public License 2.0
+  (https://mozilla.org/MPL/2.0/). Its source: https://publicsuffix.org/list/public_suffix_list.dat
+
+In the repository
+-----------------
+
+- android/gradlew, android/gradlew.bat, android/gradle/wrapper/gradle-wrapper.jar: Gradle, by its authors. Apache
+  License 2.0.
+- devices/sp103/tools/micropython/RPI_PICO2_W-20260824-v1.29.0.uf2: MicroPython 1.29.0, the official build,
+  unmodified. Copyright (c) 2013-2026 Damien P. George. MIT License, in LICENSES/MicroPython.txt, which also names the
+  licences of the parts inside it. Its source: https://github.com/micropython/micropython/tree/v1.29.0
 
 Names
 -----
+
 Magnat, Yamaha, Technics, Rega, Acoustic Solutions, Raspberry Pi and every other product or company name belong to
 their owners. They are used only to say which equipment this project works with. DeviceLink is an independent hobby
 project: none of these companies made it, sponsors it or approves it. The licence gives no right to their names.

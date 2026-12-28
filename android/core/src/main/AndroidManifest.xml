@@ -11,4 +11,13 @@
         <package android:name="com.alemser.kx393" />
         <package android:name="com.alemser.sl3" />
     </queries>
+
+    <application>
+        <!-- The licences of the app and of the libraries inside it (Licences.kt). -->
+        <activity
+            android:name=".LicencesActivity"
+            android:exported="false"
+            android:label="Licences"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+    </application>
 </manifest>

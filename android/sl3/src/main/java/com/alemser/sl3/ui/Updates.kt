@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import com.alemser.amplink.core.NoRelease
 import com.alemser.amplink.core.Offer
 import com.alemser.amplink.core.UpdateStep
 import com.alemser.amplink.core.Updater
+import com.alemser.amplink.core.openLicences
 import com.alemser.sl3.BuildConfig
 import com.alemser.sl3.R
 import kotlinx.coroutines.CoroutineScope
@@ -230,6 +232,16 @@ fun FirmwareSection(updates: Updates) {
             style = body(Panel.PrintDim, 12),
         )
         Text(APP_VERSION, style = body(Panel.PrintDim, 12))
+        LicencesButton()
+    }
+}
+
+/** The app's licence and the credits of the libraries in it: next to the version, and with no device found too. */
+@Composable
+fun LicencesButton() {
+    val context = LocalContext.current
+    TextButton(onClick = { openLicences(context) }, contentPadding = PaddingValues(0.dp)) {
+        Print("Licences", size = 11.sp, color = Panel.Ink)
     }
 }
 

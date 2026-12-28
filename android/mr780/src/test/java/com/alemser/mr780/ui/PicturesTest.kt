@@ -1,41 +1,49 @@
 package com.alemser.mr780.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import com.alemser.mr780.R
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
-import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.FoundBridge
+import com.alemser.amplink.core.LicencesActivity
 import com.alemser.amplink.core.OnPlay
 import com.alemser.amplink.core.SelectOption
+import com.alemser.amplink.core.Wire
+import com.alemser.mr780.R
 import com.alemser.mr780.amp.Amp
 import com.alemser.mr780.amp.AmpSettings
-import com.alemser.mr780.amp.Vu
 import com.alemser.mr780.amp.Journal
 import com.alemser.mr780.amp.OwnRoutes
 import com.alemser.mr780.amp.Owner
 import com.alemser.mr780.amp.Remote
 import com.alemser.mr780.amp.Supply
 import com.alemser.mr780.amp.TemperatureLog
+import com.alemser.mr780.amp.Vu
 import com.alemser.mr780.amp.ampState
-import kotlin.math.sin
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlin.math.sin
 import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -82,6 +90,18 @@ class PicturesTest {
             }
         }
         compose.onRoot().captureRoboImage("build/pictures/$name.png")
+    }
+
+    /** The versions, and the way to the licences. Nothing is looked up: the update check waits for look(). */
+    @Test
+    fun firmware() {
+        compose.setContent {
+            Mr780Theme { Faceplate { Column(Modifier.padding(20.dp)) { FirmwareSection(updatesFor(BridgeClient("127.0.0.1:9"), null, "de4d8d2f", rememberCoroutineScope())) } } }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/firmware.png")
+        compose.onNodeWithText("LICENCES").performClick()
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(LicencesActivity::class.java.name, opened.component?.className)
     }
 
     @Test

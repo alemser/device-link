@@ -2,6 +2,7 @@ package com.alemser.mr780.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.ThisApp
 import com.alemser.amplink.core.UpdateStep
 import com.alemser.amplink.core.Updates
+import com.alemser.amplink.core.openLicences
 import com.alemser.mr780.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 
@@ -78,5 +80,15 @@ fun FirmwareSection(updates: Updates) {
         )
         Text("This app: version ${BuildConfig.VERSION_CODE}", style = body(Panel.PrintDim, 12))
         updates.appLookup?.let { Text(it, style = body(Panel.PrintDim, 12)) }
+        LicencesButton()
+    }
+}
+
+/** The app's licence and the credits of the libraries in it: next to the version, and with no device found too. */
+@Composable
+fun LicencesButton() {
+    val context = LocalContext.current
+    TextButton(onClick = { openLicences(context) }, contentPadding = PaddingValues(0.dp)) {
+        Print("Licences", size = 11.sp, color = Panel.Ink)
     }
 }

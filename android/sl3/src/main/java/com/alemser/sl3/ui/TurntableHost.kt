@@ -191,6 +191,7 @@ fun FindPage(own: AppUpdates?, onFound: (String) -> Unit) {
             style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         Print(APP_VERSION, size = 9.sp, color = Panel.PrintOff)
+        LicencesButton()
     }
 }
 

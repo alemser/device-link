@@ -2,7 +2,9 @@ package com.alemser.kx393.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.rememberCoroutineScope
@@ -10,12 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.alemser.amplink.core.AmpNow
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.LicencesActivity
 import com.alemser.amplink.core.Wire
 import com.alemser.amplink.core.holdLine
 import com.alemser.kx393.R
@@ -24,10 +29,13 @@ import com.alemser.kx393.deck.Remote
 import com.alemser.kx393.deck.deckState
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -54,6 +62,18 @@ class PicturesTest {
             }
         }
         compose.onRoot().captureRoboImage("build/pictures/$name.png")
+    }
+
+    /** The versions, and the way to the licences. Nothing is looked up: the update check waits for look(). */
+    @Test
+    fun firmware() {
+        compose.setContent {
+            DeckTheme { Faceplate { Column(Modifier.padding(20.dp)) { FirmwareSection(updatesFor(BridgeClient("127.0.0.1:9"), null, "de4d8d2f", rememberCoroutineScope())) } } }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/firmware.png")
+        compose.onNodeWithText("LICENCES").performClick()
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(LicencesActivity::class.java.name, opened.component?.className)
     }
 
     /** Nothing known yet (the bridge just started): only the last key the app sent. */

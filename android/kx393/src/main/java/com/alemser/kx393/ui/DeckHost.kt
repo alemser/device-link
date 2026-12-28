@@ -219,6 +219,8 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("The deck must be plugged in, its bridge on the same Wi-Fi as this phone.",
             style = body(Panel.PrintDim, 13), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        LicencesButton()
     }
 }
 

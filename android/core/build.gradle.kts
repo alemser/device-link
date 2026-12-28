@@ -30,6 +30,24 @@ kotlin {
     jvmToolchain(17)
 }
 
+/** The repository's licence and notice, into every app's assets (Licences.kt shows them). */
+abstract class PackLicences : DefaultTask() {
+    @get:InputFiles
+    abstract val texts: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @TaskAction
+    fun pack() = texts.forEach { it.copyTo(into.file(it.name).get().asFile, overwrite = true) }
+}
+
+val packLicences = tasks.register<PackLicences>("packLicences") {
+    texts.from(rootDir.resolve("../LICENSE"), rootDir.resolve("../NOTICE"))
+}
+
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(packLicences, PackLicences::into) }
+
 dependencies {
     api(libs.serialization.json)
     api(libs.coroutines.android)

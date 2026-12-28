@@ -3,9 +3,13 @@ package com.alemser.sl3.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,29 +18,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.alemser.amplink.core.AppRelease
 import com.alemser.amplink.core.BridgeClient
 import com.alemser.amplink.core.Description
 import com.alemser.amplink.core.Feed
+import com.alemser.amplink.core.LicencesActivity
 import com.alemser.amplink.core.Wire
 import com.alemser.sl3.R
 import com.alemser.sl3.turntable.Album
+import com.alemser.sl3.turntable.BridgeLink
 import com.alemser.sl3.turntable.Keys
 import com.alemser.sl3.turntable.Playing
+import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.Seeker
 import com.alemser.sl3.turntable.Side
 import com.alemser.sl3.turntable.Track
-import com.alemser.sl3.turntable.BridgeLink
-import com.alemser.sl3.turntable.Remote
 import com.alemser.sl3.turntable.turntableState
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -68,6 +80,27 @@ class PicturesTest {
             }
         }
         compose.onRoot().captureRoboImage("build/pictures/$name.png")
+    }
+
+    /** The versions, and the way to the licences. Nothing is looked up: the update check waits for look(). */
+    @Test
+    fun firmware() {
+        compose.setContent {
+            TurntableTheme { Faceplate { Column(Modifier.padding(20.dp)) { FirmwareSection(Updates(BridgeClient("127.0.0.1:9"), null, "de4d8d2f", rememberCoroutineScope())) } } }
+        }
+        compose.onRoot().captureRoboImage("build/pictures/firmware.png")
+        compose.onNodeWithText("LICENCES").performClick()
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(LicencesActivity::class.java.name, opened.component?.className)
+    }
+
+    /** The page every app opens from there (core Licences.kt), with the texts packed into this app. */
+    @Test
+    fun licences() {
+        val page = Robolectric.buildActivity(LicencesActivity::class.java).setup().get()
+        val text = ((page.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup).getChildAt(0) as TextView).text
+        assertTrue("Public Suffix List" in text && "OkHttp" in text && "END OF TERMS AND CONDITIONS" in text)
+        page.window.decorView.captureRoboImage("build/pictures/licences.png")
     }
 
     /** A bridge that reads nothing and lists no key (firmware from before 2026-12-27). */

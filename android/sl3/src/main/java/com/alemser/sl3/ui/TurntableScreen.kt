@@ -167,6 +167,7 @@ fun TurntableScreen(
             FirmwareSection(updates)
         } else if (own != null) {
             Text(APP_VERSION, Modifier.padding(top = 32.dp), style = body(Panel.PrintDim, 12))
+            LicencesButton()
         }
     }
 }

@@ -86,6 +86,8 @@ fun FindScreen(local: LocalNetwork, onFound: (String) -> Unit) {
             "The amp must be plugged in (standby is enough) and its bridge on the same Wi-Fi as this phone.",
             style = TextStyle(color = Panel.PrintDim, fontSize = 13.sp), textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(20.dp))
+        LicencesButton()
     }
 }
 
