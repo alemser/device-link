@@ -38,6 +38,8 @@ BLINK_MS = 2000                 # repeat's lamp blinks 0.5 s (measured) as a sid
 REST_MM = 151.5                 # chosen: the stylus from the spindle with the arm on its rest, just off a 30 cm record's edge
 MM_PER_PULSE = 0.2              # inferred: 446 pulses from an LP's lead-in to its side's end, some 90 mm (docs/measurements.md)
 ARM_EVERY_MS = 500              # chosen: a moving arm is told twice a second; its pulses are 23 ms apart going home
+ARM_SETTLE_MS = 4000            # the stylus down for this long before the count is told as its place: after a search the count
+                                # goes up by as much as 5 as it lands (measured 2026-12-28, 4 s after `playing`)
 FAST_V = 0.35                   # the speed line's middle, between 0.02 V (33) and 0.67 V (45), measured
 
 
@@ -77,6 +79,8 @@ class Table:
         self.radius_mm = None   # known once the arm has been at rest: the pulses are counted from there
         self._told = None       # when radius_mm was last worked out
         self.pulses = None      # the arm's, at every look; None while radius_mm is not known
+        self.place = None       # the pulses as told, with radius_mm: None unless the stylus reads music there
+        self._landed = None     # since when it does
         self._now = None
 
     def _settled(self, line, level, now, before, need=SETTLE_MS):
@@ -154,6 +158,12 @@ class Table:
         elif self.radius_mm is not None and self.since(now, self._told) >= ARM_EVERY_MS:
             self.radius_mm, self._told = radius_at(pulses), now
         self.pulses = None if self.radius_mm is None else pulses
+        if self.transport != PLAYING or not self.down:
+            self._landed = self.place = None
+        elif self._landed is None:
+            self._landed = now
+        elif self._told == now and self.since(now, self._landed) >= ARM_SETTLE_MS:
+            self.place = self.pulses
 
     def _lately(self, line, now):
         return line in self._low and self.since(now, self._low[line]) < DRIVE_MS
@@ -181,5 +191,5 @@ class Table:
         over = self.transport in (PLAYING, PAUSED, SEARCHING)
         return {"power": self.power, "transport": self.transport,
                 "record": {"on": self.record_on, "size_cm": self.size_cm},
-                "speed_rpm": self.speed_rpm, "repeat": self.repeat, "arm": {"radius_mm": self.radius_mm},
+                "speed_rpm": self.speed_rpm, "repeat": self.repeat, "arm": {"radius_mm": self.radius_mm, "pulses": self.place},
                 "media": {"elapsed_s": self.elapsed_ms // 1000 if over else None}}

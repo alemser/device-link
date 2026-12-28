@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 import control  # noqa: E402
 import device   # noqa: E402
 import stylus   # noqa: E402
-from table import REST_MM  # noqa: E402
+from table import REST_MM, pulses_at, radius_at  # noqa: E402
 
 NAME = "SL3-SIM0"
 VERSION = "simulator"
@@ -73,7 +73,8 @@ class Turntable:
                 "speed_rpm": self.speed,
                 "speed_select": self.select,
                 "repeat": self.repeat,
-                "arm": {"radius_mm": round(self.radius, 1), "seek": True},
+                "arm": {"radius_mm": round(self.radius, 1), "seek": True,
+                        "pulses": pulses_at(self.radius) if self.transport == "playing" else None},
                 "media": {"elapsed_s": int(self.elapsed) if self.transport in ("playing", "paused", "searching") else None},
                 "stylus": self.stylus.to_dict(),
                 "version": self.version}
@@ -247,7 +248,7 @@ async def serve(table, reader, writer):
                 await reply(writer, {"error": str(e)}, "400 Bad Request")
         elif url.path == "/arm" and method == "POST":
             try:
-                table.seek(float(query.get("radius_mm", "")))
+                table.seek(radius_at(control.place_asked(query)))
                 await reply(writer, {"ok": True})
             except ValueError as e:
                 await reply(writer, {"error": str(e)}, "400 Bad Request")

@@ -217,6 +217,13 @@ async def main():
             ctl.state.table.transport = "paused"
             await asyncio.sleep(0.15)
             assert table.sent == [key_down, "cueing"] and ctl.state.table.transport == "playing" and not ctl.busy
+    # The same place by its pulses ends on the same pulse, and is kept over the music the same way.
+    for query, key_down, stops in (("pulses=108", "start", 108), ("pulses=58", "stop", 58 - control.SLACK_PULSES),
+                                   ("pulses=900", "start", 470), ("pulses=0", "stop", 22 - control.SLACK_PULSES)):
+        ctl, table = bench("playing")
+        assert (await ask(ctl, "/arm?" + query))[0] == 200 and table.down == key_down, query
+        await travel(ctl.state.table, stops)
+        assert table.down is None and table.sent == [key_down], (query, ctl.state.table.pulses)
     # Already there: nothing moves.
     ctl, table = bench("playing")
     assert (await ask(ctl, "/arm?radius_mm=131.5"))[0] == 200 and table.sent == []
@@ -248,6 +255,11 @@ async def main():
             setattr(ctl.state.table, name, value)
         status, body = await ask(ctl, "/arm?radius_mm=" + query)
         assert status == 400 and body["error"] and table.sent == [], (transport, change, query)
+
+    for query in ("", "pulses=", "pulses=abc", "pulses=1.5", "pulses=-3", "pulses=nan", "radius_mm=130&pulses=108"):
+        ctl, table = bench("playing")
+        status, body = await ask(ctl, "/arm?" + query)
+        assert status == 400 and "pulses" in body["error"] and table.sent == [], query
 
     # The speed: only with the turntable's own selector at auto.
     ctl, table = bench("playing")

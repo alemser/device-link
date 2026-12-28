@@ -22,6 +22,8 @@ STATE = (
     {"id": "stylus.down_s", "type": "duration", "label": "Stylus"},
 )
 
+POSITION = {"state": "arm.pulses", "unit": "pulse"}      # the contract's: where in the music, for a listener to remember
+
 CONTROLS = (
     ("transport", ("play", "stop", {"key": "cue", "label": "Cueing"})),
     ("arm", ("step_in", "step_out", "search_in", "search_out", "search_end")),
@@ -35,7 +37,7 @@ net = None                      # ponte.py sets it: the discovery name comes fro
 def describe(version, name):
     controls = [{"group": g, "keys": list(keys)} for g, keys in CONTROLS]
     return {"api": API, "kind": KIND, "model": MODEL, "name": name, "bridge_version": version,
-            "firmware": FIRMWARE, "features": list(FEATURES), "state": list(STATE), "controls": controls}
+            "firmware": FIRMWARE, "features": list(FEATURES), "state": list(STATE), "position": POSITION, "controls": controls}
 
 
 async def handle(req, writer):
