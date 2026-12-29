@@ -196,6 +196,7 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 | Shelly Plus Plug UK | 1 | about €24 to €30 | Step 6 |
 | Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | in the basket, €16.99 (Greluma, 2026-12-29) | Step 7 |
 | 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | at home: 470 µF 16 V, 8 × 12 mm, from the owner's assortment (2026-12-29) | Step 7 |
+| A printed box for the Pico, 60 × 30 × 14.6 mm, PLA: the board held on printed pegs through its 2.1 mm holes and pressed by the lid, no screws and no metal by the antenna; drawn on 2026-12-29, not printed | 1 | in the same print order | Step 1 |
 | Printed parts: the box, the finger, the fork; a short silicone tube for the lining | 1 set | €10 to €25 printed by a service | Step 7 |
 | For the magnetometer way only: MLX90393 or TLV493D, a 4209 cable, 3 × 1 mm magnets | 1 | not priced | Step 4 |
 
