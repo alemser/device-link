@@ -59,7 +59,7 @@ The owner turned down the first design on 2026-12-29 (two boxes ahead of the arm
 what is added must be **delicate and discreet**. The look of the design below is approved (the owner, 2026-12-29). It is drawn and
 calculated; nothing is printed, and none of it has been tried on the turntable.
 
-**One low black piece behind the arm**, about 65 × 77 mm: 13 mm high under the counterweight, 20 mm at the back.
+**One low black piece behind the arm**, about 68 × 77 mm: 13 mm high under the counterweight, 20 mm at the back.
 It follows the arm's round base, and from the front the arm hides most of it. Out of it come only black steel wires:
 
 | Wire | Does |
@@ -74,12 +74,12 @@ It follows the arm's round base, and from the front the arm hides most of it. Ou
   turntable works as before.
 - **A weak extension spring in each thread**, wound with a preload, limits the force: closed while the finger carries
   the arm, it opens when something holds it.
-- A stepper does not know where it is when it wakes: a small switch at the drum tells it the middle.
+- A stepper does not know where it is when it wakes: a small switch at the drum, and one at the lever's crank, tell it.
 - Each finger is one bent 1.5 mm wire, with a silicone sleeve where it touches.
-- **A servo works the cue lever**, through a small black clip on its slim part that comes off without a mark. The
+- **A second stepper works the cue lever**, through a small black clip on its slim part that comes off without a mark. The
   clip has a peg, because with the lever lying forward a wire on the lever itself would pull along it and not turn it.
   The wire ends in a slot as long as the peg's travel. Pulled, it takes
-  the lever to its catch, and the servo's signal is cut: the catch holds the arm. Pushed past its parked place, the
+  the lever to its catch, and the motor is switched off: the catch holds the arm. Pushed past its parked place, the
   slot's other end knocks the lever about 2 mm off the catch, and the arm goes down on its own damping. Parked, the
   lever is free by hand.
 - A thin flat cable leaves over the back edge; the closed lid rests on it (the owner, 2026-12-29).
@@ -100,16 +100,22 @@ Calculated by `model/linkage.py`, on the sizes above:
 
 **The stepper** is a GM15BY-VSM1527-100-10D, sold as DFRobot FIT0503: 15 mm across, 20 mm long and a 10 mm shaft, 18°
 a step through 100:1 gears, two windings of 30 Ω, at least 0.5 kgf·cm (49 mN·m) at 12 V, up to 900 steps a second
-(maker). DFRobot gives 5 to 12 V. It lies where the first drawing had a servo, so the piece is no larger. From the rest
+(maker). DFRobot gives 5 to 12 V. Both lie across the back of the piece. From the rest
 to the lead-in is about 520 steps, so 4 s is an easy pace.
 
 **Force.** Carrying takes about 2 mN·m, 0.06 N on the counterweight (calculated: 2 g of tracking force resting on the
 cue's bar, 35 mm from the pivot, friction 0.5 assumed). The spring opens with 2.4 mN·m at the drum, or 4.3 for finger
 B: a small part of what the motor gives, also at 5 V, where its torque is **not known**.
 
-The cue lever: through this crank and clip a 3.7 g servo gives about 0.7 N at the lever's tip at the worst angle, some
-70 g (calculated from the seller's torque, stalled). That is over four times the owner's guess of 15 g, and twice 35 g,
-so the small servo is the choice, and it is tried on the lever before the parts are printed.
+The cue lever has a stepper of the same kind, on a crank of 8 mm. On 5 V each winding takes 0.16 A of the 0.4 A it
+takes on 12 V, so about 20 mN·m is **assumed**: some 34 g at the lever's tip at the worst angle, over twice the owner's
+guess of 15 g. On 9 V it would be about 61 g. If it falls short, an SG51R servo (Adafruit 2201: 21.5 × 11.7 × 25.1 mm,
+0.6 kgf·cm at 4.8 V) gives about 100 g; one buyer's trembled, and it was out of stock at DigiKey on 2026-12-29.
+
+**The driver** is an STSPIN220 on Adafruit's board 6353, one for each motor: 1.8 to 10 V, sixteenths of a step as it
+comes. Its lowest reference, 0.1 V (maker), over the board's 0.5 Ω is 0.2 A at the peak, more than the 0.16 A the motor
+can take on 5 V. So the top of each wave is cut, which moves the steps by about 3 % of a full one (calculated).
+Adafruit's TMC2209 board (6121) has 0.05 Ω, made for larger motors, and starts at 5 V.
 
 **Precision.** A side of about 22 minutes over 86 mm is about 15 s of music a millimetre. So a full step is 5 to 7 s
 and a half step half of that, before the errors of the gears, the thread, the pivots and the landing, which are **not
@@ -160,27 +166,28 @@ listener only if the same groove gives the same reading another day (step 3). Th
 
 ## Parts
 
-Prices are Amazon.ie's on 2026-12-29 unless said.
+Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery is €25.
 
 | Part | Qty | State | For |
 |---|---|---|---|
 | Raspberry Pi Pico 2 **W**, no headers | 1 | Bought | Step 2 |
 | 5 V supply, 2 A, and its cable | 1 | Step 2 can use a phone charger from home | Steps 2 and 5 |
-| Adafruit VCNL4040 (4161) | 2 | In the basket, €12.69 each | Steps 2 and 3 |
-| STEMMA QT to male headers, 150 mm, pack of 2 | 1 | In the basket, €7.59; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
+| Adafruit VCNL4040 (4161) | 2 | To be ordered at DigiKey, €5.47 each | Steps 2 and 3 |
+| STEMMA QT to male headers, 150 mm (Adafruit 4209) | 2 | To be ordered at DigiKey, €0.87 each; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
-| Geared stepper, DFRobot FIT0503 (100:1) | 1 | To be bought once the sizes are measured (step 1); A$9.16 at Core Electronics, no price here yet | Step 5 |
-| Its driver, with a current limit | 1 | Not chosen | Step 5 |
-| Servo for the cue lever | 1 | A 3.7 g one. Pololu 1053, which the drawing uses, is discontinued; Pololu names the FEETECH FS0307 instead, its size and price not checked. The ES08MA II pack in the basket (€16.99) is not needed | Step 5 |
-| Two weak extension springs, two light return springs, thread, a small switch | | Not chosen | Step 5 |
+| Geared stepper, DFRobot FIT0503 (100:1) | 2 | To be ordered at DigiKey, €5.40 each | Steps 1 and 5 |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | To be ordered at DigiKey, €5.97 each | Steps 1 and 5 |
+| SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
+| Two weak extension springs, two light return springs, thread, two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
 | Black steel wire, 1 and 1.5 mm; silicone sleeve, 3 mm outside; thin flat cable | | Not priced | Step 5 |
-| Printed parts: the piece behind the arm, the platter sensor's cradle, the Pico's box (60 × 30 × 14.6 mm) | | Not ready to print | Step 5 |
+| Printed parts: the piece behind the arm, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
 
 ## Steps
 
-1. **Measure** what "Sizes" lists as photo.
+1. **Measure** what "Sizes" lists as photo. **On the bench, before anything is printed**: a stepper turning slowly, and
+   one pulling the cue lever to its catch with a wire, held by hand, the arm on its rest.
 2. **The platter's sensor**, held with tape. Does it count every turn at 33 and 45?
 3. **The arm's sensor**, held with tape. The same place gives the same reading, there and back, by day and by lamp?
    Then a whole side recorded against the music, as on the SL-3.
@@ -194,11 +201,11 @@ Prices are Amazon.ie's on 2026-12-29 unless said.
 
 | Question | How it closes |
 |---|---|
-| Does a 3.7 g servo pull the cue lever to its catch with ease? | Step 5, first of all: the servo and a wire, held by hand |
+| Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, on the bench |
 | Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Do the fingers land the stylus in the lead-in every time? How near a track? | Step 5 |
-| Can the stepper be heard, or felt at the stylus? | Step 5; it only turns with the arm lifted |
+| Are the steppers smooth and quiet enough? | Step 1, by eye and ear; they do not turn while a record plays |
 
 ## Looked at and left out
 
@@ -222,4 +229,6 @@ Prices are Amazon.ie's on 2026-12-29 unless said.
 - Plug: [Shelly Plus Plug UK](https://www.shelly.com/products/shelly-plus-plug-uk)
 - Sensor: [Adafruit's VCNL4040 guide](https://learn.adafruit.com/adafruit-vcnl4040-proximity-sensor)
 - Geared stepper: [DFRobot FIT0503](https://core-electronics.com.au/micro-metal-geared-stepper-motor-12v-0-6kg-cm.html), and the maker's sheet linked there
-- Small servo: [Pololu 1053](https://www.pololu.com/product/1053)
+- Drivers: [Adafruit 6353](https://www.adafruit.com/product/6353), [STSPIN220](https://www.st.com/resource/en/datasheet/stspin220.pdf),
+  [Adafruit 6121](https://www.adafruit.com/product/6121)
+- Servo: [SG51R](https://towerpro.com.tw/product/sg51r/), [one that trembled](https://forums.adafruit.com/viewtopic.php?t=75599)

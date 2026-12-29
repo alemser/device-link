@@ -7,7 +7,7 @@ to any track; finger B pushes it out, to an earlier track or home. In each threa
 a preload, stays closed as the finger carries the arm and opens when something holds it. Calculated, on sizes read off
 photos.
 
-A servo works the arm's own cue lever, which goes back to lift and catches at the top. A small clip on
+A second one works the arm's own cue lever, which goes back to lift and catches at the top. A small clip on
 the lever carries a peg, and a wire ends in a long slot round the peg: pulled, it takes the lever up to its catch; parked, the lever is free by hand; pushed a little further
 forward, the slot's other end knocks the lever off its catch and the cue's damping lowers the arm.
 

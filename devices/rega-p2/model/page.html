@@ -50,7 +50,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 <div class="shots" id="shots"></div></div></section>
 
 <section><div class="wrap"><h2>Como funciona</h2><div class="cols">
-<div><h3>Levantar</h3><p>Um arame preto puxa a haste prateada para trás, por um clipe pequeno que sai sem marcas, até ela travar no alto, e o motor desliga. Para baixar, um toque a tira da trava, e o amortecedor da Rega desce a agulha.</p></div>
+<div><h3>Levantar</h3><p>Um arame preto puxa a haste prateada para trás, por um clipe pequeno que sai sem marcas, até ela travar no alto, e o segundo motor de passo desliga. Para baixar, um toque a tira da trava, e o amortecedor da Rega desce a agulha.</p></div>
 <div><h3>Levar</h3><p>Um arame em pé, com capa de silicone, empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
 <div><h3>Trazer</h3><p>O outro arame traz o braço de volta. Um só motor de passo move os dois, por dois fios finos: gira para um lado na ida e para o outro na volta.</p></div>
 <div><h3>Sem forçar</h3><p>Cada fio tem uma mola fraca. Se algo segurar o braço, a mola estica e o arame para de empurrar.</p></div>
@@ -83,8 +83,8 @@ for(const r of MEASURE){const tr=document.createElement('tr');for(const c of r){
 const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],shelf:['#23211f',.25],glass:['#a9c6c6',.15],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
 base:['#1c1c1d',.62],cue_top:['#c6c8cb',.35,.8],cue_bar:['#19191a',.6],arm:['#1f2022',.42],weight:['#222326',.36,.3],stub:['#1c1c1e',.45],cartridge:['#d2491d',.4],lever:['#d5d7da',.25,.9],
 shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],finger_a:['#1a1a1b',.4,.5],finger_b:['#1a1a1b',.4,.5],sleeve_a:['#131313',.85],sleeve_b:['#131313',.85],
-stepper:['#b9a15c',.35,.7],drum:['#e9e6df',.6],pulley_a:['#e9e6df',.6],pulley_b:['#e9e6df',.6],home_switch:['#333',.6],lift_servo:['#2f5fa8',.5],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
-const INNER=['stepper','drum','pulley_a','pulley_b','home_switch','lift_servo','lift_crank','sensor'];
+carry_stepper:['#b9a15c',.35,.7],drum:['#e9e6df',.6],pulley_a:['#e9e6df',.6],pulley_b:['#e9e6df',.6],home_switches:['#333',.6],lift_stepper:['#b9a15c',.35,.7],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
+const INNER=['carry_stepper','drum','pulley_a','pulley_b','home_switches','lift_stepper','lift_crank','sensor'];
 const NEW=['clip','shell','floor','window','finger_a','finger_b','sleeve_a','sleeve_b',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
 const ARM=['arm','weight','stub','cartridge'];
 const VIEWS=[['De perto',[-185,-235,175],[-5,5,22]],['Como você vê',[-190,-700,430],[-165,-70,0]],['Atrás do braço',[150,260,150],[5,20,20]],['De cima',[8,14,330],[8,15,0]],['De lado',[330,-20,55],[0,5,22]]];

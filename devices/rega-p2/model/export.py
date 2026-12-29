@@ -29,6 +29,7 @@ def stl(name, folder):
     a, b = linkage.LINK["a"], linkage.LINK["b"]
     values = {"part": f'"{name}"', "A": a["pivot"], "B": b["pivot"], "RA": a["reach"], "RB": b["reach"],
               "pa": a["parked_deg"], "pb": b["parked_deg"], "crank_y": linkage.LINK["crank"]["y"], "crank_z": linkage.LINK["crank"]["z"],
+              "crank_r": linkage.LINK["pull"]["crank_r"], "drum_z": linkage.LINK["drum"]["z"],
               "rd": linkage.LINK["drum"]["r"], "ra": a["pulley_r"], "rb": b["pulley_r"], "la": a["level"], "lb": b["level"],
               "xa": a["groove_x"], "xb": b["groove_x"]}
     out = folder / f"{name}.stl"

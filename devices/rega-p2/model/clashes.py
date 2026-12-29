@@ -10,8 +10,8 @@ from pathlib import Path
 import linkage
 
 MOVING_ARM = ["arm", "weight", "stub"]
-FIXED = ["shell", "floor", "base", "cue_top", "plinth", "sensor", "stepper", "home_switch", "lift_servo"]
-INSIDE = ["sensor", "stepper", "drum", "home_switch", "pulley_a", "pulley_b", "lift_servo", "lift_crank"]
+FIXED = ["shell", "floor", "base", "cue_top", "plinth", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
+INSIDE = ["sensor", "carry_stepper", "drum", "home_switches", "pulley_a", "pulley_b", "lift_stepper", "lift_crank"]
 SPRING_D = 2.4  # chosen: the extension spring in each thread
 JOBS = 4  # chosen: leaves the computer usable
 

@@ -14,14 +14,13 @@ lever_y = -31; lever_z = 10;      // the cue lever's axis, running left to right
 
 // ---- the add-ons ----
 low = 13;                         // chosen: under the counterweight, whose underside is at 22 (photo)
-high = 19.5;                      // derived: the lift crank's 7.5 mm round 9.5 mm up, and the shell's wall
+high = 19.5;                      // derived: the lift's stepper, 7.5 mm round its axis, and the shell's wall
 wall = 1.4;
 gap = 1.5;                        // chosen: between the shell and the arm's base
 wire_d = 1.5;                     // chosen: black steel wire
 finger_z = 16.5;                  // derived: over the shell, under the weight
 post_top = 43;                    // derived: past the weight's middle, its widest
-servo = [20.2, 20.2, 8.5];        // a 3.7 g sub-micro servo (seller), on its side
-crank_y = 64; crank_z = 9.5;      // linkage.json; the drum turns on the same line
+crank_y = 64; crank_z = 10.2; crank_r = 8; drum_z = 9.5;      // linkage.json: the lift's crank, and the drum beside it
 rd = 3.2; ra = 3.2; rb = 2.6; la = 5; lb = 4; xa = 6; xb = 12;      // drum, pulleys, their levels and grooves: export.py
 A = [0, 0]; B = [0, 0]; RA = 0; RB = 0; pa = 0; pb = 0;      // the fingers: export.py gives them from linkage.json
 
@@ -79,8 +78,8 @@ module clip() {                                     // on the slim part of the l
 }
 module outline() difference() {                     // follows the arm's round base, and widens to the back for the motors
   at_edge(4) offset(5) offset(-5) union() {
-    hull() for (p = [[-14.5, 61], [-14.5, 79.5], [39, 61], [39, 79.5]]) translate(p) circle(6);
-    hull() { translate([-14.5, 61]) circle(6); translate([39, 61]) circle(6); translate([39, 13]) circle(6); translate([-14.5, 27]) circle(6); translate([16, 10]) circle(5); }
+    hull() for (p = [[-14.5, 61], [-14.5, 79.5], [41.5, 61], [41.5, 79.5]]) translate(p) circle(6);
+    hull() { translate([-14.5, 61]) circle(6); translate([41.5, 61]) circle(6); translate([41.5, 13]) circle(6); translate([-14.5, 27]) circle(6); translate([16, 10]) circle(5); }
   }
   circle(pillar_d / 2 + gap);
   offset(gap) foot();
@@ -110,25 +109,25 @@ module finger(p, r, a) translate([p.x, p.y, 0]) rotate(-a) {                    
   translate([0, r, finger_z]) cylinder(d = wire_d, h = post_top - finger_z);
 }
 module sleeve(p, r, a) translate([p.x, p.y, 0]) rotate(-a) translate([0, r, 33]) { cylinder(d = 3, h = post_top - 33 + .5); translate([0, 0, post_top - 32.5]) sphere(d = 3); }
-module servo_body(x) translate([x, crank_y - 5, crank_z - servo.z / 2]) { cube(servo); translate([servo.x * .72, -3.8, 0]) cube([1.2, servo.y + 7.6, servo.z]); }
-module stepper() translate([2, crank_y, crank_z]) rotate([0, -90, 0]) {                  // GM15BY-VSM1527-100-10D (maker's drawing)
+module geared_stepper() {                                                              // GM15BY-VSM1527-100-10D (maker's drawing), its shaft down
   translate([-6, -5, 0]) cube([12, 10, 9]); translate([0, 0, 9]) cylinder(d = 15, h = 11); translate([0, 0, 20]) cylinder(d = 6, h = 1);
   translate([0, 0, -10]) cylinder(d = 3, h = 10);
 }
+module carry_stepper() translate([2, crank_y, drum_z]) rotate([0, -90, 0]) geared_stepper();
+module lift_stepper() translate([24, crank_y, crank_z]) rotate([0, 90, 0]) geared_stepper();
 module groove(r) rotate_extrude() difference() { translate([0, -1.5]) square([r + .5, 3]); translate([r + .5, 0]) circle(.6, $fn = 24); }
-module drum() translate([0, crank_y, crank_z]) rotate([0, 90, 0]) difference() {
+module drum() translate([0, crank_y, drum_z]) rotate([0, 90, 0]) difference() {
   union() { for (x = [xa, xb]) translate([0, 0, x]) groove(rd); translate([0, 0, xa]) cylinder(r = rd - .6, h = xb - xa); }
   translate([0, 0, -1]) cylinder(d = 3.1, h = 13.1);
 }
 module pulley(p, r, l) translate([p.x, p.y, l]) groove(r);
-module home_switch() translate([5, 71, 4]) cube([8, 4, 7]);                                // tells the program where the middle is
-module lift_servo() { translate([servo.x + 46, 0, 0]) mirror([1, 0, 0]) servo_body(servo.x - .2 + 3); translate([22.6, crank_y, crank_z]) rotate([0, 90, 0]) cylinder(d = 4, h = 2); }
-module lift_crank() translate([20.8, crank_y, crank_z]) rotate([0, 90, 0]) { cylinder(d = 7, h = 1.8); hull() { cylinder(d = 5, h = 1.8); translate([7.5, 0, 0]) cylinder(d = 1.5, h = 1.8); } }
+module home_switches() for (p = [[5, 71], [16, 73]]) translate([p.x, p.y, 4]) cube([8, 4, 7]);      // tell the program where the drum and the crank stand
+module lift_crank() translate([20.8, crank_y, crank_z]) rotate([0, 90, 0]) difference() { union() { cylinder(d = 7, h = 1.8); hull() { cylinder(d = 5, h = 1.8); translate([crank_r, 0, 0]) cylinder(d = 1.5, h = 1.8); } } translate([0, 0, -1]) cylinder(d = 3.1, h = 4); }
 module sensor() translate([24, 11, 6.6]) { cube([18.2, 25.8, 1.6]); translate([6.5, 10.5, 1.6]) cube([4, 5, 2.4]); }
 module cable() { translate([9, 80, .2]) cube([10, 7.4, .4]); translate([9, back, -30]) cube([10, .4, 30.6]); }
 module platter_cradle() translate([-171.5, 38.6, 0]) difference() { linear_extrude(3.5) at_edge(3) square([30, 22], center = true); translate([0, 0, 1]) linear_extrude(5) square([25.8, 18.2], center = true); }
 module platter_sensor() translate([-171.5, 38.6, 1]) { translate([-12.9, -9.1, 0]) cube([25.8, 18.2, 1.6]); translate([-2, -2.5, 1.6]) cube([4, 5, 2.4]); }
-module pico_box() translate([-330, 127, -45]) minkowski() { linear_extrude(12.6) at_edge(3) square([58, 28], center = true); sphere(1, $fn = 16); }
+module pico_box() translate([-330, 125, -45]) minkowski() { linear_extrude(15) at_edge(3) square([60, 52], center = true); sphere(1, $fn = 16); }
 
 if (part == "plinth") plinth(); else if (part == "feet") feet(); else if (part == "shelf") shelf();
 else if (part == "glass") glass(); else if (part == "mat") mat(); else if (part == "record") record();
@@ -138,8 +137,8 @@ else if (part == "weight") weight(); else if (part == "stub") stub(); else if (p
 else if (part == "lever") lever(); else if (part == "clip") clip(); else if (part == "shell") shell(); else if (part == "floor") skirt();
 else if (part == "window") window(); else if (part == "finger_a") finger(A, RA, pa); else if (part == "finger_b") finger(B, RB, pb);
 else if (part == "sleeve_a") sleeve(A, RA, pa); else if (part == "sleeve_b") sleeve(B, RB, pb);
-else if (part == "stepper") stepper(); else if (part == "drum") drum(); else if (part == "home_switch") home_switch();
-else if (part == "pulley_a") pulley(A, ra, la); else if (part == "pulley_b") pulley(B, rb, lb); else if (part == "lift_servo") lift_servo();
+else if (part == "carry_stepper") carry_stepper(); else if (part == "drum") drum(); else if (part == "home_switches") home_switches();
+else if (part == "pulley_a") pulley(A, ra, la); else if (part == "pulley_b") pulley(B, rb, lb); else if (part == "lift_stepper") lift_stepper();
 else if (part == "lift_crank") lift_crank(); else if (part == "sensor") sensor();
 else if (part == "cable") cable(); else if (part == "platter_cradle") platter_cradle(); else if (part == "platter_sensor") platter_sensor();
 else if (part == "pico_box") pico_box();
