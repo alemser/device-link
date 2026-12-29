@@ -17,7 +17,7 @@ network, it describes itself, and its own app (`android/sl3`) is drawn from what
 | The sound with the Pico inside | Fine, by the owner's ear (2026-12-27) |
 | Know the state | Works (2026-12-27, `docs/measurements.md`); an empty platter too; a 17 cm record not tried yet |
 | Control over Wi-Fi | Works (2026-12-27): start, stop, cueing, repeat, the arm's steps and searches, the speed; from the app too, on the owner's phone |
-| The arm's place, for a listener to remember | `arm.pulses` in the state and `POST /arm?pulses=N`: tested on the computer only |
+| The arm's place, for a listener to remember | `arm.pulses` in the state works (2026-12-29, `docs/measurements.md`). `POST /arm?pulses=N`: tested on the computer only |
 | Previous and next track | The bridge's `POST /arm`, tried on the turntable (2026-12-28), and two buttons in the app, tested on the computer only (`docs/plan.md`, "Tracks") |
 | A skip announced on the Wi-Fi | `skip` (`docs/contract-v2.md`, Announcements) as the arm sets off for another place on the record: sent from an app, or by hand with start or stop held (`firmware/skip.py`). Stop held on the turntable itself is told only once the arm stands still, some 2 s after it is let go: until then it looks like a return. Tested on the computer, on the transports of nine real jumps |
 | Power over Wi-Fi | Not possible: the power switch cuts the turntable. The bridge says `standby` |
