@@ -1,15 +1,22 @@
 # Plan
 
-Written on 2026-12-28, away from the turntable. Each figure is from a **maker's page**, **calculated**, **assumed** or
-**not known**; none is measured on this turntable.
+Written on 2026-12-28, away from the turntable; on 2026-12-29 the owner sent photos with a ruler (`images/`) and asked
+for the arm to be worked too. Each figure is from a **maker's page**, **calculated**, **assumed**, **read off a
+photo** or **not known**. Only the gap under the platter was measured on the turntable itself.
 
 ## Safety
 
-- **Nothing touches the arm or the audio cables**, and no magnet goes near the arm: it could change the bias or the
-  tracking force.
+- **Nothing touches the arm while a record plays**, nor the audio cables. Since 2026-12-29 the arm is moved, but only
+  lifted on its own cue and pushed while lifted (see "Working the arm"); during play nothing is in contact.
+- **No magnet near the arm** was the rule of 2026-12-28 (bias and tracking force). The magnetometer idea of 2026-12-29
+  breaks it with a 3 mm magnet at the back of the counterweight: **open**, see "The arm's sensor".
 - Sensors and wires are fixed clear of the platter, the belt and the arm's whole travel, the lift included. Checked by
   hand with the motor off and the stylus guard on.
-- Only removable fixing, tried first where it does not show: the plinth's finish may mark.
+- Only removable fixing, tried first where it does not show: the walnut finish may mark.
+- The servos are moved slowly, and their signal is cut once they arrive: still, they make no noise and no vibration.
+  The lift is lowered by the arm's own damped cue, never by a servo. A press on a button, or the arm taken by hand,
+  stops everything; the arm is left lifted, not dropped.
+- The arm rest's clip stays open, the arm only lying on the rest. Closed by hand to carry the turntable.
 - The Pico has its own USB supply. Nothing is joined to the turntable's 24 V AC supply or to its ground.
 
 ## The largest risk: Wi-Fi in the phono signal
@@ -31,7 +38,7 @@ each goes on its own I²C bus of the Pico.
 | Sensor | Where | Tells |
 |---|---|---|
 | Platter | On the plinth, under the platter, looking up at a small removable mark on its underside | One pulse a turn: turning or not, 33 or 45 |
-| Arm | On the plinth by the arm's base, **looking sideways** at the tube, about 60 mm from the pivot | The arm's angle |
+| Arm | On the plinth by the arm's base, **looking sideways** at the tube, about 60 mm from the pivot | The arm's angle (2026-12-28; see "The arm's sensor" for the options of 2026-12-29) |
 
 ### What the arm's angle can give
 
@@ -44,6 +51,76 @@ music, from 146 to 60 mm of radius:
 Which track is playing is a fair aim; the second is not. The SL-3 counts its arm motor's pulses, and one rate for the
 whole side was still up to 16 s wrong, because the groove's pitch is not even (`devices/sl3/docs/measurements.md`).
 How fine the VCNL4040 is on this tube is **not known**.
+
+## Measured and seen, 2026-12-29
+
+From the owner's photos (`images/2026-12-29-*.jpg`). The ruler's figures are read off the photos, with their
+parallax: **within a few millimetres**, to be measured again with a calliper before anything is printed.
+
+| What | Figure | How |
+|---|---|---|
+| Gap between plinth and platter | 14 mm | Measured on the turntable |
+| Underside of the counterweight over the plinth | about 22 mm (top about 57 mm), arm on its rest | Read off `counterweight-height` |
+| Counterweight | about 35 mm across | Read off `counterweight-height` |
+| Pivot from the plinth's right edge | about 52 mm | Read off `arm-from-above-ruler` |
+| Pivot from the plinth's back edge | about 87 mm; the counterweight's end about 35 mm | Read off `arm-from-above-ruler` |
+| Lid closed over the counterweight | about 10 mm to spare | Read off `side-lid-closed` |
+| Tube over the platter | about 10 mm over the glass | Read off `tube-over-platter`; parallax too large to trust |
+
+Seen:
+
+- The arm is an **RB220** as far as the photos go: the bias slider marked 0, 1, 2 on the arm's rest, the clip on the
+  tube.
+- **The cue:** most likely the black curved paddle ahead of the pillar, with the silver lift post below it. What the
+  silver knurled rod behind the pillar is, is **not known**: the owner to say.
+- Free plinth around the arm's base, behind it and to its right: room for the servos' box, under the lid's 10 mm.
+
+So the platter's sensor fits (module 4.6 mm thick, Adafruit, under 14 mm), and so does a sensor under the
+counterweight (22 mm).
+
+## The motor: a smart plug
+
+The Rega's power supply goes into a **Shelly Plus Plug UK** (type G; not the "Plug S Gen3", which has the European
+plug), and the Rega's own switch stays on. The plug has an official local HTTP API (`/rpc/Switch.Set?id=0&on=true`,
+`/rpc/Switch.GetStatus?id=0`), so the Pico asks it over the home Wi-Fi, no cloud. A Tapo was left out: its local
+protocol is encrypted and only reverse-engineered.
+
+- The plug is set to come back **off** after a power cut.
+- The motor is cut only with the arm on its rest (see below): a plug only stops the platter, with the stylus in the
+  groove if it was there.
+- It has Wi-Fi of its own: kept away from the arm and the phono cables, and heard as in step 1. Its relay may click
+  in the sound.
+- Whether it measures the supply's few watts (24 V AC, 100 mA, Rega) well enough to tell the Rega's switch is **not
+  known**.
+
+## Working the arm
+
+Two micro servos (ES08MA II size, 12 g) in one small black printed box, taped to the plinth beside the arm's base.
+
+| Servo | Does | How |
+|---|---|---|
+| Lift | Lifts and lowers the arm | A printed finger on its horn pushes the cue up; going back, it lets the cue down, and the cue's own damping lowers the stylus. Never fixed to the cue: by hand it works as before |
+| Carry | Takes the arm from its rest to the lead-in, and back | A printed fork, lined with soft silicone, around the tube near the pivot, with room on both sides. It moves the arm only while lifted, then steps back out of the arm's way |
+
+The sequence: the plug starts the motor, the lift raises the arm, the fork carries it over the lead-in (calculated
+from the RB220's figures, 146 mm of radius for an LP), steps back, the lift lets it down. At the end of the side
+(the arm's sensor), the lift raises it, the fork brings it to the rest, the lift lets it down, the plug stops the
+motor. The arm's sensor checks each place before the stylus goes down; anything unexpected stops with the arm up.
+
+The lead-in groove is a few millimetres wide, so a hobby servo's repeatability is enough (assumed; checked on the
+turntable). The servos' own magnets stay a few centimetres from the cartridge.
+
+Not done: a servo that holds the arm while playing, or anything that pushes it during play.
+
+## The arm's sensor
+
+Three ways, to be chosen:
+
+| Way | Where | Tells | Against |
+|---|---|---|---|
+| VCNL4040 sideways (2026-12-28) | By the arm's base, looking at the tube | The angle, about 50 s of music per mm (calculated) | Seen; how fine on a round tube is not known |
+| VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
+| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety"): its 0.05 g behind the pivot changes the balance, so the tracking force is checked and reset; 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
 
 ## What the bridge would say
 
@@ -58,6 +135,8 @@ How fine the VCNL4040 is on this tube is **not known**.
 "Playing" needs the movement, because with the lift up the arm is also over a turning record. It may take some 30 s
 to be sure (0.6 mm of movement, calculated), so the `playing` announcement would come late.
 
+With the arm worked, the bridge also knows what it did itself: lifted, carried, lowered.
+
 From there: the announcement to the amplifiers, and the stylus's real hours. The SL-3 already counts hours
 (`devices/sl3/firmware/stylus.py`) and works out tracks from a position; what both use is shared, not copied.
 
@@ -70,11 +149,14 @@ From there: the announcement to the amplifiers, and the stylus's real hours. The
 | Accelerometer for the motor | A quiet motor; loudspeakers and footsteps shake the plinth too |
 | A detector on the cartridge's signal | Touches the audio path |
 | Battery | With the Wi-Fi always on, 1000 to 1500 mAh would last a day or two (estimate) |
-| A magnet on the arm | See "Safety" |
+| A magnet on the arm | See "Safety"; back as an option on 2026-12-29 ("The arm's sensor") |
+| A Tapo smart plug | Its local protocol is encrypted and only reverse-engineered |
+| Moving the arm with a motor along a track, or holding it while playing | Not simple, and a risk for the stylus |
 
 ## Parts
 
-Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
+Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges. The owner bought on Amazon.ie on
+2026-12-29 (prices there below).
 
 | Part | Qty | Price each | For |
 |---|---|---|---|
@@ -83,6 +165,14 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 | Adafruit VCNL4040 (4161) | 2 | £5.90 | Steps 3 and 4 |
 | STEMMA QT / Qwiic cable, 400 mm | 2 | £1.50 | Steps 3 and 4: one plug cut off, its four wires soldered to the Pico |
 | Removable mounting tape; a bit of white tape for the mark | | at home | Steps 3 and 4 |
+| Adafruit 4209, STEMMA QT to male headers (in place of the 400 mm cable) | 2 | €6.35 (Amazon.ie) | Steps 3 and 4 |
+| Shelly Plus Plug UK | 1 | about €24 to €30 | Step 6 |
+| Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | €16.99 a pack (Greluma, not Emax; Emax's own about €49) | Step 7 |
+| 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | about €1 | Step 7 |
+| Printed parts: the box, the finger, the fork; a short silicone tube for the lining | 1 set | €10 to €25 printed by a service | Step 7 |
+| For the magnetometer way only: MLX90393 or TLV493D, a 4209 cable, 3 × 1 mm magnets | 1 | not priced | Step 4 |
+
+A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed from the Pico's 3.3 V.
 
 ## Steps
 
@@ -94,7 +184,11 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 3. **The platter's sensor**, held with tape. Does it count every turn at 33 and 45? The noise test again.
 4. **The arm's sensor**, held with tape. The same place gives the same reading, there and back, by day and by lamp?
    Then a whole side recorded against the music, as on the SL-3. The noise test again.
-5. Only then the bridge's program, a neat mount and an app.
+5. The bridge's program for watching.
+6. **The plug**, tried from the phone first, then from the Pico. The noise test with the plug in place.
+7. **The arm**, once the cue and the clearances are measured with a calliper: the printed parts drawn and tried by
+   hand, then the servos, first the lift alone, then the carry, the motor off and the stylus guard on.
+8. Only then a neat mount and an app.
 
 ## Open
 
@@ -102,12 +196,18 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 |---|---|
 | Is the noise heard? | Step 1 |
 | Does the platter's sensor fit in the gap? | Step 2 |
-| Is the arm an RB220? | The owner, or a photo |
+| Is the arm an RB220? | The photos of 2026-12-29 say so |
+| Which part is the cue, and how far does it move? | The owner, by hand |
+| Optical or magnetic arm's sensor (a magnet on the arm)? | The owner, after step 4 |
+| Does the plug hear the Rega's switch? | Step 6 |
+| Are the servos repeatable enough for the lead-in, and quiet? | Step 7 |
 | Is the VCNL4040 fine and steady enough on this tube? | Step 4 |
 
 ## Sources
 
-- Arm: [Rega RB220](https://rega.co.uk/products/rb220)
+- Arm: [Rega RB220](https://rega.co.uk/products/rb220); the turntable's
+  [manual](https://rega.co.uk/download/Planar-2---User-Manual-Multilingual---Ver-6.pdf)
+- Plug: [Shelly Plus Plug UK](https://www.shelly.com/products/shelly-plus-plug-uk)
 - Sensor: [Adafruit's VCNL4040 guide](https://learn.adafruit.com/adafruit-vcnl4040-proximity-sensor)
 - Prices: [sensor](https://thepihut.com/products/adafruit-vcnl4040-proximity-and-lux-sensor-stemma-qt-qwiic-ada4161),
   [cable](https://thepihut.com/products/stemma-qt-qwiic-jst-sh-4-pin-cable-400mm-long),
