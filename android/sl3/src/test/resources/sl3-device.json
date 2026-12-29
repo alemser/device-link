@@ -15,6 +15,7 @@
   {"id": "media.elapsed_s", "type": "duration", "label": "This side"},
   {"id": "stylus.down_s", "type": "duration", "label": "Stylus"}
  ],
+ "position": {"state": "arm.pulses", "unit": "pulse"},
  "controls": [
   {"group": "transport", "keys": ["play", "stop", {"key": "cue", "label": "Cueing"}]},
   {"group": "arm", "keys": ["step_in", "step_out", "search_in", "search_out", "search_end"]},

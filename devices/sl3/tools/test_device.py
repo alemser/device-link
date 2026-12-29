@@ -25,6 +25,10 @@ assert d["firmware"] == "alemser/device-link/sl3"
 assert d["features"] == ["control", "update", "wifi_setup"]
 listed = [k if isinstance(k, str) else k["key"] for g in d["controls"] for k in g["keys"]]
 assert sorted(listed) == sorted(control.NAMES), "the remote lists what the bridge takes, no more and no less"
+assert d["position"] == {"state": "arm.pulses", "unit": "pulse"}
+assert "arm.pulses" not in [f["id"] for f in d["state"]], "the contract: the position is not among the fields to show"
+from table import Table  # noqa: E402
+assert "pulses" in Table(lambda a, b: a - b).published()["arm"], "the position points at a field the state has"
 assert "settings" not in d, "the contract: device, state and remote only"
 # Small enough to serve from a Pico in one go (contract: under 1.5 KB).
 assert len(raw) < 1500, len(raw)

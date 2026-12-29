@@ -1,7 +1,7 @@
 """Commands to the SL-3 over the network (the contract's "control" group), and the stylus's hours.
 
     POST /control?target=key&name=play      one of NAMES; answers with the state once the turntable has been told
-    POST /arm?radius_mm=N                   the stylus up, the arm to that place on the record, the stylus down, once (seek())
+    POST /arm?radius_mm=N, ?pulses=N        the stylus up, the arm to that place on the record, the stylus down, once (seek())
     POST /stylus?hours=N                    the hours on the stylus fitted now (stylus.py)
 
 What the names do beyond the turntable's own keys (docs/plan.md, "What the owner's manual adds"):
@@ -42,9 +42,25 @@ SPEEDS = {"speed_auto": None, "speed_33": 33, "speed_45": 45}
 NAMES = ("play", "stop", "search_end") + tuple(PLAIN) + tuple(STEPS) + tuple(SEARCHES) + tuple(SPEEDS)
 
 
-def kept(radius_mm, size_cm):
-    """The nearest place over the music of a record of that size."""
-    return max(INNERMOST_17_MM if size_cm == 17 else INNERMOST_MM, min(size_cm * 5 - EDGE_MM, radius_mm))
+def kept(pulses, size_cm):
+    """The nearest place over the music of a record of that size, in pulses from the rest."""
+    innermost = INNERMOST_17_MM if size_cm == 17 else INNERMOST_MM
+    return max(pulses_at(size_cm * 5 - EDGE_MM), min(pulses_at(innermost), pulses))
+
+
+def place_asked(query):
+    """The place a POST /arm names, in pulses. ValueError unless it is one number, in one of the two ways."""
+    if ("radius_mm" in query) == ("pulses" in query):
+        raise ValueError
+    if "pulses" in query:
+        pulses = int(query["pulses"])
+        if pulses < 0:
+            raise ValueError
+        return pulses
+    radius_mm = float(query["radius_mm"])
+    if not 0 < radius_mm < 1000:                # "nan" and "inf" are floats too; nan is in no range
+        raise ValueError
+    return pulses_at(radius_mm)
 
 
 async def sleep_ms(ms):
@@ -144,11 +160,9 @@ class Control:
             return "the stylus did not come down"
         return None
 
-    def seek(self, radius_mm):
-        """Sets the arm off to a place on the record. The error text, or None once it is on its way: the state tells the
-        rest. The arm's pulses are counted here: over Wi-Fi an answer took up to 2.6 s (docs/measurements.md)."""
-        if not radius_mm > 0:                       # "nan" is a float too, and no comparison with it holds
-            raise ValueError
+    def seek(self, pulses):
+        """Sets the arm off to a place on the record, in pulses from its rest. The error text, or None once it is on its
+        way: the state tells the rest. They are counted here: over Wi-Fi an answer took up to 2.6 s (docs/measurements.md)."""
         table = self.state.table
         error = self._refusal("search_in")
         if error:
@@ -159,7 +173,7 @@ class Control:
             return "where the arm is isn't known until it has been back on its rest"
         if table.size_cm is None:
             return "the record's size isn't known yet"
-        to = pulses_at(kept(radius_mm, table.size_cm))
+        to = kept(pulses, table.size_cm)
         if to != table.pulses:
             inward = to > table.pulses
             self._start_search("start" if inward else "stop", SEEK_MAX_MS)
@@ -233,9 +247,9 @@ class Control:
             return await not_found(writer)
         if req.path == "/arm":
             try:
-                error = self.seek(float(req.query.get("radius_mm", "")))
+                error = self.seek(place_asked(req.query))
             except ValueError:
-                error = "radius_mm is a number of millimetres from the spindle"
+                error = "give radius_mm, in millimetres from the spindle, or pulses, a whole number from the rest"
             if error:
                 return await reply_json(writer, {"error": error}, "400 Bad Request")
             return await reply_json(writer, self.state.to_dict())

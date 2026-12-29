@@ -301,6 +301,7 @@ pictures are drawn from this description (`android/sl3/src/test/resources/sl3-de
 | `speed_select` | `33` or `45` while the bridge holds that speed, else `auto`: the turntable's own selector decides | The bridge itself |
 | `repeat` | `true`, `false` | Repeat |
 | `arm.radius_mm` | The stylus's distance from the spindle | Arm pulses, counted up going in and down going out, zero at rest (`table.py`: `REST_MM`, `MM_PER_PULSE`). `null` until the arm has been at rest since the bridge or the turntable came on. The millimetres are inferred from an LP's usual size, so the drawing may be off by some; the count is exact, and a place found by its count needs no millimetres |
+| `arm.pulses` | The arm's pulses from its rest, told with `arm.radius_mm`: the place a listener may remember (the contract's `position`) | The same count. `null` unless the stylus is down, playing, and has been for 4 s (`table.py`, `ARM_SETTLE_MS`): the count goes up by as much as 5 as it lands |
 | `arm.seek` | `true` once the bridge can send the arm to a radius ("Tracks" below) | The key lines and the arm pulses, both working |
 | `media.elapsed_s` | Seconds the stylus has been down on this side (the contract's field for a CD's time) | The bridge's own clock, running while `playing` |
 | `stylus.down_s` | Seconds the stylus fitted now has been down on a record; the owner sets it (below) | `firmware/stylus.py`, counting while `playing` |
@@ -346,6 +347,7 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   never lifted again to correct). It answers as the arm sets off, and `transport` is `searching` until it is there. It
   refuses unless the stylus is over a record (`playing` or `paused`) and the arm's place and the record's size are known,
   and keeps N over the size's music. `stop` on the way ends it; so does an arm that stands still, with the stylus left up.
+  **`?pulses=N`** instead goes to a place by its count, as `arm.pulses` told it, and needs no millimetres.
   `arm.seek` says the route is there. As the arm sets off the bridge announces `skip` (`docs/contract-v2.md`,
   Announcements), once per journey: the music that follows does not continue what was playing, and a listener hears only
   a silence. A search by hand moves the music as well, and is announced too; cueing in one place, start and stop are not

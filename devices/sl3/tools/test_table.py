@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
 
-from table import Table, pulses_at, radius_at  # noqa: E402
+from table import ARM_SETTLE_MS, Table, pulses_at, radius_at  # noqa: E402
 
 STEP = 20
 AT_REST = dict(arm_in=1, arm_out=1, rest=1, playing=1, record=1, size=0, repeat=1)
@@ -204,13 +204,13 @@ assert b.run(1, rest=0, playing=0)["transport"] == "playing"
 
 # Where the stylus is: 15 pulses at the lead-in and 461 at the side's end, counted on 2026-12-27 (docs/measurements.md).
 b = Bench()
-assert b.table.published()["arm"] == {"radius_mm": None} and b.table.pulses is None
+assert b.table.published()["arm"] == {"radius_mm": None, "pulses": None} and b.table.pulses is None
 assert all(pulses_at(radius_at(n)) == n for n in range(-8, 500))
-assert b.run(1)["arm"] == {"radius_mm": 151.5}
+assert b.run(1)["arm"] == {"radius_mm": 151.5, "pulses": None}
 b.pulses = 15
-assert b.start()["arm"] == {"radius_mm": 148.5}, "within a 30 cm record's edge, 150 mm"
+assert b.start()["arm"]["radius_mm"] == 148.5, "within a 30 cm record's edge, 150 mm"
 b.pulses = 461
-assert b.run(1)["arm"] == {"radius_mm": 59.3}
+assert b.run(1)["arm"]["radius_mm"] == 59.3
 # On the way home a pulse comes every 23 ms: told twice a second, not at each one.
 b.run(1.6, playing=1)
 told = []
@@ -220,17 +220,51 @@ for _ in range(100):
     assert b.table.pulses == b.pulses, "the count itself is fresh at every look: a seek ends on it"
 assert 4 <= len(set(told)) <= 5, set(told)
 b.pulses = 1                                # one is left over at the rest
-assert b.run(1.5, arm_out=1, rest=1)["arm"] == {"radius_mm": 151.5}
+assert b.run(1.5, arm_out=1, rest=1)["arm"] == {"radius_mm": 151.5, "pulses": None}
 # Not known when the count has no beginning: the bridge started, or the power came back, with the arm off its rest.
 b = Bench()
 b.pulses = 40
-assert b.run(1, rest=0, playing=0)["arm"] == {"radius_mm": None}
+assert b.run(9, rest=0, playing=0)["arm"] == {"radius_mm": None, "pulses": None}
 b = Bench()
 b.start()
 off = dict((name, 0) for name in AT_REST if name != "playing")
-assert b.run(1, **dict(off, playing=1))["arm"] == {"radius_mm": None}
-assert b.run(1, **dict(AT_REST, rest=0))["arm"] == {"radius_mm": None}
-assert b.run(1.5, rest=1)["arm"] == {"radius_mm": 151.5}
+assert b.run(1, **dict(off, playing=1))["arm"] == {"radius_mm": None, "pulses": None}
+assert b.run(1, **dict(AT_REST, rest=0))["arm"] == {"radius_mm": None, "pulses": None}
+assert b.run(1.5, rest=1)["arm"] == {"radius_mm": 151.5, "pulses": None}
+
+# The arm's pulses are told only while the stylus reads music there, once it has settled.
+SETTLED = ARM_SETTLE_MS / 1000 + 0.6                # and the arm's place is told twice a second
+b = Bench()
+b.run(1)
+b.pulses = 15
+assert b.start()["arm"]["pulses"] is None, "just come down"
+b.pulses = 17
+assert b.run(SETTLED)["arm"]["pulses"] == 17
+b.pulses = 18
+assert b.run(0.6)["arm"] == {"radius_mm": radius_at(18), "pulses": 18}
+assert b.run(0.3, playing=1)["arm"]["pulses"] is None, "lifting: the transport still says playing"
+assert b.run(3)["transport"] == "paused" and b.table.published()["arm"]["pulses"] is None
+b.pulses = 60
+assert b.run(1.5, arm_in=0)["transport"] == "searching" and b.table.published()["arm"]["pulses"] is None
+assert b.run(3, arm_in=1)["arm"]["pulses"] is None
+b.pulses = 64                                       # the landing takes the slack back
+assert b.run(0.5, playing=0)["arm"]["pulses"] is None
+assert b.run(SETTLED)["arm"]["pulses"] == 64
+assert b.run(1.5, playing=1, arm_out=0)["transport"] == "returning" and b.table.published()["arm"]["pulses"] is None
+# No more is told than the radius already tells: both change in the same look.
+b = Bench()
+b.run(1)
+b.pulses = 15
+b.start()
+b.run(SETTLED)
+before, changes = b.table.published()["arm"], 0
+for _ in range(300):
+    b.pulses += 1 if _ % 50 == 0 else 0
+    now = b.run(0.02)["arm"]
+    if now != before:
+        assert now["radius_mm"] != before["radius_mm"] and now["pulses"] != before["pulses"], (before, now)
+        before, changes = now, changes + 1
+assert changes == 6, changes
 
 # Nothing new, nothing published.
 b = Bench()

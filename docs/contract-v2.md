@@ -150,6 +150,7 @@ name, for an app to show whom the device waits for.
 | `features` | Optional route groups present on this bridge |
 | `auto_standby` | Optional, amplifiers only: whether the amplifier puts itself in standby after silence. `false` (the SP103) lets a controller such as groove-rig switch it off instead; absent means the bridge doesn't say. The app ignores it |
 | `state` | The state fields worth showing, in display order (below) |
+| `position` | Optional: the device knows where in the music it is, by a number of its own (below) |
 | `controls` | The remote, in groups, in display order (below) |
 
 That is the whole description.
@@ -169,6 +170,17 @@ knows by id.
 | `lines` | `columns`, `glass`, `ink`, `glow` | Monospaced lines, as on the device's own display, `columns` characters wide (16 if absent). `glass` and `ink` are the display's background and text colours (`#RRGGBB`); `glow` is true when the text shines (a VFD). Without them the app uses its own blue |
 
 A field that a control already shows (the volume next to its − and +) is not repeated in the status.
+
+### Position
+
+`"position": {"state": "arm.pulses", "unit": "pulse"}`: a place in the music the device can find again, such as a
+turntable's arm. `state` is the path in the state JSON, as in a control; `unit` is the device's own word.
+
+- The number means something only to this device. A listener may store it and give it back, and computes nothing with it.
+- It is `null` unless the device is reading music at that place now, so a listener needs no transport to know when to
+  read it.
+- It is not in the `state` list, which is what an app shows.
+- Absent: the device has no such position.
 
 ### Controls
 

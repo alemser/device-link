@@ -343,3 +343,11 @@ the solder side.
   - Cueing to `playing`: 2.3 to 2.9 s. Four seconds after that the count was 0 to 3 higher after a search inward, music included, and
     **4 or 5 higher after one outward**: 39 to 44, 70 to 74, 64 to 68, 45 to 49. Most likely slack in the drive (inferred): the bridge takes 4 off.
   - Over Wi-Fi an answer took up to 2.6 s: a search that has to end at a pulse must be ended by the bridge itself.
+- 2026-12-29, 10:21 to 10:25: **the arm's place as told** (program `e6f9e733`; side B of a 30 cm record, the amplifier at its lowest volume;
+  `/lines` read every 0.2 to 0.5 s). A start and four `POST /arm?radius_mm=`, three inward and one outward.
+  - From `playing` on, the count went 12 to 14 in 1.6 s, 149 to 150 in 2.8 s, 269 to 270 in 1.3 s, 245 to 247 in 2.3 s (the one outward) and
+    290 to 291 in 2.8 s. After that it rose only with the music, a pulse in some 3 s. So the 4 s before `arm.pulses` is told are enough here.
+  - `arm.pulses` was `null` before that and while searching, paused and returning. Then it was the count, or one behind it for up to 0.5 s.
+  - `/state` was 311 bytes, with the turntable stopped.
+  - The Oceano kept one place for each play but the first, which the next jump cut 14 s in: B2 155 at 168.0 s, B3 272 at 233.2 s and 249 at
+    163.2 s, B4 299 at 19.6 s. B3's two are 3.04 s a pulse apart; the whole side of 2026-12-28 gave 3.2 for it.
