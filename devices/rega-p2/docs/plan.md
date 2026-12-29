@@ -98,6 +98,17 @@ protocol is encrypted and only reverse-engineered.
 
 Two micro servos (ES08MA II size, 12 g) in one small black printed box, taped to the plinth beside the arm's base.
 
+The ES08MA II, from the seller's sheet (2026-12-29; not measured): 23 × 11.5 × 24 mm, 12 g, 4.8 to 6 V, analog, metal
+gears; 1.6 kgf·cm and 0.12 s for 60° unloaded at 4.8 V; horns and screws in the pack. So:
+
+- **Torque** is far beyond what the cue and a lifted arm need, so the printed parts, not the servo, set how hard
+  anything can push: a finger that slips or bends before it strains the cue (chosen).
+- **Speed:** 0.12 s for 60° would throw the arm. The program moves it in small steps, a few degrees a second
+  (chosen; set on the turntable).
+- **Analog** servos hold by pulsing their motor and can hum while the signal lasts: one more reason to cut it once
+  they arrive.
+- **Height:** 24 mm plus the horn's few millimetres, against the 66 mm or so under the lid (read off the photos).
+
 | Servo | Does | How |
 |---|---|---|
 | Lift | Lifts and lowers the arm | A printed finger on its horn pushes the cue up; going back, it lets the cue down, and the cue's own damping lowers the stylus. Never fixed to the cue: by hand it works as before |
