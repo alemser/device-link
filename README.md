@@ -22,9 +22,10 @@ the necessary electronics experience; otherwise, consult a qualified technician.
 | [devices/mr780/](devices/mr780/README.md) | Magnat MR 780 hybrid receiver: state, control and writing on its display, through a board in the display's cable (installed) |
 | [devices/kx393/](devices/kx393/README.md) | Yamaha KX-393 tape deck: state, power and IR control (installed) |
 | [devices/sl3/](devices/sl3/README.md) | Technics SL-3 linear-tracking turntable: manuals read, bridge skeleton and its own app, nothing wired yet |
+| [devices/rega-p2/](devices/rega-p2/README.md) | Rega Planar 2 belt-drive turntable: a plan and a 3D model to work it from an app without opening it, nothing mounted |
 | [docs/code-quality.md](docs/code-quality.md) | The engineering rules every change follows |
 
-**In progress: the SL-3 only.** The other four are complete (2026-12-23); what each leaves undone is under "Open" in its
+**In progress: the SL-3.** The Rega Planar 2 is being planned. The other four are complete (2026-12-23); what each leaves undone is under "Open" in its
 `docs/plan.md` (the SP103's in `docs/installation.md`).
 
 Each app finds its device on the Wi-Fi by itself and updates it from its GitHub releases. A new device's Wi-Fi is set

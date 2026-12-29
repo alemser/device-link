@@ -64,7 +64,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 </div><p style="margin-top:22px">São contas sobre medidas tiradas das fotos. Nada disso foi testado no toca-discos.</p></div></section>
 
 <section><div class="wrap"><h2>O que medir antes de imprimir</h2>
-<p>O desenho depende destas medidas. A primeira escolhe o motor da haste.</p>
+<p>O desenho depende destas medidas.</p>
 <table class="stack"><thead><tr><th>Medida</th><th>Usei</th><th>Como medir</th></tr></thead><tbody id="mt"></tbody></table></div></section>
 <footer><div class="wrap">Proposta de 29 de dezembro de 2026. O toca-discos é uma representação simplificada. Nenhuma peça está pronta para imprimir.</div></footer>
 
@@ -74,10 +74,9 @@ footer{padding:24px 0 40px;color:var(--soft)}
 {
 const $=i=>document.getElementById(i),R=Math.PI/180;
 const MEASURE=[
-['Haste prateada: força para levantar','não sei','Com o braço no descanso, uma linha na ponta da haste e um saquinho com moedas por cima da borda de trás'],
 ['Contrapeso: altura por baixo','22 mm','Paquímetro ou régua, com o braço no descanso'],
 ['Contrapeso: distância até a borda de trás e espessura','45 mm e 19 mm','Régua por cima, bem na vertical'],
-['Base do braço: as três pontas do pé','23 mm do centro','Foto de cima, com a régua encostada no pé'],
+['Base do braço: as três pontas do pé','22 mm do centro','Foto de cima, com a régua encostada no pé'],
 ['Pilar até a borda direita','52 mm do centro','Régua por cima, bem na vertical']];
 for(const r of MEASURE){const tr=document.createElement('tr');for(const c of r){const td=document.createElement('td');td.textContent=c;tr.append(td)}$('mt').append(tr)}
 

@@ -37,7 +37,7 @@ no noise test. The Pico goes behind the turntable, not on the plinth, within its
 | The cue lever's travel | About 115°: lying forward is down, up and back is lifted | Photos of 2026-12-29, `cue-lever-down` and `cue-lever-up` |
 | What it does at the top | It **catches and holds the arm up**. Short of the top it goes down by itself, slowly | The owner, on the turntable, 2026-12-29 |
 | Leaving the catch | Pushed from about 32° behind the vertical to about 16°, it goes on by itself: some 6 s to about 60° ahead of the vertical, where it stops. It lies flat only when pushed there | The owner's video, 2026-12-29, within a few degrees |
-| How hard it is to pull | "Some resistance, not much" by hand (the owner, 2026-12-29); the force is **not known** | |
+| How hard it is to pull | "Some resistance, not much" by hand. More than 5 g: a stylus scale went past its range. About 15 g is a guess, **not measured** | The owner, 2026-12-29 |
 | Slit under the closed lid | None; the lid comes off easily and can rest on thin wires without forcing anything | The owner, 2026-12-29 |
 
 The counterweight's place changes with the cartridge and the tracking force.
@@ -56,8 +56,8 @@ the Rega's own switch stays on. It has an official local HTTP API (`/rpc/Switch.
 ## Working the arm
 
 The owner turned down the first design on 2026-12-29 (two boxes ahead of the arm and a printed lever over the wood):
-what is added must be **delicate and discreet**. The design below is a proposal. It is drawn and calculated; nothing is
-printed, and none of it has been tried on the turntable.
+what is added must be **delicate and discreet**. The look of the design below is approved (the owner, 2026-12-29). It is drawn and
+calculated; nothing is printed, and none of it has been tried on the turntable.
 
 **One low black piece behind the arm**, about 65 × 77 mm: 13 mm high under the counterweight, 20 mm at the back.
 It follows the arm's round base, and from the front the arm hides most of it. Out of it come only black steel wires:
@@ -107,8 +107,9 @@ to the lead-in is about 520 steps, so 4 s is an easy pace.
 cue's bar, 35 mm from the pivot, friction 0.5 assumed). The spring opens with 2.4 mN·m at the drum, or 4.3 for finger
 B: a small part of what the motor gives, also at 5 V, where its torque is **not known**.
 
-The cue lever may ask for more. Through this crank and clip a 3.7 g servo gives about 0.7 N at the lever's tip at the
-worst angle, an ES08MA II about 3 N (calculated from the sellers' torque, stalled).
+The cue lever: through this crank and clip a 3.7 g servo gives about 0.7 N at the lever's tip at the worst angle, some
+70 g (calculated from the seller's torque, stalled). That is over four times the owner's guess of 15 g, and twice 35 g,
+so the small servo is the choice, and it is tried on the lever before the parts are printed.
 
 **Precision.** A side of about 22 minutes over 86 mm is about 15 s of music a millimetre. So a full step is 5 to 7 s
 and a half step half of that, before the errors of the gears, the thread, the pivots and the landing, which are **not
@@ -171,7 +172,7 @@ Prices are Amazon.ie's on 2026-12-29 unless said.
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
 | Geared stepper, DFRobot FIT0503 (100:1) | 1 | To be bought once the sizes are measured (step 1); A$9.16 at Core Electronics, no price here yet | Step 5 |
 | Its driver, with a current limit | 1 | Not chosen | Step 5 |
-| Servo for the cue lever | 1 | **Not to be bought yet**: the lever's force decides between a 3.7 g one and the ES08MA II (a pack of 2 in the basket, €16.99) | Step 5 |
+| Servo for the cue lever | 1 | A 3.7 g one. Pololu 1053, which the drawing uses, is discontinued; Pololu names the FEETECH FS0307 instead, its size and price not checked. The ES08MA II pack in the basket (€16.99) is not needed | Step 5 |
 | Two weak extension springs, two light return springs, thread, a small switch | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
 | Black steel wire, 1 and 1.5 mm; silicone sleeve, 3 mm outside; thin flat cable | | Not priced | Step 5 |
@@ -179,21 +180,21 @@ Prices are Amazon.ie's on 2026-12-29 unless said.
 
 ## Steps
 
-1. **Measure** what "Sizes" lists as photo or not known, the cue lever first.
+1. **Measure** what "Sizes" lists as photo.
 2. **The platter's sensor**, held with tape. Does it count every turn at 33 and 45?
 3. **The arm's sensor**, held with tape. The same place gives the same reading, there and back, by day and by lamp?
    Then a whole side recorded against the music, as on the SL-3.
 4. The bridge's program for watching, and **the plug**.
 5. **The arm**: the drawing corrected to the measured sizes, the motors chosen, the parts printed and tried by hand,
-   then the lift alone, then the carrying, then the change of track, the platter
-   still and the stylus guard on.
+   then the lift alone, then the carrying, then the change of track, the
+   platter still and the stylus guard on.
 6. The app.
 
 ## Open
 
 | Question | How it closes |
 |---|---|
-| How hard is the cue lever to pull? | Step 1: coins in a bag on a thread from its tip, over the back edge, the arm on its rest; the bag then weighed on a kitchen scale |
+| Does a 3.7 g servo pull the cue lever to its catch with ease? | Step 5, first of all: the servo and a wire, held by hand |
 | Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Do the fingers land the stylus in the lead-in every time? How near a track? | Step 5 |
