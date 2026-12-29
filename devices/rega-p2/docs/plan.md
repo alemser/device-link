@@ -71,8 +71,8 @@ Seen:
 
 - The arm is an **RB220** as far as the photos go: the bias slider marked 0, 1, 2 on the arm's rest, the clip on the
   tube.
-- **The cue:** most likely the black curved paddle ahead of the pillar, with the silver lift post below it. What the
-  silver knurled rod behind the pillar is, is **not known**: the owner to say.
+- **The cue is the silver rod with three grooves** at the arm's base (the owner, 2026-12-29). How far it turns between
+  down and up is **not known**: to measure.
 - Free plinth around the arm's base, behind it and to its right: room for the servos' box, under the lid's 10 mm.
 
 So the platter's sensor fits (module 4.6 mm thick, Adafruit, under 14 mm), and so does a sensor under the
@@ -120,7 +120,17 @@ Three ways, to be chosen:
 |---|---|---|---|
 | VCNL4040 sideways (2026-12-28) | By the arm's base, looking at the tube | The angle, about 50 s of music per mm (calculated) | Seen; how fine on a round tube is not known |
 | VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
-| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety"): its 0.05 g behind the pivot changes the balance, so the tracking force is checked and reset; 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
+| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
+
+What the magnet would do (calculated; the counterweight's centre assumed about 40 mm behind the pivot):
+
+- **Tracking force:** 0.05 g at 40 mm behind the pivot, against 236.5 mm to the stylus, takes about **0.01 g** off,
+  0.5 % of a usual 1.75 to 2 g. Reset with the counterweight and a stylus scale.
+- **The arm's inertia:** 0.05 g at 40 mm adds about 0.08 g·cm², nothing beside the arm's own.
+- **Pull on steel nearby:** the only real unknown. The bearings, the base's screws and perhaps the counterweight are
+  steel; the servos' box has magnets and steel too. Tried before use: the arm balanced to float (no tracking force),
+  with and without the magnet; if it drifts or swings to one side with it, the magnet is out.
+- **The cartridge** is some 25 cm away: no effect.
 
 ## What the bridge would say
 
@@ -197,7 +207,7 @@ A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed fro
 | Is the noise heard? | Step 1 |
 | Does the platter's sensor fit in the gap? | Step 2 |
 | Is the arm an RB220? | The photos of 2026-12-29 say so |
-| Which part is the cue, and how far does it move? | The owner, by hand |
+| How far does the cue (the grooved silver rod) turn? | Measured by hand |
 | Optical or magnetic arm's sensor (a magnet on the arm)? | The owner, after step 4 |
 | Does the plug hear the Rega's switch? | Step 6 |
 | Are the servos repeatable enough for the lead-in, and quiet? | Step 7 |
