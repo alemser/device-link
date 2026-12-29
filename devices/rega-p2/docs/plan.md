@@ -96,7 +96,9 @@ protocol is encrypted and only reverse-engineered.
 
 ## Working the arm
 
-Two micro servos (ES08MA II size, 12 g) in one small black printed box, taped to the plinth beside the arm's base.
+Two micro servos (ES08MA II size, 12 g), each in a small printed box taped to the plinth by the arm's base: the lift's
+to the right of the pillar, the carry's ahead of it and to its left. The parts were drawn and their cycle simulated on
+2026-12-29 ("The printed parts", below).
 
 The ES08MA II, from the seller's sheet (2026-12-29; not measured): 23 × 11.5 × 24 mm, 12 g, 4.8 to 6 V, analog, metal
 gears; 1.6 kgf·cm and 0.12 s for 60° unloaded at 4.8 V; horns and screws in the pack. So:
@@ -109,24 +111,58 @@ gears; 1.6 kgf·cm and 0.12 s for 60° unloaded at 4.8 V; horns and screws in th
   they arrive.
 - **Precision:** a cheap analog servo's dead band is a few microseconds of pulse, about half a degree (typical, not on
   this sheet). At the stylus, 236.5 mm out, 1° of arm is about 4 mm (derived), and an LP's lead-in is only a few
-  millimetres wide. If step 7 shows it is not enough, first the arm's sensor closes the loop (the fork moves the arm
+  millimetres wide. If step 7 shows it is not enough, first the arm's sensor closes the loop (the lever moves the arm
   until the sensor reads the lead-in), then a digital micro servo with a smaller dead band.
 - **Height:** 24 mm plus the horn's few millimetres, against the 66 mm or so under the lid (read off the photos).
 
 | Servo | Does | How |
 |---|---|---|
-| Lift | Lifts and lowers the arm | A printed finger on its horn pushes the cue up; going back, it lets the cue down, and the cue's own damping lowers the stylus. Never fixed to the cue: by hand it works as before |
-| Carry | Takes the arm from its rest to the lead-in, and back | A printed fork, lined with soft silicone, around the tube near the pivot, with room on both sides. It moves the arm only while lifted, then steps back out of the arm's way. Its opening is wider than the arm's travel over a side (about 22°, calculated), so the arm plays between the tines without touching either |
+| Lift | Lifts and lowers the arm | A printed finger on its horn, with two prongs either side of the cue's grooved rod, turns the rod up; going back, the servo turns slowly and the cue's own damping lowers the stylus. Never fixed to the cue: by hand it works as before |
+| Carry | Takes the arm from its rest to the lead-in, and back | A printed lever with two upright pins, each in a silicone sleeve, either side of the tube near the pivot. Pin A pushes the arm out to the lead-in, pin B brings it back. It moves the arm only while lifted, then steps back 2°. While the arm plays from 28° to 50° both pins stay clear of it (calculated) |
 
-The sequence: the plug starts the motor, the lift raises the arm, the fork carries it over the lead-in (calculated
+The sequence: the plug starts the motor, the lift raises the arm, the lever carries it over the lead-in (calculated
 from the RB220's figures, 146 mm of radius for an LP), steps back, the lift lets it down. At the end of the side
-(the arm's sensor), the lift raises it, the fork brings it to the rest, the lift lets it down, the plug stops the
+(the arm's sensor), the lift raises it, the lever brings it to the rest, the lift lets it down, the plug stops the
 motor. The arm's sensor checks each place before the stylus goes down; anything unexpected stops with the arm up.
 
 The lead-in groove is a few millimetres wide, so a hobby servo's repeatability is enough (assumed; checked on the
 turntable). The servos' own magnets stay a few centimetres from the cartridge.
 
 Not done: a servo that holds the arm while playing, or anything that pushes it during play.
+
+### The printed parts
+
+Drawn on 2026-12-29 in the owner's 3D model, with the turntable as a simplified stand-in, and the cycle run in its
+physics simulation. Not printed. Places are from the arm's pivot on the plinth's top: x to the right, y to the back.
+What is **assumed** is marked; everything else is Rega's figures, the seller's sheets or calculated.
+
+| Part | Qty | Size (mm) | Material, on the bed | Held by |
+|---|---|---|---|---|
+| Lift servo's box, with room ahead for the capacitor and the joints | 1 | 56 × 17 × 16, shaft at (40, −43.8) | PLA, standing as fitted | Removable tape on the plinth |
+| Carry servo's box | 1 | 38 × 17 × 16, shaft at (−39, −89) | PLA, standing as fitted | Removable tape |
+| Cap over each servo, the shaft through a 9 mm hole | 2 | 56 or 38 × 17 × 9 | PLA, upside down | Pressed on its box |
+| Lift finger: two 3 mm prongs, 5.5 mm apart, round the cue's rod | 1 | 37 × 23 × 21 | PETG, 4 walls, 60 %, upside down | The servo's horn screws |
+| Carry lever: pins A (15.7, −66.9) and B (−9.42, −33.37), 4 mm, up to 55.5 mm over the plinth | 1 | 67 × 68 × 28 | PETG, 4 walls, 60 %, pins up | The servo's horn screws |
+| Sensor cradle: a 25.8 × 18.2 mm pocket for the VCNL4040, a notch for its cable | 2 | 30 × 22, 3.5 high under the platter, 11.5 under the counterweight | PLA, flat | Removable tape; the board on a bit of tape |
+| The Pico's box (in "Parts") | 1 | 60 × 30 × 14.6 | PLA | Stands behind the turntable |
+
+About 37 g of PLA and 6 g of PETG; none needs supports on the bed as listed (the model's check). Each servo hangs
+from its tabs on top of its box, with its own two screws in 1.6 mm pilot holes.
+
+The carry lever is calculated (2026-12-29) so that turning it **+39.5°** takes the arm from its rest to 28° (the lead-in,
+146 mm of radius), **−2°** parks it clear, and **−1.5° from where it began** brings the arm back from 50° (60 mm of
+radius) to the rest. In the simulation, carrying the arm needed at most **0.15 N·m**, against the servo's 0.16 N·m
+(1.6 kgf·cm, seller): the margin is small, checked on the turntable before anything else. The finger turns the cue's
+rod 15° for 10° of servo (the prongs 20 mm out along the rod and 30 mm from the servo, calculated).
+
+Assumed, to be measured with a calliper before printing:
+
+| What | Used | Changes |
+|---|---|---|
+| The cue's rod: its pivot, direction, height and travel | pivot 20 mm right of the pillar, pointing ahead and right, 13 mm high, ±15° | The finger's place and length |
+| The tube's height at the pivot | 40 mm | The pins' height |
+| The servo horn's holes | 4 and 7.5 mm from its centre | The holes in the finger and the lever |
+| The plinth's thickness and feet | 30 and 15 mm | Only where the Pico's box stands |
 
 ## The arm's sensor
 
@@ -135,7 +171,7 @@ Three ways, to be chosen:
 | Way | Where | Tells | Against |
 |---|---|---|---|
 | VCNL4040 sideways (2026-12-28) | By the arm's base, looking at the tube | The angle, about 50 s of music per mm (calculated) | Seen; how fine on a round tube is not known |
-| VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
+| VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it; drawn on a cradle 11.5 mm high under where the counterweight is at the end of a side, about (30.9, 25.4) | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
 | ~~Magnetometer~~ (2026-12-29, dropped) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
 
 What the magnet would do (calculated; the counterweight's centre assumed about 40 mm behind the pivot):
@@ -197,7 +233,8 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 | Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | in the basket, €16.99 (Greluma, 2026-12-29) | Step 7 |
 | 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | at home: 470 µF 16 V, 8 × 12 mm, from the owner's assortment (2026-12-29) | Step 7 |
 | A printed box for the Pico, 60 × 30 × 14.6 mm, PLA: the board held on printed pegs through its 2.1 mm holes and pressed by the lid, no screws and no metal by the antenna; drawn on 2026-12-29, not printed | 1 | in the same print order | Step 1 |
-| Printed parts: the box, the finger, the fork; a short silicone tube for the lining | 1 set | €10 to €25 printed by a service | Step 7 |
+| Printed parts: two servo boxes and caps, the finger, the lever, two sensor cradles ("The printed parts") | 1 set | €10 to €25 printed by a service | Step 7 |
+| Silicone tube, 4 mm bore, 6 mm outside: two pieces of 22 mm for the lever's pins | 1 | not priced | Step 7 |
 | For the magnetometer way only: MLX90393 or TLV493D, a 4209 cable, 3 × 1 mm magnets | 1 | not priced | Step 4 |
 
 A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed from the Pico's 3.3 V.
@@ -225,7 +262,8 @@ A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed fro
 | Is the noise heard? | Step 1 |
 | Does the platter's sensor fit in the gap? | Step 2 |
 | Is the arm an RB220? | The photos of 2026-12-29 say so |
-| How far does the cue (the grooved silver rod) turn? | Measured by hand |
+| How far does the cue (the grooved silver rod) turn, and where does it pivot? | Measured with a calliper; the finger is redrawn to it |
+| Is 0.16 N·m enough to carry the arm (0.15 needed in the simulation)? | Step 7, the lever turned by the servo with the motor off |
 | The arm's sensor: sideways at the tube, or under the counterweight? | Step 4 (the magnet was dropped on 2026-12-29) |
 | Does the plug hear the Rega's switch? | Step 6 |
 | Are the servos repeatable enough for the lead-in, and quiet? | Step 7 |
