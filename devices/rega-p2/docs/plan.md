@@ -187,14 +187,14 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 
 | Part | Qty | Price each | For |
 |---|---|---|---|
-| Raspberry Pi Pico 2 **W**, no headers | 1 | from £6.70, stock not confirmed | Step 1 |
+| Raspberry Pi Pico 2 **W**, no headers | 1 | bought (2026-12-29) | Step 1 |
 | USB phone charger and micro-USB cable | 1 | at home, or £7.70 for a micro-USB supply | Step 1 |
-| Adafruit VCNL4040 (4161) | 2 | £5.90 | Steps 3 and 4 |
+| Adafruit VCNL4040 (4161) | 2 | in the basket, €12.69 each on Amazon.ie (2026-12-29) | Steps 3 and 4 |
 | STEMMA QT / Qwiic cable (JST SH 4-pin), 300 mm and 500 mm | 1 each | £1.50 | Steps 3 and 4: one plug cut off, its four wires soldered to the Pico. From the Pico's place the platter's sensor is about 20 cm away and the arm's about 40 cm (read off the drawing) |
 | Removable mounting tape; a bit of white tape for the mark | | at home | Steps 3 and 4 |
-| A 150 mm STEMMA QT to male headers cable (Adafruit 4209, or Briny River on Amazon.ie) | | €6.35 | Fits the sensor, but too short from the Pico's place; or extended with the owner's Dupont jumpers (2026-12-29): each joint taped or in heat-shrink, the four wires kept together and away from the phono cable |
+| A 150 mm STEMMA QT to male headers cable (Adafruit 4209, or Briny River on Amazon.ie) | 1 pack of 2 | in the basket, €7.59 (2026-12-29) | Fits the sensor, but too short from the Pico's place; or extended with the owner's Dupont jumpers (2026-12-29): each joint taped or in heat-shrink, the four wires kept together and away from the phono cable |
 | Shelly Plus Plug UK | 1 | about €24 to €30 | Step 6 |
-| Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | €16.99 a pack (Greluma, not Emax; Emax's own about €49) | Step 7 |
+| Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | in the basket, €16.99 (Greluma, 2026-12-29) | Step 7 |
 | 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | about €1 | Step 7 |
 | Printed parts: the box, the finger, the fork; a short silicone tube for the lining | 1 set | €10 to €25 printed by a service | Step 7 |
 | For the magnetometer way only: MLX90393 or TLV493D, a 4209 cable, 3 × 1 mm magnets | 1 | not priced | Step 4 |
