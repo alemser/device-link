@@ -8,8 +8,9 @@ photo** or **not known**. Only the gap under the platter was measured on the tur
 
 - **Nothing touches the arm while a record plays**, nor the audio cables. Since 2026-12-29 the arm is moved, but only
   lifted on its own cue and pushed while lifted (see "Working the arm"); during play nothing is in contact.
-- **No magnet near the arm** was the rule of 2026-12-28 (bias and tracking force). The magnetometer idea of 2026-12-29
-  breaks it with a 3 mm magnet at the back of the counterweight: **open**, see "The arm's sensor".
+- **No magnet near the arm** (bias and tracking force). The magnetometer idea of 2026-12-29 would have broken it; the
+  owner dropped it the same day: there is a screw right under the arm and the parts look like metal, and Rega's
+  counterweight is milled steel (below).
 - Sensors and wires are fixed clear of the platter, the belt and the arm's whole travel, the lift included. Checked by
   hand with the motor off and the stylus guard on.
 - Only removable fixing, tried first where it does not show: the walnut finish may mark.
@@ -61,7 +62,7 @@ parallax: **within a few millimetres**, to be measured again with a calliper bef
 |---|---|---|
 | Gap between plinth and platter | 14 mm | Measured on the turntable |
 | Underside of the counterweight over the plinth | about 22 mm (top about 57 mm), arm on its rest | Read off `counterweight-height` |
-| Counterweight | about 35 mm across | Read off `counterweight-height` |
+| Counterweight | about 35 mm across; 37.6 mm and about 130 g, **milled steel** (retailers' listings of Rega's part) | Read off `counterweight-height` |
 | Pivot from the plinth's right edge | about 52 mm | Read off `arm-from-above-ruler` |
 | Pivot from the plinth's back edge | about 87 mm; the counterweight's end about 35 mm | Read off `arm-from-above-ruler` |
 | Lid closed over the counterweight | about 10 mm to spare | Read off `side-lid-closed` |
@@ -120,14 +121,14 @@ Three ways, to be chosen:
 |---|---|---|---|
 | VCNL4040 sideways (2026-12-28) | By the arm's base, looking at the tube | The angle, about 50 s of music per mm (calculated) | Seen; how fine on a round tube is not known |
 | VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
-| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
+| ~~Magnetometer~~ (2026-12-29, dropped) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
 
 What the magnet would do (calculated; the counterweight's centre assumed about 40 mm behind the pivot):
 
 - **Tracking force:** 0.05 g at 40 mm behind the pivot, against 236.5 mm to the stylus, takes about **0.01 g** off,
   0.5 % of a usual 1.75 to 2 g. Reset with the counterweight and a stylus scale.
 - **The arm's inertia:** 0.05 g at 40 mm adds about 0.08 g·cm², nothing beside the arm's own.
-- **Pull on steel nearby:** the only real unknown. The bearings, the base's screws and perhaps the counterweight are
+- **Pull on steel nearby:** the reason it was dropped. The bearings, the base's screws and perhaps the counterweight are
   steel; the servos' box has magnets and steel too. Tried before use: the arm balanced to float (no tracking force),
   with and without the magnet; if it drifts or swings to one side with it, the magnet is out.
 - **The cartridge** is some 25 cm away: no effect.
@@ -160,6 +161,7 @@ From there: the announcement to the amplifiers, and the stylus's real hours. The
 | A detector on the cartridge's signal | Touches the audio path |
 | Battery | With the Wi-Fi always on, 1000 to 1500 mAh would last a day or two (estimate) |
 | A magnet on the arm | See "Safety"; back as an option on 2026-12-29 ("The arm's sensor") |
+| A magnetometer with a magnet on the counterweight (2026-12-29) | A steel counterweight and a steel screw right under the arm: a magnet there could pull the arm sideways |
 | A Tapo smart plug | Its local protocol is encrypted and only reverse-engineered |
 | Moving the arm with a motor along a track, or holding it while playing | Not simple, and a risk for the stylus |
 
@@ -208,7 +210,7 @@ A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed fro
 | Does the platter's sensor fit in the gap? | Step 2 |
 | Is the arm an RB220? | The photos of 2026-12-29 say so |
 | How far does the cue (the grooved silver rod) turn? | Measured by hand |
-| Optical or magnetic arm's sensor (a magnet on the arm)? | The owner, after step 4 |
+| The arm's sensor: sideways at the tube, or under the counterweight? | Step 4 (the magnet was dropped on 2026-12-29) |
 | Does the plug hear the Rega's switch? | Step 6 |
 | Are the servos repeatable enough for the lead-in, and quiet? | Step 7 |
 | Is the VCNL4040 fine and steady enough on this tube? | Step 4 |
@@ -217,6 +219,7 @@ A 5 V, 2 A supply then feeds the Pico and the servos; the servos are not fed fro
 
 - Arm: [Rega RB220](https://rega.co.uk/products/rb220); the turntable's
   [manual](https://rega.co.uk/download/Planar-2---User-Manual-Multilingual---Ver-6.pdf)
+- Counterweight: [Audio Advisor, Rega RB220 counterweight](https://www.audioadvisor.com/products/rega-rb220-counterweight)
 - Plug: [Shelly Plus Plug UK](https://www.shelly.com/products/shelly-plus-plug-uk)
 - Sensor: [Adafruit's VCNL4040 guide](https://learn.adafruit.com/adafruit-vcnl4040-proximity-sensor)
 - Prices: [sensor](https://thepihut.com/products/adafruit-vcnl4040-proximity-and-lux-sensor-stemma-qt-qwiic-ada4161),
