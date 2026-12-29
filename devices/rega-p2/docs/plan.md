@@ -107,6 +107,10 @@ gears; 1.6 kgf·cm and 0.12 s for 60° unloaded at 4.8 V; horns and screws in th
   (chosen; set on the turntable).
 - **Analog** servos hold by pulsing their motor and can hum while the signal lasts: one more reason to cut it once
   they arrive.
+- **Precision:** a cheap analog servo's dead band is a few microseconds of pulse, about half a degree (typical, not on
+  this sheet). At the stylus, 236.5 mm out, 1° of arm is about 4 mm (derived), and an LP's lead-in is only a few
+  millimetres wide. If step 7 shows it is not enough, first the arm's sensor closes the loop (the fork moves the arm
+  until the sensor reads the lead-in), then a digital micro servo with a smaller dead band.
 - **Height:** 24 mm plus the horn's few millimetres, against the 66 mm or so under the lid (read off the photos).
 
 | Servo | Does | How |
