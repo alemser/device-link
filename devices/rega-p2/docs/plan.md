@@ -26,7 +26,7 @@ The cartridge gives a few millivolts, and its wires leave by the arm's base, whe
 happened twice here: a board's Wi-Fi in the SP103's phono stage (`devices/sp103/docs/measurements.md`) and the Pico's
 in the KX-393's playback (`devices/kx393/docs/measurements.md`). Both followed the transmit power.
 
-So the Pico goes **behind the turntable, not on the plinth**, only the sensors go on it, and the bridge transmits low
+So the Pico goes **behind the turntable, not on the plinth**, towards the left, within the left quarter (the owner, 2026-12-29), only the sensors go on it, and the bridge transmits low
 from the start (the base's `quiet_dbm`). The sensors' own pulses and wires are a second possible source.
 **This is tested before anything else is built.**
 
@@ -38,7 +38,7 @@ each goes on its own I²C bus of the Pico.
 
 | Sensor | Where | Tells |
 |---|---|---|
-| Platter | On the plinth, under the platter, looking up at a small removable mark on its underside | One pulse a turn: turning or not, 33 or 45 |
+| Platter | On the plinth, under the platter at the back, centred on the plinth's width, near the platter's rim (the owner, 2026-12-29); looking up at a small removable mark on its underside | One pulse a turn: turning or not, 33 or 45 |
 | Arm | On the plinth by the arm's base, **looking sideways** at the tube, about 60 mm from the pivot | The arm's angle (2026-12-28; see "The arm's sensor" for the options of 2026-12-29) |
 
 ### What the arm's angle can give
@@ -101,7 +101,7 @@ Two micro servos (ES08MA II size, 12 g) in one small black printed box, taped to
 | Servo | Does | How |
 |---|---|---|
 | Lift | Lifts and lowers the arm | A printed finger on its horn pushes the cue up; going back, it lets the cue down, and the cue's own damping lowers the stylus. Never fixed to the cue: by hand it works as before |
-| Carry | Takes the arm from its rest to the lead-in, and back | A printed fork, lined with soft silicone, around the tube near the pivot, with room on both sides. It moves the arm only while lifted, then steps back out of the arm's way |
+| Carry | Takes the arm from its rest to the lead-in, and back | A printed fork, lined with soft silicone, around the tube near the pivot, with room on both sides. It moves the arm only while lifted, then steps back out of the arm's way. Its opening is wider than the arm's travel over a side (about 22°, calculated), so the arm plays between the tines without touching either |
 
 The sequence: the plug starts the motor, the lift raises the arm, the fork carries it over the lead-in (calculated
 from the RB220's figures, 146 mm of radius for an LP), steps back, the lift lets it down. At the end of the side
@@ -175,9 +175,9 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 | Raspberry Pi Pico 2 **W**, no headers | 1 | from £6.70, stock not confirmed | Step 1 |
 | USB phone charger and micro-USB cable | 1 | at home, or £7.70 for a micro-USB supply | Step 1 |
 | Adafruit VCNL4040 (4161) | 2 | £5.90 | Steps 3 and 4 |
-| STEMMA QT / Qwiic cable, 400 mm | 2 | £1.50 | Steps 3 and 4: one plug cut off, its four wires soldered to the Pico |
+| STEMMA QT / Qwiic cable (JST SH 4-pin), 300 mm and 500 mm | 1 each | £1.50 | Steps 3 and 4: one plug cut off, its four wires soldered to the Pico. From the Pico's place the platter's sensor is about 20 cm away and the arm's about 40 cm (read off the drawing) |
 | Removable mounting tape; a bit of white tape for the mark | | at home | Steps 3 and 4 |
-| Adafruit 4209, STEMMA QT to male headers (in place of the 400 mm cable) | 2 | €6.35 (Amazon.ie) | Steps 3 and 4 |
+| A 150 mm STEMMA QT to male headers cable (Adafruit 4209, or Briny River on Amazon.ie) | | €6.35 | Fits the sensor, but too short from the Pico's place; only for trying a sensor on the bench |
 | Shelly Plus Plug UK | 1 | about €24 to €30 | Step 6 |
 | Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | €16.99 a pack (Greluma, not Emax; Emax's own about €49) | Step 7 |
 | 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | about €1 | Step 7 |
