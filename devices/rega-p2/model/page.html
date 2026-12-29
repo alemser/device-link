@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rega P2 automatizado</title>
+<meta name="claude:search" content="Proposta em 3D para automatizar um toca-discos de nogueira com uma única peça preta e baixa, escondida atrás da base do braço, e dois arames finos que levam o braço e trocam de faixa. Tem modelo 3D girável, animação do ciclo, visão por dentro, comparação com o toca-discos original e a lista do que ainda precisa ser medido.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14110f);--ink:light-dark(#1b1614,#f1ebe4);--soft:light-dark(#655a52,#b5a89c);--line:light-dark(#ded5cb,#38302a);--band:light-dark(#f1e9df,#1f1a16);--wal:#5d3f2b;--acc:light-dark(#b8431c,#f0764a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Jost,"Century Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;line-height:1.08;margin:0}h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:16px}h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:66ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--wal);color:#fbf5ee;padding:24px 0 20px}header p{margin:8px 0 0;color:#ecdccd}
+#view{position:relative;height:min(66vh,640px);min-height:360px;background:#cfc7bd;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#4c423b}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
+button{font:500 16px Jost,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--wal)}button.on{background:var(--wal);border-color:var(--wal);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cyc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding-bottom:8px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+#phase{min-height:54px;margin:0;padding-bottom:14px}
+section{padding:44px 0}.band{background:var(--band)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 36px}
+.num{font-size:44px;font-weight:500;line-height:1;color:var(--acc);display:block;margin-bottom:6px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+figure{margin:0}figure img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;background:#cfc7bd}figcaption{padding-top:8px;color:var(--soft)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--soft)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:first-child{font-weight:600}}
+footer{padding:24px 0 40px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Rega P2 automatizado</h1><p>Uma peça preta e baixa atrás do braço. Dois arames finos o levam; parados, não encostam nele.</p></div></header>
+<div id="view"><div id="load">Carregando o modelo…</div></div>
+<div class="wrap">
+<div class="bar" id="views"></div>
+<div class="bar" style="padding-top:0"><button id="orig">Ver a Rega original</button><button id="inside">Ver por dentro</button><button id="lid">Tampa da Rega</button></div>
+<div class="cyc"><button id="play">Tocar o ciclo</button><input type="range" id="time" min="0" max="24" step="0.02" value="0" aria-label="Momento do ciclo"></div>
+<p id="phase">Braço no descanso.</p>
+</div>
+
+<section class="band"><div class="wrap"><h2>O que aparece no toca-discos</h2>
+<div class="shots" id="shots"></div></div></section>
+
+<section><div class="wrap"><h2>Como funciona</h2><div class="cols">
+<div><h3>Levantar</h3><p>Um arame preto puxa a haste prateada para trás, por um clipe pequeno que sai sem marcas, até ela travar no alto, e o motor desliga. Para baixar, um toque a tira da trava, e o amortecedor da Rega desce a agulha.</p></div>
+<div><h3>Levar</h3><p>Um arame em pé, com capa de silicone, empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
+<div><h3>Trazer</h3><p>O outro arame traz o braço de volta. Um só motor de passo move os dois, por dois fios finos: gira para um lado na ida e para o outro na volta.</p></div>
+<div><h3>Sem forçar</h3><p>Cada fio tem uma mola fraca. Se algo segurar o braço, a mola estica e o arame para de empurrar.</p></div>
+<div><h3>À mão</h3><p>Com os motores parados, os dois arames ficam fora de todo o curso do braço, e a haste corre livre dentro de uma alça comprida. Tudo funciona como hoje.</p></div>
+</div></div></section>
+
+<section class="band"><div class="wrap"><h2>O que o cálculo mostra</h2><div class="cols">
+<div><span class="num">2,3 mm</span>é a menor folga entre os arames parados e o contrapeso, em todo o curso do braço.</div>
+<div><span class="num">0,3 a 0,5 mm</span>na agulha a cada passo do motor: uns 5 a 7 segundos de música. Com meio passo, a metade.</div>
+<div><span class="num">15 gramas</span>é a força em que a mola começa a ceder. Levar o braço pede umas 6. Com o braço preso, o pior caso é de umas 31.</div>
+</div><p style="margin-top:22px">São contas sobre medidas tiradas das fotos. Nada disso foi testado no toca-discos.</p></div></section>
+
+<section><div class="wrap"><h2>O que medir antes de imprimir</h2>
+<p>O desenho depende destas medidas. A primeira escolhe o motor da haste.</p>
+<table class="stack"><thead><tr><th>Medida</th><th>Usei</th><th>Como medir</th></tr></thead><tbody id="mt"></tbody></table></div></section>
+<footer><div class="wrap">Proposta de 29 de dezembro de 2026. O toca-discos é uma representação simplificada. Nenhuma peça está pronta para imprimir.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180;
+const MEASURE=[
+['Haste prateada: força para levantar','não sei','Com o braço no descanso, uma linha na ponta da haste e um saquinho com moedas por cima da borda de trás'],
+['Contrapeso: altura por baixo','22 mm','Paquímetro ou régua, com o braço no descanso'],
+['Contrapeso: distância até a borda de trás e espessura','45 mm e 19 mm','Régua por cima, bem na vertical'],
+['Base do braço: as três pontas do pé','23 mm do centro','Foto de cima, com a régua encostada no pé'],
+['Pilar até a borda direita','52 mm do centro','Régua por cima, bem na vertical']];
+for(const r of MEASURE){const tr=document.createElement('tr');for(const c of r){const td=document.createElement('td');td.textContent=c;tr.append(td)}$('mt').append(tr)}
+
+const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],shelf:['#23211f',.25],glass:['#a9c6c6',.15],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
+base:['#1c1c1d',.62],cue_top:['#c6c8cb',.35,.8],cue_bar:['#19191a',.6],arm:['#1f2022',.42],weight:['#222326',.36,.3],stub:['#1c1c1e',.45],cartridge:['#d2491d',.4],lever:['#d5d7da',.25,.9],
+shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],finger_a:['#1a1a1b',.4,.5],finger_b:['#1a1a1b',.4,.5],sleeve_a:['#131313',.85],sleeve_b:['#131313',.85],
+stepper:['#b9a15c',.35,.7],drum:['#e9e6df',.6],pulley_a:['#e9e6df',.6],pulley_b:['#e9e6df',.6],home_switch:['#333',.6],lift_servo:['#2f5fa8',.5],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
+const INNER=['stepper','drum','pulley_a','pulley_b','home_switch','lift_servo','lift_crank','sensor'];
+const NEW=['clip','shell','floor','window','finger_a','finger_b','sleeve_a','sleeve_b',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
+const ARM=['arm','weight','stub','cartridge'];
+const VIEWS=[['De perto',[-185,-235,175],[-5,5,22]],['Como você vê',[-190,-700,430],[-165,-70,0]],['Atrás do braço',[150,260,150],[5,20,20]],['De cima',[8,14,330],[8,15,0]],['De lado',[330,-20,55],[0,5,22]]];
+// seconds; the drum (0 the middle, or the place it takes the arm to); the pull (linkage.json); the cue lever (1 on its catch, REST where it stops by itself)
+const REST=.25,SKIP=38; // the lever stops some 60 degrees ahead of the vertical (the owner's video); SKIP: chosen, degrees of arm, for show
+const KEYS=[[0,0,'parked_y',REST],[.6,0,'parked_y',REST],[1.8,0,'pulled_y',1],[2.2,0,'pulled_y',1],[5,'lead_in','pulled_y',1],[6.4,0,'pulled_y',1],[6.8,0,'nudge_y',.82],[8.8,0,'parked_y',REST],
+[10.2,0,'parked_y',REST],[11.2,0,'pulled_y',1],[11.5,0,'pulled_y',1],[13.8,'skip','pulled_y',1],[14.9,0,'pulled_y',1],[15.3,0,'nudge_y',.82],[17,0,'parked_y',REST],
+[18.2,0,'parked_y',REST],[19.1,0,'pulled_y',1],[19.4,0,'pulled_y',1],[21.8,'home','pulled_y',1],[22.5,0,'pulled_y',1],[22.8,0,'nudge_y',.82],[24,0,'parked_y',REST]];
+const PLAYS=[[8.8,10.2,30.5],[17,18.2,50]]; // from, to, the arm's angle at the end: the record's own movement, sped up
+const SAY=[[.6,'Braço no descanso. Os dois arames estão afastados.'],[2.2,'O arame puxa a haste prateada para trás, até ela travar no alto.'],[5,'O arame da esquerda empurra o contrapeso; a agulha vai para o início do disco.'],[6.4,'O arame volta ao lugar com o braço ainda no alto.'],[8.8,'Um toque tira a haste da trava e o amortecedor da Rega desce a agulha.'],[10.2,'O disco toca. Nada encosta no braço.'],[11.5,'Próxima faixa: o braço sobe.'],[13.8,'O mesmo arame empurra o braço até a outra faixa.'],[17,'O arame se afasta e a agulha desce.'],[18.2,'O disco toca até o fim do lado.'],[19.4,'Fim do lado: o braço sobe.'],[21.8,'O arame da direita traz o braço de volta.'],[24,'O braço desce no descanso.']];
+if(!window.THREE)$('load').textContent='O visualizador 3D não carregou.';else start();
+
+function start(){
+const T=THREE,view=$('view'),ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;view.append(ren.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#cfc7bd').convertSRGBToLinear();
+// a room to reflect: soft boxes on a sphere
+const env=new T.Scene();env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.MeshBasicMaterial({color:'#5d5751',side:T.BackSide})));
+for(const [x,y,z,w,h,c] of [[0,0,45,46,30,'#fff'],[-40,-20,18,22,34,'#ffe9cf'],[35,30,22,18,26,'#dfe9f5']]){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)}
+sc.environment=new T.PMREMGenerator(ren).fromScene(env,.03).texture;
+sc.add(new T.HemisphereLight('#fff','#6d5a4c',.35));
+const sun=new T.DirectionalLight('#fff3e2',1.5);sun.position.set(-260,-180,520);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-420,right:320,top:320,bottom:-320,near:50,far:1200});sun.shadow.bias=-.0006;sun.shadow.normalBias=.6;sun.target.position.set(-120,-60,0);sc.add(sun,sun.target);
+const cam=new T.PerspectiveCamera(30,1,5,4000);cam.up.set(0,0,1);
+const ctl=new T.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.maxDistance=1500;ctl.minDistance=90;
+const P={};let M,ready=false,now=0,playing=false,t0=0,orig=false,inside=false,lidOn=false;
+
+function wood(){const c=document.createElement('canvas');c.width=1024;c.height=820;const g=c.getContext('2d');g.fillStyle='#5a3d2a';g.fillRect(0,0,1024,820);let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;
+for(let i=0;i<1500;i++){const y=r()*820,a=.03+r()*.13;g.strokeStyle=(r()>.45?'rgba(26,15,8,':'rgba(134,96,68,')+a+')';g.lineWidth=.5+r()*2;g.beginPath();const k=r()*6,w=4+r()*9;for(let x=0;x<=1024;x+=64)g.lineTo(x,y+Math.sin(x/170+k)*w*.5+Math.sin(x/61+k)*1.2);g.stroke()}
+const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+const b64=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
+fetch('model.json').then(r=>r.json()).then(build).catch(e=>{$('load').textContent='Não consegui carregar o modelo.';console.error(e)});
+
+function mat(n){const [c,ro,me=0]=COL[n];const m=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:ro,metalness:me});if(n==='glass'){m.transparent=true;m.opacity=.72}if(n==='plinth'){m.map=wood();m.color.set('#fff')}return m}
+function build(m){M=m;
+for(const n in m.parts){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(b64(m.parts[n].p,Float32Array),3));g.setAttribute('normal',new T.BufferAttribute(b64(m.parts[n].n,Int8Array),3,true));
+if(n==='plinth'){const p=g.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[2*i]=(p.getX(i)+395)/447;uv[2*i+1]=(p.getY(i)+273+p.getZ(i)*.8)/360}g.setAttribute('uv',new T.BufferAttribute(uv,2))}
+const me=new T.Mesh(g,mat(n));me.castShadow=n!=='shelf';me.receiveShadow=true;const o=new T.Group();o.add(me);sc.add(o);P[n]={o,me}}
+const wire=(d,c)=>{const me=new T.Mesh(new T.CylinderGeometry(d/2,d/2,1,12),new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.4,metalness:.5}));me.castShadow=true;sc.add(me);return me};
+P.rods=[wire(.5,'#e8c9a0'),wire(.5,'#e8c9a0'),wire(2.4,'#c9ccd0'),wire(2.4,'#c9ccd0')];P.pull=wire(1,'#161616');P.bend=wire(1,'#161616');P.slot=[0,1,2,3].map(()=>wire(1,'#161616'));
+const l=new T.Mesh(new T.BoxGeometry(445,356,66),new T.MeshStandardMaterial({color:'#8d9294',roughness:.08,transparent:true,opacity:.16,depthWrite:false}));l.position.set(-171.5,-93,33.5);sc.add(l);P.lid=l;
+$('load').remove();ready=true;ride();setView(0);pose(0);paint();resize();shots();loop();window.READY=true}
+
+const about=(o,x,y,deg)=>{const a=-deg*R;o.position.set(x-(x*Math.cos(a)-y*Math.sin(a)),y-(x*Math.sin(a)+y*Math.cos(a)),0);o.rotation.set(0,0,a)};
+const spanTo=(m,p,q)=>{const a=new T.Vector3(...p),d=new T.Vector3(...q).sub(a);m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())};
+const ease=x=>x*x*(3-2*x);
+const mix=(a,b,u)=>a.map((v,k)=>v+(b[k]-v)*u);
+const drumTo=n=>n===0?0:n==='skip'?M.skip:M.turns[n];
+const at=t=>{const i=Math.max(1,KEYS.findIndex(k=>t<=k[0])),[a,b]=[KEYS[i-1],KEYS[i]],v=k=>[drumTo(k[1]),M.link.pull[k[2]],k[3]];return mix(v(a),v(b),ease((t-a[0])/(b[0]-a[0])))};
+const swing=(f,s)=>f.parked_deg-f.side*Math.max(0,-f.side*s)*M.link.drum.r/f.pulley_r; // linkage.py, angle
+const need=M=>M.link.weight.half_width+M.link.post_radius;
+function clear(f,ang,arm){const x=f.pivot[0]+f.reach*Math.sin(ang*R),y=f.pivot[1]+f.reach*Math.cos(ang*R);return f.side*(x*Math.cos(arm*R)-y*Math.sin(arm*R))-need(M)}
+const STEP=.02;
+function ride(){const{a,b}=M.link;let s=0;while(clear(a,swing(a,s),SKIP)>0)s+=.1;M.skip=s; // the whole cycle once: the arm goes only where a finger or the record takes it
+M.ride=[];let arm=0;for(let i=0;i<=24/STEP;i++){const t=i*STEP,d=at(t)[0],p=PLAYS.find(p=>t>p[0]&&t<=p[1]);if(p)arm+=(p[2]-arm)*Math.min(1,STEP/(p[1]-t+STEP));
+while(clear(a,swing(a,d),arm)<0)arm+=.02;while(clear(b,swing(b,d),arm)<0&&arm>0)arm-=.02;M.ride.push(Math.max(0,arm))}}
+const armAt=t=>M.ride[Math.min(M.ride.length-1,Math.round(t/STEP))];
+function pose(t){if(!ready)return;const[s,py,l]=at(t),{a,b,crank,drum}=M.link,arm=armAt(t),up=Math.max(0,(l-REST)/(1-REST));
+for(const n of ARM){about(P[n].o,0,0,arm);P[n].me.rotation.x=0;P[n].me.rotation.x=-.034*up}
+for(const n of ARM){P[n].me.position.set(0,-41*Math.sin(P[n].me.rotation.x)*-1,41*(1-Math.cos(P[n].me.rotation.x)))}
+for(const[k,f]of[['a',a],['b',b]])for(const n of['finger_','sleeve_','pulley_'])about(P[n+k].o,...f.pivot,swing(f,s)-f.parked_deg);
+P.drum.o.position.set(0,drum.y,drum.z);P.drum.o.rotation.x=s*R;P.drum.me.position.set(0,-drum.y,-drum.z);
+[a,b].forEach((f,j)=>{const p=[f.pivot[0]+f.side*f.pulley_r,f.pivot[1],f.level],e=[f.groove_x,drum.y,drum.z+f.side*drum.r],k=Math.max(0,-f.side*s)*R*drum.r/Math.hypot(...p.map((v,i)=>v-e[i])); // linkage.py, thread; the spring rides along it
+spanTo(P.rods[j],p,e);spanTo(P.rods[j+2],mix(p,e,.35+k*.5),mix(p,e,.5+k*.5))});
+// the cue lever, up as drawn, and the pull with its slot (linkage.py, pull)
+const q=M.link.pull,lv=M.link.lever,sd=py+q.reach_y-crank.y,dr=Math.sqrt(q.crank_r**2-sd*sd),pin=[q.crank_x,crank.y+sd,crank.z-dr],knee=[q.crank_x,py+q.knee_back,q.knee_z],end=[q.end_x,py,q.end_z];
+for(const n of['lever','clip']){P[n].o.position.set(0,...lv.axis);P[n].o.rotation.x=(1-l)*lv.travel_deg*R;P[n].me.position.set(0,-lv.axis[0],-lv.axis[1])}
+P.lift_crank.o.position.set(0,crank.y,crank.z);P.lift_crank.o.rotation.x=Math.atan2(sd,dr);P.lift_crank.me.position.set(0,-crank.y,-crank.z);
+const h=q.slot_half+.5,f=end[1]-.5,g=end[1]+q.slot+.5,loop4=[[f,-h],[f,h],[g,h],[g,-h]].map(v=>[end[0],v[0],end[2]+v[1]]);
+spanTo(P.pull,pin,knee);spanTo(P.bend,knee,[end[0],g,end[2]]);loop4.forEach((v,k)=>spanTo(P.slot[k],v,loop4[(k+1)%4]));
+$('phase').textContent=SAY.find(x=>t<=x[0])[1]+' Braço a '+Math.round(arm)+'°.'}
+
+function paint(){for(const n of NEW)P[n].o.visible=!orig&&(!INNER.includes(n)||inside);for(const m of[...P.rods])m.visible=!orig&&inside;for(const m of[P.pull,P.bend,...P.slot])m.visible=!orig;P.lid.visible=lidOn;
+const s=P.shell.me.material;s.transparent=inside;s.opacity=inside?.22:1;s.depthWrite=!inside;P.shell.me.castShadow=!inside;P.window.o.visible=!orig&&!inside;P.floor.o.visible=!orig;
+for(const n of['weight','stub','arm']){const m=P[n].me.material;m.transparent=inside;m.opacity=inside?.35:1}
+$('orig').classList.toggle('on',orig);$('inside').classList.toggle('on',inside);$('lid').classList.toggle('on',lidOn)}
+$('views').innerHTML=VIEWS.map(v=>'<button>'+v[0]+'</button>').join('');
+function setView(i){cam.position.set(...VIEWS[i][1]);ctl.target.set(...VIEWS[i][2]);const n=view.clientWidth<700?1.45:1;cam.position.sub(ctl.target).multiplyScalar(n).add(ctl.target);cam.up.set(0,i===3?1:0,i===3?0:1);ctl.update();[...$('views').children].forEach((b,j)=>b.classList.toggle('on',i===j))}
+$('views').onclick=e=>{const b=e.target.closest('button');if(b&&ready)setView([...$('views').children].indexOf(b))};
+$('orig').onclick=()=>{if(!ready)return;orig=!orig;if(orig)inside=false;paint()};$('inside').onclick=()=>{if(!ready)return;inside=!inside;if(inside)orig=false;paint()};$('lid').onclick=()=>{if(!ready)return;lidOn=!lidOn;paint()};
+$('play').onclick=()=>{if(!ready)return;playing=!playing;if(playing){if(now>=23.95)now=0;t0=performance.now()-now*1000}$('play').textContent=playing?'Pausar':'Tocar o ciclo'};
+$('time').oninput=e=>{playing=false;$('play').textContent='Tocar o ciclo';now=+e.target.value;pose(now)};
+function resize(){const w=view.clientWidth,h=view.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(view);
+function loop(){requestAnimationFrame(loop);if(playing){now=(performance.now()-t0)/1000;if(now>=24){now=24;playing=false;$('play').textContent='Tocar o ciclo'}$('time').value=now;pose(now)}ctl.update();ren.render(sc,cam)}
+function shots(){const w=900,h=600,c=new T.PerspectiveCamera(30,1.5,5,4000);ren.setPixelRatio(1);ren.setSize(w,h,false);
+const take=(cap,p,q,t,o,up=[0,0,1])=>{orig=o;paint();pose(t);c.up.set(...up);c.position.set(...p);c.lookAt(...q);ren.render(sc,c);const f=document.createElement('figure'),i=new Image(),k=document.createElement('figcaption');i.src=ren.domElement.toDataURL('image/jpeg',.88);i.alt=cap;k.textContent=cap;f.append(i,k);$('shots').append(f)};
+take('Hoje, vista de quem está na frente',[-190,-700,430],[-165,-70,0],0,true);take('Com a proposta, do mesmo lugar',[-190,-700,430],[-165,-70,0],0,false);
+take('De perto, com o disco tocando',[-185,-235,175],[-5,5,22],9.5,false);take('Por trás, onde a peça fica',[150,260,150],[5,20,20],0,false);
+orig=false;ren.setPixelRatio(Math.min(devicePixelRatio,2));paint();pose(now)}
+window.LOOK=(v,t,i,o)=>{setView(v);now=t;inside=!!i;orig=!!o;paint();pose(t)};
+const h=/^#look-(\d)-(\d+)(-in)?(-orig)?$/.exec(location.hash);if(h){const w=setInterval(()=>{if(ready){clearInterval(w);window.LOOK(+h[1],+h[2]/10,h[3],h[4])}},50)}
+}
+}
+</script>
+</body>
+</html>
