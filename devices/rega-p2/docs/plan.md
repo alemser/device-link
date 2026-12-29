@@ -195,7 +195,7 @@ Prices seen on 2026-12-28 at The Pi Hut (UK), without postage or import charges.
 | A 150 mm STEMMA QT to male headers cable (Adafruit 4209, or Briny River on Amazon.ie) | 1 pack of 2 | in the basket, €7.59 (2026-12-29) | Fits the sensor, but too short from the Pico's place; or extended with the owner's Dupont jumpers (2026-12-29): each joint taped or in heat-shrink, the four wires kept together and away from the phono cable |
 | Shelly Plus Plug UK | 1 | about €24 to €30 | Step 6 |
 | Micro servos, ES08MA II size (a pack of 4: two used, two spare) | 1 pack | in the basket, €16.99 (Greluma, 2026-12-29) | Step 7 |
-| 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | about €1 | Step 7 |
+| 470 µF electrolytic capacitor, 10 V or more, across the servos' supply | 1 | at home: 470 µF 16 V, 8 × 12 mm, from the owner's assortment (2026-12-29) | Step 7 |
 | Printed parts: the box, the finger, the fork; a short silicone tube for the lining | 1 set | €10 to €25 printed by a service | Step 7 |
 | For the magnetometer way only: MLX90393 or TLV493D, a 4209 cable, 3 × 1 mm magnets | 1 | not priced | Step 4 |
 
