@@ -120,7 +120,7 @@ Three ways, to be chosen:
 |---|---|---|---|
 | VCNL4040 sideways (2026-12-28) | By the arm's base, looking at the tube | The angle, about 50 s of music per mm (calculated) | Seen; how fine on a round tube is not known |
 | VCNL4040 looking up (2026-12-29) | On the plinth under the counterweight, 22 mm below it | Lifted or down (the counterweight drops a few mm as the arm lifts); the end of the side, or the rest, if put under where the counterweight is then | The counterweight moves sideways only 10 to 15 mm over a side (calculated, its distance to the pivot assumed), so the place in the record is coarse |
-| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
+| Magnetometer (2026-12-29) | MLX90393 (Adafruit 4022) or TLV493D (Adafruit 4366) under the counterweight; a 3 × 1 mm magnet under the counterweight | The angle and the lift in one, finer than the optical ways (not measured) | A magnet on the arm (see "Safety" and below); 22 mm is far for such a magnet, so the sensor sits on a small printed riser |
 
 What the magnet would do (calculated; the counterweight's centre assumed about 40 mm behind the pivot):
 
