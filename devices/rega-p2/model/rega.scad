@@ -6,11 +6,8 @@ $fn = 64;
 
 // ---- the turntable ----
 right = 67.6; back = 90.3;        // measured; derived: the back lobe's end is 62.3 from the edge, measured, and 28 from the pivot
+axis_z = 0; weight_d = 0; weight_y = [0, 0]; stub = 0; lever_foot = [0, 0, 0]; lever_up = [0, 0, 1]; peg_r = 0; peg_lag = 0;      // export.py: the counterweight, measured; the cue lever's foot (photo), its tip from there, measured, and the clip's peg
 pillar_d = 34; pillar_h = 25;     // measured; photo
-axis_z = 41.85;                   // derived: the weight's underside at 23, and half its width
-weight_d = 37.7;                  // measured
-lever_y = -32.3; lever_z = 10;      // the cue lever's axis, running left to right (photo)
-lever_up = [25.4, 11.7, 23];      // measured: from its foot to its tip, on its catch
 lid_side = 3.5; lid_back = 3.8;   // measured: the lid's walls; they stand inside the plinth's edges, flush outside
 lid_h = 66;                       // photo
 
@@ -20,8 +17,8 @@ high = 19.2;                      // derived: the lift's stepper, 7.5 mm round i
 wall = 1.4;
 gap = 2;                          // chosen: between the shell and the arm's base, whose outline is known within about 0.8
 wire_d = 1.5;                     // chosen: black steel wire
-plate_z = 12; plate_t = 2.9;      // derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
-crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; teeth = 1; pinion_teeth = 1; fork_deg = [0, 0, 0]; post_deg = 0; pad_r = 0; pads_deg = []; rest_gap = 0; tab_gap = 0; tab_r = 0; tab_x = [0, 0];      // export.py
+plate_z = 0; plate_t = 2.9;      // export.py; derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
+crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; teeth = 1; pinion_teeth = 1; fork_deg = [0, 0, 0]; plate_r = [0, 1]; tip_r = [0, 1]; ear_r = 0; post_deg = 0; pad_r = 0; pads_deg = []; rest_gap = 0; tab_gap = 0; tab_r = 0; tab_x = [0, 0];      // export.py
 pinion_r = rim_r * pinion_teeth / teeth;      // derived: both gears have the same pitch
 rest_z = plate_z - rest_gap;      // derived: where the fork lies, a hair under it so that the solids do not touch
 boss_z = 20;                      // chosen: 7 mm of plastic hold each pin
@@ -59,12 +56,12 @@ module arm() {
   hull() { translate([-3, -212, 38.5]) cube([6, 1, 5]); translate([0, -240, 38.5]) rotate(-20) translate([-9, -9, 0]) cube([18, 22, 3]); }
   hull() { translate([8, -240, 40]) sphere(1.3); translate([19, -252, 47]) sphere(.9); }
 }
-module weight() translate([0, 21.6, axis_z]) rotate([-90, 0, 0]) { cylinder(d1 = weight_d - 2, d2 = weight_d, h = 1); translate([0, 0, 1]) cylinder(d = weight_d, h = 16.5); translate([0, 0, 17.5]) cylinder(d1 = weight_d, d2 = weight_d - 2, h = 1); }
-module stub() translate([0, 40.1, axis_z]) rotate([-90, 0, 0]) { cylinder(r = 5.4, h = 9); for (i = [1, 4, 7]) translate([0, 0, i]) cylinder(r = 6, h = 1.8); }
+module weight() translate([0, weight_y[0], axis_z]) rotate([-90, 0, 0]) let (t = weight_y[1] - weight_y[0]) { cylinder(d1 = weight_d - 2, d2 = weight_d, h = 1); translate([0, 0, 1]) cylinder(d = weight_d, h = t - 2); translate([0, 0, t - 1]) cylinder(d1 = weight_d, d2 = weight_d - 2, h = 1); }
+module stub() translate([0, weight_y[1], axis_z]) rotate([-90, 0, 0]) { cylinder(r = 5.4, h = stub); for (i = [1, 4, 7]) translate([0, 0, i]) cylinder(r = 6, h = 1.8); }
 module cartridge() rotate(0) translate([0, -238, 0]) rotate(-20) hull() { translate([-7, -8, 37]) cube([14, 18, 1.5]); translate([-3, -10, 31.2]) cube([6, 12, 1]); }
 module lever() {                                    // the grooved silver rod, up on its catch: leaning out and back
-  translate([10, lever_y, lever_z]) sphere(2.4);
-  p = [10, lever_y, lever_z]; d = lever_up;
+  translate(lever_foot) sphere(2.4);
+  p = lever_foot; d = lever_up;
   function on(t) = p + d * t;
   hull() { translate(on(0)) sphere(1); translate(on(.55)) sphere(1.2); }
   hull() { translate(on(.55)) sphere(1.6); translate(on(1)) sphere(2.2); }
@@ -73,8 +70,8 @@ module lever() {                                    // the grooved silver rod, u
 
 // ---- the add-ons ----
 module clip() {                                     // on the slim part of the lever: a split ring, and a peg for the pull
-  p = [10, lever_y, lever_z]; d = lever_up; c = p + d * .36; a = -atan2(d.y, d.z) - 30.6;
-  peg = [c.x, lever_y - 6.5 * sin(a), lever_z + 6.5 * cos(a)];
+  p = lever_foot; d = lever_up; c = p + d * .36; a = -atan2(d.y, d.z) - peg_lag;
+  peg = [c.x, p.y - peg_r * sin(a), p.z + peg_r * cos(a)];
   hull() { translate(c - d * .04) sphere(2); translate(c + d * .04) sphere(2); }
   hull() { translate(c) sphere(1.2); translate(peg) sphere(1.1); }
   translate(peg) rotate([0, 90, 0]) cylinder(d = 1.5, h = 25.6 - c.x);
@@ -89,7 +86,7 @@ module pie(r1, r2, a1, a2) difference() { intersection() { circle(r2, $fn = 200)
 module arc(r, w, a1, a2) { pie(r - w / 2, r + w / 2, a1, a2); for (a = [a1, a2]) translate(r * [sin(a), cos(a)]) circle(w / 2); }
 module fork() {
   difference() {
-    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(33, 50, fork_deg[0], fork_deg[1]); pie(39.8, 46.5, 60, fork_deg[2]); for (p = pins) at_foot(p) circle(2.6); }
+    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(plate_r[0], plate_r[1], fork_deg[0], fork_deg[1]); pie(tip_r[0], tip_r[1], 60, fork_deg[2]); for (p = pins) at_foot(p) circle(ear_r); }
     translate([0, 0, plate_z - .1]) linear_extrude(1.9) arc(guide_r, 3.4, fork_deg[0] + 2.7, fork_deg[1] - 2.7);      // the groove it runs in, from below
     for (i = [-17:20]) rotate(-i * 360 / teeth) translate([-.6, rim_r - 1.9, plate_z - .1]) cube([1.2, 6, 1.1]);      // teeth on its underside: their pitch and extent are right, their shape is for show
   }

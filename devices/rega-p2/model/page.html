@@ -55,7 +55,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 <div><h3>Trazer</h3><p>No fim do disco, o mesmo arco gira para o outro lado, e o pino da direita traz o braço ao descanso.</p></div>
 <div><h3>Sem forçar</h3><p>A engrenagenzinha fica presa ao motor só por atrito, num pedacinho de silicone. Se algo segurar o braço, ela escorrega. A força em que isso acontece ainda precisa ser testada.</p></div>
 <div><h3>À mão</h3><p>Parada, a forquilha fica fora de todo o curso do braço, e a tampa fecha por cima de tudo. Você usa o toca-discos como hoje.</p></div>
-<div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A forquilha sai para cima, o clipe sai da haste, e a base fica em fita removível.</p></div>
+<div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A forquilha sai levantando a frente e puxando para a frente, o clipe sai da haste, e a base fica em fita removível.</p></div>
 </div></div></section>
 
 <section class="band"><div class="wrap"><h2>O que o cálculo mostra</h2><div class="cols">
@@ -132,7 +132,7 @@ for(const n of ARM){P[n].me.position.set(0,-41*Math.sin(P[n].me.rotation.x)*-1,4
 for(const n of['fork','sleeves'])about(P[n].o,0,0,s);P.pinion.o.position.set(0,0,7.9);P.pinion.o.rotation.y=s*M.turns.gear*R;P.pinion.me.position.set(0,0,-7.9);
 // the cue lever, up as drawn, and the pull with its slot (linkage.py, pull)
 const q=M.link.pull,lv=M.link.lever,sd=py+q.reach_y-crank.y,dr=Math.sqrt(q.crank_r**2-sd*sd),pin=[q.crank_x,crank.y+sd,crank.z-dr],knee=[q.low_x,py+q.knee_back,q.low_z],turn=[q.low_x,py+q.turn_back,q.low_z],end=[q.end_x,py,q.end_z];
-for(const n of['lever','clip']){P[n].o.position.set(0,...lv.axis);P[n].o.rotation.x=(1-l)*lv.travel_deg*R;P[n].me.position.set(0,-lv.axis[0],-lv.axis[1])}
+for(const n of['lever','clip']){P[n].o.position.set(0,lv.foot[1],lv.foot[2]);P[n].o.rotation.x=(1-l)*lv.travel_deg*R;P[n].me.position.set(0,-lv.foot[1],-lv.foot[2])}
 P.lift_crank.o.position.set(0,crank.y,crank.z);P.lift_crank.o.rotation.x=Math.atan2(sd,dr);P.lift_crank.me.position.set(0,-crank.y,-crank.z);
 const h=q.slot_half+.5,f=end[1]-.5,g=end[1]+q.slot+.5,loop4=[[f,-h],[f,h],[g,h],[g,-h]].map(v=>[end[0],v[0],end[2]+v[1]]);
 spanTo(P.pull,pin,knee);spanTo(P.run,knee,turn);spanTo(P.bend,turn,[end[0],g,end[2]]);loop4.forEach((v,k)=>spanTo(P.slot[k],v,loop4[(k+1)%4]));

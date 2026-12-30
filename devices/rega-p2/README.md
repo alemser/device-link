@@ -30,7 +30,7 @@ How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 | `rega.scad` | The solids (OpenSCAD) |
 | `export.py` | Makes `model.json`, which the page draws |
 | `page.html` | The owner's 3D page, in Portuguese; published with `model.json` beside it |
-| `clashes.py` | Looks for solids that run into each other through the cycle or the closed lid, gaps that are too small, and how far the fork sinks; run after `export.py` |
+| `clashes.py` | Looks for solids that run into each other through the cycle or the closed lid, gaps that are too small, how far the fork sinks, and whether it tips when a pin pushes; run after `export.py` |
 | `template.pdf` | The outlines at full size on an A4, in Portuguese, to cut out of paper and lay on the turntable, centred on the arm's base |
 | `template.py` | Makes `template.pdf` from `rega.scad`; run it again when the drawing changes |
 

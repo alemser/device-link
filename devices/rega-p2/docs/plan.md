@@ -32,8 +32,9 @@ no noise test. The Pico goes behind the turntable, not on the plinth, within its
 | Arm's angle from its rest: lead-in, end of the music, end groove | 28°, 50°, 52 to 54° | Calculated, 146, 60 and 53 to 48 mm of radius; the rest's own angle agrees with the distance below within about 1.5° |
 | Pivot from the plinth's right edge | **67.6 mm** | Measured by the owner, 2026-12-30, taking the pivot's centre by eye; their photo gives the same within 1 mm |
 | Pivot from the plinth's back edge | **90.3 mm**, within about 1.5 | Derived: the base's back lobe ends 62.3 mm from the edge (measured, below) and 28 mm from the pillar's centre (its outline, below). The owner's own reading, taking the centre by eye, was 91.6 |
-| Stylus to the spindle's centre, the arm on its rest | About **245 mm**, within about 5: some 200 mm along the front edge and 141 mm across. The drawing has 246.5 | The owner's tape and caliper laid square, 2026-12-30, read off their photos; the stylus itself is hidden under the headshell |
-| Counterweight's right corner from the plinth's right edge, the stylus about at the end groove | **21.8 mm**; the drawing gives 21.6 to 21.2 for 52 to 54°. In the photos the arm stands at about 53°, within 2 | Measured by the owner, 2026-12-30, the arm placed by eye. The distance changes little with the angle, so it confirms the counterweight's place more than the angle |
+| Stylus to the spindle's centre, the arm on its rest | About **245 mm**, within about 5: some 200 mm along the front edge and 141 mm across. The drawing has 247.5 | The owner's tape and caliper laid square, 2026-12-30, read off their photos; the stylus itself is hidden under the headshell |
+| Counterweight's right corner from the plinth's right edge, the stylus about at the end groove | **21.8 mm**; the drawing gives 24.4 to 24.1 for 52 to 54°, **about 2.4 mm more, not explained**. In the photos the arm stands at about 53°, within 2 | Measured by the owner, 2026-12-30, the arm placed by eye. The angle does not explain it: the distance changes little with it. With the counterweight 3.2 mm further back `clashes.py` still finds nothing (2026-12-30) |
+| Counterweight's right side from the plinth's right edge, the arm on its rest | **48.8 and 48.9 mm**; the drawing gives 48.7. A first reading of 47 is withdrawn: the two after it agree | Measured by the owner, 2026-12-30; the 48.8 in their photo |
 | Counterweight | **37.7 mm** across, **18.5 mm** thick; matt black, its edges bevelled | Measured by the owner, 2026-12-30; steel, say retailers |
 | End of the threaded stub behind the counterweight | **41.1 mm** from the plinth's back edge (40.9 the first time), so 49 mm behind the pivot | Measured by the owner, twice, 2026-12-30 |
 | Counterweight's place | The stub stands **9.1 mm** out of its back face, which is so 50.2 mm from the plinth's back edge: from 21.6 to 40.1 mm behind the pivot, within about 1.5 | The 9.1 measured by the owner, 2026-12-30; the rest derived |
@@ -54,7 +55,7 @@ no noise test. The Pico goes behind the turntable, not on the plinth, within its
 | Slit under the closed lid | None; the lid comes off easily and can rest on thin wires without forcing anything | The owner, 2026-12-29 |
 | The lid's walls | **3.5 mm** at the side, **3.8 mm** at the back. They stand on the wood, flush with the plinth's edges outside, so the room inside ends that much before the edges | Measured by the owner, 2026-12-30; flush: the owner, by touch |
 | The screws of the lid's hinge | Two, about 26 and 50 mm from the lid's right side and 8 mm up. Their heads stand out inside the back wall; how far is not measured, 2.6 mm assumed | Read off the owner's photos of 2026-12-30 |
-| The base's outline on the wood | The pillar of 34 mm; three lobes 120° apart, one straight behind the pivot, 28 mm long and 10.4 wide, running into the pillar in curves of 13 mm | Fitted to 28 points of the owner's two close photos of the third paper template, 2026-12-30, flattened on its printed lines: 0.2 mm off on average, 0.8 at most. The two front lobes' ends are not in those photos: taken as equal to the back one |
+| The base's outline on the wood | The pillar of 34 mm; three lobes 120° apart, one straight behind the pivot, 28 mm long and 10.4 wide, running into the pillar in curves of 13 mm | Fitted to 28 points of the owner's two close photos of the third paper template, 2026-12-30, flattened on its printed lines: 0.2 mm off on average, 0.8 at most. The two front lobes' ends are not in those photos: taken as equal to the back one, which leaves the right one 2.5 mm short of its measured 38.6 from the edge. With them 2.9 mm longer `clashes.py` finds nothing (2026-12-30) |
 | The third paper template, centred by the owner | About **5 mm** of wood left at the right and at the back. It touched the base on the left, where the pillar runs into the back lobe: the outline drawn then was up to about 1 mm too narrow there | Measured by the owner, 2026-12-30; their close photos |
 | The fourth paper template, cut 1 mm off the outline above | Wood shows all along the pillar's sides and the back lobe, the curves included, and the paper touches nowhere in view: from about 0.5 mm, at the right where the pillar runs into the back lobe, to about 1.5 | Read by eye off the owner's three close photos, 2026-12-30, against the 1 mm between the cut and the printed line |
 
@@ -126,12 +127,18 @@ Calculated by `model/linkage.py`, on the sizes above:
 | Under the counterweight at its lowest, 17 mm | 2 mm to the fork |
 | The pull's travel, parked to the catch | 12 mm; 3 mm more the other way to let go |
 
-`model/clashes.py` finds no two solids running into each other through the cycle, nor with the cue lever 2 mm off its
-measured place, any way, or the fork 0.5 mm lower than drawn. Settled on its supports the fork comes down 0.05 mm at
+`model/clashes.py` finds no two solids running into each other through the cycle (the pinion and the fork's teeth, which mesh, are left out), nor with the cue lever 2 mm off its
+measured place, any way, or the fork 0.5 mm lower than drawn. Settled on its supports, pushing nothing, the fork comes down 0.05 mm at
 most. The closed lid clears everything by 4 mm. Close by design: the fork passes 0.9 mm over the pull; with the arm
 at 48°, 0.8 mm from the pull's slot and 2.2 from the clip; and, bringing the arm home, pin A passes 2.5 mm from the cue's bar. The angle of the arm on its rest is known within about 1.5°, and the parked
 pin B stays clear of the
 counterweight with it up to 4° out.
+
+**Open: the fork tips over when a pin pushes hard enough.** The arm pushes back on the pin some 25 mm above the fork, which
+weighs 6 to 7 g, and its supports hold that up to about 0.05 N at the pin. Moving the arm takes 0.06 to 0.11 N (below), so
+**as drawn it is not good enough, and is not to be printed**; `clashes.py` fails on it. Calculated, the pinion's own push left
+out. A small keeper over the fork's inner edge, reaching it about 40° to each side, with the two tabs would hold at least
+0.3 N, and let the edge down some 0.4 mm at the pinion's 0.15 N. One side alone does not do. It must come off before the fork does. Not drawn: the owner decides.
 
 **The stepper** is a GM15BY-VSM1527-100-10D, sold as DFRobot FIT0503: 15 mm across, 20 mm long and a 10 mm shaft, 18°
 a step through 100:1 gears, two windings of 30 Ω, at least 0.5 kgf·cm (49 mN·m) at 12 V, up to 900 steps a second
@@ -140,16 +147,16 @@ the lead-in is about 2100 steps, so 4 s is an easy pace.
 
 **Force** (calculated; friction assumed). 2 g of tracking force rest on the cue's bar, 35 mm from the pivot. A pin touches
 the counterweight below its middle, so it also lifts it a little and presses the arm harder on the bar. The fork's own
-friction, 0.15 to 0.3 under its 7 g, takes 0.4 to 0.9 mN·m.
+friction, 0.15 to 0.3 under its 7 g, takes 0.4 to 0.9 mN·m more. The table is `linkage.py`'s.
 
 | At the fork, mN·m | Pin A, in | Pin B, home |
 |---|---|---|
-| The arm, with a friction of 0.5 on the bar | 2.9 | 2.7 |
-| The arm, with 0.8 | 5.1 | 4.5 |
+| The arm, with a friction of 0.5 on the bar | 2.7 | 2.5 |
+| The arm, with 0.8 | 4.7 | 4.1 |
 
 The motor gives some 20 mN·m at the pinion: **without the slipping pinion it could push with about 5 N**. To stop at 0.15 N
 (chosen) the pinion must slip at about 0.55 mN·m, very little: 6.2 mN·m at the fork. So there is room for a friction of
-0.5, and none left for pin A at about 0.8: the friction of the real bar decides. Whether the pinion slips that lightly, and
+0.5, and little left for pin A at 0.8: the friction of the real bar decides. Whether the pinion slips that lightly, and
 always alike, is the design's main doubt: tried first, on the bench. The arm's sensor can also stop the motor when
 the arm does not follow.
 
@@ -252,6 +259,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 
 | Question | How it closes |
 |---|---|
+| How is the fork kept from tipping when a pin pushes? | A keeper inside the arc, or another way: the owner decides, before anything is printed |
 | Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, on the bench |
 | Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
 | Does the plug hear the Rega's switch? | Step 4 |

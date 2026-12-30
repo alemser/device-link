@@ -16,18 +16,27 @@ import linkage
 MOVING_ARM = ["arm", "weight", "stub"]
 FORK = ["fork", "sleeves"]
 SHELL = ["shell", "floor", "guides"]
+# The pinion is not checked against the fork: they mesh, and the teeth are drawn for show.
 INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"]]
 FIXED = SHELL + ["base", "cue_top", "cue_bar", "plinth", "hinge", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
 LIFTED_MOST = 6  # measured: the counterweight's underside goes from 23 down to 17 mm, the arm lifted by hand (docs/plan.md, "Sizes")
 JOBS = 4  # chosen: leaves the computer usable
+PLASTIC_G_MM3 = 1.24e-3  # assumed: PLA, printed solid
 SINK = 0.5  # chosen, mm: the fork may stand this much lower than drawn and touch nothing but what it lies on
 LEVER_ROOM = 2  # chosen, mm: the cue lever may stand this far from its measured place, any way
 LID_ROOM = 2  # chosen, mm: between the shell and the closed lid, against errors of about 1.5 in the arm's place
 
 
+def solids(folder, names):
+    """The parts, to be put in a drawing. A missing one stops the check: OpenSCAD would take it as empty, so as clear of everything."""
+    for name in names:
+        if not (folder / f"{name}.stl").is_file():
+            raise SystemExit(f"{name}.stl is not in {folder}: run export.py first")
+    return "".join(f'import("{folder / n}.stl");' for n in names)
+
+
 def turned(folder, names, deg=0.0, down=0.0):
-    body = "".join(f'import("{folder / n}.stl");' for n in names)
-    return f"translate([0,0,{-down}]) rotate({-deg}) union() {{ {body} }}"
+    return f"translate([0,0,{-down}]) rotate({-deg}) union() {{ {solids(folder, names)} }}"
 
 
 def moved(solids, x=0.0, y=0.0, z=0.0):
@@ -44,35 +53,67 @@ def middle(path):
     return volume, sx / volume, sy / volume
 
 
-def sinks(folder):
-    """How far, mm, the fork's underside can come down anywhere, as its weight settles it on what holds it, wherever it turns."""
+def pushed(way, push, degrees, arm_deg, weight_n, x, y):
+    """Where the fork's load acts, x and y, when it drives a pin with this push, N at the pin's radius, and the arm pushes back."""
+    pin, w = linkage.FORK[way], linkage.LINK["weight"]
+    under, reach = linkage.contact(pin)
+    r, a = linkage.FORK["pin_r"], math.radians(pin["parked_deg"] + degrees)
+    side = push * r / math.sqrt(r**2 - reach**2)
+    down, height = side * linkage.lift(pin), w["axis_z"] - under - linkage.FORK["z"]
+    turn, load = math.radians(arm_deg), weight_n + down
+    lean = pin["side"] * side * height  # away from the counterweight, N mm
+    return (weight_n * x + down * r * math.sin(a) + lean * math.cos(turn)) / load, (weight_n * y + down * r * math.cos(a) - lean * math.sin(turn)) / load
+
+
+def sinks(folder, push):
+    """How far, mm, the fork's underside can come down anywhere, wherever it turns, under its weight and this push on a pin; infinite if it tips over.
+
+    The pinion's own push on the fork is left out.
+    """
     f = linkage.FORK
-    _, x, y = middle(folder / "fork.stl")
+    volume, x, y = middle(folder / "fork.stl")
+    weight_n = volume * PLASTIC_G_MM3 * 9.81e-3
     radius, angle = math.hypot(x, y), math.atan2(x, y)
     at = lambda r, a: (r * math.sin(a), r * math.cos(a))
     rests = [(linkage.LINK["guide_r"], s * f["post_deg"], f["to_deg"]) for s in (-1, 1)] + [(f["pad_r"], a, f["tip_deg"]) for a in f["pads_deg"]]
     tabs = [(s * x, math.sqrt(f["tab_r"] ** 2 - x**2)) for s in (-1, 1) for x in f["tab_x"]]
-    rim = [(r, math.radians(a)) for r in (33, 50) for a in (f["from_deg"], 0, f["to_deg"])] + [(49.6, math.radians(f["tip_deg"]))]  # rega.scad, fork()
+    rim = [(r, math.radians(a)) for r in (f["inner_r"], f["outer_r"]) for a in (f["from_deg"], 0, f["to_deg"])]
+    rim += [(f[k]["foot_r"] + f["ear_r"], math.radians(f[k]["foot_deg"])) for k in "ab"]
     most = 0.0
     for degrees in range(-math.ceil(linkage.turns()["out_play"]), math.ceil(linkage.turn_for(f["a"], linkage.CARRY)) + 1):
         turn = math.radians(degrees)
         # Each hold: its place, how high the underside stands when it touches there, and whether it holds from below (1) or above (-1).
         holds = [(*at(r, math.radians(a)), -f["rest_gap"], 1) for r, a, end in rests if f["from_deg"] < a - degrees < end]
-        holds += [(*p, f["tab_gap"], -1) for p in tabs]
-        wx, wy = at(radius, angle + turn)
-        best = None
-        for three in itertools.combinations(holds, 3):  # it settles on three of them: the lowest place for its weight that all allow
-            (ax, ay, az, _), (bx, by, bz, _), (cx, cy, cz, _) = three
-            flat = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
-            if abs(flat) < 1e-6:
-                continue
-            p = ((bz - az) * (cy - ay) - (cz - az) * (by - ay)) / flat
-            q = ((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / flat
-            height = lambda u, v: az + p * (u - ax) + q * (v - ay)
-            if all(side * (height(u, v) - z) > -1e-6 for u, v, z, side in holds) and (best is None or height(wx, wy) < best[0]):
-                best = height(wx, wy), min(height(*at(r, a + turn)) for r, a in rim)
-        most = max(most, -best[1])
+        holds += [(*p, f["tab_gap"], -1) for p in tabs if f["from_deg"] < math.degrees(math.atan2(*p)) - degrees < f["to_deg"]]
+        own = at(radius, angle + turn)
+        loads = [own]
+        for way in "ab" if push else "":
+            arm = degrees - linkage.turn_for(f[way], 0)
+            if 0 <= arm <= (linkage.CARRY if way == "a" else linkage.FREE):
+                loads.append(pushed(way, push, degrees, arm, weight_n, *own))
+        for load in loads:
+            down = settled(holds, load)
+            most = max(most, math.inf if down is None else -min(down(*at(r, a + turn)) for r, a in rim))
     return most
+
+
+def settled(holds, load):
+    """The fork's underside as a function of x and y, resting on the three holds that carry the load; None if it tips over."""
+    for three in itertools.combinations(holds, 3):
+        (ax, ay, az, _), (bx, by, bz, _), (cx, cy, cz, _) = three
+        flat = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(flat) < 1e-6:
+            continue
+        b = ((load[0] - ax) * (cy - ay) - (cx - ax) * (load[1] - ay)) / flat
+        c = ((bx - ax) * (load[1] - ay) - (load[0] - ax) * (by - ay)) / flat
+        if any(share * hold[3] < -1e-9 for share, hold in zip((1 - b - c, b, c), three)):
+            continue  # a pad cannot pull, and a tab cannot push up
+        p = ((bz - az) * (cy - ay) - (cz - az) * (by - ay)) / flat
+        q = ((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / flat
+        height = lambda u, v: az + p * (u - ax) + q * (v - ay)
+        if all(side * (height(u, v) - z) > -1e-6 for u, v, z, side in holds):
+            return height
+    return None
 
 
 def rod(p, q, r=0.5):
@@ -91,9 +132,8 @@ def wire(y):
 
 def lever(folder, names, down):
     """The cue lever, from its catch (0) to all the way down (1)."""
-    y0, z0 = linkage.LINK["lever"]["axis"]
-    body = "".join(f'import("{folder / n}.stl");' for n in names)
-    return f'translate([0,{y0},{z0}]) rotate([{linkage.LINK["lever"]["travel_deg"] * down},0,0]) translate([0,{-y0},{-z0}]) {{ {body} }}'
+    _, y0, z0 = linkage.LINK["lever"]["foot"]
+    return f'translate([0,{y0},{z0}]) rotate([{linkage.LINK["lever"]["travel_deg"] * down},0,0]) translate([0,{-y0},{-z0}]) {{ {solids(folder, names)} }}'
 
 
 def clash(folder, job):
@@ -142,10 +182,11 @@ def main(folder):
     with ThreadPoolExecutor(JOBS) as pool:
         found = [x for x in pool.map(lambda j: clash(folder, j), [(i, *j) for i, j in enumerate(jobs)]) if x]
     print(len(jobs), "pairs looked at,", len(found), "clash")
-    down = sinks(folder)
-    if down > SINK:
-        found.append("the fork sinks more than it may")
-    print("the fork's edge comes down", round(down, 2), "mm at most as it settles")
+    print("the fork's edge comes down", round(sinks(folder, 0), 2), "mm at most as it settles")
+    steps = range(round(linkage.SLIP_N * 100) + 1)
+    held = next((n - 1 for n in steps if sinks(folder, n / 100) > SINK), steps[-1])
+    if held < steps[-1]:
+        found.append(f"the fork tips or sinks too far when a pin pushes with more than {max(held, 0) / 100} N; the pinion slips at {linkage.SLIP_N}")
     print("\n".join(found))
     return bool(found)
 
