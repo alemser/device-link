@@ -1,9 +1,9 @@
 {
   "step_deg": 0.18,
-  "weight": {"half_width": 18.85, "from": 25.1, "to": 43.6, "axis_z": 41.85, "lifted_drop": 1.5},
-  "fork": {"pin_r": 43, "sleeve_d": 3, "rim_r": 46.5, "pinion_r": 4.1,
-           "a": {"side": -1, "parked_deg": -31, "top": 34}, "b": {"side": 1, "parked_deg": 81, "top": 29}},
+  "weight": {"half_width": 18.85, "from": 25.1, "to": 43.6, "axis_z": 41.85, "lifted_drop": 0},
+  "fork": {"pin_r": 44.5, "sleeve_d": 3, "rim_r": 46.5, "pinion_r": 4.1,
+           "a": {"side": -1, "parked_deg": -31.5, "top": 34}, "b": {"side": 1, "parked_deg": 85.8, "top": 30}},
   "crank": {"y": 64, "z": 10.2},
-  "lever": {"axis": [-31, 10], "up": [11, 23], "travel_deg": 115, "peg_r": 6.5, "peg_lag_deg": 32},
-  "pull": {"crank_x": 30.7, "crank_r": 8, "reach_y": 96.55, "low_x": 31.5, "low_z": 10.6, "knee_back": 69.5, "turn_back": 21.5, "end_x": 22, "end_z": 15.4, "slot": 11.8, "slot_half": 2.7, "pulled_y": -25.5, "parked_y": -37, "nudge_y": -39.6}
+  "lever": {"axis": [-31, 10], "up": [11.7, 23], "travel_deg": 115, "peg_r": 6.5, "peg_lag_deg": 30.6},
+  "pull": {"crank_x": 30.7, "crank_r": 8, "reach_y": 96.55, "low_x": 31.5, "low_z": 10.6, "knee_back": 69.5, "turn_back": 21.5, "end_x": 24, "end_z": 15.4, "slot": 11.8, "slot_half": 2.7, "pulled_y": -25.5, "parked_y": -37, "nudge_y": -39.6}
 }

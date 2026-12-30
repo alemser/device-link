@@ -14,7 +14,7 @@ FORK = ["fork", "sleeves"]
 SHELL = ["shell", "floor", "guides"]
 INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"]]
 FIXED = SHELL + ["base", "cue_top", "plinth", "hinge", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
-LIFTED_MOST = 6  # measured: the counterweight's underside goes from 23 down to 17 mm (docs/plan.md, "Sizes")
+LIFTED_MOST = 6  # measured: the counterweight's underside goes from 23 down to 17 mm, the arm lifted by hand (docs/plan.md, "Sizes")
 JOBS = 4  # chosen: leaves the computer usable
 
 
@@ -62,8 +62,8 @@ def main(folder):
     p, on_cue = linkage.LINK["pull"], linkage.LINK["weight"]["lifted_drop"]
     fixed, parked = turned(folder, FIXED), turned(folder, FORK)
     jobs = []
-    for arm in range(0, 51, 5):
-        for way in "ab":  # the arm pushed by a pin, lifted; the lever stands on its catch
+    for arm in range(0, int(linkage.FREE) + 1, 6):
+        for way in "ab" if arm <= linkage.CARRY else "b":  # the arm pushed by a pin, lifted; the lever stands on its catch
             turn = linkage.turn_for(linkage.FORK[way], arm)
             fork, title = turned(folder, FORK, turn), f"pin {way.upper()}, arm at {arm}: the fork and"
             jobs += [(f"{title} the arm", fork, turned(folder, MOVING_ARM, arm, on_cue)), (f"{title} what is fixed", fork, fixed),

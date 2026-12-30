@@ -10,16 +10,17 @@ pillar_d = 34; pillar_h = 25;     // measured; photo
 axis_z = 41.85;                   // derived: the weight's underside at 23, and half its width
 weight_d = 37.7;                  // measured
 lever_y = -31; lever_z = 10;      // the cue lever's axis, running left to right (photo)
+lever_up = [25.4, 11.7, 23];      // measured: from its foot to its tip, on its catch
 
 // ---- the add-ons ----
-low = 8;                          // chosen: leaves room for the fork under the counterweight, 17 up when lifted
+low = 8;                          // chosen: leaves room for the fork under the counterweight, 17 up when lifted by hand
 high = 19.2;                      // derived: the lift's stepper, 7.5 mm round its axis, and the shell's wall
 wall = 1.4;
 gap = 1.5;                        // chosen: between the shell and the arm's base
 wire_d = 1.5;                     // chosen: black steel wire
 plate_z = 12; plate_t = 2.9;      // derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
 crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; pinion_r = 0;      // export.py
-guide_r = 38.8; pinion_z = 7.9; eye = [29.1, 9];      // chosen: the fork's groove; the pinion's axis; the arm sensor's window
+guide_r = 36; pinion_z = 7.9; eye = [29.1, 9];      // chosen: the fork's groove; the pinion's axis; the arm sensor's window
 
 module at_edge(r) { offset(r) offset(-r) children(); }
 
@@ -56,9 +57,9 @@ module arm() {
 module weight() translate([0, 25.1, axis_z]) rotate([-90, 0, 0]) { cylinder(d1 = weight_d - 2, d2 = weight_d, h = 1); translate([0, 0, 1]) cylinder(d = weight_d, h = 16.5); translate([0, 0, 17.5]) cylinder(d1 = weight_d, d2 = weight_d - 2, h = 1); }
 module stub() translate([0, 41.7, axis_z]) rotate([-90, 0, 0]) { cylinder(r = 5.4, h = 9); for (i = [1, 4, 7]) translate([0, 0, i]) cylinder(r = 6, h = 1.8); }
 module cartridge() rotate(0) translate([0, -238, 0]) rotate(-20) hull() { translate([-7, -8, 37]) cube([14, 18, 1.5]); translate([-3, -10, 31.2]) cube([6, 12, 1]); }
-module lever() {                                    // the grooved silver rod, up on its catch: leaning out and back (photo)
+module lever() {                                    // the grooved silver rod, up on its catch: leaning out and back
   translate([10, lever_y, lever_z]) sphere(2.4);
-  p = [10, lever_y, lever_z]; q = [34, lever_y + 11, lever_z + 23]; d = q - p;
+  p = [10, lever_y, lever_z]; d = lever_up;
   function on(t) = p + d * t;
   hull() { translate(on(0)) sphere(1); translate(on(.55)) sphere(1.2); }
   hull() { translate(on(.55)) sphere(1.6); translate(on(1)) sphere(2.2); }
@@ -67,11 +68,11 @@ module lever() {                                    // the grooved silver rod, u
 
 // ---- the add-ons ----
 module clip() {                                     // on the slim part of the lever: a split ring, and a peg for the pull
-  p = [10, lever_y, lever_z]; d = [24, 11, 23]; c = p + d * .36; a = -atan2(11, 23) - 32;
+  p = [10, lever_y, lever_z]; d = lever_up; c = p + d * .36; a = -atan2(d.y, d.z) - 30.6;
   peg = [c.x, lever_y - 6.5 * sin(a), lever_z + 6.5 * cos(a)];
   hull() { translate(c - d * .04) sphere(2); translate(c + d * .04) sphere(2); }
   hull() { translate(c) sphere(1.2); translate(peg) sphere(1.1); }
-  translate(peg) rotate([0, 90, 0]) cylinder(d = 1.5, h = 23.6 - c.x);
+  translate(peg) rotate([0, 90, 0]) cylinder(d = 1.5, h = 25.6 - c.x);
 }
 
 module at_pin(p) translate([pin_r * sin(p[0]), pin_r * cos(p[0]), 0]) children();      // p: its angle, parked, and its top
@@ -79,21 +80,22 @@ module pie(r1, r2, a1, a2) difference() { intersection() { circle(r2, $fn = 200)
 module arc(r, w, a1, a2) { pie(r - w / 2, r + w / 2, a1, a2); for (a = [a1, a2]) translate(r * [sin(a), cos(a)]) circle(w / 2); }
 module fork() {
   difference() {
-    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(33, 49, -72, 69.5); pie(39.8, 46.5, 60, 83.5); }
-    translate([0, 0, plate_z - .1]) linear_extrude(1.9) arc(guide_r, 3.4, -69, 67);      // the groove it runs in, from below
+    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(33, 50, -67, 76.7); pie(39.8, 46.5, 60, 88.3); }
+    translate([0, 0, plate_z - .1]) linear_extrude(1.9) arc(guide_r, 3.4, -64.3, 74);      // the groove it runs in, from below
     for (a = [-54:2.4:60]) rotate(-a) translate([-.6, rim_r - 1.9, plate_z - .1]) cube([1.2, 6, 1.1]);      // teeth on its underside, for show
   }
   for (p = pins) at_pin(p) translate([0, 0, plate_z + 1]) cylinder(d = wire_d, h = p[1] - plate_z - 3);
 }
 module sleeves() for (p = pins) at_pin(p) { translate([0, 0, p[1] - 10.5]) cylinder(d = sleeve_d, h = 10.5 - sleeve_d / 2); translate([0, 0, p[1] - sleeve_d / 2]) sphere(d = sleeve_d); }
-// Two posts the fork lies on; their tips run in its groove. It lifts off.
-module guides() for (a = [-14, 8]) translate(guide_r * [sin(a), cos(a), 0]) { translate([0, 0, low - .5]) cylinder(d = 6, h = plate_z - low + .3); translate([0, 0, low - .5]) cylinder(d = 3, h = plate_z - low + 2); }
+// Two posts the fork lies on; their tips run in its groove. Its weight is ahead of them, so the shell's two tabs hold its rim down.
+module tabs() for (x = [-13, 6.5]) translate([0, 0, plate_z + plate_t + .5]) linear_extrude(1.6) difference() { translate([x, 40]) square([6.5, 14.5]); circle(47.6, $fn = 200); }
+module guides() for (a = [-9, 9]) translate(guide_r * [sin(a), cos(a), 0]) { translate([0, 0, low - .5]) cylinder(d = 6, h = plate_z - low + .3); translate([0, 0, low - .5]) cylinder(d = 3, h = plate_z - low + 2); }
 // The shell: a low arc under the fork, and a block across the back for the motors.
 module lowpart() difference() { at_edge(3) pie(0, 50, -48, 88); circle(pillar_d / 2 + gap); offset(gap) foot(); translate([-60, -60]) square([120, 58]); }
 module backpart() at_edge(4) translate([-15, 53]) square([81, 32]);
 module outline() difference() { at_edge(1) union() { lowpart(); intersection() { translate([-15, 38]) square([81, 30]); pie(0, 80, -16, 47); } backpart(); } circle(pillar_d / 2 + gap); offset(gap) foot(); }
 module shell() difference() {
-  union() { linear_extrude(low) outline(); for (l = [[0, 0], [1, .4], [1.6, 1.2]]) linear_extrude(high - 1.6 + l[0]) offset(-l[1]) backpart(); }
+  union() { tabs(); linear_extrude(low) outline(); for (l = [[0, 0], [1, .4], [1.6, 1.2]]) linear_extrude(high - 1.6 + l[0]) offset(-l[1]) backpart(); }
   translate([0, 0, -.01]) linear_extrude(low - wall) offset(-wall) outline();
   translate([0, 0, -.01]) linear_extrude(high - wall) offset(-wall) backpart();
   translate([-5.2, rim_r - 5.5, 3]) cube([10.4, 13.5, 20]);                                         // the pinion's opening

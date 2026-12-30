@@ -16,7 +16,7 @@ import json
 import math
 from pathlib import Path
 
-LEAD_IN, END = 28.0, 50.0  # degrees from the rest: docs/plan.md, "What the arm's angle can give"
+LEAD_IN, CARRY, FREE = 28.0, 48.0, 54.0  # degrees from the rest, docs/plan.md, "Sizes": the first groove, the last song's start, past the end groove
 STYLUS_MM_DEG = 236.5 * math.pi / 180  # derived: the arm's effective length, docs/plan.md, "Sizes"
 LINK = json.loads((Path(__file__).parent / "linkage.json").read_text())
 FORK = LINK["fork"]
@@ -32,17 +32,17 @@ def play(pin):
     w = LINK["weight"]
     over = w["axis_z"] - w["lifted_drop"] - pin["top"]  # the pin's top is below the weight's middle, its widest
     width = math.sqrt(w["half_width"] ** 2 - over**2)
-    return abs(pin["parked_deg"] - (0 if pin["side"] < 0 else END)) - touch(pin, width)
+    return abs(pin["parked_deg"] - (0 if pin["side"] < 0 else FREE)) - touch(pin, width)
 
 
 def turn_for(pin, arm):
     """How far the fork turns, clockwise from above, for the pin to bring the arm to `arm`."""
-    return arm + play(pin) if pin["side"] < 0 else arm - END - play(pin)
+    return arm + play(pin) if pin["side"] < 0 else arm - FREE - play(pin)
 
 
 def turns():
     a, b = FORK["a"], FORK["b"]
-    return {"in_play": play(a), "out_play": END + play(b), "gear": FORK["rim_r"] / FORK["pinion_r"]}
+    return {"in_play": play(a), "out_play": FREE + play(b), "gear": FORK["rim_r"] / FORK["pinion_r"]}
 
 
 def pull(end_y):
@@ -83,10 +83,10 @@ def check():
     a, b, w = FORK["a"], FORK["b"], LINK["weight"]
     out = turns()
     # A parked pin and the weight's side, at its widest, with the arm at its nearest.
-    out["free_mm"] = min(FORK["pin_r"] * math.sin(math.radians(abs(p["parked_deg"] - near))) for p, near in ((a, 0), (b, END)))
+    out["free_mm"] = min(FORK["pin_r"] * math.sin(math.radians(abs(p["parked_deg"] - near))) for p, near in ((a, 0), (b, FREE)))
     out["free_mm"] -= w["half_width"] + FORK["sleeve_d"] / 2
-    assert out["free_mm"] > 1.5, "a parked pin is too near the arm"
-    along = [FORK["pin_r"] * math.cos(math.radians(abs(p["parked_deg"] - near) - play(p))) for p, near in ((a, 0), (b, END))]
+    assert out["free_mm"] > 2, "a parked pin is too near the arm"
+    along = [FORK["pin_r"] * math.cos(math.radians(abs(p["parked_deg"] - near) - play(p))) for p, near in ((a, 0), (b, FREE))]
     assert w["from"] < min(along) and max(along) < w["to"], "a pin leaves the weight"
     out["touch_mm"] = min(along), max(along)
     out["stylus_mm_per_step"] = LINK["step_deg"] / out["gear"] * STYLUS_MM_DEG
