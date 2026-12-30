@@ -155,7 +155,8 @@ the arm does not follow.
 
 The cue lever has a stepper of the same kind, on a crank of 8 mm. On 5 V each winding takes 0.16 A of the 0.4 A it
 takes on 12 V, so about 20 mN·m is **assumed**: some 34 g at the lever's tip at the worst angle, over twice the owner's
-guess of 15 g. On 9 V it would be about 61 g. If it falls short, an SG51R servo (Adafruit 2201: 21.5 × 11.7 × 25.1 mm,
+guess of 15 g. **Everything runs from the one 5 V USB supply that feeds the Pico**: no
+second supply and no higher voltage for the motors (the owner, 2026-12-30). If it falls short, an SG51R servo (Adafruit 2201: 21.5 × 11.7 × 25.1 mm,
 0.6 kgf·cm at 4.8 V) gives about 100 g; one buyer's trembled, and it was out of stock at DigiKey on 2026-12-29.
 
 **The driver** is an STSPIN220 on Adafruit's board 6353, one for each motor: 1.8 to 10 V, sixteenths of a step as it
@@ -224,7 +225,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
 | Geared stepper, DFRobot FIT0503 (100:1) | 2 | Ordered at DigiKey on 2026-12-29, €5.40 each | Steps 1 and 5 |
-| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | Ordered at DigiKey on 2026-12-29, €5.97 each | Steps 1 and 5 |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** ordered at DigiKey on 2026-12-29, €5.97; the second still to be bought | Step 1 needs one, step 5 both |
 | SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
 | Two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
