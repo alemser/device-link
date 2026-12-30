@@ -257,6 +257,24 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
    platter still and the stylus guard on.
 6. The app.
 
+### The motor's first test
+
+`bench/bench.py` turns one stepper on the table: slowly, at several speeds, with sudden and soft starts, and there and
+back. It goes over USB and installs nothing. `bench/stepper.py`, which does the moving, goes to the bridge when there is one. Played
+on the computer against a simulated board (`tools/test_stepper.py`); **no motor has turned with it**.
+
+| The driver's board | The Pico 2 W |
+|---|---|
+| VDD | 3V3, hole 36 |
+| GND | GND, hole 8 |
+| STEP, DIR, RST, EN | GP2, GP3, GP4, GP5: holes 4, 5, 6, 7 |
+| MS1, MS2 | Left open: sixteenths of a step |
+| +, − (the motor's supply) | VBUS, hole 40, 5 V from the USB; GND, hole 38 |
+| 1A and 2A, 1B and 2B | One winding of the motor each: the multimeter shows about 30 Ω across a winding, and nothing between the two |
+
+The board's potentiometer starts all the way to the left, its lowest current (maker: the right is the highest). The
+motor is connected and disconnected only with the USB out.
+
 ## Open
 
 | Question | How it closes |

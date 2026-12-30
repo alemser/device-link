@@ -2,7 +2,8 @@
 
 The **Rega Planar 2**, a manual belt-drive turntable, walnut finish, RB220 arm.
 
-**Being planned.** Nothing mounted, no firmware and no app.
+**Being planned.** Nothing mounted, no bridge and no app; a program for the first test of a motor on the table (`docs/plan.md`,
+"The motor's first test").
 
 What the owner wants:
 
