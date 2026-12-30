@@ -22,17 +22,13 @@ LINK = json.loads((Path(__file__).parent / "linkage.json").read_text())
 FORK = LINK["fork"]
 
 
-def touch(pin, width):
-    """The angle between the arm and a pin that touches the counterweight's side, `width` from the arm's middle."""
-    return math.degrees(math.asin((width + FORK["sleeve_d"] / 2) / FORK["pin_r"]))
-
-
 def play(pin):
     """How far the fork turns from its parked place before the pin touches the arm at its end of the travel."""
     w = LINK["weight"]
-    over = w["axis_z"] - w["lifted_drop"] - pin["top"]  # the pin's top is below the weight's middle, its widest
-    width = math.sqrt(w["half_width"] ** 2 - over**2)
-    return abs(pin["parked_deg"] - (0 if pin["side"] < 0 else FREE)) - touch(pin, width)
+    ball = FORK["sleeve_d"] / 2  # the sleeve's round end is what touches, below the weight's middle
+    under = max(0, w["axis_z"] - w["lifted_drop"] - (pin["top"] - ball))
+    reach = math.sqrt((w["half_width"] + ball) ** 2 - under**2)
+    return abs(pin["parked_deg"] - (0 if pin["side"] < 0 else FREE)) - math.degrees(math.asin(reach / FORK["pin_r"]))
 
 
 def turn_for(pin, arm):
@@ -42,7 +38,7 @@ def turn_for(pin, arm):
 
 def turns():
     a, b = FORK["a"], FORK["b"]
-    return {"in_play": play(a), "out_play": FREE + play(b), "gear": FORK["rim_r"] / FORK["pinion_r"]}
+    return {"in_play": play(a), "out_play": FREE + play(b), "gear": FORK["teeth"] / FORK["pinion_teeth"]}
 
 
 def pull(end_y):

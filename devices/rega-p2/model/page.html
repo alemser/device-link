@@ -54,7 +54,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 <div><h3>Levar</h3><p>A forquilha é um arco preto que gira em volta da coluna do braço, sem encostar nela. O pino da esquerda empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
 <div><h3>Trazer</h3><p>No fim do disco, o mesmo arco gira para o outro lado, e o pino da direita traz o braço ao descanso.</p></div>
 <div><h3>Sem forçar</h3><p>A engrenagenzinha fica presa ao motor só por atrito, num pedacinho de silicone. Se algo segurar o braço, ela escorrega. A força em que isso acontece ainda precisa ser testada.</p></div>
-<div><h3>À mão</h3><p>Parada, a forquilha fica fora de todo o curso do braço. Você usa o toca-discos como hoje.</p></div>
+<div><h3>À mão</h3><p>Parada, a forquilha fica fora de todo o curso do braço, e a tampa fecha por cima de tudo. Você usa o toca-discos como hoje.</p></div>
 <div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A forquilha sai para cima, o clipe sai da haste, e a base fica em fita removível.</p></div>
 </div></div></section>
 
@@ -71,7 +71,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.PI/180;
-const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],hinge:['#131313',.7],shelf:['#23211f',.25],glass:['#a9c6c6',.15],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
+const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],hinge:['#131313',.7],shelf:['#23211f',.25],glass:['#a9c6c6',.15],lid:['#8d9294',.08],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
 base:['#1c1c1d',.62],cue_top:['#c6c8cb',.35,.8],cue_bar:['#19191a',.6],arm:['#1f2022',.42],weight:['#222326',.36,.3],stub:['#1c1c1e',.45],cartridge:['#d2491d',.4],lever:['#d5d7da',.25,.9],
 shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],fork:['#1a1a1b',.55],sleeves:['#131313',.85],guides:['#1b1b1c',.6],pinion:['#e9e6df',.6],
 carry_stepper:['#b9a15c',.35,.7],home_switches:['#333',.6],lift_stepper:['#b9a15c',.35,.7],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
@@ -108,14 +108,13 @@ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t
 const b64=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)};
 fetch('model.json').then(r=>r.json()).then(build).catch(e=>{$('load').textContent='Não consegui carregar o modelo.';console.error(e)});
 
-function mat(n){const [c,ro,me=0]=COL[n];const m=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:ro,metalness:me});if(n==='glass'){m.transparent=true;m.opacity=.72}if(n==='plinth'){m.map=wood();m.color.set('#fff')}return m}
+function mat(n){const [c,ro,me=0]=COL[n];const m=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:ro,metalness:me});if(n==='glass'){m.transparent=true;m.opacity=.72}if(n==='lid'){m.transparent=true;m.opacity=.16;m.depthWrite=false}if(n==='plinth'){m.map=wood();m.color.set('#fff')}return m}
 function build(m){M=m;
 for(const n in m.parts){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(b64(m.parts[n].p,Float32Array),3));g.setAttribute('normal',new T.BufferAttribute(b64(m.parts[n].n,Int8Array),3,true));
 if(n==='plinth'){const p=g.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[2*i]=(p.getX(i)+395)/447;uv[2*i+1]=(p.getY(i)+273+p.getZ(i)*.8)/360}g.setAttribute('uv',new T.BufferAttribute(uv,2))}
-const me=new T.Mesh(g,mat(n));me.castShadow=n!=='shelf';me.receiveShadow=true;const o=new T.Group();o.add(me);sc.add(o);P[n]={o,me}}
+const me=new T.Mesh(g,mat(n));me.castShadow=n!=='shelf'&&n!=='lid';me.receiveShadow=true;const o=new T.Group();o.add(me);sc.add(o);P[n]={o,me}}
 const wire=(d,c)=>{const me=new T.Mesh(new T.CylinderGeometry(d/2,d/2,1,12),new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.4,metalness:.5}));me.castShadow=true;sc.add(me);return me};
 P.run=wire(1,'#161616');P.pull=wire(1,'#161616');P.bend=wire(1,'#161616');P.slot=[0,1,2,3].map(()=>wire(1,'#161616'));
-const l=new T.Mesh(new T.BoxGeometry(445,356,66),new T.MeshStandardMaterial({color:'#8d9294',roughness:.08,transparent:true,opacity:.16,depthWrite:false}));l.position.set(-171.5,-93,33.5);sc.add(l);P.lid=l;
 $('load').remove();ready=true;ride();setView(0);pose(0);paint();resize();shots();loop();window.READY=true}
 
 const about=(o,x,y,deg)=>{const a=-deg*R;o.position.set(x-(x*Math.cos(a)-y*Math.sin(a)),y-(x*Math.sin(a)+y*Math.cos(a)),0);o.rotation.set(0,0,a)};
@@ -139,7 +138,7 @@ const h=q.slot_half+.5,f=end[1]-.5,g=end[1]+q.slot+.5,loop4=[[f,-h],[f,h],[g,h],
 spanTo(P.pull,pin,knee);spanTo(P.run,knee,turn);spanTo(P.bend,turn,[end[0],g,end[2]]);loop4.forEach((v,k)=>spanTo(P.slot[k],v,loop4[(k+1)%4]));
 $('phase').textContent=SAY.find(x=>t<=x[0])[1]+' Braço a '+Math.round(arm)+'°.'}
 
-function paint(){for(const n of NEW)P[n].o.visible=!orig&&(!INNER.includes(n)||inside);for(const m of[P.pull,P.bend,P.run,...P.slot])m.visible=!orig;P.lid.visible=lidOn;
+function paint(){for(const n of NEW)P[n].o.visible=!orig&&(!INNER.includes(n)||inside);for(const m of[P.pull,P.bend,P.run,...P.slot])m.visible=!orig;P.lid.o.visible=lidOn;
 const s=P.shell.me.material;s.transparent=inside;s.opacity=inside?.22:1;s.depthWrite=!inside;P.shell.me.castShadow=!inside;P.window.o.visible=!orig&&!inside;P.floor.o.visible=!orig;
 for(const n of['weight','stub','arm']){const m=P[n].me.material;m.transparent=inside;m.opacity=inside?.35:1}
 $('orig').classList.toggle('on',orig);$('inside').classList.toggle('on',inside);$('lid').classList.toggle('on',lidOn)}

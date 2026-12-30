@@ -5,22 +5,27 @@ part = "all";
 $fn = 64;
 
 // ---- the turntable ----
-right = 67.6; back = 91.6;        // measured: the plinth's edges from the pivot
+right = 67.6; back = 90.3;        // measured; derived: the back lobe's end is 62.3 from the edge, measured, and 28 from the pivot
 pillar_d = 34; pillar_h = 25;     // measured; photo
 axis_z = 41.85;                   // derived: the weight's underside at 23, and half its width
 weight_d = 37.7;                  // measured
-lever_y = -31; lever_z = 10;      // the cue lever's axis, running left to right (photo)
+lever_y = -32.3; lever_z = 10;      // the cue lever's axis, running left to right (photo)
 lever_up = [25.4, 11.7, 23];      // measured: from its foot to its tip, on its catch
+lid_side = 3.5; lid_back = 3.8;   // measured: the lid's walls; they stand inside the plinth's edges, flush outside
+lid_h = 66;                       // photo
 
 // ---- the add-ons ----
 low = 8;                          // chosen: leaves room for the fork under the counterweight, 17 up when lifted by hand
 high = 19.2;                      // derived: the lift's stepper, 7.5 mm round its axis, and the shell's wall
 wall = 1.4;
-gap = 1.5;                        // chosen: between the shell and the arm's base
+gap = 2;                          // chosen: between the shell and the arm's base, whose outline is known within about 0.8
 wire_d = 1.5;                     // chosen: black steel wire
 plate_z = 12; plate_t = 2.9;      // derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
-crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; pinion_r = 0;      // export.py
-guide_r = 36; pinion_z = 7.9; eye = [29.1, 9];      // chosen: the fork's groove; the pinion's axis; the arm sensor's window
+crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; teeth = 1; pinion_teeth = 1; fork_deg = [0, 0, 0]; post_deg = 0; pad_r = 0; pads_deg = []; rest_gap = 0; tab_gap = 0; tab_r = 0; tab_x = [0, 0];      // export.py
+pinion_r = rim_r * pinion_teeth / teeth;      // derived: both gears have the same pitch
+rest_z = plate_z - rest_gap;      // derived: where the fork lies, a hair under it so that the solids do not touch
+boss_z = 20;                      // chosen: 7 mm of plastic hold each pin
+guide_r = 0; pinion_z = 7.9; eye = [29.1, 9];      // guide_r, the fork's groove: export.py; chosen: the pinion's axis; the arm sensor's window
 
 module at_edge(r) { offset(r) offset(-r) children(); }
 
@@ -42,8 +47,8 @@ module base() {                                     // the arm's own base: pilla
   translate([0, -67, axis_z]) rotate([90, 0, 0]) difference() { cylinder(r = 8, h = 6, center = true); cylinder(r = 5.9, h = 8, center = true); translate([-12, 3, -5]) cube([10, 10, 10]); }
   translate([-19, -28, 9]) cylinder(d = 14, h = 15);
 }
-module foot() offset(-4) offset(4) union() { circle(17); for (a = [90, -22, -158]) rotate(a) translate([17, 0]) at_edge(1) translate([0, -5]) square([13, 10]); }   // its lobes: photo
-module cue_top() { translate([-19, -28, 24]) cylinder(d = 11.5, h = 1); translate([-19, -28, 24]) cylinder(d = 3, h = 6); }
+module foot() offset(-13) offset(13) union() { circle(pillar_d / 2); for (a = [90, -30, -150]) rotate(a) translate([15, 0]) at_edge(1) translate([0, -5.2]) square([13, 10.4]); }   // its three lobes: fitted to close photos of the third template
+module cue_top() translate([0, -1.3, 0]) { translate([-19, -28, 24]) cylinder(d = 11.5, h = 1); translate([-19, -28, 24]) cylinder(d = 3, h = 6); }
 module cue_bar() intersection() { translate([0, 0, 30]) rotate_extrude() translate([33, 0]) square([4.5, 3.5]); linear_extrude(60) polygon([[-12, -60], [-60, -60], [-60, 3], [-12, 3]]); }
 
 module arm() {
@@ -54,8 +59,8 @@ module arm() {
   hull() { translate([-3, -212, 38.5]) cube([6, 1, 5]); translate([0, -240, 38.5]) rotate(-20) translate([-9, -9, 0]) cube([18, 22, 3]); }
   hull() { translate([8, -240, 40]) sphere(1.3); translate([19, -252, 47]) sphere(.9); }
 }
-module weight() translate([0, 25.1, axis_z]) rotate([-90, 0, 0]) { cylinder(d1 = weight_d - 2, d2 = weight_d, h = 1); translate([0, 0, 1]) cylinder(d = weight_d, h = 16.5); translate([0, 0, 17.5]) cylinder(d1 = weight_d, d2 = weight_d - 2, h = 1); }
-module stub() translate([0, 41.7, axis_z]) rotate([-90, 0, 0]) { cylinder(r = 5.4, h = 9); for (i = [1, 4, 7]) translate([0, 0, i]) cylinder(r = 6, h = 1.8); }
+module weight() translate([0, 21.6, axis_z]) rotate([-90, 0, 0]) { cylinder(d1 = weight_d - 2, d2 = weight_d, h = 1); translate([0, 0, 1]) cylinder(d = weight_d, h = 16.5); translate([0, 0, 17.5]) cylinder(d1 = weight_d, d2 = weight_d - 2, h = 1); }
+module stub() translate([0, 40.1, axis_z]) rotate([-90, 0, 0]) { cylinder(r = 5.4, h = 9); for (i = [1, 4, 7]) translate([0, 0, i]) cylinder(r = 6, h = 1.8); }
 module cartridge() rotate(0) translate([0, -238, 0]) rotate(-20) hull() { translate([-7, -8, 37]) cube([14, 18, 1.5]); translate([-3, -10, 31.2]) cube([6, 12, 1]); }
 module lever() {                                    // the grooved silver rod, up on its catch: leaning out and back
   translate([10, lever_y, lever_z]) sphere(2.4);
@@ -75,27 +80,35 @@ module clip() {                                     // on the slim part of the l
   translate(peg) rotate([0, 90, 0]) cylinder(d = 1.5, h = 25.6 - c.x);
 }
 
-module at_pin(p) translate([pin_r * sin(p[0]), pin_r * cos(p[0]), 0]) children();      // p: its angle, parked, and its top
+// p: the angle of its end, parked; its top; its foot's angle and radius. Pin B's foot stands outside the cue lever's tip, and its end comes in over it.
+module at_pin(p) translate([pin_r * sin(p[0]), pin_r * cos(p[0]), 0]) children();
+module at_foot(p) translate([p[3] * sin(p[2]), p[3] * cos(p[2]), 0]) children();
+module finger(p, d, from) let (z = p[1] - sleeve_d / 2, a = [pin_r * sin(p[0]), pin_r * cos(p[0])], b = [p[3] * sin(p[2]), p[3] * cos(p[2])], n = max(norm(b - a), .001)) hull() for (q = [a, a + (b - a) * min(1, from / n)]) translate([q.x, q.y, z]) sphere(d = d);
+function bent(p) = p[3] != pin_r;
 module pie(r1, r2, a1, a2) difference() { intersection() { circle(r2, $fn = 200); polygon(concat([[0, 0]], [for (i = [0:24]) let (a = a1 + (a2 - a1) * i / 24) 99 * [sin(a), cos(a)]])); } circle(r1, $fn = 200); }
 module arc(r, w, a1, a2) { pie(r - w / 2, r + w / 2, a1, a2); for (a = [a1, a2]) translate(r * [sin(a), cos(a)]) circle(w / 2); }
 module fork() {
   difference() {
-    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(33, 50, -67, 76.7); pie(39.8, 46.5, 60, 88.3); }
-    translate([0, 0, plate_z - .1]) linear_extrude(1.9) arc(guide_r, 3.4, -64.3, 74);      // the groove it runs in, from below
-    for (a = [-54:2.4:60]) rotate(-a) translate([-.6, rim_r - 1.9, plate_z - .1]) cube([1.2, 6, 1.1]);      // teeth on its underside, for show
+    translate([0, 0, plate_z]) linear_extrude(plate_t) at_edge(1.2) union() { pie(33, 50, fork_deg[0], fork_deg[1]); pie(39.8, 46.5, 60, fork_deg[2]); for (p = pins) at_foot(p) circle(2.6); }
+    translate([0, 0, plate_z - .1]) linear_extrude(1.9) arc(guide_r, 3.4, fork_deg[0] + 2.7, fork_deg[1] - 2.7);      // the groove it runs in, from below
+    for (i = [-17:20]) rotate(-i * 360 / teeth) translate([-.6, rim_r - 1.9, plate_z - .1]) cube([1.2, 6, 1.1]);      // teeth on its underside: their pitch and extent are right, their shape is for show
   }
-  for (p = pins) at_pin(p) translate([0, 0, plate_z + 1]) cylinder(d = wire_d, h = p[1] - plate_z - 3);
+  for (p = pins) { at_foot(p) translate([0, 0, plate_z + 1]) { cylinder(d = wire_d, h = p[1] - plate_z - (bent(p) ? 2.5 : 3)); cylinder(d = 4, h = boss_z - plate_z - 1); } if (bent(p)) finger(p, wire_d, 99); }
 }
-module sleeves() for (p = pins) at_pin(p) { translate([0, 0, p[1] - 10.5]) cylinder(d = sleeve_d, h = 10.5 - sleeve_d / 2); translate([0, 0, p[1] - sleeve_d / 2]) sphere(d = sleeve_d); }
-// Two posts the fork lies on; their tips run in its groove. Its weight is ahead of them, so the shell's two tabs hold its rim down.
-module tabs() for (x = [-13, 6.5]) translate([0, 0, plate_z + plate_t + .5]) linear_extrude(1.6) difference() { translate([x, 40]) square([6.5, 14.5]); circle(47.6, $fn = 200); }
-module guides() for (a = [-9, 9]) translate(guide_r * [sin(a), cos(a), 0]) { translate([0, 0, low - .5]) cylinder(d = 6, h = plate_z - low + .3); translate([0, 0, low - .5]) cylinder(d = 3, h = plate_z - low + 2); }
+module sleeves() for (p = pins) if (bent(p)) finger(p, sleeve_d, 4); else at_pin(p) { translate([0, 0, p[1] - 10.5]) cylinder(d = sleeve_d, h = 10.5 - sleeve_d / 2); translate([0, 0, p[1] - sleeve_d / 2]) sphere(d = sleeve_d); }
+// Two posts whose tips run in the fork's groove, and six pads: on them it lies level wherever it turns. The shell's two tabs keep the pinion from lifting it.
+module tabs() for (s = [0, 1]) mirror([s, 0, 0]) translate([0, 0, plate_z + plate_t + tab_gap]) linear_extrude(1.6) difference() { translate([tab_x[0], 40]) square([tab_x[1] - tab_x[0], 14.5]); circle(tab_r, $fn = 200); }
+module guides() {
+  for (a = [-post_deg, post_deg]) translate(guide_r * [sin(a), cos(a), 0]) { translate([0, 0, low - .5]) cylinder(d = 6, h = rest_z - low + .5); translate([0, 0, low - .5]) cylinder(d = 3, h = plate_z - low + 2); }
+  for (a = pads_deg) translate([pad_r * sin(a), pad_r * cos(a), low - .5]) cylinder(d = 4, h = rest_z - low + .5);
+}
+module saddles() for (y = [3.5, 24]) translate([pull_x - 2, y - .8, low - .5]) difference() { cube([4, 1.6, 3.7]); translate([1.2, -1, 2.4]) cube([1.6, 4, 9]); }      // the pull lies in them
 // The shell: a low arc under the fork, and a block across the back for the motors.
-module lowpart() difference() { at_edge(3) pie(0, 50, -48, 88); circle(pillar_d / 2 + gap); offset(gap) foot(); translate([-60, -60]) square([120, 58]); }
-module backpart() at_edge(4) translate([-15, 53]) square([81, 32]);
-module outline() difference() { at_edge(1) union() { lowpart(); intersection() { translate([-15, 38]) square([81, 30]); pie(0, 80, -16, 47); } backpart(); } circle(pillar_d / 2 + gap); offset(gap) foot(); }
+module lowpart() difference() { union() { at_edge(3) pie(0, 50, -48, 88); pie(38, 45, -87, -40); } circle(pillar_d / 2 + gap); offset(gap) foot(); translate([-60, -60]) square([120, 58]); }
+module backpart() at_edge(4) translate([-15, 53]) square([75, 27]);      // chosen: 4 mm to the lid's side wall, 7 to its back one, where screws stand out
+module outline() difference() { at_edge(1) union() { lowpart(); intersection() { translate([-15, 38]) square([75, 30]); pie(0, 80, -16, 47); } backpart(); } circle(pillar_d / 2 + gap); offset(gap) foot(); }
 module shell() difference() {
-  union() { tabs(); linear_extrude(low) outline(); for (l = [[0, 0], [1, .4], [1.6, 1.2]]) linear_extrude(high - 1.6 + l[0]) offset(-l[1]) backpart(); }
+  union() { tabs(); saddles(); linear_extrude(low) outline(); for (l = [[0, 0], [1, .4], [1.6, 1.2]]) linear_extrude(high - 1.6 + l[0]) offset(-l[1]) backpart(); }
   translate([0, 0, -.01]) linear_extrude(low - wall) offset(-wall) outline();
   translate([0, 0, -.01]) linear_extrude(high - wall) offset(-wall) backpart();
   translate([-5.2, rim_r - 5.5, 3]) cube([10.4, 13.5, 20]);                                         // the pinion's opening
@@ -109,18 +122,22 @@ module geared_stepper() {                                                       
   translate([0, 0, -10]) cylinder(d = 3, h = 10);
 }
 module carry_stepper() translate([0, rim_r + 8.5, pinion_z]) rotate([-90, 0, 0]) geared_stepper();
-module pinion() translate([0, rim_r - 1.5, pinion_z]) rotate([-90, 0, 0]) difference() { union() { cylinder(r = pinion_r - .7, h = 4); for (a = [0:40:320]) rotate(a) translate([-.5, 0, 0]) cube([1, pinion_r + .4, 4]); } translate([0, 0, -1]) cylinder(d = 3.1, h = 9); }
+module pinion() translate([0, rim_r - 1.5, pinion_z]) rotate([-90, 0, 0]) difference() { union() { cylinder(r = pinion_r - .7, h = 4); for (i = [1:pinion_teeth]) rotate(i * 360 / pinion_teeth) translate([-.5, 0, 0]) cube([1, pinion_r + .4, 4]); } translate([0, 0, -1]) cylinder(d = 5, h = 9); }      // its bore: room for a round hub on the D-shaped shaft, and the silicone
 module lift_stepper() translate([33, crank_y, crank_z]) rotate([0, 90, 0]) geared_stepper();
 module home_switches() for (p = [[9, 57], [21, 73]]) translate([p.x, p.y, 4]) cube([8, 4, 7]);      // tell the program where the fork and the crank stand
 module lift_crank() translate([29.8, crank_y, crank_z]) rotate([0, 90, 0]) difference() { union() { cylinder(d = 7, h = 1.8); hull() { cylinder(d = 5, h = 1.8); translate([crank_r, 0, 0]) cylinder(d = 1.5, h = 1.8); } } translate([0, 0, -1]) cylinder(d = 3.1, h = 4); }
 module sensor() translate([eye.x - 8.6, eye.y - 6, 1.6]) { cube([18.2, 25.8, 1.6]); translate([6.6, 3.5, 1.6]) cube([4, 5, 2.4]); }
-module cable() { translate([-14, 83, .2]) cube([10, 9, .4]); translate([-14, back, -30]) cube([10, .4, 30.6]); }
+module cable() { translate([-14, 78, .2]) cube([10, 14, .4]); translate([-14, back, -30]) cube([10, .4, 30.6]); }
 module hinge() translate([right - 71, back, -14]) cube([70, 5, 14]);                          // the lid's holder (photo)
+module lid() {                                      // closed; its screws' places are read off a photo, how far they stand out is assumed
+  difference() { translate([right - 447, back - 360, .1]) cube([447, 360, lid_h]); translate([right - 447 + lid_side, back - 360 + lid_side, -1]) cube([447 - 2 * lid_side, 360 - lid_side - lid_back, lid_h - 2.5]); }
+  for (x = [25.7, 49.8]) translate([right - x, back - lid_back + .1, 7.8]) rotate([90, 0, 0]) cylinder(d = 6, h = 2.6);
+}
 module platter_cradle() translate([-171.5, 38.6, 0]) difference() { linear_extrude(3.5) at_edge(3) square([30, 22], center = true); translate([0, 0, 1]) linear_extrude(5) square([25.8, 18.2], center = true); }
 module platter_sensor() translate([-171.5, 38.6, 1]) { translate([-12.9, -9.1, 0]) cube([25.8, 18.2, 1.6]); translate([-2, -2.5, 1.6]) cube([4, 5, 2.4]); }
 module pico_box() translate([-330, 125, -45]) minkowski() { linear_extrude(15) at_edge(3) square([60, 52], center = true); sphere(1, $fn = 16); }
 
-if (part == "plinth") plinth(); else if (part == "hinge") hinge(); else if (part == "feet") feet(); else if (part == "shelf") shelf();
+if (part == "plinth") plinth(); else if (part == "hinge") hinge(); else if (part == "lid") lid(); else if (part == "feet") feet(); else if (part == "shelf") shelf();
 else if (part == "glass") glass(); else if (part == "mat") mat(); else if (part == "record") record();
 else if (part == "label") label(); else if (part == "spindle") spindle(); else if (part == "base") base();
 else if (part == "cue_top") cue_top(); else if (part == "cue_bar") cue_bar(); else if (part == "arm") arm();
