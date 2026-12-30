@@ -13,14 +13,15 @@ What the owner wants:
 - **Roughly where in the record it is**, from the arm's angle.
 - **The turntable worked from the app**: the motor started and stopped, the arm lifted, taken to the lead-in and
   lowered, and at the end brought back to its rest.
-- **Changing tracks**, in time.
+- **Going to a chosen song**, if it can be done, as on the SL-3.
+- **As simple as it can be**, and all of it comes off again.
 
 How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 
 ## The model
 
-`model/` holds the drawing of what would be added, with the turntable as a stand-in. Its sizes come from photos, so
-**nothing in it is ready to print**.
+`model/` holds the drawing of what would be added, with the turntable as a stand-in. Most sizes were measured on
+2026-12-30, the cue lever's come from photos, and nothing was tried: **nothing in it is ready to print**.
 
 | File | What it is |
 |---|---|

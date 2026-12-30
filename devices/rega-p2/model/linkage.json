@@ -1,12 +1,9 @@
 {
   "step_deg": 0.18,
-  "weight": {"half_width": 18.8, "from": 23, "to": 42},
-  "post_radius": 1.5,
-  "touch_play": 0.25,
+  "weight": {"half_width": 18.85, "from": 25.1, "to": 43.6, "axis_z": 41.85, "lifted_drop": 1.5},
+  "fork": {"pin_r": 43, "sleeve_d": 3, "rim_r": 46.5, "pinion_r": 4.1,
+           "a": {"side": -1, "parked_deg": -31, "top": 34}, "b": {"side": 1, "parked_deg": 81, "top": 29}},
   "crank": {"y": 64, "z": 10.2},
   "lever": {"axis": [-31, 10], "up": [11, 23], "travel_deg": 115, "peg_r": 6.5, "peg_lag_deg": 32},
-  "pull": {"crank_x": 20, "crank_r": 8, "reach_y": 96.55, "knee_z": 14.5, "knee_back": 25, "end_x": 22, "end_z": 15, "slot": 11.8, "slot_half": 2.7, "pulled_y": -25.5, "parked_y": -37, "nudge_y": -39.6},
-  "drum": {"y": 64, "z": 9.5, "r": 3.2},
-  "a": {"side": -1, "pivot": [-9.5, 28], "reach": 16, "parked_deg": -62, "pulley_r": 3.2, "level": 5, "groove_x": 6, "spring_preload_n": 0.75, "spring_n_mm": 0.1},
-  "b": {"side": 1, "pivot": [17.5, 12.5], "reach": 23, "parked_deg": 117, "pulley_r": 2.6, "level": 4, "groove_x": 12, "spring_preload_n": 1.33, "spring_n_mm": 0.1}
+  "pull": {"crank_x": 30.7, "crank_r": 8, "reach_y": 96.55, "low_x": 31.5, "low_z": 10.6, "knee_back": 69.5, "turn_back": 21.5, "end_x": 22, "end_z": 15.4, "slot": 11.8, "slot_half": 2.7, "pulled_y": -25.5, "parked_y": -37, "nudge_y": -39.6}
 }

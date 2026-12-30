@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rega P2 automatizado</title>
-<meta name="claude:search" content="Proposta em 3D para automatizar um toca-discos de nogueira com uma única peça preta e baixa, escondida atrás da base do braço, e dois arames finos que levam o braço e trocam de faixa. Tem modelo 3D girável, animação do ciclo, visão por dentro, comparação com o toca-discos original e a lista do que ainda precisa ser medido.">
+<title>Rega P2, versão simples</title>
+<meta name="claude:search" content="Proposta em 3D para automatizar um toca-discos de nogueira com uma única peça preta e baixa, atrás do braço, e uma forquilha única que o leva ao disco, traz de volta e troca de faixa. Tem modelo 3D girável, animação do ciclo, visão por dentro, comparação com o toca-discos original e as contas do movimento.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ footer{padding:24px 0 40px;color:var(--soft)}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Rega P2 automatizado</h1><p>Uma peça preta e baixa atrás do braço. Dois arames finos o levam; parados, não encostam nele.</p></div></header>
+<header><div class="wrap"><h1>Rega P2, versão simples</h1><p>Uma forquilha só leva e traz o braço. Sem linhas e sem molas.</p></div></header>
 <div id="view"><div id="load">Carregando o modelo…</div></div>
 <div class="wrap">
 <div class="bar" id="views"></div>
@@ -51,50 +51,41 @@ footer{padding:24px 0 40px;color:var(--soft)}
 
 <section><div class="wrap"><h2>Como funciona</h2><div class="cols">
 <div><h3>Levantar</h3><p>Um arame preto puxa a haste prateada para trás, por um clipe pequeno que sai sem marcas, até ela travar no alto, e o segundo motor de passo desliga. Para baixar, um toque a tira da trava, e o amortecedor da Rega desce a agulha.</p></div>
-<div><h3>Levar</h3><p>Um arame em pé, com capa de silicone, empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
-<div><h3>Trazer</h3><p>O outro arame traz o braço de volta. Um só motor de passo move os dois, por dois fios finos: gira para um lado na ida e para o outro na volta.</p></div>
-<div><h3>Sem forçar</h3><p>Cada fio tem uma mola fraca. Se algo segurar o braço, a mola estica e o arame para de empurrar.</p></div>
-<div><h3>À mão</h3><p>Com os motores parados, os dois arames ficam fora de todo o curso do braço, e a haste corre livre dentro de uma alça comprida. Tudo funciona como hoje.</p></div>
+<div><h3>Levar</h3><p>A forquilha é um arco preto que gira em volta da coluna do braço, sem encostar nela. O pino da esquerda empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
+<div><h3>Trazer</h3><p>No fim do disco, o mesmo arco gira para o outro lado, e o pino da direita traz o braço ao descanso.</p></div>
+<div><h3>Sem forçar</h3><p>A engrenagenzinha fica presa ao motor só por atrito, num pedacinho de silicone. Se algo segurar o braço, ela escorrega. A força em que isso acontece ainda precisa ser testada.</p></div>
+<div><h3>À mão</h3><p>Parada, a forquilha fica fora de todo o curso do braço. Você usa o toca-discos como hoje.</p></div>
+<div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A forquilha sai para cima, o clipe sai da haste, e a base fica em fita removível.</p></div>
 </div></div></section>
 
 <section class="band"><div class="wrap"><h2>O que o cálculo mostra</h2><div class="cols">
-<div><span class="num">2,3 mm</span>é a menor folga entre os arames parados e o contrapeso, em todo o curso do braço.</div>
-<div><span class="num">0,3 a 0,5 mm</span>na agulha a cada passo do motor: uns 5 a 7 segundos de música. Com meio passo, a metade.</div>
-<div><span class="num">15 gramas</span>é a força em que a mola começa a ceder. Levar o braço pede umas 6. Com o braço preso, o pior caso é de umas 31.</div>
-</div><p style="margin-top:22px">São contas sobre medidas tiradas das fotos. Nada disso foi testado no toca-discos.</p></div></section>
+<div><span class="num">1,8 mm</span>é a menor folga entre os pinos parados e o contrapeso, em todo o curso do braço.</div>
+<div><span class="num">0,07 mm</span>na agulha a cada passo do motor: cerca de 1 segundo de música. A folga das engrenagens deve pesar mais do que isso.</div>
+<div><span class="num">3 peças</span>se movem para levar o braço: a forquilha, a engrenagem e o motor.</div>
+</div><p style="margin-top:22px">São contas sobre as suas medidas de 30 de dezembro; a alavanca ainda vem das fotos. Nada foi testado no toca-discos.</p></div></section>
 
-<section><div class="wrap"><h2>O que medir antes de imprimir</h2>
-<p>O desenho depende destas medidas.</p>
-<table class="stack"><thead><tr><th>Medida</th><th>Usei</th><th>Como medir</th></tr></thead><tbody id="mt"></tbody></table></div></section>
-<footer><div class="wrap">Proposta de 29 de dezembro de 2026. O toca-discos é uma representação simplificada. Nenhuma peça está pronta para imprimir.</div></footer>
+<footer><div class="wrap">Proposta de 30 de dezembro de 2026. O toca-discos é uma representação simplificada. Nenhuma peça está pronta para imprimir.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.PI/180;
-const MEASURE=[
-['Contrapeso: altura por baixo','22 mm','Paquímetro ou régua, com o braço no descanso'],
-['Contrapeso: distância até a borda de trás e espessura','45 mm e 19 mm','Régua por cima, bem na vertical'],
-['Base do braço: as três pontas do pé','22 mm do centro','Foto de cima, com a régua encostada no pé'],
-['Pilar até a borda direita','52 mm do centro','Régua por cima, bem na vertical']];
-for(const r of MEASURE){const tr=document.createElement('tr');for(const c of r){const td=document.createElement('td');td.textContent=c;tr.append(td)}$('mt').append(tr)}
-
-const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],shelf:['#23211f',.25],glass:['#a9c6c6',.15],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
+const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],hinge:['#131313',.7],shelf:['#23211f',.25],glass:['#a9c6c6',.15],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
 base:['#1c1c1d',.62],cue_top:['#c6c8cb',.35,.8],cue_bar:['#19191a',.6],arm:['#1f2022',.42],weight:['#222326',.36,.3],stub:['#1c1c1e',.45],cartridge:['#d2491d',.4],lever:['#d5d7da',.25,.9],
-shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],finger_a:['#1a1a1b',.4,.5],finger_b:['#1a1a1b',.4,.5],sleeve_a:['#131313',.85],sleeve_b:['#131313',.85],
-carry_stepper:['#b9a15c',.35,.7],drum:['#e9e6df',.6],pulley_a:['#e9e6df',.6],pulley_b:['#e9e6df',.6],home_switches:['#333',.6],lift_stepper:['#b9a15c',.35,.7],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
-const INNER=['carry_stepper','drum','pulley_a','pulley_b','home_switches','lift_stepper','lift_crank','sensor'];
-const NEW=['clip','shell','floor','window','finger_a','finger_b','sleeve_a','sleeve_b',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
+shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],fork:['#1a1a1b',.55],sleeves:['#131313',.85],guides:['#1b1b1c',.6],pinion:['#e9e6df',.6],
+carry_stepper:['#b9a15c',.35,.7],home_switches:['#333',.6],lift_stepper:['#b9a15c',.35,.7],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
+const INNER=['carry_stepper','home_switches','lift_stepper','lift_crank','sensor'];
+const NEW=['clip','shell','floor','window','fork','sleeves','guides','pinion',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
 const ARM=['arm','weight','stub','cartridge'];
 const VIEWS=[['De perto',[-185,-235,175],[-5,5,22]],['Como você vê',[-190,-700,430],[-165,-70,0]],['Atrás do braço',[150,260,150],[5,20,20]],['De cima',[8,14,330],[8,15,0]],['De lado',[330,-20,55],[0,5,22]]];
-// seconds; the drum (0 the middle, or the place it takes the arm to); the pull (linkage.json); the cue lever (1 on its catch, REST where it stops by itself)
-const REST=.25,SKIP=38; // the lever stops some 60 degrees ahead of the vertical (the owner's video); SKIP: chosen, degrees of arm, for show
+// seconds; the fork (0 parked, or the place it takes the arm to); the pull (linkage.json); the cue lever (1 on its catch, REST where it stops by itself)
+const REST=.25,LEAD_IN=28,SKIP=38; // the lever stops some 60 degrees ahead of the vertical (the owner's video); SKIP: chosen, degrees of arm, for show
 const KEYS=[[0,0,'parked_y',REST],[.6,0,'parked_y',REST],[1.8,0,'pulled_y',1],[2.2,0,'pulled_y',1],[5,'lead_in','pulled_y',1],[6.4,0,'pulled_y',1],[6.8,0,'nudge_y',.82],[8.8,0,'parked_y',REST],
 [10.2,0,'parked_y',REST],[11.2,0,'pulled_y',1],[11.5,0,'pulled_y',1],[13.8,'skip','pulled_y',1],[14.9,0,'pulled_y',1],[15.3,0,'nudge_y',.82],[17,0,'parked_y',REST],
 [18.2,0,'parked_y',REST],[19.1,0,'pulled_y',1],[19.4,0,'pulled_y',1],[21.8,'home','pulled_y',1],[22.5,0,'pulled_y',1],[22.8,0,'nudge_y',.82],[24,0,'parked_y',REST]];
 const PLAYS=[[8.8,10.2,30.5],[17,18.2,50]]; // from, to, the arm's angle at the end: the record's own movement, sped up
-const SAY=[[.6,'Braço no descanso. Os dois arames estão afastados.'],[2.2,'O arame puxa a haste prateada para trás, até ela travar no alto.'],[5,'O arame da esquerda empurra o contrapeso; a agulha vai para o início do disco.'],[6.4,'O arame volta ao lugar com o braço ainda no alto.'],[8.8,'Um toque tira a haste da trava e o amortecedor da Rega desce a agulha.'],[10.2,'O disco toca. Nada encosta no braço.'],[11.5,'Próxima faixa: o braço sobe.'],[13.8,'O mesmo arame empurra o braço até a outra faixa.'],[17,'O arame se afasta e a agulha desce.'],[18.2,'O disco toca até o fim do lado.'],[19.4,'Fim do lado: o braço sobe.'],[21.8,'O arame da direita traz o braço de volta.'],[24,'O braço desce no descanso.']];
+const SAY=[[.6,'Braço no descanso. A forquilha não encosta nele.'],[2.2,'O arame puxa a haste prateada para trás, até ela travar no alto.'],[5,'O pino da esquerda empurra o contrapeso; a agulha vai para o início do disco.'],[6.4,'A forquilha volta ao lugar com o braço ainda no alto.'],[8.8,'Um toque tira a haste da trava e o amortecedor da Rega desce a agulha.'],[10.2,'O disco toca. Nada encosta no braço.'],[11.5,'Próxima faixa: o braço sobe.'],[13.8,'O mesmo pino empurra o braço até a outra faixa.'],[17,'A forquilha se afasta e a agulha desce.'],[18.2,'O disco toca até o fim do lado.'],[19.4,'Fim do lado: o braço sobe.'],[21.8,'O pino da direita traz o braço de volta.'],[24,'O braço desce no descanso.']];
 if(!window.THREE)$('load').textContent='O visualizador 3D não carregou.';else start();
 
 function start(){
@@ -123,7 +114,7 @@ for(const n in m.parts){const g=new T.BufferGeometry();g.setAttribute('position'
 if(n==='plinth'){const p=g.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[2*i]=(p.getX(i)+395)/447;uv[2*i+1]=(p.getY(i)+273+p.getZ(i)*.8)/360}g.setAttribute('uv',new T.BufferAttribute(uv,2))}
 const me=new T.Mesh(g,mat(n));me.castShadow=n!=='shelf';me.receiveShadow=true;const o=new T.Group();o.add(me);sc.add(o);P[n]={o,me}}
 const wire=(d,c)=>{const me=new T.Mesh(new T.CylinderGeometry(d/2,d/2,1,12),new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.4,metalness:.5}));me.castShadow=true;sc.add(me);return me};
-P.rods=[wire(.5,'#e8c9a0'),wire(.5,'#e8c9a0'),wire(2.4,'#c9ccd0'),wire(2.4,'#c9ccd0')];P.pull=wire(1,'#161616');P.bend=wire(1,'#161616');P.slot=[0,1,2,3].map(()=>wire(1,'#161616'));
+P.run=wire(1,'#161616');P.pull=wire(1,'#161616');P.bend=wire(1,'#161616');P.slot=[0,1,2,3].map(()=>wire(1,'#161616'));
 const l=new T.Mesh(new T.BoxGeometry(445,356,66),new T.MeshStandardMaterial({color:'#8d9294',roughness:.08,transparent:true,opacity:.16,depthWrite:false}));l.position.set(-171.5,-93,33.5);sc.add(l);P.lid=l;
 $('load').remove();ready=true;ride();setView(0);pose(0);paint();resize();shots();loop();window.READY=true}
 
@@ -131,32 +122,24 @@ const about=(o,x,y,deg)=>{const a=-deg*R;o.position.set(x-(x*Math.cos(a)-y*Math.
 const spanTo=(m,p,q)=>{const a=new T.Vector3(...p),d=new T.Vector3(...q).sub(a);m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())};
 const ease=x=>x*x*(3-2*x);
 const mix=(a,b,u)=>a.map((v,k)=>v+(b[k]-v)*u);
-const drumTo=n=>n===0?0:n==='skip'?M.skip:M.turns[n];
-const at=t=>{const i=Math.max(1,KEYS.findIndex(k=>t<=k[0])),[a,b]=[KEYS[i-1],KEYS[i]],v=k=>[drumTo(k[1]),M.link.pull[k[2]],k[3]];return mix(v(a),v(b),ease((t-a[0])/(b[0]-a[0])))};
-const swing=(f,s)=>f.parked_deg-f.side*Math.max(0,-f.side*s)*M.link.drum.r/f.pulley_r; // linkage.py, angle
-const need=M=>M.link.weight.half_width+M.link.post_radius;
-function clear(f,ang,arm){const x=f.pivot[0]+f.reach*Math.sin(ang*R),y=f.pivot[1]+f.reach*Math.cos(ang*R);return f.side*(x*Math.cos(arm*R)-y*Math.sin(arm*R))-need(M)}
+const forkTo=n=>n===0?0:n==='home'?-M.turns.out_play:(n==='skip'?SKIP:LEAD_IN)+M.turns.in_play;
+const at=t=>{const i=Math.max(1,KEYS.findIndex(k=>t<=k[0])),[a,b]=[KEYS[i-1],KEYS[i]],v=k=>[forkTo(k[1]),M.link.pull[k[2]],k[3]];return mix(v(a),v(b),ease((t-a[0])/(b[0]-a[0])))};
 const STEP=.02;
-function ride(){const{a,b}=M.link;let s=0;while(clear(a,swing(a,s),SKIP)>0)s+=.1;M.skip=s; // the whole cycle once: the arm goes only where a finger or the record takes it
-M.ride=[];let arm=0;for(let i=0;i<=24/STEP;i++){const t=i*STEP,d=at(t)[0],p=PLAYS.find(p=>t>p[0]&&t<=p[1]);if(p)arm+=(p[2]-arm)*Math.min(1,STEP/(p[1]-t+STEP));
-while(clear(a,swing(a,d),arm)<0)arm+=.02;while(clear(b,swing(b,d),arm)<0&&arm>0)arm-=.02;M.ride.push(Math.max(0,arm))}}
+function ride(){M.ride=[];let arm=0;const f=M.turns;for(let i=0;i<=24/STEP;i++){const t=i*STEP,d=at(t)[0],p=PLAYS.find(p=>t>p[0]&&t<=p[1]);if(p)arm+=(p[2]-arm)*Math.min(1,STEP/(p[1]-t+STEP));arm=Math.max(0,Math.min(d+f.out_play,Math.max(arm,d-f.in_play)));M.ride.push(arm)}}
 const armAt=t=>M.ride[Math.min(M.ride.length-1,Math.round(t/STEP))];
-function pose(t){if(!ready)return;const[s,py,l]=at(t),{a,b,crank,drum}=M.link,arm=armAt(t),up=Math.max(0,(l-REST)/(1-REST));
+function pose(t){if(!ready)return;const[s,py,l]=at(t),{crank}=M.link,arm=armAt(t),up=Math.max(0,(l-REST)/(1-REST));
 for(const n of ARM){about(P[n].o,0,0,arm);P[n].me.rotation.x=0;P[n].me.rotation.x=-.034*up}
 for(const n of ARM){P[n].me.position.set(0,-41*Math.sin(P[n].me.rotation.x)*-1,41*(1-Math.cos(P[n].me.rotation.x)))}
-for(const[k,f]of[['a',a],['b',b]])for(const n of['finger_','sleeve_','pulley_'])about(P[n+k].o,...f.pivot,swing(f,s)-f.parked_deg);
-P.drum.o.position.set(0,drum.y,drum.z);P.drum.o.rotation.x=s*R;P.drum.me.position.set(0,-drum.y,-drum.z);
-[a,b].forEach((f,j)=>{const p=[f.pivot[0]+f.side*f.pulley_r,f.pivot[1],f.level],e=[f.groove_x,drum.y,drum.z+f.side*drum.r],k=Math.max(0,-f.side*s)*R*drum.r/Math.hypot(...p.map((v,i)=>v-e[i])); // linkage.py, thread; the spring rides along it
-spanTo(P.rods[j],p,e);spanTo(P.rods[j+2],mix(p,e,.35+k*.5),mix(p,e,.5+k*.5))});
+for(const n of['fork','sleeves'])about(P[n].o,0,0,s);P.pinion.o.position.set(0,0,7.9);P.pinion.o.rotation.y=s*M.turns.gear*R;P.pinion.me.position.set(0,0,-7.9);
 // the cue lever, up as drawn, and the pull with its slot (linkage.py, pull)
-const q=M.link.pull,lv=M.link.lever,sd=py+q.reach_y-crank.y,dr=Math.sqrt(q.crank_r**2-sd*sd),pin=[q.crank_x,crank.y+sd,crank.z-dr],knee=[q.crank_x,py+q.knee_back,q.knee_z],end=[q.end_x,py,q.end_z];
+const q=M.link.pull,lv=M.link.lever,sd=py+q.reach_y-crank.y,dr=Math.sqrt(q.crank_r**2-sd*sd),pin=[q.crank_x,crank.y+sd,crank.z-dr],knee=[q.low_x,py+q.knee_back,q.low_z],turn=[q.low_x,py+q.turn_back,q.low_z],end=[q.end_x,py,q.end_z];
 for(const n of['lever','clip']){P[n].o.position.set(0,...lv.axis);P[n].o.rotation.x=(1-l)*lv.travel_deg*R;P[n].me.position.set(0,-lv.axis[0],-lv.axis[1])}
 P.lift_crank.o.position.set(0,crank.y,crank.z);P.lift_crank.o.rotation.x=Math.atan2(sd,dr);P.lift_crank.me.position.set(0,-crank.y,-crank.z);
 const h=q.slot_half+.5,f=end[1]-.5,g=end[1]+q.slot+.5,loop4=[[f,-h],[f,h],[g,h],[g,-h]].map(v=>[end[0],v[0],end[2]+v[1]]);
-spanTo(P.pull,pin,knee);spanTo(P.bend,knee,[end[0],g,end[2]]);loop4.forEach((v,k)=>spanTo(P.slot[k],v,loop4[(k+1)%4]));
+spanTo(P.pull,pin,knee);spanTo(P.run,knee,turn);spanTo(P.bend,turn,[end[0],g,end[2]]);loop4.forEach((v,k)=>spanTo(P.slot[k],v,loop4[(k+1)%4]));
 $('phase').textContent=SAY.find(x=>t<=x[0])[1]+' Braço a '+Math.round(arm)+'°.'}
 
-function paint(){for(const n of NEW)P[n].o.visible=!orig&&(!INNER.includes(n)||inside);for(const m of[...P.rods])m.visible=!orig&&inside;for(const m of[P.pull,P.bend,...P.slot])m.visible=!orig;P.lid.visible=lidOn;
+function paint(){for(const n of NEW)P[n].o.visible=!orig&&(!INNER.includes(n)||inside);for(const m of[P.pull,P.bend,P.run,...P.slot])m.visible=!orig;P.lid.visible=lidOn;
 const s=P.shell.me.material;s.transparent=inside;s.opacity=inside?.22:1;s.depthWrite=!inside;P.shell.me.castShadow=!inside;P.window.o.visible=!orig&&!inside;P.floor.o.visible=!orig;
 for(const n of['weight','stub','arm']){const m=P[n].me.material;m.transparent=inside;m.opacity=inside?.35:1}
 $('orig').classList.toggle('on',orig);$('inside').classList.toggle('on',inside);$('lid').classList.toggle('on',lidOn)}

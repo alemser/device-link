@@ -26,12 +26,10 @@ def names():
 
 
 def stl(name, folder):
-    a, b = linkage.LINK["a"], linkage.LINK["b"]
-    values = {"part": f'"{name}"', "A": a["pivot"], "B": b["pivot"], "RA": a["reach"], "RB": b["reach"],
-              "pa": a["parked_deg"], "pb": b["parked_deg"], "crank_y": linkage.LINK["crank"]["y"], "crank_z": linkage.LINK["crank"]["z"],
-              "crank_r": linkage.LINK["pull"]["crank_r"], "drum_z": linkage.LINK["drum"]["z"],
-              "rd": linkage.LINK["drum"]["r"], "ra": a["pulley_r"], "rb": b["pulley_r"], "la": a["level"], "lb": b["level"],
-              "xa": a["groove_x"], "xb": b["groove_x"]}
+    f, p, crank = linkage.FORK, linkage.LINK["pull"], linkage.LINK["crank"]
+    values = {"part": f'"{name}"', "crank_y": crank["y"], "crank_z": crank["z"], "crank_r": p["crank_r"], "pull_x": p["low_x"],
+              "pin_r": f["pin_r"], "sleeve_d": f["sleeve_d"], "rim_r": f["rim_r"], "pinion_r": f["pinion_r"],
+              "pins": [[f[k]["parked_deg"], f[k]["top"]] for k in "ab"]}
     out = folder / f"{name}.stl"
     args = [x for k, v in values.items() for x in ("-D", f"{k}={v}")]
     done = subprocess.run(["openscad", "--backend=manifold", "--export-format", "binstl", *args, "-o", str(out), str(SCAD)],

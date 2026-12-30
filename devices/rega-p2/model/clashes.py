@@ -10,39 +10,38 @@ from pathlib import Path
 import linkage
 
 MOVING_ARM = ["arm", "weight", "stub"]
-FIXED = ["shell", "floor", "base", "cue_top", "plinth", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
-INSIDE = ["sensor", "carry_stepper", "drum", "home_switches", "pulley_a", "pulley_b", "lift_stepper", "lift_crank"]
-SPRING_D = 2.4  # chosen: the extension spring in each thread
+FORK = ["fork", "sleeves"]
+SHELL = ["shell", "floor", "guides"]
+INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"]]
+FIXED = SHELL + ["base", "cue_top", "plinth", "hinge", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
+LIFTED_MOST = 6  # measured: the counterweight's underside goes from 23 down to 17 mm (docs/plan.md, "Sizes")
 JOBS = 4  # chosen: leaves the computer usable
 
 
-def turned(folder, names, pivot=(0, 0), deg=0.0):
+def turned(folder, names, deg=0.0, down=0.0):
     body = "".join(f'import("{folder / n}.stl");' for n in names)
-    x, y = pivot
-    return f"translate([{x},{y},0]) rotate({-deg}) translate([{-x},{-y},0]) union() {{ {body} }}"
+    return f"translate([0,0,{-down}]) rotate({-deg}) union() {{ {body} }}"
 
 
 def rod(p, q, r=0.5):
     return f"hull() {{ translate({list(p)}) sphere({r}); translate({list(q)}) sphere({r}); }}"
 
 
-def slot(p, knee, end):
-    x, h = p["end_x"], p["slot_half"] + .5
-    front, back = end[1] - .5, end[1] + p["slot"] + .5
-    c = [(x, front, end[2] - h), (x, front, end[2] + h), (x, back, end[2] + h), (x, back, end[2] - h)]
-    return "".join(rod(c[i], c[(i + 1) % 4]) for i in range(4)) + rod(knee, (x, back, end[2]))
+def wire(y):
+    """The pull with its slot's front end at y."""
+    p = linkage.LINK["pull"]
+    pin, knee, turn, (x, front, z) = linkage.pull(y)
+    h, back = p["slot_half"] + .5, front + p["slot"] + .5
+    c = [(x, front - .5, z - h), (x, front - .5, z + h), (x, back, z + h), (x, back, z - h)]
+    path = [pin, knee, turn, (x, back, z)]
+    return "".join(rod(c[i], c[(i + 1) % 4]) for i in range(4)) + "".join(rod(*path[i:i + 2]) for i in range(3))
 
 
-def poses():
-    """[arm, finger A, finger B] in degrees: going in, coming home, and the arm moved by hand."""
-    a, b = linkage.LINK["a"], linkage.LINK["b"]
-    out = []
-    for title, f in (("in", a), ("home", b)):
-        for arm in range(0, 51, 5):
-            turn = linkage.turn_for(f, arm)
-            out.append((f"{title}, arm at {arm}", arm, linkage.angle(a, turn), linkage.angle(b, turn)))
-    out += [(f"parked, arm at {d}", d, a["parked_deg"], b["parked_deg"]) for d in range(0, 51, 5)]
-    return out
+def lever(folder, names, down):
+    """The cue lever, from its catch (0) to all the way down (1)."""
+    y0, z0 = linkage.LINK["lever"]["axis"]
+    body = "".join(f'import("{folder / n}.stl");' for n in names)
+    return f'translate([0,{y0},{z0}]) rotate([{linkage.LINK["lever"]["travel_deg"] * down},0,0]) translate([0,{-y0},{-z0}]) {{ {body} }}'
 
 
 def clash(folder, job):
@@ -60,39 +59,28 @@ def clash(folder, job):
 
 
 def main(folder):
-    pa, pb = linkage.LINK["a"], linkage.LINK["b"]
+    p, on_cue = linkage.LINK["pull"], linkage.LINK["weight"]["lifted_drop"]
+    fixed, parked = turned(folder, FIXED), turned(folder, FORK)
     jobs = []
-    for title, arm, a, b in poses():
-        fa = turned(folder, ["finger_a", "sleeve_a", "pulley_a"], pa["pivot"], a - pa["parked_deg"])
-        fb = turned(folder, ["finger_b", "sleeve_b", "pulley_b"], pb["pivot"], b - pb["parked_deg"])
-        moving = turned(folder, MOVING_ARM, deg=arm)
-        fixed = turned(folder, FIXED)
-        jobs += [(f"{title}: the arm and what is fixed", moving, turned(folder, FIXED[:2] + ["sensor"])),
-                 (f"{title}: finger A and the arm", fa, moving), (f"{title}: finger B and the arm", fb, moving),
-                 (f"{title}: finger A and what is fixed", fa, fixed), (f"{title}: finger B and what is fixed", fb, fixed),
-                 (f"{title}: the two fingers", fa, fb)]
-    jobs += [("the shell and the arm's base", turned(folder, ["shell", "floor"]), turned(folder, ["base", "cue_top"])),
-             ("the shell and what is in it", turned(folder, ["shell"]), turned(folder, INSIDE))]
-    for name, f in (("A", pa), ("B", pb)):  # each thread, with its spring in the middle
-        p, q = linkage.thread(f)
-        at = [[u + (v - u) * k for u, v in zip(p, q)] for k in (0.35, 0.65)]
-        line = rod(p, q, 0.2) + rod(*at, SPRING_D / 2)
-        jobs += [(f"thread {name} and what is fixed", line, turned(folder, FIXED + ["lift_crank"])),
-                 (f"thread {name} and the other pulley", line, turned(folder, ["pulley_b" if name == "A" else "pulley_a"]))]
-    p = linkage.LINK["pull"]
-    y0, z0 = linkage.LINK["lever"]["axis"]
+    for arm in range(0, 51, 5):
+        for way in "ab":  # the arm pushed by a pin, lifted; the lever stands on its catch
+            turn = linkage.turn_for(linkage.FORK[way], arm)
+            fork, title = turned(folder, FORK, turn), f"pin {way.upper()}, arm at {arm}: the fork and"
+            jobs += [(f"{title} the arm", fork, turned(folder, MOVING_ARM, arm, on_cue)), (f"{title} what is fixed", fork, fixed),
+                     (f"{title} the lever", fork, lever(folder, ["lever", "clip"], 0)), (f"{title} the pull", fork, wire(p["pulled_y"]))]
+        jobs += [(f"parked, arm at {arm}: the fork and the arm", parked, turned(folder, MOVING_ARM, arm)),
+                 (f"parked, weight at its lowest, {arm}", turned(folder, ["weight", "stub"], arm, LIFTED_MOST), turned(folder, SHELL + FORK))]
     for y in ("pulled_y", "parked_y", "nudge_y"):
-        pin, knee, end = linkage.pull(p[y])
-        wire = rod(pin, knee) + slot(p, knee, end)
-        jobs.append((f"the pull at {y} and what is fixed", wire, turned(folder, FIXED)))
-        jobs += [(f"the pull at {y} and finger B, {t}", wire, turned(folder, ["finger_b", "sleeve_b"], pb["pivot"], b - pb["parked_deg"]))
-                 for t, _, _, b in poses()]
+        jobs += [(f"the pull at {y} and what is fixed", wire(p[y]), fixed), (f"the pull at {y} and the parked fork", wire(p[y]), parked)]
         # On its way the lever meets the wire at its peg only: the peg itself is left out here.
-        for down in range(0, 11) if y == "parked_y" else [0] if y == "pulled_y" else [2]:
-            turn = linkage.LINK["lever"]["travel_deg"] * down / 10
-            lever = f'translate([0,{y0},{z0}]) rotate([{turn},0,0]) translate([0,{-y0},{-z0}]) {{ import("{folder}/lever.stl"); }}'
-            jobs.append((f"the pull at {y} and the lever, {down * 10} % down", wire, lever))
-            jobs.append((f"the lever, {down * 10} % down, and what is fixed", lever, turned(folder, FIXED[:2])))
+        for tenth in range(0, 11, 2) if y == "parked_y" else [0] if y == "pulled_y" else [2]:
+            jobs.append((f"the pull at {y} and the lever, {tenth * 10} % down", wire(p[y]), lever(folder, ["lever"], tenth / 10)))
+    for tenth in range(0, 11, 2):
+        jobs.append((f"the lever, {tenth * 10} % down, the shell and the parked fork", lever(folder, ["lever", "clip"], tenth / 10), turned(folder, SHELL + FORK)))
+    jobs.append(("the shell and the arm's base", turned(folder, SHELL), turned(folder, ["base", "cue_top", "hinge"])))
+    for i, group in enumerate(INSIDE):
+        jobs.append((f"the shell and {group[0]}", turned(folder, SHELL), turned(folder, group)))
+        jobs += [(f"{group[0]} and {other[0]}", turned(folder, group), turned(folder, other)) for other in INSIDE[i + 1:]]
     with ThreadPoolExecutor(JOBS) as pool:
         found = [x for x in pool.map(lambda j: clash(folder, j), [(i, *j) for i, j in enumerate(jobs)]) if x]
     print(len(jobs), "pairs looked at,", len(found), "clash")
