@@ -357,3 +357,12 @@ the solder side.
   about 2 s of its beginning, and was named right 12 s later.
   - The places the Oceano kept: B2 84 at 19.2 s and 88 at 32.4 s, 3.3 s a pulse apart, so B2 begins at about 78; B3 146 at 15.4 s.
   - **Withdrawn**: B1 81 and 90, both at 186.8 s. They were most likely read in B2 (inferred), with the Oceano's clock standing at the end of B1.
+- 2026-12-30, 21:23 to 21:27: **six jumps with app 310**, which goes by the places the Oceano kept (the same side; read afterwards from the Oceano's logs,
+  to a second or two: the sound is heard a little after the stylus is down). The app does not log what it sent: that it went by the kept
+  places for B2 and B3 is inferred, as they were there to be had.
+  - To B2: some 5 s before its beginning (from B4), then 1.5 s into it (from B1) and 1 s before it (from B3). To B3, twice: 3 and 5 s into it.
+    The owner finds this precise enough.
+  - **Back to B1, from B3: 43 s into it.** Its one kept place, 62 at 147 s, is too far in to be used, so the place was worked out (issue 17).
+  - Every one of the six was named right, 7 to 13 s after the music was heard.
+  - Places kept that evening: B2 89 at 27.8 s and 83 at 23.1 s, B3 147 at 10.0 s, B4 220 at 22.0 s. At 3.2 s a pulse the four of B2 put its
+    beginning at 76 to 80.

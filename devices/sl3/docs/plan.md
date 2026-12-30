@@ -390,7 +390,8 @@ drawn from them has been seen only in the app's pictures, with a made-up record,
 
 How close it lands when the place is worked out: five jumps measured on the turntable, on one side (`measurements.md`, 2026-12-28), came down from 18 s
 before the track to 17 s into it, the furthest off being a jump of two tracks and one back. Other records are not measured yet. One pulse is some 3 s of music, so nothing can be closer. With a place kept
-from an earlier play a pulse or so is expected; tested on the computer only, no jump of that kind measured yet.
+from an earlier play, five jumps on one side came down from some 5 s before the track to 5 s into it (`measurements.md`, 2026-12-30).
+**Open**: a jump back to a side's first track landed 43 s into it. A touch on the track list works its place out, where "previous" presses start; the app's and the bridge's limits at the record's edge both lie inside that track (issue 17).
 
 ## Steps
 
