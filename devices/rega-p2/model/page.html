@@ -51,11 +51,11 @@ footer{padding:24px 0 40px;color:var(--soft)}
 
 <section><div class="wrap"><h2>Como funciona</h2><div class="cols">
 <div><h3>Levantar</h3><p>Um arame preto puxa a haste prateada para trás, por um clipe pequeno que sai sem marcas, até ela travar no alto, e o segundo motor de passo desliga. Para baixar, um toque a tira da trava, e o amortecedor da Rega desce a agulha.</p></div>
-<div><h3>Levar</h3><p>A forquilha é um arco preto que gira em volta da coluna do braço, sem encostar nela. O pino da esquerda empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer.</p></div>
+<div><h3>Levar</h3><p>A forquilha é um arco preto que gira em volta da coluna do braço, sem encostar nela. O pino da esquerda empurra a lateral do contrapeso até o início do disco, ou até outra faixa, e se afasta antes de a agulha descer. Uma trava fina, por dentro do arco, não deixa a forquilha tombar enquanto empurra.</p></div>
 <div><h3>Trazer</h3><p>No fim do disco, o mesmo arco gira para o outro lado, e o pino da direita traz o braço ao descanso.</p></div>
 <div><h3>Sem forçar</h3><p>A engrenagenzinha fica presa ao motor só por atrito, num pedacinho de silicone. Se algo segurar o braço, ela escorrega. A força em que isso acontece ainda precisa ser testada.</p></div>
 <div><h3>À mão</h3><p>Parada, a forquilha fica fora de todo o curso do braço, e a tampa fecha por cima de tudo. Você usa o toca-discos como hoje.</p></div>
-<div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A forquilha sai levantando a frente e puxando para a frente, o clipe sai da haste, e a base fica em fita removível.</p></div>
+<div><h3>Tirar</h3><p>Nada é furado nem colado na Rega. A trava, a peça fina e curva por dentro da forquilha, sai puxando para cima; depois a forquilha sai levantando a frente e puxando para a frente, o clipe sai da haste, e a base fica em fita removível.</p></div>
 </div></div></section>
 
 <section class="band"><div class="wrap"><h2>O que o cálculo mostra</h2><div class="cols">
@@ -73,10 +73,10 @@ footer{padding:24px 0 40px;color:var(--soft)}
 const $=i=>document.getElementById(i),R=Math.PI/180;
 const COL={plinth:['#6a4a34',.75],feet:['#161514',.8],hinge:['#131313',.7],shelf:['#23211f',.25],glass:['#a9c6c6',.15],lid:['#8d9294',.08],mat:['#1d1c1c',1],record:['#0c0c0d',.55],label:['#8e2f1b',.85],spindle:['#c9ccd0',.3,.8],
 base:['#1c1c1d',.62],cue_top:['#c6c8cb',.35,.8],cue_bar:['#19191a',.6],arm:['#1f2022',.42],weight:['#222326',.36,.3],stub:['#1c1c1e',.45],cartridge:['#d2491d',.4],lever:['#d5d7da',.25,.9],
-shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],fork:['#1a1a1b',.55],sleeves:['#131313',.85],guides:['#1b1b1c',.6],pinion:['#e9e6df',.6],
+shell:['#1b1b1c',.7],floor:['#111',.9],clip:['#1a1a1b',.5],window:['#0a0a0c',.15],fork:['#1a1a1b',.55],sleeves:['#131313',.85],guides:['#1b1b1c',.6],keeper:['#1b1b1c',.6],pinion:['#e9e6df',.6],
 carry_stepper:['#b9a15c',.35,.7],home_switches:['#333',.6],lift_stepper:['#b9a15c',.35,.7],lift_crank:['#e9e6df',.6],sensor:['#1f6b4a',.5],cable:['#1a1a1a',.7],platter_cradle:['#1b1b1c',.7],platter_sensor:['#1f6b4a',.5],pico_box:['#1b1b1c',.7]};
 const INNER=['carry_stepper','home_switches','lift_stepper','lift_crank','sensor'];
-const NEW=['clip','shell','floor','window','fork','sleeves','guides','pinion',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
+const NEW=['clip','shell','floor','window','fork','sleeves','guides','keeper','pinion',...INNER,'cable','platter_cradle','platter_sensor','pico_box'];
 const ARM=['arm','weight','stub','cartridge'];
 const VIEWS=[['De perto',[-185,-235,175],[-5,5,22]],['Como você vê',[-190,-700,430],[-165,-70,0]],['Atrás do braço',[150,260,150],[5,20,20]],['De cima',[8,14,330],[8,15,0]],['De lado',[330,-20,55],[0,5,22]]];
 // seconds; the fork (0 parked, or the place it takes the arm to); the pull (linkage.json); the cue lever (1 on its catch, REST where it stops by itself)

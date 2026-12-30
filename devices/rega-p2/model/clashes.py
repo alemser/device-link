@@ -15,7 +15,7 @@ import linkage
 
 MOVING_ARM = ["arm", "weight", "stub"]
 FORK = ["fork", "sleeves"]
-SHELL = ["shell", "floor", "guides"]
+SHELL = ["shell", "floor", "guides", "keeper"]
 # The pinion is not checked against the fork: they mesh, and the teeth are drawn for show.
 INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"]]
 FIXED = SHELL + ["base", "cue_top", "cue_bar", "plinth", "hinge", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
@@ -77,6 +77,7 @@ def sinks(folder, push):
     at = lambda r, a: (r * math.sin(a), r * math.cos(a))
     rests = [(linkage.LINK["guide_r"], s * f["post_deg"], f["to_deg"]) for s in (-1, 1)] + [(f["pad_r"], a, f["tip_deg"]) for a in f["pads_deg"]]
     tabs = [(s * x, math.sqrt(f["tab_r"] ** 2 - x**2)) for s in (-1, 1) for x in f["tab_x"]]
+    tabs += [at(f["lip_r"], math.radians(s * a)) for s in (-1, 1) for a in f["lip_deg"]]
     rim = [(r, math.radians(a)) for r in (f["inner_r"], f["outer_r"]) for a in (f["from_deg"], 0, f["to_deg"])]
     rim += [(f[k]["foot_r"] + f["ear_r"], math.radians(f[k]["foot_deg"])) for k in "ab"]
     most = 0.0
@@ -175,6 +176,7 @@ def main(folder):
         jobs.append((f"the lever, {tenth * 10} % down, the shell and the parked fork", lever(folder, ["lever", "clip"], tenth / 10), turned(folder, SHELL + FORK)))
     ours = turned(folder, SHELL + FORK + ["guides", "lift_stepper", "carry_stepper"])
     jobs += [(f"the closed lid and the add-ons, {LID_ROOM} mm {to}", turned(folder, ["lid"]), moved(ours, *way)) for to, way in (("to the right", (LID_ROOM, 0)), ("back", (0, LID_ROOM)))]
+    jobs.append(("the shell and the keeper", turned(folder, ["shell"]), turned(folder, ["keeper"])))
     jobs.append(("the shell and the arm's base", turned(folder, SHELL), turned(folder, ["base", "cue_top", "hinge"])))
     for i, group in enumerate(INSIDE):
         jobs.append((f"the shell and {group[0]}", turned(folder, SHELL), turned(folder, group)))

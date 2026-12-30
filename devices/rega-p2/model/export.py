@@ -33,7 +33,7 @@ def stl(name, folder):
               "rest_gap": f["rest_gap"], "plate_z": f["z"], "plate_r": [f["inner_r"], f["outer_r"]], "tip_r": f["tip_r"], "ear_r": f["ear_r"],
               "weight_d": 2 * w["half_width"], "weight_y": [w["from"], w["to"]], "axis_z": w["axis_z"], "stub": w["stub"],
               "lever_foot": lever["foot"], "lever_up": lever["up"], "peg_r": lever["peg_r"], "peg_lag": lever["peg_lag_deg"],
-              "tab_gap": f["tab_gap"], "tab_r": f["tab_r"], "tab_x": f["tab_x"],
+              "tab_gap": f["tab_gap"], "tab_r": f["tab_r"], "tab_x": f["tab_x"], "lip_r": f["lip_r"], "lip_deg": f["lip_deg"],
               "pins": [[f[k][v] for v in ("parked_deg", "top", "foot_deg", "foot_r")] for k in "ab"]}
     out = folder / f"{name}.stl"
     args = [x for k, v in values.items() for x in ("-D", f"{k}={v}")]

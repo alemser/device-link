@@ -18,7 +18,7 @@ wall = 1.4;
 gap = 2;                          // chosen: between the shell and the arm's base, whose outline is known within about 0.8
 wire_d = 1.5;                     // chosen: black steel wire
 plate_z = 0; plate_t = 2.9;      // export.py; derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
-crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; teeth = 1; pinion_teeth = 1; fork_deg = [0, 0, 0]; plate_r = [0, 1]; tip_r = [0, 1]; ear_r = 0; post_deg = 0; pad_r = 0; pads_deg = []; rest_gap = 0; tab_gap = 0; tab_r = 0; tab_x = [0, 0];      // export.py
+crank_y = 0; crank_z = 0; crank_r = 0; pull_x = 0; pin_r = 0; pins = []; sleeve_d = 0; rim_r = 0; teeth = 1; pinion_teeth = 1; fork_deg = [0, 0, 0]; plate_r = [0, 1]; tip_r = [0, 1]; ear_r = 0; post_deg = 0; pad_r = 0; pads_deg = []; rest_gap = 0; tab_gap = 0; tab_r = 0; tab_x = [0, 0]; lip_r = 0; lip_deg = [0, 0];      // export.py
 pinion_r = rim_r * pinion_teeth / teeth;      // derived: both gears have the same pitch
 rest_z = plate_z - rest_gap;      // derived: where the fork lies, a hair under it so that the solids do not touch
 boss_z = 20;                      // chosen: 7 mm of plastic hold each pin
@@ -95,6 +95,20 @@ module fork() {
 module sleeves() for (p = pins) if (bent(p)) finger(p, sleeve_d, 4); else at_pin(p) { translate([0, 0, p[1] - 10.5]) cylinder(d = sleeve_d, h = 10.5 - sleeve_d / 2); translate([0, 0, p[1] - sleeve_d / 2]) sphere(d = sleeve_d); }
 // Two posts whose tips run in the fork's groove, and six pads: on them it lies level wherever it turns. The shell's two tabs keep the pinion from lifting it.
 module tabs() for (s = [0, 1]) mirror([s, 0, 0]) translate([0, 0, plate_z + plate_t + tab_gap]) linear_extrude(1.6) difference() { translate([tab_x[0], 40]) square([tab_x[1] - tab_x[0], 14.5]); circle(tab_r, $fn = 200); }
+// The keeper: a thin wall inside the arc, on the shell, held by two pegs. Its lips over the fork's inner edge keep a pushing pin from tipping it.
+keeper_r = [30.4, 32.2];          // derived: past the gap round the arm's base, and 0.8 short of the fork
+peg_at = [29.8, 39];              // chosen: radius and angle, under the thicker ends
+module pegs(d, h) for (s = [-1, 1]) translate(peg_at[0] * [s * sin(peg_at[1]), cos(peg_at[1]), 0]) translate([0, 0, low - h]) cylinder(d = d, h = h + .01);
+module keeper() translate([0, 0, .03]) {      // a hair up, so that the solids do not touch
+  lip = plate_z + plate_t + tab_gap;
+  translate([0, 0, low]) linear_extrude(lip + 1 - low) pie(keeper_r[0], keeper_r[1], -lip_deg[1], lip_deg[1]);
+  for (s = [0, 1]) mirror([s, 0, 0]) {
+    translate([0, 0, low]) linear_extrude(3.5) at_edge(.8) pie(28, keeper_r[1], lip_deg[0], lip_deg[1] + 1);
+    translate([0, 0, lip]) linear_extrude(1) pie(keeper_r[1] - .5, lip_r, lip_deg[0], lip_deg[1]);
+    translate([0, 0, lip + .6]) linear_extrude(.4) pie(keeper_r[1] - .5, lip_r, lip_deg[0] - 4, lip_deg[1]);      // higher where the fork's end comes in under it
+  }
+  pegs(2.6, 3.8);
+}
 module guides() {
   for (a = [-post_deg, post_deg]) translate(guide_r * [sin(a), cos(a), 0]) { translate([0, 0, low - .5]) cylinder(d = 6, h = rest_z - low + .5); translate([0, 0, low - .5]) cylinder(d = 3, h = plate_z - low + 2); }
   for (a = pads_deg) translate([pad_r * sin(a), pad_r * cos(a), low - .5]) cylinder(d = 4, h = rest_z - low + .5);
@@ -106,10 +120,11 @@ module backpart() at_edge(4) translate([-15, 53]) square([75, 27]);      // chos
 module outline() difference() { at_edge(1) union() { lowpart(); intersection() { translate([-15, 38]) square([75, 30]); pie(0, 80, -16, 47); } backpart(); } circle(pillar_d / 2 + gap); offset(gap) foot(); }
 module shell() difference() {
   union() { tabs(); saddles(); linear_extrude(low) outline(); for (l = [[0, 0], [1, .4], [1.6, 1.2]]) linear_extrude(high - 1.6 + l[0]) offset(-l[1]) backpart(); }
-  translate([0, 0, -.01]) linear_extrude(low - wall) offset(-wall) outline();
+  difference() { translate([0, 0, -.01]) linear_extrude(low - wall) offset(-wall) outline(); pegs(5.4, 4.4); }
   translate([0, 0, -.01]) linear_extrude(high - wall) offset(-wall) backpart();
   translate([-5.2, rim_r - 5.5, 3]) cube([10.4, 13.5, 20]);                                         // the pinion's opening
   hull() for (p = [[53.7, 3], [53.7, 10.6], [30, 10.6]]) translate([pull_x, p.x, p.y]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 1);      // the pull
+  pegs(2.7, 4.5);
   translate([eye.x, eye.y, 0]) linear_extrude(40) at_edge(1) square([5, 6], center = true);     // the sensor's window
 }
 module skirt() linear_extrude(1.2) difference() { offset(-1.6) outline(); translate([-5.5, 62]) square([11, 15]); }      // the floor, open under the motor
@@ -140,7 +155,7 @@ else if (part == "label") label(); else if (part == "spindle") spindle(); else i
 else if (part == "cue_top") cue_top(); else if (part == "cue_bar") cue_bar(); else if (part == "arm") arm();
 else if (part == "weight") weight(); else if (part == "stub") stub(); else if (part == "cartridge") cartridge();
 else if (part == "lever") lever(); else if (part == "clip") clip(); else if (part == "shell") shell(); else if (part == "floor") skirt();
-else if (part == "window") window(); else if (part == "fork") fork(); else if (part == "sleeves") sleeves(); else if (part == "guides") guides(); else if (part == "pinion") pinion();
+else if (part == "window") window(); else if (part == "fork") fork(); else if (part == "sleeves") sleeves(); else if (part == "guides") guides(); else if (part == "keeper") keeper(); else if (part == "pinion") pinion();
 else if (part == "carry_stepper") carry_stepper(); else if (part == "home_switches") home_switches(); else if (part == "lift_stepper") lift_stepper();
 else if (part == "lift_crank") lift_crank(); else if (part == "sensor") sensor();
 else if (part == "cable") cable(); else if (part == "platter_cradle") platter_cradle(); else if (part == "platter_sensor") platter_sensor();

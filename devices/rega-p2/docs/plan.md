@@ -101,7 +101,9 @@ at the back, 75 × 27 mm there. What moves:
   shaft, the silicone on the hub, and the pinion, bored 5 mm for them, on the silicone. Their sizes come from the bench.
 - The fork lies level on two posts, whose tips run in a groove under it, and on six pads round the arc, wherever it turns.
   On the left a narrow rail carries two of the pads, and shows beside the parked fork. Two tabs on the block, 0.2 mm over
-  its back rim, keep the pinion from lifting it. **It comes off** by lifting its front and sliding it forward; the shell is
+  its back rim, keep the pinion from lifting it, and a **keeper** keeps a pushing pin from tipping it: a thin printed
+  wall inside the arc, about 1 g, its two pegs pushed into holes in the shell, its two lips 0.2 mm over the fork's inner edge.
+  **To take the fork off**, pull the keeper up, then lift the fork's front and slide it forward; the shell is
   held with removable tape.
 - The pull lies in two small saddles, so that it neither drops onto the arm's base nor rolls.
 - A stepper does not know where it is when it wakes: a small switch at the fork, and one at the lever's crank, tell it.
@@ -134,11 +136,11 @@ at 48°, 0.8 mm from the pull's slot and 2.2 from the clip; and, bringing the ar
 pin B stays clear of the
 counterweight with it up to 4° out.
 
-**Open: the fork tips over when a pin pushes hard enough.** The arm pushes back on the pin some 25 mm above the fork, which
-weighs 6 to 7 g, and its supports hold that up to about 0.05 N at the pin. Moving the arm takes 0.06 to 0.11 N (below), so
-**as drawn it is not good enough, and is not to be printed**; `clashes.py` fails on it. Calculated, the pinion's own push left
-out. A small keeper over the fork's inner edge, reaching it about 40° to each side, with the two tabs would hold at least
-0.3 N, and let the edge down some 0.4 mm at the pinion's 0.15 N. One side alone does not do. It must come off before the fork does. Not drawn: the owner decides.
+**Why the keeper.** The arm pushes back on a pin some 25 mm above the fork, which weighs 6 to 7 g. Without the keeper the
+fork tips over at about 0.05 N at the pin, and moving the arm takes 0.06 to 0.11 N (below). With it the fork holds at least
+0.3 N, twice what makes the pinion slip, and its edge comes down 0.44 mm at most. Calculated, with the friction assumed and
+the pinion's own push left out. The keeper passes 6.9 mm under the counterweight in use, and 0.9 mm under it with the arm
+lifted all the way by hand.
 
 **The stepper** is a GM15BY-VSM1527-100-10D, sold as DFRobot FIT0503: 15 mm across, 20 mm long and a 10 mm shaft, 18°
 a step through 100:1 gears, two windings of 30 Ω, at least 0.5 kgf·cm (49 mN·m) at 12 V, up to 900 steps a second
@@ -241,7 +243,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Silicone sleeve for the pins: 3 mm outside, 1 mm inside; or the cover of a black 16 AWG silicone wire | 10 cm | To be bought by the owner | Step 5 |
 | Silicone tube for the pinion, on a round hub about 4 mm across: thin, some 0.5 mm of wall | 5 cm | To be chosen; the pins' sleeve is too narrow for it | Step 1 |
 | Thin flat cable | | Not priced | Step 5 |
-| Printed parts: the piece behind the arm, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
+| Printed parts: the piece behind the arm, its fork and keeper, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
 
 ## Steps
 
@@ -259,7 +261,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 
 | Question | How it closes |
 |---|---|
-| How is the fork kept from tipping when a pin pushes? | A keeper inside the arc, or another way: the owner decides, before anything is printed |
+| Does the fork stay down when a pin pushes, with the keeper and without it? | Step 5, the stylus guard on and no record: without it only to see whether it is needed |
 | Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, on the bench |
 | Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
 | Does the plug hear the Rega's switch? | Step 4 |
