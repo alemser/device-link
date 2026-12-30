@@ -125,7 +125,7 @@ fun TurntableScreen(
             if (over && playing != null && seeker != null) {
                 // The first track begins where start puts the stylus down by itself.
                 val first = track == 0 && playing.album.sides.getOrNull(playing.side)?.partial == false
-                if (first) remote.press(START) else seeker.skipTo(track, playing, size!!, radius!!)?.let(remote::seek)
+                if (first) remote.press(START) else seeker.placeOf(track, playing, size!!, radius!!)?.let(remote::seek)
             }
         }
         LaunchedEffect(touches) {
@@ -136,14 +136,14 @@ fun TurntableScreen(
         }
         RecordSection(
             playing?.takeIf { on },
-            reach = { track -> over && playing != null && seeker?.radiusOf(track, playing, size!!, radius) != null },
-            onTrack = { track -> if (over && playing != null) seeker?.radiusOf(track, playing, size!!, radius)?.let(remote::seek) },
+            reach = { track -> over && playing != null && seeker?.placeOf(track, playing, size!!, radius!!) != null },
+            onTrack = { track -> if (over && playing != null) seeker?.placeOf(track, playing, size!!, radius!!)?.let(remote::seek) },
             steps = steps,
             onStep = { way -> remote.press(if (way > 0) STEP_IN else STEP_OUT) },
             searches = overRecord && reach(SEARCH_IN),
             onSearch = { way -> remote.hold(if (way > 0) SEARCH_IN else SEARCH_OUT) },
             onSearchEnd = remote::letGo,
-            skips = { way -> over && playing != null && target(way)?.let { seeker?.skipTo(it, playing, size!!, radius!!) } != null },
+            skips = { way -> over && playing != null && target(way)?.let { seeker?.placeOf(it, playing, size!!, radius!!) } != null },
             onSkip = { way -> if (playing != null) target(way)?.let { skipper.go(it, playing); going = it; touches++ } },
             going = going?.let { playing?.tracks?.getOrNull(it)?.title ?: "the next track" },
             provider = provider.takeIf { on },

@@ -111,8 +111,8 @@ interface Link {
     /** Sets the hours on the stylus fitted now. */
     suspend fun stylusHours(hours: Float)
 
-    /** Lifts the stylus, takes the arm to [radiusMm] from the spindle and lowers it there. */
-    suspend fun seek(radiusMm: Float)
+    /** Lifts the stylus, takes the arm to [place] and lowers it there. */
+    suspend fun seek(place: Place)
 }
 
 /** The turntable's bridge: the contract's keys, and the SL-3's own route for the stylus's hours. */
@@ -121,7 +121,10 @@ class BridgeLink(private val client: BridgeClient) : Link {
 
     override suspend fun stylusHours(hours: Float) = client.own("/stylus?hours=$hours")
 
-    override suspend fun seek(radiusMm: Float) = client.own("/arm?radius_mm=${Math.round(radiusMm * 10) / 10f}")
+    override suspend fun seek(place: Place) = client.own(when (place) {
+        is Place.Radius -> "/arm?radius_mm=${Math.round(place.mm * 10) / 10f}"
+        is Place.Pulses -> "/arm?pulses=${place.count}"
+    })
 }
 
 /** What the turntable was last told, in the words printed on its keys. */
@@ -224,14 +227,14 @@ class Remote(private val link: Link, private val scope: CoroutineScope, private 
         }
     }
 
-    /** Sends the arm to [radiusMm] from the spindle. Takes its turn with the keys; the arm's travel shows in the state. */
-    fun seek(radiusMm: Float) {
+    /** Sends the arm to [place]. Takes its turn with the keys; the arm's travel shows in the state. */
+    fun seek(place: Place) {
         if (pressing != null) return
         pressing = ARM
         error = null
         scope.launch {
             try {
-                line.withLock { link.seek(radiusMm) }
+                line.withLock { link.seek(place) }
             } catch (e: IOException) {
                 error = e.message ?: "The turntable's bridge didn't answer"
             } finally {

@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
 
@@ -56,11 +57,22 @@ class TurntableTest {
     }
 
     /** What went to the bridge, in order. */
+    @Test
+    fun theArmIsSentToARadiusOrToACount() = runTest {
+        okhttp3.mockwebserver.MockWebServer().use { bridge ->
+            repeat(2) { bridge.enqueue(okhttp3.mockwebserver.MockResponse().setBody("{}")) }
+            val link = BridgeLink(com.alemser.amplink.core.BridgeClient("${bridge.hostName}:${bridge.port}"))
+            link.seek(Place.Radius(135.26f))
+            link.seek(Place.Pulses(77))
+            assertEquals(listOf("/arm?radius_mm=135.3", "/arm?pulses=77"), List(2) { bridge.takeRequest().path })
+        }
+    }
+
     private class Line(val fail: Set<String> = emptySet()) : Link {
         val sent = mutableListOf<String>()
         override suspend fun press(key: String) { sent += key; if (key in fail) throw IOException("lost") }
         override suspend fun stylusHours(hours: Float) = Unit
-        override suspend fun seek(radiusMm: Float) = Unit
+        override suspend fun seek(place: Place) = Unit
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.alemser.sl3.turntable
 
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -9,7 +10,37 @@ import kotlin.math.min
  * The app asks a "now playing" provider (Provider.kt) and, with the arm's position from the bridge, works out where
  * on the record each track begins, so that the arm can be sent there.
  */
-data class Track(val title: String, val durationS: Int? = null)
+data class Track(
+    val title: String,
+    val durationS: Int? = null,
+    /** Where this turntable's arm stands as the track begins ([beginsAt]); null when no earlier play told. */
+    val beginsPulse: Int? = null,
+)
+
+/** Where the arm stood on an earlier play: [pulses] of its motor from the rest, [trackMs] into the track. */
+data class ArmPoint(val trackMs: Long, val pulses: Float)
+
+/**
+ * The arm's count where a track begins, from where it stood early in the track on earlier plays; null when none tells.
+ * The middle one of the plays, so that one wrong play among three does not count; of two, the earlier place. Rounded
+ * down: up to one pulse early, as a track's first notes matter most.
+ */
+fun beginsAt(points: List<ArmPoint>): Int? {
+    val starts = points.filter { it.trackMs in 0..NEAR_MS }.map { it.pulses - it.trackMs / PULSE_MS }.sorted()
+    return starts.getOrNull((starts.size - 1) / 2)?.let { floor(it).toInt() }
+}
+
+/** Measured 2026-12-28 on one whole side: 3.0 to 3.4 s of music a pulse (devices/sl3/docs/measurements.md). The middle. */
+private const val PULSE_MS = 3_200f
+
+/** Chosen: this far into a track the spread of [PULSE_MS] is about one pulse. From further in, a point says too little. */
+private const val NEAR_MS = 60_000L
+
+/** Where to send the arm: a distance from the spindle, worked out, or a count of its motor's pulses, kept from an earlier play. */
+sealed interface Place {
+    data class Radius(val mm: Float) : Place
+    data class Pulses(val count: Int) : Place
+}
 
 /**
  * One side of a record, in playing order. [name] is "A", "B"... when the provider knows it. A [partial] side is not
@@ -61,7 +92,7 @@ data class Playing(val album: Album, val side: Int = 0, val track: Int? = null, 
  * typical record's, and leans to this side's own the more of it has been seen: a short stretch says little, as a loud
  * passage is cut wider than a quiet one.
  *
- * It is an estimate. On the one side recorded whole (2026-12-28, devices/sl3/docs/measurements.md) "next" would have
+ * It is an estimate, for a track with no place kept from an earlier play ([Track.beginsPulse]). On the one side recorded whole (2026-12-28, devices/sl3/docs/measurements.md) "next" would have
  * landed from 10 s before the track to 10 s into it. A seek aims a little early ([EARLY_S]) so that the beginning of a
  * track is not what gets lost.
  */
@@ -178,7 +209,7 @@ class Seeker {
         GrooveMap(sizeCm, playing.album.sides.getOrNull(playing.side)?.durationS, listOfNotNull(first, last).distinct())
 
     /**
-     * Where to send the arm for the beginning of [track] of the side that is up, the stylus being at [radiusMm] now;
+     * The radius worked out for the beginning of [track] of the side that is up, the stylus being at [radiusMm] now;
      * null when its place cannot be worked out. Counted from where the stylus is whenever the provider says where in
      * the music that is: on a whole side, any track; on a partial one, the track that plays (back to its beginning)
      * and the one after it (by what is left of this one).
@@ -201,9 +232,13 @@ class Seeker {
     /** The beginning of whatever comes after the track that plays, listed or not: by what is left of this one. */
     private fun next(playing: Playing, sizeCm: Int, radiusMm: Float): Float? = playing.remainingS?.let { map(playing, sizeCm).from(radiusMm, it) }
 
-    /** Where "previous" and "next" send the arm for [track], as [Skipper] gives it; null when that cannot be worked out. */
-    fun skipTo(track: Int, playing: Playing, sizeCm: Int, radiusMm: Float): Float? =
-        if (track == playing.tracks.size) next(playing, sizeCm, radiusMm) else radiusOf(track, playing, sizeCm, radiusMm)
+    /**
+     * Where to send the arm for the beginning of [track], from the list or as [Skipper] gives it: the place kept from
+     * earlier plays, else the one worked out; null when there is neither.
+     */
+    fun placeOf(track: Int, playing: Playing, sizeCm: Int, radiusMm: Float): Place? =
+        playing.tracks.getOrNull(track)?.beginsPulse?.let(Place::Pulses)
+            ?: (if (track == playing.tracks.size) next(playing, sizeCm, radiusMm) else radiusOf(track, playing, sizeCm, radiusMm))?.let(Place::Radius)
 
     companion object {
         /** Chosen: the provider's place and the arm's further apart than this, or than this part of the way since both were seen, are two places. */

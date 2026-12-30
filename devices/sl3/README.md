@@ -45,8 +45,9 @@ turntable seen from above:
 - **The record's tracks**, when a "now playing" provider names the record: the side's tracks with the one under the
   stylus lit, and a touch on a track sends the arm to where it begins. "Forward" and "Back" move the arm a step by
   hand and, held down, search until the finger is off; "Next" goes to whatever follows this track; the three stay on the
-  page like the turntable's own keys, dimmed while the arm cannot be sent. Where a track begins is worked out from the tracks' lengths and from
-  where the stylus is, so the arm lands a little early (`docs/plan.md`, "Tracks").
+  page like the turntable's own keys, dimmed while the arm cannot be sent. Where a track begins is known from where the arm
+  stood on earlier plays, which the Oceano keeps; without that it is worked out from the tracks' lengths and from where the stylus is, less
+  closely (`docs/plan.md`, "Tracks").
 - **The provider** is an Oceano on the Wi-Fi (its `GET /status`, as it is today), and the app finds it by itself:
   nothing to set, no screen for it. It is looked for and asked only while the stylus is down on a record, when what
   the speakers play is most likely this turntable. The record it names shows as a sleeve (cover, track, side, how far into it) over

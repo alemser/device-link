@@ -107,9 +107,54 @@ class ProviderTest {
             }
             val provider = OceanoProvider(server.url("/").toString().trimEnd('/'))
             assertTrue(provider.isThere())
-            assertEquals(1, provider.ask().playing?.track)
-            assertEquals(3, provider.ask().playing?.tracks?.size)
-            assertEquals(4, server.requestCount)                // status three times, the list once
+            assertEquals(1, provider.ask(NAME).playing?.track)
+            assertEquals(3, provider.ask(NAME).playing?.tracks?.size)
+            assertEquals(5, server.requestCount)                // status three times, the list and the arm's places once
+        }
+    }
+
+    /**
+     * The points the board kept on 2026-12-30 for one side: of track 1, one early enough in none of three plays; of
+     * track 2, two that agree; of track 3, one.
+     */
+    private val places = """{"items":[
+        {"position":"B1","ordinal":101,"track_id":271,"points":[{"track_ms":186822,"value":81,"unit":"pulse","played_at":"2026-12-30T17:56:02Z"},
+            {"track_ms":146950,"value":62,"unit":"pulse"},{"track_ms":186727,"value":90,"unit":"pulse"}]},
+        {"position":"B2","ordinal":102,"track_id":272,"points":[{"track_ms":19218,"value":84,"unit":"pulse"},{"track_ms":32398,"value":88,"unit":"pulse"}]},
+        {"position":"B3","ordinal":103,"track_id":273,"points":[{"track_ms":15395,"value":146,"unit":"pulse"}]},
+        {"position":"B4","ordinal":104,"track_id":274,"points":[{"track_ms":1000,"value":146,"unit":"mm"}]}]}"""
+    private val side = """{"tracklist":[{"position":"B1","ordinal":101,"title":"One","duration_ms":187000,"track_id":271},
+        {"position":"B2","ordinal":102,"title":"Two","duration_ms":182000,"track_id":272},
+        {"position":"B3","ordinal":103,"title":"Three","duration_ms":195000,"track_id":273},
+        {"position":"B4","ordinal":104,"title":"Four","duration_ms":200000,"track_id":274}]}"""
+
+    @Test
+    fun theArmsPlacesOnEarlierPlaysSayWhereTheTracksBegin() = runTest {
+        MockWebServer().use { server ->
+            var status = vinyl.replace("812", "271").replace("A2", "B1")
+            val asked = mutableListOf<String>()
+            var broken = false
+            server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = when {
+                    request.path == "/status" -> MockResponse().setBody(status)
+                    request.path!!.startsWith("/catalog/device-positions?") && !broken -> MockResponse().setBody(places).also { asked += request.path!! }
+                    request.path!!.startsWith("/internal/v1/tracklists?") -> MockResponse().setBody(side)
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+            val provider = OceanoProvider(server.base())
+            suspend fun begins() = provider.ask(NAME).playing!!.tracks.map { it.beginsPulse }
+            assertEquals(listOf(null, 77, 141, null), begins())
+            begins()
+            assertEquals(listOf("/catalog/device-positions?equipment_id=devicelink_sl3_a81b&source=discogs&release_id=1234"), asked)
+            status = status.replace("271", "272").replace("B1", "B2")       // the next track: a play has ended
+            begins()
+            assertEquals(2, asked.size)
+            broken = true                                                   // what was known of the record stands
+            status = status.replace("272", "273").replace("B2", "B3")
+            assertEquals(listOf(null, 77, 141, null), begins())
+            status = status.replace("1234", "99")                           // not for another one
+            assertEquals(listOf(null, null, null, null), begins())
         }
     }
 
@@ -123,12 +168,12 @@ class ProviderTest {
                 val listening = Listening(emptyList(), { saved += it })
                 assertNull(listening.answer)
                 listening.found(quiet.base())
-                listening.ask()
+                listening.ask(NAME)
                 assertEquals("Nothing playing", listening.answer?.says)
                 assertEquals(quiet.base(), listening.from)
                 listening.found(playing.base())
                 listening.found(playing.base())             // announced again: nothing new
-                listening.ask()
+                listening.ask(NAME)
                 assertEquals(playing.base(), listening.from)
                 assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
                 assertEquals(listOf(listOf(quiet.base()), listOf(quiet.base(), playing.base())), saved)
@@ -143,9 +188,9 @@ class ProviderTest {
         gone.shutdown()
         var kept = listOf(base)
         val listening = Listening(kept, { kept = it })
-        repeat(2) { listening.ask() }
+        repeat(2) { listening.ask(NAME) }
         assertEquals(listOf(base), listening.addresses)
-        listening.ask()
+        listening.ask(NAME)
         assertEquals(emptyList<String>(), listening.addresses)
         assertEquals(emptyList<String>(), kept)
         assertNull(listening.answer)
@@ -155,12 +200,12 @@ class ProviderTest {
     fun oneAnswerLostIsNotARecordTakenOff() = runTest {
         val board = MockWebServer().apply { dispatcher = answering(vinyl); start() }
         val listening = Listening(listOf(board.base()), {})
-        listening.ask()
+        listening.ask(NAME)
         assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
         board.shutdown()
-        repeat(2) { listening.ask() }
+        repeat(2) { listening.ask(NAME) }
         assertEquals("Second Song", listening.answer?.playing?.tracks?.single()?.title)
-        listening.ask()
+        listening.ask(NAME)
         assertNull(listening.answer)
     }
 
@@ -214,7 +259,7 @@ class ProviderTest {
             var clock = 1_000L
             var watches = 0
             val listening = Listening(listOf(board.base()), {}, now = { clock })
-            suspend fun follow(hearing: Hearing) = listening.follow(hearing) { watches++ }
+            suspend fun follow(hearing: Hearing) = listening.follow(hearing, NAME) { watches++ }
 
             follow(Hearing.FORGET)
             follow(Hearing.KEEP)
@@ -236,6 +281,11 @@ class ProviderTest {
             assertNull(listening.answer)
             assertEquals(asked, board.requestCount)
         }
+    }
+
+    private companion object {
+        /** A bridge's name, as it gives it. */
+        const val NAME = "SL3-A81B"
     }
 
     private fun MockWebServer.base() = url("/").toString().trimEnd('/')

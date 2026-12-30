@@ -66,13 +66,31 @@ class TracksTest {
     }
 
     @Test
+    fun aKeptPlaceIsGoneToAndTheRestIsWorkedOut() {
+        val known = Side(listOf(Track("One", 200), Track("Two", 300, beginsPulse = 77), Track("Three", 700)), "A")
+        val playing = Playing(album.copy(sides = listOf(known)), 0, 0, 30f)
+        val seeker = Seeker()
+        assertEquals(Place.Pulses(77), seeker.placeOf(1, playing, 30, 144f))
+        assertEquals(Place.Radius(seeker.radiusOf(2, playing, 30, 144f)!!), seeker.placeOf(2, playing, 30, 144f))
+        assertNull(seeker.placeOf(7, playing, 30, 144f))
+    }
+
+    @Test
+    fun aTrackBeginsWhereTheMiddleOfItsPlaysSays() {
+        assertNull(beginsAt(emptyList()))
+        assertNull(beginsAt(listOf(ArmPoint(146_950, 62f))))                                    // too far in to tell
+        assertEquals(77, beginsAt(listOf(ArmPoint(19_218, 84f), ArmPoint(32_398, 88f))))        // two plays, 2026-12-30
+        assertEquals(77, beginsAt(listOf(ArmPoint(19_218, 84f), ArmPoint(10_000, 120f), ArmPoint(32_398, 88f))))    // one is wrong
+    }
+
+    @Test
     fun aPartialSideReachesOnlyTheTrackThatPlaysAndTheNext() {
         val seeker = Seeker()
         val alone = Playing(Album("z", sides = listOf(Side(listOf(Track("Only", 240)), "B", partial = true))), 0, 0, 60f)
         assertNull(alone.sideS)
         assertEquals(180f, alone.remainingS!!, 0.01f)
         assertEquals(100f + (60 + 6) * 81f / 1200, seeker.radiusOf(0, alone, 30, 100f)!!, 0.01f)
-        assertEquals(100f - (180 - 6) * 81f / 1200, seeker.skipTo(1, alone, 30, 100f)!!, 0.01f)
+        assertEquals(100f - (180 - 6) * 81f / 1200, (seeker.placeOf(1, alone, 30, 100f) as Place.Radius).mm, 0.01f)
         seeker.note(alone, TurntableState(transport = PLAYING, arm = Arm(100f)))
         assertEquals(GrooveMap(30, null).radius(300f), seeker.map(alone, 30).radius(300f), 0.01f)   // its place on the side is not known: no sighting
     }

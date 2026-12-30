@@ -369,14 +369,18 @@ the spindle, stop held away from it) and a count of where the arm is. Three part
   sleeve and no tracks, and the rest of the app is as it was. What the Oceano names counts as this turntable's record only
   when the format is not a CD's or a tape's: the Oceano hears the whole system. It names a track
   some seconds after it starts (7 to about 20), and has to hear the music again after the arm moves.
-- **The app joins the two** (`android/sl3`, `turntable/Tracks.kt`). A track's beginning becomes a radius counted
+- **Where the arm stood on earlier plays is kept in the Oceano**, per pressing: groove-rig tells it `arm.pulses` while a record
+  plays, and the app asks for it (`GET /catalog/device-positions`) once a record and once a track. A place from a track's first
+  minute gives the pulse the track begins at, at 3.2 s a pulse; of several plays the middle one counts, rounded down. The arm
+  is then sent to that pulse (`?pulses=`), with nothing worked out from where it is now.
+- **For a track with no such place, the app joins the two** (`android/sl3`, `turntable/Tracks.kt`). A track's beginning becomes a radius counted
   from where the stylus is now, by how many seconds of music lie between, at so many millimetres a second. That figure,
   the pitch, is a typical one that leans to the side's own as more of it is seen (where the music was, from the
   provider, against where the stylus was, from the bridge). The arm is sent a little before the place (six seconds). With
   no track list the side is partial: only the track that plays (back to its beginning) and the next can be reached.
 - **"Previous track" and "next track"** in the app: twenty seconds into a track "previous" is its beginning, before that
   the track before; for a side's first track it is the turntable's own start. Touches within a second add up to one
-  journey. Nothing is kept between plays.
+  journey. The app keeps nothing between plays.
 
 Tried on 2026-12-12 on a Galaxy S26: the app found both boards of the house by itself within twelve seconds of
 opening. On 2026-12-13, with a record playing on the owner's turntable, the app showed what the Oceano named, and
@@ -384,10 +388,9 @@ the board's answers were captured: `playing_edition`, the pressing's eight track
 lengths, and a cover. Those answers are now a test (`ProviderTest`, "a record as the board said it"). The sleeve
 drawn from them has been seen only in the app's pictures, with a made-up record, not yet on a phone.
 
-How close it lands: five jumps measured on the turntable, on one side (`measurements.md`, 2026-12-28), came down from 18 s
-before the track to 17 s into it, the furthest off being a jump of two tracks and one back. Other records are not measured yet. One pulse is some 3 s of music, so nothing can be closer. What would make it better
-is remembering, per pressing and side, the pulse at which each track began the last time it was played: in the Oceano,
-which knows the record and is always on, not on the Pico. Not built.
+How close it lands when the place is worked out: five jumps measured on the turntable, on one side (`measurements.md`, 2026-12-28), came down from 18 s
+before the track to 17 s into it, the furthest off being a jump of two tracks and one back. Other records are not measured yet. One pulse is some 3 s of music, so nothing can be closer. With a place kept
+from an earlier play a pulse or so is expected; tested on the computer only, no jump of that kind measured yet.
 
 ## Steps
 

@@ -106,7 +106,7 @@ private fun Live(
     // The Oceano hears the whole system: it is looked for and asked only while this turntable plays.
     val hearing = hearing(state)
     LaunchedEffect(listening, finder, hearing, shown) {
-        shown.repeatOnLifecycle(Lifecycle.State.STARTED) { listening.follow(hearing, finder::watch) }
+        shown.repeatOnLifecycle(Lifecycle.State.STARTED) { listening.follow(hearing, description.name, finder::watch) }
     }
     val seeker = remember(client) { Seeker() }
     TurntableScreen(

@@ -34,6 +34,8 @@ import kotlin.coroutines.resumeWithException
  *   (`source`, `release_id`).
  * - `GET /internal/v1/tracklists?source=&release_id=`: that pressing's tracks (`position`, `ordinal`, `title`,
  *   `duration_ms`, `track_id`), or `{}` when it has none. A route of the Oceano's own services: it may change.
+ * - `GET /catalog/device-positions?equipment_id=&source=&release_id=`: where this turntable's arm stood in each of that
+ *   pressing's tracks on its last plays (`position`, `points`: `track_ms`, `value`, `unit`). groove-rig tells it them.
  *
  * The Oceano names a track some seconds after it starts, and listens to everything the amplifier plays: a CD or a
  * tape shows here too, and is told apart by `media_format`. So it is asked only while the turntable plays ([hearing]):
@@ -72,12 +74,24 @@ data class OceanoTracklist(val tracklist: List<OceanoEntry> = emptyList())
 @Serializable
 data class OceanoEntry(val position: String? = null, val ordinal: Int = 0, val title: String? = null, val durationMs: Long? = null, val trackId: Long? = null)
 
+@Serializable
+data class OceanoPositions(val items: List<OceanoSlot> = emptyList())
+
+@Serializable
+data class OceanoSlot(val position: String? = null, val points: List<OceanoPoint> = emptyList())
+
+@Serializable
+data class OceanoPoint(val trackMs: Long = 0, val value: Float = 0f, val unit: String? = null)
+
+/** The Oceano's name for the bridge called [name], as groove-rig makes it: "SL3-A81B" is `devicelink_sl3_a81b`. */
+fun equipmentId(name: String): String = "devicelink_" + name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+
 /**
  * The Oceano's answer as the app's own: the record, the side that is up and the track on it. [list] is the pressing's
  * track list when the Oceano has one. Without it, or when the track playing is not found in it, the side is partial:
- * the one track, whose place on the side is not known. [base] is the Oceano's address: the cover's is given from it.
+ * the one track, whose place on the side is not known. [kept] is where the arm stood on earlier plays. [base] is the Oceano's address: the cover's is given from it.
  */
-fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>, base: String = ""): Answer {
+fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>, base: String = "", kept: List<OceanoSlot> = emptyList()): Answer {
     val p = status.playback
     if (!p.active) return Answer(null, "Nothing playing")
     val title = p.title?.takeIf { it.isNotBlank() } ?: return Answer(null, "Something is playing, not named yet")
@@ -118,19 +132,29 @@ fun oceanoAnswer(status: OceanoStatus, list: List<OceanoEntry>, base: String = "
         Side(rows.map { i ->
             val e = entries[i]
             Track(e.title?.takeIf { it.isNotBlank() } ?: e.position ?: "Track ${i + 1}",
-                e.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() } ?: length.takeIf { i == here })
+                e.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() } ?: length.takeIf { i == here },
+                beginsAt(kept.filter { e.position != null && it.position == e.position }.flatMap { it.points }
+                    .filter { it.unit == ARM_UNIT }.map { ArmPoint(it.trackMs, it.value) }))
         }, name)
     }, artwork)
     return Answer(Playing(album, side, sides[side].second.indexOf(here), at), says)
 }
 
+/** What this turntable's arm is counted in, as its bridge declares it (docs/contract-v2.md). */
+private const val ARM_UNIT = "pulse"
+
 /** The side a position is on: "A" for "A1", "AA" for "AA2"; null for "3" or nothing. */
 fun sideOf(position: String?): String? = position?.trim()?.takeWhile { it.isLetter() }?.uppercase()?.ifEmpty { null }
 
-/** An Oceano at [base], such as `http://192.168.1.20:7073`. It keeps the last pressing's track list: asked once a record, not once a poll. */
+/**
+ * An Oceano at [base], such as `http://192.168.1.20:7073`. It keeps the last pressing's track list and
+ * the arm's places on it: asked once a record and once a track, not once a poll.
+ */
 class OceanoProvider(private val base: String, private val http: OkHttpClient = HTTP) {
     private var listOf: String? = null
     private var list: List<OceanoEntry> = emptyList()
+    private var keptOf: Pair<String?, Long?>? = null
+    private var kept: List<OceanoSlot> = emptyList()
 
     /** Whether an Oceano answers here at all: asked once of each thing the Wi-Fi announces. */
     suspend fun isThere(): Boolean = try {
@@ -139,7 +163,8 @@ class OceanoProvider(private val base: String, private val http: OkHttpClient = 
         false
     }
 
-    suspend fun ask(): Answer {
+    /** What plays, with the places kept of [device]'s arm: the name the bridge gives itself. */
+    suspend fun ask(device: String): Answer {
         val status = read<OceanoStatus>("$base/status")
         val edition = status.playingEdition?.takeIf { status.playback.active && !it.source.isNullOrBlank() && !it.releaseId.isNullOrBlank() }
         val key = edition?.let { "${it.source}:${it.releaseId}" }
@@ -150,8 +175,19 @@ class OceanoProvider(private val base: String, private val http: OkHttpClient = 
                 emptyList()     // the list is an extra: what is playing still stands without it
             }
             listOf = key
+            kept = emptyList()
         }
-        return oceanoAnswer(status, list, base)
+        // A play's place is told once the play is over: asked again when another track comes up.
+        val track = key to status.playback.trackId
+        if (edition != null && track != keptOf) {
+            try {
+                kept = read<OceanoPositions>("$base/catalog/device-positions?equipment_id=${enc(equipmentId(device))}&source=${enc(edition.source)}&release_id=${enc(edition.releaseId)}").items
+            } catch (_: IOException) {
+                // An extra too: what was known of this record stands, else the places are worked out.
+            }
+            keptOf = track
+        }
+        return oceanoAnswer(status, list, base, kept)
     }
 
     private fun enc(text: String?) = URLEncoder.encode(text.orEmpty(), "UTF-8")
@@ -256,11 +292,11 @@ class Listening(
         save(addresses)
     }
 
-    suspend fun ask() {
+    suspend fun ask(device: String) {
         val fresh = HashSet<String>()
         for ((base, provider) in providers.toList()) {
             try {
-                said[base] = provider.ask()
+                said[base] = provider.ask(device)
                 fresh += base
                 misses.remove(base)
             } catch (_: IOException) {
@@ -282,8 +318,8 @@ class Listening(
         from = heard
     }
 
-    /** Does what [hearing] says until cancelled. [watch] looks for Oceanos and calls back with each one's address. */
-    suspend fun follow(hearing: Hearing, watch: suspend ((String) -> Unit) -> Unit) {
+    /** Does what [hearing] says until cancelled, for the turntable whose bridge is called [device]. [watch] looks for Oceanos and calls back with each one's address. */
+    suspend fun follow(hearing: Hearing, device: String, watch: suspend ((String) -> Unit) -> Unit) {
         when (hearing) {
             Hearing.ASK -> try {
                 heldMs?.let { heardMs += now() - it }
@@ -291,7 +327,7 @@ class Listening(
                 coroutineScope {
                     launch { watch(::found) }
                     while (true) {
-                        ask()
+                        ask(device)
                         delay(EVERY_MS)
                     }
                 }

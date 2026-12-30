@@ -351,3 +351,9 @@ the solder side.
   - `/state` was 311 bytes, with the turntable stopped.
   - The Oceano kept one place for each play but the first, which the next jump cut 14 s in: B2 155 at 168.0 s, B3 272 at 233.2 s and 249 at
     163.2 s, B4 299 at 19.6 s. B3's two are 3.04 s a pulse apart; the whole side of 2026-12-28 gave 3.2 for it.
+- 2026-12-30, 17:46 to 17:58: **three jumps to B2 in use** (INXS, *Kick*, side B; the app's worked-out places; read afterwards from the Oceano's
+  logs, where the music itself was heard). From B1 the stylus came down some 15 s before B2; from B3, some 9 s before it. Both times
+  the Oceano named B1 from the seconds before the track, and went on with it into B2. A third, sent some 9 s into B2, came down within
+  about 2 s of its beginning, and was named right 12 s later.
+  - The places the Oceano kept: B2 84 at 19.2 s and 88 at 32.4 s, 3.3 s a pulse apart, so B2 begins at about 78; B3 146 at 15.4 s.
+  - **Withdrawn**: B1 81 and 90, both at 186.8 s. They were most likely read in B2 (inferred), with the Oceano's clock standing at the end of B1.
