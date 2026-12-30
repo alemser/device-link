@@ -33,6 +33,7 @@ no noise test. The Pico goes behind the turntable, not on the plinth, within its
 | Pivot from the plinth's right edge | **67.6 mm** | Measured by the owner, 2026-12-30, taking the pivot's centre by eye; their photo gives the same within 1 mm |
 | Pivot from the plinth's back edge | **91.6 mm** | Measured by the owner, 2026-12-30, taking the pivot's centre by eye; their photo gives the same within 1 mm |
 | Stylus to the spindle's centre, the arm on its rest | About **245 mm**, within about 5: some 200 mm along the front edge and 141 mm across. The drawing has 246.5 | The owner's tape and caliper laid square, 2026-12-30, read off their photos; the stylus itself is hidden under the headshell |
+| Counterweight's right corner from the plinth's right edge, the stylus about at the end groove | **21.8 mm**; the drawing gives 21.6 to 21.2 for 52 to 54°. In the photos the arm stands at about 53°, within 2 | Measured by the owner, 2026-12-30, the arm placed by eye. The distance changes little with the angle, so it confirms the counterweight's place more than the angle |
 | Counterweight | **37.7 mm** across, **18.5 mm** thick; matt black, its edges bevelled | Measured by the owner, 2026-12-30; steel, say retailers |
 | End of the threaded stub behind the counterweight | **40.9 mm** from the plinth's back edge, so 51 mm behind the pivot | Measured by the owner, 2026-12-30 |
 | Counterweight's place | Its back face about 48 mm from the plinth's back edge, within about 2 mm, so from about 25 to 44 mm behind the pivot | Read off the owner's photos of 2026-12-30 |
