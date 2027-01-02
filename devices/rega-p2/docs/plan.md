@@ -145,7 +145,7 @@ lifted all the way by hand.
 **The stepper** is a GM15BY-VSM1527-100-10D, sold as DFRobot FIT0503: 15 mm across, 20 mm long and a 10 mm shaft, 18°
 a step through 100:1 gears, two windings of 30 Ω, at least 0.5 kgf·cm (49 mN·m) at 12 V, up to 900 steps a second
 (maker). DFRobot gives 5 to 12 V. Both lie in the block at the back. From the rest to
-the lead-in is about 2100 steps, so 4 s is an easy pace.
+the lead-in is about 2100 steps: some 14 s at the 150 steps a second the owner chose to begin with ("The motor's first test").
 
 **Force** (calculated; friction assumed). 2 g of tracking force rest on the cue's bar, 35 mm from the pivot. A pin touches
 the counterweight below its middle, so it also lifts it a little and presses the arm harder on the bar. The fork's own
@@ -171,6 +171,7 @@ second supply and no higher voltage for the motors (the owner, 2026-12-30). If i
 **The driver** is an STSPIN220 on Adafruit's board 6353, one for each motor: 1.8 to 10 V, sixteenths of a step as it
 comes. Its lowest reference, 0.1 V (maker), over the board's 0.5 Ω is 0.2 A at the peak, more than the 0.16 A the motor
 can take on 5 V. So the top of each wave is cut, which moves the steps by about 3 % of a full one (calculated).
+The board on the bench does not do this: see "The motor's first test".
 Adafruit's TMC2209 board (6121) has 0.05 Ω, made for larger motors, and starts at 5 V.
 
 **Precision.** A side of about 22 minutes over 86 mm is about 15 s of music a millimetre, so a full step is about 1 s.
@@ -196,10 +197,10 @@ scale in millimetres, so it is calibrated in place. Both have the same address: 
 | Sensor | Where | Tells |
 |---|---|---|
 | Platter | On the plinth under the platter, at the back, centred, near the rim (the owner, 2026-12-29); looks up at a small removable mark | One pulse a turn: turning or not, 33 or 45 |
-| Arm | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window | The counterweight comes over it as the side plays; the fork, parked, is not in its way. What it reads at each angle is **not calculated** |
+| Arm | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window | The counterweight comes over it as the side plays; the fork, parked, is not in its way. Measured: "The counterweight sensor's first test" |
 
-Whether the arm's reading is fine and steady enough for a place in the record is **not known**; the end of the side is
-the least it must give. Which track is playing is a fair aim, the second is not: on the SL-3 one rate for the whole
+The arm's reading gives its place to about a millimetre at the stylus (estimated below). Whether it repeats from one day
+to another is **not known**. Which track is playing is a fair aim, the second is not: on the SL-3 one rate for the whole
 side was up to 16 s wrong, because the groove's pitch is not even (`devices/sl3/docs/measurements.md`).
 
 ## What the bridge would say
@@ -227,14 +228,14 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Part | Qty | State | For |
 |---|---|---|---|
 | Raspberry Pi Pico 2 **W**, no headers | 1 | Bought | The one that is installed |
-| Raspberry Pi Pico with headers | 1 | Bought; that it is a 2 **W** is to be checked | The bench: stays there for development |
+| Raspberry Pi Pico with headers | 1 | Bought; it is a 2 **W** (read on it, 2026-12-31) | The bench: stays there for development |
 | 5 V supply, 2 A, and its cable | 1 | Step 2 can use a phone charger from home | Steps 2 and 5 |
-| Adafruit VCNL4040 (4161) | 2 | Ordered at DigiKey on 2026-12-29, €5.47 each | Steps 2 and 3 |
-| STEMMA QT to male headers, 150 mm (Adafruit 4209) | 2 | Ordered at DigiKey on 2026-12-29, €0.87 each; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
+| Adafruit VCNL4040 (4161) | 2 | Bought, €5.47 each; one tried | Steps 2 and 3 |
+| STEMMA QT to male headers, 150 mm (Adafruit 4209) | 2 | Bought, €0.87 each; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
-| Geared stepper, DFRobot FIT0503 (100:1) | 2 | Ordered at DigiKey on 2026-12-29, €5.40 each | Steps 1 and 5 |
-| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** ordered at DigiKey on 2026-12-29, €5.97; the second still to be bought | Step 1 needs one, step 5 both |
+| Geared stepper, DFRobot FIT0503 (100:1) | 2 | Bought, €5.40 each; one turned on the bench on 2026-12-31 | Steps 1 and 5 |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"); the second still to be bought | Step 1 needs one, step 5 both |
 | SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
 | Two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
@@ -259,9 +260,9 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 
 ### The motor's first test
 
-`bench/bench.py` turns one stepper on the table: slowly, at several speeds, with sudden and soft starts, and there and
-back. It goes over USB and installs nothing. `bench/stepper.py`, which does the moving, goes to the bridge when there is one. Played
-on the computer against a simulated board (`tools/test_stepper.py`); **no motor has turned with it**.
+`bench/bench.py` turns one stepper on the table: at any speed, and there and back. It goes over USB and
+installs nothing. `bench/stepper.py`, which does the moving, goes to the bridge when there is one. `tools/test_stepper.py`
+plays it on the computer against a simulated board. **It has turned the motor**, below.
 
 | The driver's board | The Pico 2 W |
 |---|---|
@@ -270,23 +271,106 @@ on the computer against a simulated board (`tools/test_stepper.py`); **no motor 
 | STEP, DIR, RST, EN | GP2, GP3, GP4, GP5: holes 4, 5, 6, 7 |
 | MS1, MS2 | Left open: sixteenths of a step |
 | +, − (the motor's supply) | VBUS, hole 40, 5 V from the USB; GND, hole 38 |
-| 1A and 2A, 1B and 2B | One winding of the motor each: the multimeter shows about 30 Ω across a winding, and nothing between the two |
+| 1A and 2A | One winding of the motor: red and white |
+| 1B and 2B | The other: yellow and black. Joined as 1A to 1B and 2A to 2B, the motor does not turn (2026-12-31) |
 
-The board's potentiometer starts all the way to the left, its lowest current (maker: the right is the highest). The
-motor is connected and disconnected only with the USB out.
+The motor is connected and disconnected only with the USB out. On a sound board the trimmer, `ILimit`, goes all the way to
+the left, its lowest current (maker: the right is the highest), turned with a watchmaker's screwdriver.
+
+**On the table, 2026-12-31**, one motor with nothing on its shaft, 5.16 V at the driver's + and −:
+
+| What | Result |
+|---|---|
+| The windings | 30.1 to 30.5 Ω (measured) |
+| 50 steps a second | Too slow, and trembles (the owner) |
+| 200 | The owner's first choice; it trembles more than 300 |
+| 300 | Good, like the arm of the SL-3 |
+| 530 | The most the owner would use |
+| 100, 400, 700, 900 | 100 turned at a good pace; the others were not judged one by one |
+| Five times a quarter turn and back, at 200 | It came back to its place, by eye |
+| In the hand | Strong vibration. The owner's idea: a rubber foot under the motor. Not tried |
+
+**The driver was not regulating the current**: moved by sixteenths, the voltage on a winding jumped to 4.8 V instead of
+rising gradually (measured). The trimmer's wiper, the reference, was at 3.25 V. The trimmer itself is sound, as far as is known: on 2027-01-01 the
+wiper read 0.00 V all the way to the left and 1.29 V some 45° from there.
+
+**The trimmer reaches much higher than [Adafruit's schematic](https://github.com/adafruit/Adafruit-STSPIN220-Stepper-Motor-Driver-Breakout-Board-PCB) says**: it gives 60 kΩ above the trimmer, so 0.47 V at most,
+but the resistor on this board is marked 76X, which is 60.4 Ω (read on two photos), and the trimmer then spans the whole
+3.3 V. The 0.1 to 0.13 V wanted is the first few degrees from the left end. Not explained: its two ends once measured as an open circuit.
+
+With the wiper at 0.17 V, held in the hand, on 2027-01-01: at 200 it vibrates a little less than before, and 300 vibrates
+the same as 200. **The owner chose 150, for the lever and for the arm**, to begin with.
+
+**The motor is on from the moment the USB goes in**: the board pulls EN and RST up by itself (schematic), and the motor
+grew warm standing still (the owner). On the bench EN is driven low right after plugging in; the bridge does it first of
+all at boot.
+
+**On the turntable, 2027-01-01**, the motor held in the hand, a twisted wire for a crank (about 12 mm, from a photo) and soft wire to the
+lever's groove: the crank went all the way round to the back with the lever tied to it, and the lever did not reach its
+catch. Why is not known: the wire gives, the hand gives, and pulled near its tip the lying lever is pulled along itself
+(see "What moves"). The owner's judgement: the force seems right, not too much, with no risk seen for the lever or the arm;
+**what matters is stopping at the right moment**, and the motor has to be fixed for a test to say anything.
+
+### The lever's test with printed parts
+
+`model/trial.scad` draws the parts: the motor's stand, a crank of 8 mm, a rod in place of the wire, and the clip with its
+peg. `model/trial.py` writes their STL files and looks for clashes. `bench.move()` turns the motor a little at a time; from
+parked to the catch is 96° of the crank (calculated).
+
+**First round, 2027-01-02**, the stand taped 12.0 mm from the right edge, the lid off, the cartridge off and the arm
+clipped on its rest: **the motor lifted the lever part of the way**, at 150 steps a second. The catch was not reached.
+What was wrong was in the parts:
+
+| Seen | Changed in the drawing |
+|---|---|
+| The rod kept coming off the clip's peg | A thicker, longer peg with a head, printed lying |
+| The clip turned on the lever | A longer clip, closed by a printed ring pushed onto its taper. **Not proven** |
+| The rod swung to the sides | A hook of 6 mm on the crank's pin instead of 3 |
+| The rod passed about 0.5 mm over the right foot of the arm's base (calculated) | It passes outside it, and round the counterweight sensor; the stand moves to 8 mm from the edge |
+| The motor sat crooked in its stand | Nothing yet: its green board may rest on a rib, not confirmed |
+
+The second round is drawn and not printed. The model has no clash in it, the arm taken from its rest to past the end of a
+side included.
+
+### The counterweight sensor's first test
+
+`bench/proximity.py` reads it. On the turntable, 2027-01-02: the board taped on the plinth, chip up, a record on and the
+platter still, the cartridge off, the arm held by hand a little above the record. Distances are to the board, by caliper.
+
+| Board from the back edge, 29 mm from the right one | Record's edge | Middle | End of the side | Going slowly from the end to the edge |
+|---|---|---|---|---|
+| 57.0 mm | 51 | 97 | 100 | Rises to 112, then falls: the middle and the end read alike |
+| **64.0 mm** | 31 | | 116 | **Only falls: every place has its own reading** |
+
+On its rest the arm read 3 to 5 with the board at 57.0, before and after a journey to the centre and back. Held still, a reading moves by 1
+or 2. At 64.0 that is about one count a millimetre at the stylus (estimated from the 85 counts across the side).
+
+**Not known**: whether it repeats at 64.0, and another day; what it reads with the cartridge on and the stylus in the
+groove; what it reads on the rest at 64.0; whether the rod beside it changes the reading.
+
+### The platter sensor's first test
+
+On the turntable, 2027-01-01, the board on the plinth under the glass, 33 rpm:
+
+- **The speed needs no mark and no hole**: the felt mat's own unevenness repeats once a turn. It was right in all 95
+  stretches of 4 s, with and without a record. Not with the bare glass. 45 was not tried.
+- **Whether a record is there** shows in the mean of a whole turn: 1283 to 1308 without one, 1309 to 1324 with one, black or
+  clear, in 128 turns. The limit was chosen after seeing the readings, and the gap is small: a blind test on another day is
+  still to be done. The mat is not to be cut (the owner).
 
 ## Open
 
 | Question | How it closes |
 |---|---|
 | Does the fork stay down when a pin pushes, with the keeper and without it? | Step 5, the stylus guard on and no record: without it only to see whether it is needed |
-| Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, on the bench |
-| Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
+| Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, with the second round of printed parts |
+| Does the counterweight sensor read the same another day, and with the stylus in the groove? | Step 3 |
+| Does the platter's sensor tell a record from none, blind and another day? | Step 2 |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Does the pinion slip lightly, and always at the same force? | Step 1, on the bench |
 | Does the lifted arm leave its rest sideways, and come back, without touching the open clip? | By hand, the stylus guard on |
 | Do the pins land the stylus in the lead-in every time? How near a track? | Step 5 |
-| Are the steppers smooth and quiet enough? | Step 1, by eye and ear; they do not turn while a record plays |
+| Are the steppers smooth and quiet enough? | Some vibration in the hand at every speed tried: again with the motor fixed, on rubber. They do not turn while a record plays |
 
 ## Looked at and left out
 

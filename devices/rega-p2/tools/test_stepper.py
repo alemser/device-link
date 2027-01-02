@@ -201,7 +201,7 @@ def test_same_motor_as_the_drawing():
 
 def test_bench_runs_and_comes_back():
     import bench
-    for name in ("slow", "speeds", "ramps", "back_and_forth"):
+    for name in ("slow", "back_and_forth"):
         log.clear()
         pins.clear()
         started = now

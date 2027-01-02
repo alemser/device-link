@@ -4,13 +4,15 @@ From the repository's root, the wiring in docs/plan.md, "The motor's first test"
 
     mpremote mount devices/rega-p2/bench exec "import bench; bench.slow()"
 
+One move at a time, so that it can be judged: another speed is bench.move(2, 300), another start bench.move(1, 200, 0.05).
+
 Nothing is installed on the Pico. Every test ends by itself. To stop one, unplug the USB: it feeds the motor too.
 """
 
 from stepper import STEPS_PER_TURN, Stepper
 
 STEP, DIR, RST, EN = 2, 3, 4, 5         # chosen: GP numbers side by side, holes 4 to 7, with a ground at hole 8
-SLOW, CARRY = 100, 530                  # chosen, full steps a second; the second takes the arm to the lead-in in some 4 s
+SLOW, CARRY = 100, 150                  # chosen, full steps a second; the second by the owner's eye and hand, 2027-01-01
 RAMP_S = 0.5                            # chosen: how long it takes to reach its speed
 
 
@@ -23,18 +25,6 @@ def move(turns, steps_s=CARRY, ramp_s=RAMP_S):
 def slow():
     """One turn, 20 s: does it turn, and evenly?"""
     move(1, SLOW)
-
-
-def speeds():
-    """Half a turn at each speed: which are smooth, which are loud, and from which does it stall?"""
-    for steps_s in (50, 100, 200, 300, 400, 530, 700, 900):
-        move(0.5, steps_s)
-
-
-def ramps():
-    """The same turn with an almost sudden start and with softer ones."""
-    for ramp_s in (0.05, 0.3, 1):
-        move(0.5, CARRY, ramp_s)
 
 
 def back_and_forth():

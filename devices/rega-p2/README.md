@@ -2,8 +2,8 @@
 
 The **Rega Planar 2**, a manual belt-drive turntable, walnut finish, RB220 arm.
 
-**Being planned.** Nothing mounted, no bridge and no app; a program for the first test of a motor on the table (`docs/plan.md`,
-"The motor's first test").
+**Being planned.** No bridge and no app. The first trials of a motor and of the sensors on the turntable are in
+`docs/plan.md`, "Steps".
 
 What the owner wants:
 
@@ -22,7 +22,7 @@ How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 ## The model
 
 `model/` holds the drawing of what would be added, with the turntable as a stand-in. Most sizes were measured on
-2026-12-30, and nothing was tried: **nothing in it is ready to print in plastic**.
+2026-12-30. Only the parts of `trial.scad` are printed, to try the cue lever's pull; **nothing else is ready to print in plastic**.
 
 | File | What it is |
 |---|---|
@@ -32,6 +32,7 @@ How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 | `export.py` | Makes `model.json`, which the page draws |
 | `page.html` | The owner's 3D page, in Portuguese; published with `model.json` beside it |
 | `clashes.py` | Looks for solids that run into each other through the cycle or the closed lid, gaps that are too small, how far the fork sinks, and whether it tips when a pin pushes; run after `export.py` |
+| `trial.scad`, `trial.py` | The printed parts that try the cue lever's pull, and what writes their STL files and checks them; run after `export.py` |
 | `template.pdf` | The outlines at full size on an A4, in Portuguese, to cut out of paper and lay on the turntable, centred on the arm's base |
 | `template.py` | Makes `template.pdf` from `rega.scad`; run it again when the drawing changes |
 
@@ -39,5 +40,6 @@ How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 python3 devices/rega-p2/model/linkage.py
 python3 devices/rega-p2/model/export.py OUT_FOLDER
 python3 devices/rega-p2/model/clashes.py OUT_FOLDER
+python3 devices/rega-p2/model/trial.py OUT_FOLDER
 python3 devices/rega-p2/model/template.py OUT_FOLDER   # template.pdf
 ```
