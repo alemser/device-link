@@ -64,7 +64,7 @@ the owner was not listening closely.
 | The lid's hinge holder | Black, screwed to the plinth's back edge, over about its last 70 mm on the right | Read off the owner's photo of 2026-12-30 |
 | Slit under the closed lid | None; the lid comes off easily and can rest on thin wires without forcing anything | The owner, 2026-12-29 |
 | The lid's walls | **3.5 mm** at the side, **3.8 mm** at the back. They stand on the wood, flush with the plinth's edges outside, so the room inside ends that much before the edges | Measured by the owner, 2026-12-30; flush: the owner, by touch |
-| The screws of the lid's hinge | Two, about 26 and 50 mm from the lid's right side and 8 mm up. Their heads stand out inside the back wall; how far is not measured, 2.6 mm assumed | Read off the owner's photos of 2026-12-30 |
+| The screws of the lid's hinge | Two, about 26 and 50 mm from the lid's right side and 8 mm up. Their heads stand out **1 mm** inside the back wall, 2 at the very most | The 1 mm: the owner, 2027-01-02; their places read off the owner's photos of 2026-12-30 |
 | The base's outline on the wood | The pillar of 34 mm; three lobes 120° apart, one straight behind the pivot, 28 mm long and 10.4 wide, running into the pillar in curves of 13 mm | Fitted to 28 points of the owner's two close photos of the third paper template, 2026-12-30, flattened on its printed lines: 0.2 mm off on average, 0.8 at most. The two front lobes' ends are not in those photos: taken as equal to the back one, which leaves the right one 2.5 mm short of its measured 38.6 from the edge. With them 2.9 mm longer `clashes.py` finds nothing (2026-12-30) |
 | The third paper template, centred by the owner | About **5 mm** of wood left at the right and at the back. It touched the base on the left, where the pillar runs into the back lobe: the outline drawn then was up to about 1 mm too narrow there | Measured by the owner, 2026-12-30; their close photos |
 | The fourth paper template, cut 1 mm off the outline above | Wood shows all along the pillar's sides and the back lobe, the curves included, and the paper touches nowhere in view: from about 0.5 mm, at the right where the pillar runs into the back lobe, to about 1.5 | Read by eye off the owner's three close photos, 2026-12-30, against the 1 mm between the cut and the printed line |
@@ -96,8 +96,8 @@ what is added must be **delicate and discreet**. A second one, with threads and 
 which the owner chose on 2026-12-30. It is drawn on the measured sizes and calculated; nothing is printed, and none of it
 has been tried on the turntable.
 
-**A low black arc behind the arm, and a block for the motors across the back**: 8 mm high under the counterweight, 25.5 mm
-at the back, 75 × 27 mm there. What is in it: "The block and its wires". What moves:
+**A low black arc behind the arm, and a block for the motors across the back**: 8 mm high under the counterweight, 27.5 mm
+at the back, 93 × 30 mm there. What is in it: "The block and its wires". What moves:
 
 | Part | Does |
 |---|---|
@@ -142,7 +142,7 @@ Calculated by `model/linkage.py`, on the sizes above:
 
 `model/clashes.py` finds no two solids running into each other through the cycle (the pinion and the fork's teeth, which mesh, are left out), nor with the cue lever 2 mm off its
 measured place, any way, or the fork 0.5 mm lower than drawn. Settled on its supports, pushing nothing, the fork comes down 0.05 mm at
-most. The closed lid clears everything but the USB cable by 4 mm. Close by design: the fork passes 0.9 mm over the pull; with the arm
+most. The closed lid clears everything but the USB cable: by 4 mm at the side, by 2.3 at the heads of its hinge screws. Close by design: the fork passes 0.9 mm over the pull; with the arm
 at 48°, 0.8 mm from the pull's slot and 2.2 from the clip; and, bringing the arm home, pin A passes 2.5 mm from the cue's bar. The angle of the arm on its rest is known within about 1.5°, and the parked
 pin B stays clear of the
 counterweight with it up to 4° out.
@@ -221,16 +221,16 @@ for the wires (the owner, 2027-01-02). Drawn and checked by `model/clashes.py`; 
 - The other wires, eight of the motors and four of the counterweight sensor, stay inside: over the arm's motor, and down
   between the two motors. Which hole of the Pico each one takes is not decided.
 
-**The size depends on the drivers, and the owner has not chosen the boards.** The smaller block is the one drawn, because the owner
-prefers it small:
+**Two drivers of the same kind, Adafruit 6353**: the one already here and one more, standing side by side at the left.
+The block is 92.5 × 30.2 × 27.5 mm with them. The platter sensor's wires pass under them on the wood. Its back stays 2.3 mm from
+the heads of the lid's hinge screws, 1.3 if they stand out 2 mm.
 
-| | Block, mm | To buy, without delivery | |
-|---|---|---|---|
-| Two small STSPIN220 boards (Pololu 2876, 15.2 × 20.3 mm), one flat beside the Pico and one standing | **75 × 27 × 25.5** | Two, about €13 each | The same chip, not tried. Soldered. EN works the other way round, MS1 and MS2 must be wired, and the lowest current is higher: the program and the wiring change |
-| The Adafruit 6353 already here and one more (26.7 × 24.1 mm, about 10 thick), standing side by side at the left | About 93 × 30 × 27.5 | One, about €6 | Tried. The motors' wires go under screws. Its back wall comes within 1 mm of the lid's hinge screws, whose size is assumed: to be measured first |
-
-Squeezed further, the small one came to 72 mm with a board under the antenna: not worth it. No board is bought before the
-lever's test passes, which needs only the one here.
+- **Left out**: two small boards with the same chip (Pololu 2876, 15.2 × 20.3 mm) would make it 75 × 27 × 25.5 mm, but cost the owner about
+  €45 delivered, are not tried with the motor and are soldered. EN works the other way round, MS1 and MS2 must be
+  wired, and the lowest current is higher.
+- **Not higher**: the threaded stub behind the counterweight comes down to about 36 mm above the wood, 30 with the arm lifted all the way,
+  and ends 3.8 mm ahead of the block (calculated). The block stays under it, because the counterweight moves when the tracking force is set.
+- The second board is bought only after the lever's test passes, which needs just the one here.
 
 ## The sensors
 
@@ -278,7 +278,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
 | Geared stepper, DFRobot FIT0503 (100:1) | 2 | Bought, €5.40 each; one turned on the bench on 2026-12-31 | Steps 1 and 5 |
-| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"). For step 5, one more or two of a smaller board: "The block and its wires" | Step 1 needs one, step 5 two |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"). The second is still to be bought, after the lever's test | Step 1 needs one, step 5 two |
 | SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
 | Two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
@@ -412,8 +412,6 @@ three runs of 100 s are in `captures/`:
 | Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, with the second round of printed parts |
 | Does the counterweight sensor read the same another day, and with the stylus in the groove? | Step 3 |
 | Does the platter's sensor tell a record from none, blind and another day? | Step 2 |
-| Which driver boards, so which block? | The owner chooses, after the lever's test |
-| How far do the heads of the lid's hinge screws stand out? | Measured by the owner, only if the longer block is chosen |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Does the pinion slip lightly, and always at the same force? | Step 1, on the bench |
 | Does the lifted arm leave its rest sideways, and come back, without touching the open clip? | By hand, the stylus guard on |

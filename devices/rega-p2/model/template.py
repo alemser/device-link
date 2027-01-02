@@ -86,7 +86,7 @@ def main(folder):
     page += [line(p, FORK_AT, 0.5) for p in fork] + [line(p, FORK_AT, 0.25) for p in pins]
     page += [text(sx - 53, sy + 79, "1. CAIXA", 11, True), text(sx - 2, sy + back - SHORT + 1.5, f"daqui até a borda de trás da madeira: {SHORT} mm no desenho", 8),
              text(sx + right - SHORT + 2, sy + 45, "daqui até a borda direita", 8), text(sx + right - SHORT + 2, sy + 41.5, f"da madeira: {SHORT} mm no desenho", 8),
-             text(sx + 2, sy + 71, f"caixa dos motores: {size('high'):g} mm de altura".replace(".", ","), 8), text(sx - 53, sy + 58, "parte baixa: 8 mm", 8),
+             text(sx + 2, sy + 71, f"caixa dos motores: {size('high'):g} mm de altura".replace(".", ","), 8), text(sx - 53, sy + 51, "parte baixa: 8 mm", 8),
              text(fx - 53, fy + 47, "2. ARCO", 11, True), text(fx + 54, fy + 36, "As duas bolinhas são os pinos,", 8),
              text(fx + 54, fy + 32.5, f"até {linkage.FORK['a']['top']} mm da madeira (esquerda)", 8), text(fx + 54, fy + 29, f"e {linkage.FORK['b']['top']} mm (direita).", 8)]
     steps = ["Toca-discos desligado, prato parado, braço preso no descanso e protetor na agulha.",

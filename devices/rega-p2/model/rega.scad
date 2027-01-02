@@ -16,7 +16,7 @@ low = 8;                          // chosen: leaves room for the fork under the 
 wall = 1.4;
 pcb_t = 1; under_pico = 3;         // maker: the Pico's board; chosen: room under it for its parts (2.8 the tallest, its USB socket) and the wires
 bar_t = 1.5;                      // chosen: the two bars that hold the Pico up
-high = 25.5;                      // derived: the lift's stepper up to 17.7, a bar, the room under the Pico, its board, 0.3 of play each way, and the wall
+high = 27.5;                      // derived: a driver's board standing, 24.1, on 1.4 of room for the platter sensor's wires, 0.6 of play, and the wall
 gap = 2;                          // chosen: between the shell and the arm's base, whose outline is known within about 0.8
 wire_d = 1.5;                     // chosen: black steel wire
 plate_z = 0; plate_t = 2.9;      // export.py; derived: the fork, over the pull and the foot's lobes, 2 mm under the lifted weight
@@ -122,7 +122,7 @@ module guides() {
 module saddles() for (y = [9, 29]) translate([pull_x - 2, y - .8, low - .5]) difference() { cube([4, 1.6, 3.7]); translate([1.2, -1, 2.4]) cube([1.6, 4, 9]); }      // the pull lies in them
 // The shell: a low arc under the fork, and a block across the back for the motors.
 module lowpart() difference() { union() { at_edge(3) pie(0, 50, -48, 94); pie(38, 45, -87, -40); } circle(pillar_d / 2 + gap); offset(gap) foot(); translate([-60, -60]) square([120, 58]); }
-block = [-15, 53, 75, 27];        // x, y and size; chosen: 4 mm to the lid's side wall, 7 to its back one, where screws stand out
+block = [-32.5, 53, 92.5, 30.2];  // x, y and size; derived: the drivers standing beside the arm's motor; chosen: 4 mm to the lid's side wall. 3.3 are left to its back one, where screws stand out
 module backpart() at_edge(4) translate([block.x, block.y]) square([block.z, block[3]]);
 module outline() difference() { at_edge(1) union() { lowpart(); intersection() { translate([-15, 38]) square([75, 30]); pie(0, 80, -16, 47); } backpart(); } circle(pillar_d / 2 + gap); offset(gap) foot(); }
 module shell() difference() {
@@ -132,12 +132,12 @@ module shell() difference() {
   translate([-5.2, rim_r - 5.5, 3]) cube([10.4, 13.5, 20]);                                         // the pinion's opening
   hull() for (p = [[53.7, 3], [53.7, 10.6], [36, 10.6]]) translate([crank_pin_x, p.x, p.y]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 1);      // the pull
   translate([eye.x - sensor_size.x / 2 - .3, eye.y - sensor_size.y / 2 - .3, -.01]) cube([sensor_size.x + .6, sensor_size.y + .6, 3.6]);      // its board comes near the wall beside the arm's foot
-  translate([block.x + 2.5, block.y + block[3] - 2, 1.2]) cube([4, 3, 2.6]);                       // the power cable, out over the plinth's back edge
-  translate([block.x - 1, 69, 1.2]) cube([3, 6, 1.6]);                                             // the platter sensor's four wires
+  translate([cable_x - .5, block.y + block[3] - 2, 1.2]) cube([4, 3, 2.6]);                       // the power cable, out over the plinth's back edge
+  translate([block.x - 1, 69, -.01]) cube([3, 6, 1.6]);                                             // the platter sensor's four wires
   pegs(2.7, 4.5);
   translate([eye.x, eye.y, 0]) linear_extrude(40) at_edge(1) square(eye_size, center = true);     // the sensor's window
 }
-module skirt() linear_extrude(1.2) difference() { offset(-1.6) outline(); translate([-5.5, 62]) square([11, 15]); }      // the floor, open under the motor
+module skirt() linear_extrude(1.2) difference() { offset(-1.6) outline(); translate([-5.5, 62]) square([11, 15]); translate([block.x, 69]) square([28, 6]); }      // the floor, open under the motor and for the platter sensor's wires
 module window() translate([eye.x, eye.y, low - 1]) linear_extrude(.8) at_edge(1) square(eye_size, center = true);
 module geared_stepper() {                                                              // GM15BY-VSM1527-100-10D (maker's drawing), its shaft down
   translate([6.5, -5.8, 9]) cube([4.2, 11.6, 11]);                                     // its green board and the solder: 18.0 over all measured, the width off a photo
@@ -158,21 +158,23 @@ module pico_bar() translate([pico_at.x + 1, 0, pico_at.z - under_pico]) {       
   translate([0, block.y + wall + .1, -bar_t]) cube([4, block[3] - 2 * wall - .2, bar_t]);
   for (y = [3.2, 14.8]) translate([0, pico_at.y + y, 0]) cube([3, 3, under_pico - .05]);
 }
-driver = [15.2, 20.3, 3.6];       // Pololu 2876: 0.6 x 0.8 inch (maker); its height with the wires soldered flat is assumed
-module drivers() { translate([-8.9, 57.3, high - wall - .3 - driver.z]) cube(driver); translate([block.x + 1.8, 57, 4]) cube([driver.z, driver.y, driver.x]); }
+module drivers() for (x = [2.9, 13.3]) translate([block.x + x, 54.75, 1.4]) {      // two Adafruit 6353, standing: the board, its terminals, its capacitor, and the room for the wires soldered along its foot (maker; the heights read off photos)
+  cube([1.6, 26.7, 24.1]); translate([1.6, 5.3, 16.6]) cube([8.4, 15.9, 7]); translate([1.6, 23, 14]) rotate([0, 90, 0]) cylinder(d = 6.3, h = 7); translate([1.6, 2, 2]) cube([2.5, 22, 13]);
+}
 module wiring() {                 // the room kept for the wires: over the arm's motor, down between the two motors, and to the counterweight sensor
-  translate([-8, 62, 15.9]) cube([15.4, 11, 3.6]); translate([7.3, 62, 15.9]) cube([5, 11, 2.2]); translate([12, 62, 2]) cube([4.2, 11, 17.5]);      // lower under the Pico's bar
+  translate([-8, 59, 15.9]) cube([15.4, 14, 5.6]); translate([7.3, 59, 15.9]) cube([5, 14, 4.2]); translate([12, 62, 2]) cube([4.2, 11, 19.5]);      // lower under the Pico's bar
   for (p = [[[13, 62], [22, 48]], [[22, 48], [eye.x, 28.3]]]) hull() for (q = p) translate([q.x, q.y, 2]) cylinder(d = 3.5, h = 1.2);
 }
-module cable() {                  // the USB cable's last piece, soldered to the Pico, and the socket it ends in under the plinth
-  translate([-12, 77, 1.4]) cube([3, back - 76, 1.5]); translate([-12, back, -33]) cube([3, 1.5, 35.9]); translate([-12, 84, -33]) cube([3, back - 82.5, 1.5]);
-  translate([-16.5, 66, -35.5]) cube([12, 18, 5.4]);
+cable_x = -8;                     // chosen: between the drivers and the lid's hinge holder
+module cable() translate([cable_x, 0, 0]) {      // the USB cable's last piece, soldered to the Pico, and the socket it ends in under the plinth
+  translate([0, 77, 1.4]) cube([3, back - 76, 1.5]); translate([0, back, -33]) cube([3, 1.5, 35.9]); translate([0, 84, -33]) cube([3, back - 82.5, 1.5]);
+  translate([-4.5, 66, -35.5]) cube([12, 18, 5.4]);
 }
-module platter_wires() for (i = [0:3]) translate([0, 1.2 * i, 0]) { hull() for (p = [[block.x, 70.2], [-140, 70.2]]) translate([p.x, p.y, 1.8]) sphere(d = 1, $fn = 12); hull() for (p = [[-140, 70.2], [-158, 36.8]]) translate([p.x, p.y, 1.8]) sphere(d = 1, $fn = 12); }
+module platter_wires() for (i = [0:3]) translate([0, 1.2 * i, 0]) { hull() for (p = [[cable_x - 2, 70.2], [-140, 70.2]]) translate([p.x, p.y, .6]) sphere(d = 1, $fn = 12); hull() for (p = [[-140, 70.2], [-158, 36.8]]) translate([p.x, p.y, .6]) sphere(d = 1, $fn = 12); }
 module hinge() translate([right - 71, back, -14]) cube([70, 5, 14]);                          // the lid's holder (photo)
-module lid() {                                      // closed; its screws' places are read off a photo, how far they stand out is assumed
+module lid() {                                      // closed; its screws' places are read off a photo; they stand out 1 mm (the owner, 2027-01-02)
   difference() { translate([right - 447, back - 360, .1]) cube([447, 360, lid_h]); translate([right - 447 + lid_side, back - 360 + lid_side, -1]) cube([447 - 2 * lid_side, 360 - lid_side - lid_back, lid_h - 2.5]); }
-  for (x = [25.7, 49.8]) translate([right - x, back - lid_back + .1, 7.8]) rotate([90, 0, 0]) cylinder(d = 6, h = 2.6);
+  for (x = [25.7, 49.8]) translate([right - x, back - lid_back + .1, 7.8]) rotate([90, 0, 0]) cylinder(d = 6, h = 1.1);
 }
 module platter_cradle() translate([-171.5, 38.6, 0]) difference() { linear_extrude(3.5) at_edge(3) square([30, 22], center = true); translate([0, 0, 1]) linear_extrude(5) square([25.8, 18.2], center = true); }
 module platter_sensor() translate([-171.5, 38.6, 1]) { translate([-12.9, -9.1, 0]) cube([25.8, 18.2, 1.6]); translate([-2, -2.5, 1.6]) cube([4, 5, 2.4]); }
