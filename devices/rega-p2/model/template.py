@@ -77,7 +77,7 @@ def main(folder):
     pins = outlines(folder, "pins_flat", f"projection() {part['sleeves']}")
     sx, sy = SHELL_AT
     fx, fy = FORK_AT
-    page = [text(15, 280, "Rega P2: molde de papel em tamanho real, versão 4", 16, True),
+    page = [text(15, 280, "Rega P2: molde de papel em tamanho real, versão 5", 16, True),
             text(15, 273, "Imprima em A4, em 100 % (\"tamanho real\"), sem \"ajustar à página\". Meça a régua lá embaixo antes de recortar.", 9.5),
             text(15, 267.5, "Linha grossa: recortar. Linha fina: contorno das peças. Tracejada: onde o arco fica parado.", 9.5)]
     page += [line(p, SHELL_AT, 0.2, "", True, 0.45) for p in shell + block]
@@ -86,7 +86,7 @@ def main(folder):
     page += [line(p, FORK_AT, 0.5) for p in fork] + [line(p, FORK_AT, 0.25) for p in pins]
     page += [text(sx - 53, sy + 79, "1. CAIXA", 11, True), text(sx - 2, sy + back - SHORT + 1.5, f"daqui até a borda de trás da madeira: {SHORT} mm no desenho", 8),
              text(sx + right - SHORT + 2, sy + 45, "daqui até a borda direita", 8), text(sx + right - SHORT + 2, sy + 41.5, f"da madeira: {SHORT} mm no desenho", 8),
-             text(sx + 2, sy + 71, "caixa dos motores: 19 mm de altura", 8), text(sx - 53, sy + 58, "parte baixa: 8 mm", 8),
+             text(sx + 2, sy + 71, f"caixa dos motores: {size('high'):g} mm de altura".replace(".", ","), 8), text(sx - 53, sy + 58, "parte baixa: 8 mm", 8),
              text(fx - 53, fy + 47, "2. ARCO", 11, True), text(fx + 54, fy + 36, "As duas bolinhas são os pinos,", 8),
              text(fx + 54, fy + 32.5, f"até {linkage.FORK['a']['top']} mm da madeira (esquerda)", 8), text(fx + 54, fy + 29, f"e {linkage.FORK['b']['top']} mm (direita).", 8)]
     steps = ["Toca-discos desligado, prato parado, braço preso no descanso e protetor na agulha.",

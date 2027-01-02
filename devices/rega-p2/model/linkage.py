@@ -60,12 +60,12 @@ def turns():
 
 
 def pull(end_y):
-    """The wire: the crank's pin, two bends low beside the arm's base, and the slot's front end, which stands at end_y."""
+    """The wire: the crank's pin, its bends low beside the arm's base and round the sensor there, and the slot's front end, which stands at end_y."""
     p = LINK["pull"]
     side = end_y + p["reach_y"] - LINK["crank"]["y"]
     drop = math.sqrt(p["crank_r"] ** 2 - side**2)  # fails if the crank does not reach
     pin = p["crank_x"], LINK["crank"]["y"] + side, LINK["crank"]["z"] - drop
-    low = [(p["low_x"], end_y + p[k], p["low_z"]) for k in ("knee_back", "turn_back")]
+    low = [(x, end_y + back, p["low_z"]) for x, back in p["low"]]
     return pin, *low, (p["end_x"], end_y, p["end_z"])
 
 

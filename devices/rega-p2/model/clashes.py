@@ -17,7 +17,7 @@ MOVING_ARM = ["arm", "weight", "stub"]
 FORK = ["fork", "sleeves"]
 SHELL = ["shell", "floor", "guides", "keeper"]
 # The pinion is not checked against the fork: they mesh, and the teeth are drawn for show.
-INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"]]
+INSIDE = [["carry_stepper", "pinion"], ["lift_stepper"], ["lift_crank"], ["home_switches"], ["sensor"], ["pico"], ["pico_bar"], ["drivers"], ["wiring"], ["cable"], ["platter_wires"]]
 FIXED = SHELL + ["base", "cue_top", "cue_bar", "plinth", "hinge", "sensor", "carry_stepper", "home_switches", "lift_stepper"]
 LIFTED_MOST = 6  # measured: the counterweight's underside goes from 23 down to 17 mm, the arm lifted by hand (docs/plan.md, "Sizes")
 JOBS = 4  # chosen: leaves the computer usable
@@ -124,11 +124,11 @@ def rod(p, q, r=0.5):
 def wire(y):
     """The pull with its slot's front end at y."""
     p = linkage.LINK["pull"]
-    pin, knee, turn, (x, front, z) = linkage.pull(y)
+    *bends, (x, front, z) = linkage.pull(y)
     h, back = p["slot_half"] + .5, front + p["slot"] + .5
     c = [(x, front - .5, z - h), (x, front - .5, z + h), (x, back, z + h), (x, back, z - h)]
-    path = [pin, knee, turn, (x, back, z)]
-    return "".join(rod(c[i], c[(i + 1) % 4]) for i in range(4)) + "".join(rod(*path[i:i + 2]) for i in range(3))
+    path = [*bends, (x, back, z)]
+    return "".join(rod(c[i], c[(i + 1) % 4]) for i in range(4)) + "".join(rod(*path[i:i + 2]) for i in range(len(path) - 1))
 
 
 def lever(folder, names, down):
@@ -178,6 +178,7 @@ def main(folder):
     jobs += [(f"the closed lid and the add-ons, {LID_ROOM} mm {to}", turned(folder, ["lid"]), moved(ours, *way)) for to, way in (("to the right", (LID_ROOM, 0)), ("back", (0, LID_ROOM)))]
     jobs.append(("the shell and the keeper", turned(folder, ["shell"]), turned(folder, ["keeper"])))
     jobs.append(("the shell and the arm's base", turned(folder, SHELL), turned(folder, ["base", "cue_top", "hinge"])))
+    jobs.append(("the cables and the turntable", turned(folder, ["cable", "platter_wires"]), turned(folder, ["plinth", "hinge", "feet", "glass", "spindle"])))
     for i, group in enumerate(INSIDE):
         jobs.append((f"the shell and {group[0]}", turned(folder, SHELL), turned(folder, group)))
         jobs += [(f"{group[0]} and {other[0]}", turned(folder, group), turned(folder, other)) for other in INSIDE[i + 1:]]

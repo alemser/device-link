@@ -19,6 +19,12 @@ What the owner wants:
 
 How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 
+## Readings
+
+`captures/` has the sensors' raw readings on the turntable. The counterweight's are one number a line, four a second
+(`bench/proximity.py`); the platter's are `ms proximity white-light` (`bench/platter_record.py`). The number in a
+counterweight file's name is how far the board stood from the back edge, mm. What they show: `docs/plan.md`, "Steps".
+
 ## The model
 
 `model/` holds the drawing of what would be added, with the turntable as a stand-in. Most sizes were measured on
@@ -28,7 +34,7 @@ How, what limits it, the parts and what is open: [`docs/plan.md`](docs/plan.md).
 |---|---|
 | `linkage.json` | The sizes of the mechanism that carries the arm |
 | `linkage.py` | Its motion, and a check that it arrives and stays clear |
-| `rega.scad` | The solids (OpenSCAD) |
+| `rega.scad` | The solids (OpenSCAD), with the Pico, the drivers and the wires in the block |
 | `export.py` | Makes `model.json`, which the page draws |
 | `page.html` | The owner's 3D page, in Portuguese; published with `model.json` beside it |
 | `clashes.py` | Looks for solids that run into each other through the cycle or the closed lid, gaps that are too small, how far the fork sinks, and whether it tips when a pin pushes; run after `export.py` |

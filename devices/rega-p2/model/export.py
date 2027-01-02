@@ -27,7 +27,7 @@ def names():
 
 def stl(name, folder):
     f, p, crank, w, lever = linkage.FORK, *(linkage.LINK[k] for k in ("pull", "crank", "weight", "lever"))
-    values = {"part": f'"{name}"', "crank_y": crank["y"], "crank_z": crank["z"], "crank_r": p["crank_r"], "pull_x": p["low_x"],
+    values = {"part": f'"{name}"', "crank_y": crank["y"], "crank_z": crank["z"], "crank_r": p["crank_r"], "pull_x": p["low"][1][0], "crank_pin_x": p["crank_x"],
               "pin_r": f["pin_r"], "sleeve_d": f["sleeve_d"], "rim_r": f["rim_r"], "guide_r": linkage.LINK["guide_r"], "teeth": f["teeth"], "pinion_teeth": f["pinion_teeth"],
               "fork_deg": [f["from_deg"], f["to_deg"], f["tip_deg"]], "post_deg": f["post_deg"], "pad_r": f["pad_r"], "pads_deg": f["pads_deg"],
               "rest_gap": f["rest_gap"], "plate_z": f["z"], "plate_r": [f["inner_r"], f["outer_r"]], "tip_r": f["tip_r"], "ear_r": f["ear_r"],

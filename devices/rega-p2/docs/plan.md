@@ -20,8 +20,18 @@ measured so far is marked so in "Sizes".
 
 ## Wi-Fi and the phono signal
 
-Several Wi-Fi devices already work near this turntable with no interference heard (the owner, 2026-12-29), so there is
-no noise test. The Pico goes behind the turntable, not on the plinth, within its left quarter (the owner, 2026-12-29).
+Several Wi-Fi devices already work near this turntable with no interference heard (the owner, 2026-12-29). The Pico now
+goes on the plinth, in the block behind the arm (the owner, 2027-01-02), so it was tried there first.
+
+**2027-01-02, the owner listening on headphones**, phono input at −15 dB, no music, the cartridge on, the bench Pico at
+the block's place: five times 20 s of sending to a phone at the strongest setting, 31 dBm, with 10 s of quiet between.
+**The Wi-Fi was not heard**: no ticks, and nothing changed with the sending. An earlier run the same day does not count, because
+the owner was not listening closely.
+
+- There is a constant hum, there before the test. It grows a little with the Pico near, **even switched off**; why is not
+  known. At the owner's normal volume nothing is heard.
+- **Not known**: the same with the Pico inside the block, the motors and sensors wired to it and its own supply; that
+  day it ran from a computer.
 
 ## Sizes
 
@@ -86,8 +96,8 @@ what is added must be **delicate and discreet**. A second one, with threads and 
 which the owner chose on 2026-12-30. It is drawn on the measured sizes and calculated; nothing is printed, and none of it
 has been tried on the turntable.
 
-**A low black arc behind the arm, and a block for the motors across the back**: 8 mm high under the counterweight, 19 mm
-at the back, 75 × 27 mm there. What moves:
+**A low black arc behind the arm, and a block for the motors across the back**: 8 mm high under the counterweight, 25.5 mm
+at the back, 75 × 27 mm there. What is in it: "The block and its wires". What moves:
 
 | Part | Does |
 |---|---|
@@ -105,7 +115,8 @@ at the back, 75 × 27 mm there. What moves:
   wall inside the arc, about 1 g, its two pegs pushed into holes in the shell, its two lips 0.2 mm over the fork's inner edge.
   **To take the fork off**, pull the keeper up, then lift the fork's front and slide it forward; the shell is
   held with removable tape.
-- The pull lies in two small saddles, so that it neither drops onto the arm's base nor rolls.
+- The pull lies in two small saddles, so that it neither drops onto the arm's base nor rolls. It goes round the
+  counterweight sensor's window, 5 mm from it.
 - A stepper does not know where it is when it wakes: a small switch at the fork, and one at the lever's crank, tell it.
 - Each pin is a 1.5 mm steel wire, held by 7 mm of plastic, with a silicone sleeve where it touches. Pin A is straight and stands
   38 mm up. Pin B is bent once: its foot stands outside the cue lever's tip, and its end comes in over it, 41 mm up.
@@ -115,7 +126,7 @@ at the back, 75 × 27 mm there. What moves:
   the lever to its catch, and the motor is switched off: the catch holds the arm. Pushed past its parked place, the
   slot's other end knocks the lever about 2 mm off the catch, and the arm goes down on its own damping. Parked, the
   lever is free by hand.
-- A thin flat cable leaves over the back edge; the closed lid rests on it (the owner, 2026-12-29). It goes
+- The USB cable leaves over the back edge; the closed lid rests on it, as the owner found it can on thin wires (2026-12-29). It goes
   down just left of the lid's hinge holder.
 
 Calculated by `model/linkage.py`, on the sizes above:
@@ -131,7 +142,7 @@ Calculated by `model/linkage.py`, on the sizes above:
 
 `model/clashes.py` finds no two solids running into each other through the cycle (the pinion and the fork's teeth, which mesh, are left out), nor with the cue lever 2 mm off its
 measured place, any way, or the fork 0.5 mm lower than drawn. Settled on its supports, pushing nothing, the fork comes down 0.05 mm at
-most. The closed lid clears everything by 4 mm. Close by design: the fork passes 0.9 mm over the pull; with the arm
+most. The closed lid clears everything but the USB cable by 4 mm. Close by design: the fork passes 0.9 mm over the pull; with the arm
 at 48°, 0.8 mm from the pull's slot and 2.2 from the clip; and, bringing the arm home, pin A passes 2.5 mm from the cue's bar. The angle of the arm on its rest is known within about 1.5°, and the parked
 pin B stays clear of the
 counterweight with it up to 4° out.
@@ -159,7 +170,7 @@ friction, 0.15 to 0.3 under its 7 g, takes 0.4 to 0.9 mN·m more. The table is `
 The motor gives some 20 mN·m at the pinion: **without the slipping pinion it could push with about 5 N**. To stop at 0.15 N
 (chosen) the pinion must slip at about 0.55 mN·m, very little: 6.2 mN·m at the fork. So there is room for a friction of
 0.5, and little left for pin A at 0.8: the friction of the real bar decides. Whether the pinion slips that lightly, and
-always alike, is the design's main doubt: tried first, on the bench. The arm's sensor can also stop the motor when
+always alike, is the design's main doubt: tried first, on the bench. The counterweight sensor can also stop the motor when
 the arm does not follow.
 
 The cue lever has a stepper of the same kind, on a crank of 8 mm. On 5 V each winding takes 0.16 A of the 0.4 A it
@@ -178,7 +189,7 @@ Adafruit's TMC2209 board (6121) has 0.05 Ω, made for larger motors, and starts 
 The errors of the gears, the slip, the pivots and the landing will be larger, and are **not known**. The pin always
 arrives from the same side, which takes up part of the gears' play. An
 LP's lead-in is a few millimetres wide, and missing it outwards drops the stylus off the record: the landing is tried
-many times with the stylus guard on, and the arm's sensor confirms the place before the arm goes down.
+many times with the stylus guard on, and the counterweight sensor confirms the place before the arm goes down.
 
 **Changing tracks** is the same movement: lift, pin A inwards or pin B outwards, back to the middle, lower. It
 comes in three stages, and only the first is counted on: play and return; land near a track, some seconds to tens of
@@ -189,6 +200,38 @@ The cycle: the plug starts the motor; the arm is lifted; pin A carries it and th
 lowered. At the end of the side the arm is lifted, pin B brings it home and the fork goes back, the arm is lowered onto its
 rest, and the plug stops the motor. Anything unexpected stops it with the arm up.
 
+## The block and its wires
+
+The Pico goes inside the block behind the arm, flat under its top and against its back wall, on small bars, with room
+for the wires (the owner, 2027-01-02). Drawn and checked by `model/clashes.py`; nothing of it is printed.
+
+- **The Pico** lies with its USB end on two ledges of the block and the other on a bar that clicks in: the block is too
+  short to slide it over two fixed bars. 3 mm are free under it. Its antenna is over the gap between the two motors.
+- **Only two cables leave the block**:
+
+| Cable | Way |
+|---|---|
+| The platter sensor's four wires | In by the block's left side at the wood, along the plinth's back, under the platter: about 13 cm along the back |
+| The USB cable, which brings the power for everything | Out by the back at the wood, near the left corner, over the edge and down to a **female socket under the plinth**. The cable from the wall plugs in there (the owner's idea) |
+
+- **Inside, the USB cable's two wires are soldered to the Pico**: 5 V to VBUS, hole 40, and GND, hole 38. Its own socket is 0.9 mm
+  from the wall, so no plug fits; an angled one would make the block about 10 mm longer (estimated). Updates go by Wi-Fi. The Pico's own
+  socket is used only with the block off and the cable under the plinth unplugged.
+- A socket of the USB-C kind needs its two 5.1 kΩ resistors, or a charger with a USB-C outlet gives it nothing.
+- The other wires, eight of the motors and four of the counterweight sensor, stay inside: over the arm's motor, and down
+  between the two motors. Which hole of the Pico each one takes is not decided.
+
+**The size depends on the drivers, and the owner has not chosen the boards.** The smaller block is the one drawn, because the owner
+prefers it small:
+
+| | Block, mm | To buy, without delivery | |
+|---|---|---|---|
+| Two small STSPIN220 boards (Pololu 2876, 15.2 × 20.3 mm), one flat beside the Pico and one standing | **75 × 27 × 25.5** | Two, about €13 each | The same chip, not tried. Soldered. EN works the other way round, MS1 and MS2 must be wired, and the lowest current is higher: the program and the wiring change |
+| The Adafruit 6353 already here and one more (26.7 × 24.1 mm, about 10 thick), standing side by side at the left | About 93 × 30 × 27.5 | One, about €6 | Tried. The motors' wires go under screws. Its back wall comes within 1 mm of the lid's hinge screws, whose size is assumed: to be measured first |
+
+Squeezed further, the small one came to 72 mm with a board under the antenna: not worth it. No board is bought before the
+lever's test passes, which needs only the one here.
+
 ## The sensors
 
 A **VCNL4040** module twice (Adafruit 4161): infrared light and how much comes back, 0 to 200 mm (maker). It has no
@@ -197,7 +240,7 @@ scale in millimetres, so it is calibrated in place. Both have the same address: 
 | Sensor | Where | Tells |
 |---|---|---|
 | Platter | On the plinth under the platter, at the back, centred, near the rim (the owner, 2026-12-29); looks up at a small removable mark | One pulse a turn: turning or not, 33 or 45 |
-| Arm | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window | The counterweight comes over it as the side plays; the fork, parked, is not in its way. Measured: "The counterweight sensor's first test" |
+| Counterweight | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window: its board **64.0 mm from the plinth's back edge and 29 mm from the right one** (the owner's caliper, 2027-01-02) | The counterweight comes over it as the side plays; the fork, parked, is not in its way. Measured: "The counterweight sensor's first test" |
 
 The arm's reading gives its place to about a millimetre at the stylus (estimated below). Whether it repeats from one day
 to another is **not known**. Which track is playing is a fair aim, the second is not: on the SL-3 one rate for the whole
@@ -235,7 +278,7 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
 | Geared stepper, DFRobot FIT0503 (100:1) | 2 | Bought, €5.40 each; one turned on the bench on 2026-12-31 | Steps 1 and 5 |
-| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"); the second still to be bought | Step 1 needs one, step 5 both |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"). For step 5, one more or two of a smaller board: "The block and its wires" | Step 1 needs one, step 5 two |
 | SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
 | Two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
@@ -243,15 +286,16 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Black steel wire, 1.5 mm, for the fork's two pins | 1 | To be bought by the owner: [Diall at B&Q](https://www.diy.ie/departments/diall-steel-piano-wire-1-3mm-x-5-5m/1521262_BQ.prd), €4.35. Its page says both 1.5 and 1.3 mm; 1.3 would do (calculated), with the drawing's holes changed to it | Step 5 |
 | Silicone sleeve for the pins: 3 mm outside, 1 mm inside; or the cover of a black 16 AWG silicone wire | 10 cm | To be bought by the owner | Step 5 |
 | Silicone tube for the pinion, on a round hub about 4 mm across: thin, some 0.5 mm of wall | 5 cm | To be chosen; the pins' sleeve is too narrow for it | Step 1 |
-| Thin flat cable | | Not priced | Step 5 |
-| Printed parts: the piece behind the arm, its fork and keeper, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
+| Thin two-wire cable, black, and a female USB socket for its end under the plinth | 1 | To be chosen | Step 5 |
+| Thin four-wire cable, black, for the platter's sensor | About 30 cm | To be chosen | Step 5 |
+| Printed parts: the piece behind the arm, with the Pico's bar, its fork and keeper, the platter sensor's cradle | | Not ready to print | Step 5 |
 
 ## Steps
 
 1. **On the bench, before the whole is printed**: a stepper turning slowly; one pulling the cue lever to its catch with a
    wire, held by hand, the arm on its rest; and the pinion on silicone, to see at what force it slips.
 2. **The platter's sensor**, held with tape. Does it count every turn at 33 and 45?
-3. **The arm's sensor**, held with tape. The same place gives the same reading, there and back, by day and by lamp?
+3. **The counterweight sensor**, held with tape. The same place gives the same reading, there and back, by day and by lamp?
    Then a whole side recorded against the music, as on the SL-3.
 4. The bridge's program for watching, and **the plug**.
 5. **The arm**: the parts printed and tried by hand, then the lift alone, then the carrying, then the change of track, the
@@ -317,7 +361,7 @@ catch. Why is not known: the wire gives, the hand gives, and pulled near its tip
 peg. `model/trial.py` writes their STL files and looks for clashes. `bench.move()` turns the motor a little at a time; from
 parked to the catch is 96° of the crank (calculated).
 
-**First round, 2027-01-02**, the stand taped 12.0 mm from the right edge, the lid off, the cartridge off and the arm
+**First round, 2027-01-02**, the stand taped 12.0 mm from the right edge, the lid off and the arm
 clipped on its rest: **the motor lifted the lever part of the way**, at 150 steps a second. The catch was not reached.
 What was wrong was in the parts:
 
@@ -334,8 +378,8 @@ side included.
 
 ### The counterweight sensor's first test
 
-`bench/proximity.py` reads it. On the turntable, 2027-01-02: the board taped on the plinth, chip up, a record on and the
-platter still, the cartridge off, the arm held by hand a little above the record. Distances are to the board, by caliper.
+`bench/proximity.py` reads it; the readings are in `captures/`. On the turntable, 2027-01-02: the board taped on the plinth, chip up, a record on and the
+platter still, the cartridge on, the arm held by hand a little above the record. Distances are to the board, by caliper.
 
 | Board from the back edge, 29 mm from the right one | Record's edge | Middle | End of the side | Going slowly from the end to the edge |
 |---|---|---|---|---|
@@ -345,17 +389,19 @@ platter still, the cartridge off, the arm held by hand a little above the record
 On its rest the arm read 3 to 5 with the board at 57.0, before and after a journey to the centre and back. Held still, a reading moves by 1
 or 2. At 64.0 that is about one count a millimetre at the stylus (estimated from the 85 counts across the side).
 
-**Not known**: whether it repeats at 64.0, and another day; what it reads with the cartridge on and the stylus in the
+**Not known**: whether it repeats at 64.0, and another day; what it reads with the stylus in the
 groove; what it reads on the rest at 64.0; whether the rod beside it changes the reading.
 
 ### The platter sensor's first test
 
-On the turntable, 2027-01-01, the board on the plinth under the glass, 33 rpm:
+On the turntable, 2027-01-01, the board on the plinth under the glass, 33 rpm, recorded by `bench/platter_record.py`; the
+three runs of 100 s are in `captures/`:
 
 - **The speed needs no mark and no hole**: the felt mat's own unevenness repeats once a turn. It was right in all 95
   stretches of 4 s, with and without a record. Not with the bare glass. 45 was not tried.
+- **The mat missing** is plain: 619 to 626 with the bare glass, and the white light some 200 instead of 13 to 17.
 - **Whether a record is there** shows in the mean of a whole turn: 1283 to 1308 without one, 1309 to 1324 with one, black or
-  clear, in 128 turns. The limit was chosen after seeing the readings, and the gap is small: a blind test on another day is
+  clear, in 128 turns. The limit, 1308, was chosen after seeing the readings, and the gap is small: a blind test with it, on another day, is
   still to be done. The mat is not to be cut (the owner).
 
 ## Open
@@ -366,6 +412,8 @@ On the turntable, 2027-01-01, the board on the plinth under the glass, 33 rpm:
 | Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, with the second round of printed parts |
 | Does the counterweight sensor read the same another day, and with the stylus in the groove? | Step 3 |
 | Does the platter's sensor tell a record from none, blind and another day? | Step 2 |
+| Which driver boards, so which block? | The owner chooses, after the lever's test |
+| How far do the heads of the lid's hinge screws stand out? | Measured by the owner, only if the longer block is chosen |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Does the pinion slip lightly, and always at the same force? | Step 1, on the bench |
 | Does the lifted arm leave its rest sideways, and come back, without touching the open clip? | By hand, the stylus guard on |
