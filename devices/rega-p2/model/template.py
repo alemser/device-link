@@ -9,12 +9,15 @@ import sys
 from pathlib import Path
 
 import export
+import linkage
 
 OUT = Path(__file__).parent / "template.pdf"
 PT = 72 / 25.4  # points in a millimetre
 PAGE = 210, 297
 SHELL_AT, FORK_AT = (78, 152), (78, 84)  # chosen: where the arm's pivot falls on the page, mm from its bottom left
 LEFT, FRONT = -56, -2  # chosen: the first piece's paper, just past the shell; mm from the pivot
+CUT = 1  # chosen: the paper is cut this near the arm's base, about how well its outline is known, so that it centres itself
+SHORT = 5  # chosen: the paper ends this much before the plinth's edges, so that what is left of the wood tells where the arm stands
 
 
 def size(name):
@@ -66,31 +69,31 @@ def main(folder):
     folder.mkdir(parents=True, exist_ok=True)
     part = {n: f'import("{export.stl(n, folder)}");' for n in ("shell", "fork", "sleeves", "base")}
     right, back = size("right"), size("back")
-    foot = f"offset({size('gap')}) projection(cut = true) translate([0, 0, -1]) {part['base']}"
-    paper = outlines(folder, "paper", f"difference() {{ translate([{LEFT}, {FRONT}]) square([{right - LEFT}, {back - FRONT}]); {foot} }}")
+    foot = f"offset({CUT}) projection(cut = true) translate([0, 0, -1]) {part['base']}"
+    paper = outlines(folder, "paper", f"difference() {{ translate([{LEFT}, {FRONT}]) square([{right - SHORT - LEFT}, {back - SHORT - FRONT}]); {foot} }}")
     shell = outlines(folder, "shell_flat", f"projection() {part['shell']}")
     block = outlines(folder, "block_flat", f"hull() projection(cut = true) translate([0, 0, -14]) difference() {{ {part['shell']} translate([-100, -100, 0]) cube([200, 100, 40]); }}")
     fork = outlines(folder, "fork_flat", f"projection() {part['fork']}")
     pins = outlines(folder, "pins_flat", f"projection() {part['sleeves']}")
     sx, sy = SHELL_AT
     fx, fy = FORK_AT
-    page = [text(15, 280, "Rega P2: molde de papel em tamanho real", 16, True),
+    page = [text(15, 280, "Rega P2: molde de papel em tamanho real, versão 4", 16, True),
             text(15, 273, "Imprima em A4, em 100 % (\"tamanho real\"), sem \"ajustar à página\". Meça a régua lá embaixo antes de recortar.", 9.5),
             text(15, 267.5, "Linha grossa: recortar. Linha fina: contorno das peças. Tracejada: onde o arco fica parado.", 9.5)]
     page += [line(p, SHELL_AT, 0.2, "", True, 0.45) for p in shell + block]
     page += [line(p, SHELL_AT, 0.2, "4 3", True, 0.45) for p in fork]
     page += [line(p, SHELL_AT, 0.5) for p in paper]
     page += [line(p, FORK_AT, 0.5) for p in fork] + [line(p, FORK_AT, 0.25) for p in pins]
-    page += [text(sx - 53, sy + 86, "1. CAIXA", 11, True), text(sx - 2, sy + 87, "borda de trás da madeira", 8),
-             text(sx + right + 2, sy + 45, "borda direita", 8), text(sx + right + 2, sy + 41.5, "da madeira", 8),
-             text(sx + 7, sy + 71, "caixa dos motores: 19 mm de altura", 8), text(sx - 53, sy + 58, "parte baixa: 8 mm", 8),
-             text(fx - 53, fy + 47, "2. ARCO", 11, True), text(fx + 54, fy + 36, "As duas bolinhas são os pinos:", 8),
-             text(fx + 54, fy + 32.5, "sobem até 34 mm (esquerda)", 8), text(fx + 54, fy + 29, "e 30 mm (direita) da madeira.", 8)]
+    page += [text(sx - 53, sy + 79, "1. CAIXA", 11, True), text(sx - 2, sy + back - SHORT + 1.5, f"daqui até a borda de trás da madeira: {SHORT} mm no desenho", 8),
+             text(sx + right - SHORT + 2, sy + 45, "daqui até a borda direita", 8), text(sx + right - SHORT + 2, sy + 41.5, f"da madeira: {SHORT} mm no desenho", 8),
+             text(sx + 2, sy + 71, "caixa dos motores: 19 mm de altura", 8), text(sx - 53, sy + 58, "parte baixa: 8 mm", 8),
+             text(fx - 53, fy + 47, "2. ARCO", 11, True), text(fx + 54, fy + 36, "As duas bolinhas são os pinos,", 8),
+             text(fx + 54, fy + 32.5, f"até {linkage.FORK['a']['top']} mm da madeira (esquerda)", 8), text(fx + 54, fy + 29, f"e {linkage.FORK['b']['top']} mm (direita).", 8)]
     steps = ["Toca-discos desligado, prato parado, braço preso no descanso e protetor na agulha.",
              "Peça 1: entre com ela por trás, por baixo do contrapeso, até o recorte abraçar a base do braço.",
-             "Alinhe o canto do papel com o canto de trás, à direita, da madeira. O papel não deve subir na base.",
-             "Peça 2: coloque por cima, em cima da linha tracejada. Na peça real, o arco fica 12 mm acima da madeira.",
-             "Não force nada. Se o papel encostar em alguma coisa, tire uma foto de cima, sem mexer."]
+             f"Centre o recorte na base do braço: a mesma folga dos dois lados e atrás, só {CUT} mm. Não use o canto da madeira.",
+             "Deixe o papel paralelo à madeira. Meça do papel até a borda direita e até a de trás: deve dar uns 5 mm em cada uma.",
+             "Peça 2: em cima da linha tracejada (a real fica 12 mm acima da madeira). Não force nada. Tire uma foto de cima."]
     page += [text(15, 68 - 5.2 * i, f"{i + 1}.  {s}", 9.5) for i, s in enumerate(steps)]
     page += [line([(15, 28), (115, 28)], close=False, width=0.3)]
     page += [line([(15 + 10 * i, 28), (15 + 10 * i, 32 if i % 5 else 34)], close=False, width=0.3) for i in range(11)]

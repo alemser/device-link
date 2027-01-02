@@ -31,30 +31,38 @@ no noise test. The Pico goes behind the turntable, not on the plinth, within its
 | Arm: pivot to spindle, effective length | 222 mm, 236.5 mm | Maker (Rega, RB220) |
 | Arm's angle from its rest: lead-in, end of the music, end groove | 28°, 50°, 52 to 54° | Calculated, 146, 60 and 53 to 48 mm of radius; the rest's own angle agrees with the distance below within about 1.5° |
 | Pivot from the plinth's right edge | **67.6 mm** | Measured by the owner, 2026-12-30, taking the pivot's centre by eye; their photo gives the same within 1 mm |
-| Pivot from the plinth's back edge | **91.6 mm** | Measured by the owner, 2026-12-30, taking the pivot's centre by eye; their photo gives the same within 1 mm |
-| Stylus to the spindle's centre, the arm on its rest | About **245 mm**, within about 5: some 200 mm along the front edge and 141 mm across. The drawing has 246.5 | The owner's tape and caliper laid square, 2026-12-30, read off their photos; the stylus itself is hidden under the headshell |
-| Counterweight's right corner from the plinth's right edge, the stylus about at the end groove | **21.8 mm**; the drawing gives 21.6 to 21.2 for 52 to 54°. In the photos the arm stands at about 53°, within 2 | Measured by the owner, 2026-12-30, the arm placed by eye. The distance changes little with the angle, so it confirms the counterweight's place more than the angle |
+| Pivot from the plinth's back edge | **90.3 mm**, within about 1.5 | Derived: the base's back lobe ends 62.3 mm from the edge (measured, below) and 28 mm from the pillar's centre (its outline, below). The owner's own reading, taking the centre by eye, was 91.6 |
+| Stylus to the spindle's centre, the arm on its rest | About **245 mm**, within about 5: some 200 mm along the front edge and 141 mm across. The drawing has 247.5 | The owner's tape and caliper laid square, 2026-12-30, read off their photos; the stylus itself is hidden under the headshell |
+| Counterweight's right corner from the plinth's right edge, the stylus about at the end groove | **21.8 mm**; the drawing gives 24.4 to 24.1 for 52 to 54°, **about 2.4 mm more, not explained**. In the photos the arm stands at about 53°, within 2 | Measured by the owner, 2026-12-30, the arm placed by eye. The angle does not explain it: the distance changes little with it. With the counterweight 3.2 mm further back `clashes.py` still finds nothing (2026-12-30) |
+| Counterweight's right side from the plinth's right edge, the arm on its rest | **48.8 and 48.9 mm**; the drawing gives 48.7. A first reading of 47 is withdrawn: the two after it agree | Measured by the owner, 2026-12-30; the 48.8 in their photo |
 | Counterweight | **37.7 mm** across, **18.5 mm** thick; matt black, its edges bevelled | Measured by the owner, 2026-12-30; steel, say retailers |
-| End of the threaded stub behind the counterweight | **40.9 mm** from the plinth's back edge, so 51 mm behind the pivot | Measured by the owner, 2026-12-30 |
-| Counterweight's place | Its back face about 48 mm from the plinth's back edge, within about 2 mm, so from about 25 to 44 mm behind the pivot | Read off the owner's photos of 2026-12-30 |
+| End of the threaded stub behind the counterweight | **41.1 mm** from the plinth's back edge (40.9 the first time), so 49 mm behind the pivot | Measured by the owner, twice, 2026-12-30 |
+| Counterweight's place | The stub stands **9.1 mm** out of its back face, which is so 50.2 mm from the plinth's back edge: from 21.6 to 40.1 mm behind the pivot, within about 1.5 | The 9.1 measured by the owner, 2026-12-30; the rest derived |
 | Counterweight's underside above the wood | **23 mm** with the arm on its rest, **17 mm** with the arm fully lifted by hand. The cue lever on its catch does not change it, by eye. With the stylus on a record, about 23 mm. A small black bump stands out of it, not measured | Measured by the owner, 2026-12-30; the figure on a record and the bump are read off their photos, where the same reading gives the lifted 17 mm as 17.2 |
 | Arm's base | Pillar **34.0 mm** across at its foot, on the wood, between the lobes. About 25 mm high | Across: measured by the owner, 2026-12-30; both of the caliper's tips seen touching in their photos. Height: read off their photo |
-| The base's three lobes, each with a screw | The back one ends **62.3 mm** from the plinth's back edge, so 29 mm behind the pivot, and its right side is **62.0 mm** from the right edge; it is about 10 mm wide, so it lies straight behind the pivot, within about 2 mm; the right one ends **38.6 mm** from the right edge, so 29 mm to the right of it, and begins **97.9 mm** from the back edge, so 6 mm ahead of the pivot | Measured by the owner, 2026-12-30; which points the 38.6 and the 62.0 mm go to, and the width, are read off their photos. |
+| The base's three lobes, each with a screw | The back one ends **62.3 mm** from the plinth's back edge and its right side is **62.0 mm** from the right edge; the right one ends **38.6 mm** from the right edge and begins **97.9 mm** from the back edge | Measured by the owner, 2026-12-30; which points the 38.6 and the 62.0 mm go to are read off their photos |
 | The lobes' height above the wood | About **9 mm** at the right one's outer edge, no more than about 11 towards the pillar; the drawing has 9 and 11 | Read off the owner's photos with a tape beside it, 2026-12-30, within about 1 mm |
 | The cue lever's slim part, where the clip goes | **2.6 mm** across | Measured by the owner, 2026-12-30 |
-| Cue lever, the grooved silver rod | Turns on a left-to-right axis 31 mm ahead of the pivot and 10 mm up; leans out and back | Photo; the axis's direction is inferred |
+| Cue lever, the grooved silver rod | Turns on a left-to-right axis 32 mm ahead of the pivot and 10 mm up; leans out and back | Photo; the axis's direction is inferred |
 | The cue lever's tip above the wood, on its catch | **35 mm**, its highest point | Measured by the owner, 2026-12-30, with the caliper and with a tape |
 | The cue lever's tip from the plinth's right edge, on its catch | **30 mm**, so 37 to 38 mm to the right of the pivot | Measured by the owner with a tape, 2026-12-30: 29 to 30; their photo gives 30 |
-| The cue lever's tip from the plinth's back edge, on its catch | **110.9 mm**, so 19 mm ahead of the pivot | Measured by the owner, 2026-12-30; their photo gives the same to the middle of the tip |
+| The cue lever's tip from the plinth's back edge, on its catch | **110.9 mm**, so 21 mm ahead of the pivot | Measured by the owner, 2026-12-30; their photo gives the same to the middle of the tip |
 | The cue lever's travel | About 115°: lying forward is down, up and back is lifted | Photos of 2026-12-29, `cue-lever-down` and `cue-lever-up` |
 | What it does at the top | It **catches and holds the arm up**. Short of the top it goes down by itself, slowly | The owner, on the turntable, 2026-12-29 |
 | Leaving the catch | Pushed from about 32° behind the vertical to about 16°, it goes on by itself: some 6 s to about 60° ahead of the vertical, where it stops. It lies flat only when pushed there | The owner's video, 2026-12-29, within a few degrees |
 | How hard it is to pull | "Some resistance, not much" by hand. More than 5 g: a stylus scale went past its range. About 15 g is a guess, **not measured** | The owner, 2026-12-29 |
 | The lid's hinge holder | Black, screwed to the plinth's back edge, over about its last 70 mm on the right | Read off the owner's photo of 2026-12-30 |
 | Slit under the closed lid | None; the lid comes off easily and can rest on thin wires without forcing anything | The owner, 2026-12-29 |
+| The lid's walls | **3.5 mm** at the side, **3.8 mm** at the back. They stand on the wood, flush with the plinth's edges outside, so the room inside ends that much before the edges | Measured by the owner, 2026-12-30; flush: the owner, by touch |
+| The screws of the lid's hinge | Two, about 26 and 50 mm from the lid's right side and 8 mm up. Their heads stand out inside the back wall; how far is not measured, 2.6 mm assumed | Read off the owner's photos of 2026-12-30 |
+| The base's outline on the wood | The pillar of 34 mm; three lobes 120° apart, one straight behind the pivot, 28 mm long and 10.4 wide, running into the pillar in curves of 13 mm | Fitted to 28 points of the owner's two close photos of the third paper template, 2026-12-30, flattened on its printed lines: 0.2 mm off on average, 0.8 at most. The two front lobes' ends are not in those photos: taken as equal to the back one, which leaves the right one 2.5 mm short of its measured 38.6 from the edge. With them 2.9 mm longer `clashes.py` finds nothing (2026-12-30) |
+| The third paper template, centred by the owner | About **5 mm** of wood left at the right and at the back. It touched the base on the left, where the pillar runs into the back lobe: the outline drawn then was up to about 1 mm too narrow there | Measured by the owner, 2026-12-30; their close photos |
+| The fourth paper template, cut 1 mm off the outline above | Wood shows all along the pillar's sides and the back lobe, the curves included, and the paper touches nowhere in view: from about 0.5 mm, at the right where the pillar runs into the back lobe, to about 1.5 | Read by eye off the owner's three close photos, 2026-12-30, against the 1 mm between the cut and the printed line |
 
 The counterweight's place changes with the cartridge and the tracking force, so the parts must allow for it (the owner,
-2026-12-30). About 2 mm is kept clear round all that moves (chosen, against errors of measuring).
+2026-12-30). About 2 mm is kept clear round what moves (chosen, against errors of measuring); where it is
+less, the figures below say so.
+**The shell is placed by the arm's base, never by the plinth's corner**: the pins must turn round the arm's own pivot.
 
 ## The motor: a smart plug
 
@@ -79,7 +87,7 @@ which the owner chose on 2026-12-30. It is drawn on the measured sizes and calcu
 has been tried on the turntable.
 
 **A low black arc behind the arm, and a block for the motors across the back**: 8 mm high under the counterweight, 19 mm
-at the back, 81 × 32 mm there. What moves:
+at the back, 75 × 27 mm there. What moves:
 
 | Part | Does |
 |---|---|
@@ -88,13 +96,19 @@ at the back, 81 × 32 mm there. What moves:
 
 - **One geared stepper turns the fork**, through a pinion under its rim. Parked in the middle, both pins are clear of the
   counterweight through the arm's whole travel, so by hand the turntable works as before.
-- **The pinion slips.** It is held on the motor's shaft by friction only, on a piece of silicone tube, so that something
-  holding the arm stops the fork. No threads and no springs.
-- The fork lies on two posts, whose tips run in a groove under it. Its weight, about 7 g, is ahead of them, so it would tip
-  forward: two tabs on the block hold its back rim down. **It comes off** by lifting its front and sliding it forward; the
-  shell is held with removable tape.
+- **The pinion slips**, so that something holding the arm stops the fork. No threads and no springs. The motor's shaft is
+  D-shaped (3 mm, 2.5 across the flat; maker), and silicone straight on it would slip unevenly: a round hub goes on the
+  shaft, the silicone on the hub, and the pinion, bored 5 mm for them, on the silicone. Their sizes come from the bench.
+- The fork lies level on two posts, whose tips run in a groove under it, and on six pads round the arc, wherever it turns.
+  On the left a narrow rail carries two of the pads, and shows beside the parked fork. Two tabs on the block, 0.2 mm over
+  its back rim, keep the pinion from lifting it, and a **keeper** keeps a pushing pin from tipping it: a thin printed
+  wall inside the arc, about 1 g, its two pegs pushed into holes in the shell, its two lips 0.2 mm over the fork's inner edge.
+  **To take the fork off**, pull the keeper up, then lift the fork's front and slide it forward; the shell is
+  held with removable tape.
+- The pull lies in two small saddles, so that it neither drops onto the arm's base nor rolls.
 - A stepper does not know where it is when it wakes: a small switch at the fork, and one at the lever's crank, tell it.
-- Each pin is a 1.5 mm steel wire with a silicone sleeve where it touches.
+- Each pin is a 1.5 mm steel wire, held by 7 mm of plastic, with a silicone sleeve where it touches. Pin A is straight and stands
+  38 mm up. Pin B is bent once: its foot stands outside the cue lever's tip, and its end comes in over it, 41 mm up.
 - **A second stepper works the cue lever**, through a small black clip on its slim part that comes off without a mark. The
   clip has a peg, because with the lever lying forward a wire on the lever itself would pull along it and not turn it.
   The wire ends in a slot as long as the peg's travel. Pulled, it takes
@@ -110,36 +124,54 @@ Calculated by `model/linkage.py`, on the sizes above:
 |---|---|
 | Where pin A can take the arm, and pin B | From the rest to 48°, for the last song; from 54°, past the end groove, to the rest |
 | The nearest a parked pin comes to the counterweight, from the rest to 54° | 2.9 mm |
-| Where the pins touch the counterweight, from the pivot | 40 to 41 mm; the weight may move about 2 mm towards the pivot before they leave it |
+| Where the pins touch the counterweight, from the pivot | Pin A 36.3 mm, pin B 36.6. Its flat side runs from 22.6 to 39.1: it may move towards the pivot 2.5 mm, and away from it 13, before a pin meets a bevel |
 | At the stylus, for one full step of the motor | 0.07 mm |
 | Under the counterweight at its lowest, 17 mm | 2 mm to the fork |
 | The pull's travel, parked to the catch | 12 mm; 3 mm more the other way to let go |
 
-`model/clashes.py` finds no two solids running into each other through the cycle. The cue lever may be 2 mm off its
-measured place, any way. The pull passes 0.7 mm over the foot's right lobe as drawn, and about 2 mm over its edge as
-photographed. The angle of the arm on its rest is known within about 1.5°, and the parked pin B stays clear of the
+`model/clashes.py` finds no two solids running into each other through the cycle (the pinion and the fork's teeth, which mesh, are left out), nor with the cue lever 2 mm off its
+measured place, any way, or the fork 0.5 mm lower than drawn. Settled on its supports, pushing nothing, the fork comes down 0.05 mm at
+most. The closed lid clears everything by 4 mm. Close by design: the fork passes 0.9 mm over the pull; with the arm
+at 48°, 0.8 mm from the pull's slot and 2.2 from the clip; and, bringing the arm home, pin A passes 2.5 mm from the cue's bar. The angle of the arm on its rest is known within about 1.5°, and the parked
+pin B stays clear of the
 counterweight with it up to 4° out.
+
+**Why the keeper.** The arm pushes back on a pin some 25 mm above the fork, which weighs 6 to 7 g. Without the keeper the
+fork tips over at about 0.05 N at the pin, and moving the arm takes 0.06 to 0.11 N (below). With it the fork holds at least
+0.3 N, twice what makes the pinion slip, and its edge comes down 0.44 mm at most. Calculated, with the friction assumed and
+the pinion's own push left out. The keeper passes 6.9 mm under the counterweight in use, and 0.9 mm under it with the arm
+lifted all the way by hand.
 
 **The stepper** is a GM15BY-VSM1527-100-10D, sold as DFRobot FIT0503: 15 mm across, 20 mm long and a 10 mm shaft, 18°
 a step through 100:1 gears, two windings of 30 Ω, at least 0.5 kgf·cm (49 mN·m) at 12 V, up to 900 steps a second
 (maker). DFRobot gives 5 to 12 V. Both lie in the block at the back. From the rest to
-the lead-in is about 2190 steps, so 4 s is an easy pace.
+the lead-in is about 2100 steps: some 14 s at the 150 steps a second the owner chose to begin with ("The motor's first test").
 
-**Force.** Carrying takes about 2 mN·m, 0.06 N on the counterweight (calculated: 2 g of tracking force resting on the
-cue's bar, 35 mm from the pivot, friction 0.5 assumed). Through the gears that is 0.2 mN·m at the pinion, and the motor
-gives some 20: **without the slipping pinion it could push with about 5 N**. To stop at 0.15 N (chosen: 2.5 times what
-carrying needs) the pinion must slip at about 0.6 mN·m, very little: 7 mN·m at the fork. The fork's own friction takes 1
-to 4 of them, for a friction of 0.15 to 0.3 (calculated, not measured). Whether silicone on the shaft slips that lightly,
-and always alike, is the design's main doubt: tried first, on the bench. The arm's sensor can also stop the motor when the arm does not follow.
+**Force** (calculated; friction assumed). 2 g of tracking force rest on the cue's bar, 35 mm from the pivot. A pin touches
+the counterweight below its middle, so it also lifts it a little and presses the arm harder on the bar. The fork's own
+friction, 0.15 to 0.3 under its 7 g, takes 0.4 to 0.9 mN·m more. The table is `linkage.py`'s.
+
+| At the fork, mN·m | Pin A, in | Pin B, home |
+|---|---|---|
+| The arm, with a friction of 0.5 on the bar | 2.7 | 2.5 |
+| The arm, with 0.8 | 4.7 | 4.1 |
+
+The motor gives some 20 mN·m at the pinion: **without the slipping pinion it could push with about 5 N**. To stop at 0.15 N
+(chosen) the pinion must slip at about 0.55 mN·m, very little: 6.2 mN·m at the fork. So there is room for a friction of
+0.5, and little left for pin A at 0.8: the friction of the real bar decides. Whether the pinion slips that lightly, and
+always alike, is the design's main doubt: tried first, on the bench. The arm's sensor can also stop the motor when
+the arm does not follow.
 
 The cue lever has a stepper of the same kind, on a crank of 8 mm. On 5 V each winding takes 0.16 A of the 0.4 A it
 takes on 12 V, so about 20 mN·m is **assumed**: some 34 g at the lever's tip at the worst angle, over twice the owner's
-guess of 15 g. On 9 V it would be about 61 g. If it falls short, an SG51R servo (Adafruit 2201: 21.5 × 11.7 × 25.1 mm,
+guess of 15 g. **Everything runs from the one 5 V USB supply that feeds the Pico**: no
+second supply and no higher voltage for the motors (the owner, 2026-12-30). If it falls short, an SG51R servo (Adafruit 2201: 21.5 × 11.7 × 25.1 mm,
 0.6 kgf·cm at 4.8 V) gives about 100 g; one buyer's trembled, and it was out of stock at DigiKey on 2026-12-29.
 
 **The driver** is an STSPIN220 on Adafruit's board 6353, one for each motor: 1.8 to 10 V, sixteenths of a step as it
 comes. Its lowest reference, 0.1 V (maker), over the board's 0.5 Ω is 0.2 A at the peak, more than the 0.16 A the motor
 can take on 5 V. So the top of each wave is cut, which moves the steps by about 3 % of a full one (calculated).
+The board on the bench does not do this: see "The motor's first test".
 Adafruit's TMC2209 board (6121) has 0.05 Ω, made for larger motors, and starts at 5 V.
 
 **Precision.** A side of about 22 minutes over 86 mm is about 15 s of music a millimetre, so a full step is about 1 s.
@@ -165,10 +197,10 @@ scale in millimetres, so it is calibrated in place. Both have the same address: 
 | Sensor | Where | Tells |
 |---|---|---|
 | Platter | On the plinth under the platter, at the back, centred, near the rim (the owner, 2026-12-29); looks up at a small removable mark | One pulse a turn: turning or not, 33 or 45 |
-| Arm | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window | The counterweight comes over it as the side plays; the fork, parked, is not in its way. What it reads at each angle is **not calculated** |
+| Arm | In the arc behind the arm, to the right of the pillar, inside the fork, looking up through a window | The counterweight comes over it as the side plays; the fork, parked, is not in its way. Measured: "The counterweight sensor's first test" |
 
-Whether the arm's reading is fine and steady enough for a place in the record is **not known**; the end of the side is
-the least it must give. Which track is playing is a fair aim, the second is not: on the SL-3 one rate for the whole
+The arm's reading gives its place to about a millimetre at the stylus (estimated below). Whether it repeats from one day
+to another is **not known**. Which track is playing is a fair aim, the second is not: on the SL-3 one rate for the whole
 side was up to 16 s wrong, because the groove's pitch is not even (`devices/sl3/docs/measurements.md`).
 
 ## What the bridge would say
@@ -196,22 +228,23 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
 | Part | Qty | State | For |
 |---|---|---|---|
 | Raspberry Pi Pico 2 **W**, no headers | 1 | Bought | The one that is installed |
-| Raspberry Pi Pico with headers | 1 | Bought; that it is a 2 **W** is to be checked | The bench: stays there for development |
+| Raspberry Pi Pico with headers | 1 | Bought; it is a 2 **W** (read on it, 2026-12-31) | The bench: stays there for development |
 | 5 V supply, 2 A, and its cable | 1 | Step 2 can use a phone charger from home | Steps 2 and 5 |
-| Adafruit VCNL4040 (4161) | 2 | Ordered at DigiKey on 2026-12-29, €5.47 each | Steps 2 and 3 |
-| STEMMA QT to male headers, 150 mm (Adafruit 4209) | 2 | Ordered at DigiKey on 2026-12-29, €0.87 each; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
+| Adafruit VCNL4040 (4161) | 2 | Bought, €5.47 each; one tried | Steps 2 and 3 |
+| STEMMA QT to male headers, 150 mm (Adafruit 4209) | 2 | Bought, €0.87 each; too short alone, extended with the owner's Dupont jumpers | Steps 2 and 3 |
 | Removable mounting tape, a bit of white tape | | At home | Steps 2 and 3 |
 | Shelly Plus Plug UK | 1 | About €24 to €30 | Step 4 |
-| Geared stepper, DFRobot FIT0503 (100:1) | 2 | Ordered at DigiKey on 2026-12-29, €5.40 each | Steps 1 and 5 |
-| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | Ordered at DigiKey on 2026-12-29, €5.97 each | Steps 1 and 5 |
+| Geared stepper, DFRobot FIT0503 (100:1) | 2 | Bought, €5.40 each; one turned on the bench on 2026-12-31 | Steps 1 and 5 |
+| Stepper driver, STSPIN220 (Adafruit 6353) | 2 | **One** bought, €5.97, its trimmer very sensitive ("The motor's first test"); the second still to be bought | Step 1 needs one, step 5 both |
 | SG51R servo (Adafruit 2201) | 1 | Only if the stepper is too weak for the lever; BerryBase, €6.55 | Step 5 |
 | Two small switches | | Not chosen | Step 5 |
 | 470 µF 16 V capacitor, across the motors' supply | 1 | At home | Step 5 |
 | Black steel wire, 1 mm, for the pull | 1 | To be bought by the owner: [Diall at B&Q](https://www.diy.ie/departments/diall-steel-piano-wire-1mm-x-12-3m/1521261_BQ.prd), €4.35, sold rolled up | Step 5 |
 | Black steel wire, 1.5 mm, for the fork's two pins | 1 | To be bought by the owner: [Diall at B&Q](https://www.diy.ie/departments/diall-steel-piano-wire-1-3mm-x-5-5m/1521262_BQ.prd), €4.35. Its page says both 1.5 and 1.3 mm; 1.3 would do (calculated), with the drawing's holes changed to it | Step 5 |
-| Silicone sleeve for the pins, and for the pinion on its shaft: 3 mm outside, 1 mm inside; or the cover of a black 16 AWG silicone wire | 10 cm | To be bought by the owner | Steps 1 and 5 |
+| Silicone sleeve for the pins: 3 mm outside, 1 mm inside; or the cover of a black 16 AWG silicone wire | 10 cm | To be bought by the owner | Step 5 |
+| Silicone tube for the pinion, on a round hub about 4 mm across: thin, some 0.5 mm of wall | 5 cm | To be chosen; the pins' sleeve is too narrow for it | Step 1 |
 | Thin flat cable | | Not priced | Step 5 |
-| Printed parts: the piece behind the arm, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
+| Printed parts: the piece behind the arm, its fork and keeper, the platter sensor's cradle, the box for the Pico and both drivers (62 × 54 × 17 mm) | | Not ready to print | Step 5 |
 
 ## Steps
 
@@ -225,16 +258,119 @@ Prices are of 2026-12-29; DigiKey's are without VAT, it seems, and its delivery 
    platter still and the stylus guard on.
 6. The app.
 
+### The motor's first test
+
+`bench/bench.py` turns one stepper on the table: at any speed, and there and back. It goes over USB and
+installs nothing. `bench/stepper.py`, which does the moving, goes to the bridge when there is one. `tools/test_stepper.py`
+plays it on the computer against a simulated board. **It has turned the motor**, below.
+
+| The driver's board | The Pico 2 W |
+|---|---|
+| VDD | 3V3, hole 36 |
+| GND | GND, hole 8 |
+| STEP, DIR, RST, EN | GP2, GP3, GP4, GP5: holes 4, 5, 6, 7 |
+| MS1, MS2 | Left open: sixteenths of a step |
+| +, − (the motor's supply) | VBUS, hole 40, 5 V from the USB; GND, hole 38 |
+| 1A and 2A | One winding of the motor: red and white |
+| 1B and 2B | The other: yellow and black. Joined as 1A to 1B and 2A to 2B, the motor does not turn (2026-12-31) |
+
+The motor is connected and disconnected only with the USB out. On a sound board the trimmer, `ILimit`, goes all the way to
+the left, its lowest current (maker: the right is the highest), turned with a watchmaker's screwdriver.
+
+**On the table, 2026-12-31**, one motor with nothing on its shaft, 5.16 V at the driver's + and −:
+
+| What | Result |
+|---|---|
+| The windings | 30.1 to 30.5 Ω (measured) |
+| 50 steps a second | Too slow, and trembles (the owner) |
+| 200 | The owner's first choice; it trembles more than 300 |
+| 300 | Good, like the arm of the SL-3 |
+| 530 | The most the owner would use |
+| 100, 400, 700, 900 | 100 turned at a good pace; the others were not judged one by one |
+| Five times a quarter turn and back, at 200 | It came back to its place, by eye |
+| In the hand | Strong vibration. The owner's idea: a rubber foot under the motor. Not tried |
+
+**The driver was not regulating the current**: moved by sixteenths, the voltage on a winding jumped to 4.8 V instead of
+rising gradually (measured). The trimmer's wiper, the reference, was at 3.25 V. The trimmer itself is sound, as far as is known: on 2027-01-01 the
+wiper read 0.00 V all the way to the left and 1.29 V some 45° from there.
+
+**The trimmer reaches much higher than [Adafruit's schematic](https://github.com/adafruit/Adafruit-STSPIN220-Stepper-Motor-Driver-Breakout-Board-PCB) says**: it gives 60 kΩ above the trimmer, so 0.47 V at most,
+but the resistor on this board is marked 76X, which is 60.4 Ω (read on two photos), and the trimmer then spans the whole
+3.3 V. The 0.1 to 0.13 V wanted is the first few degrees from the left end. Not explained: its two ends once measured as an open circuit.
+
+With the wiper at 0.17 V, held in the hand, on 2027-01-01: at 200 it vibrates a little less than before, and 300 vibrates
+the same as 200. **The owner chose 150, for the lever and for the arm**, to begin with.
+
+**The motor is on from the moment the USB goes in**: the board pulls EN and RST up by itself (schematic), and the motor
+grew warm standing still (the owner). On the bench EN is driven low right after plugging in; the bridge does it first of
+all at boot.
+
+**On the turntable, 2027-01-01**, the motor held in the hand, a twisted wire for a crank (about 12 mm, from a photo) and soft wire to the
+lever's groove: the crank went all the way round to the back with the lever tied to it, and the lever did not reach its
+catch. Why is not known: the wire gives, the hand gives, and pulled near its tip the lying lever is pulled along itself
+(see "What moves"). The owner's judgement: the force seems right, not too much, with no risk seen for the lever or the arm;
+**what matters is stopping at the right moment**, and the motor has to be fixed for a test to say anything.
+
+### The lever's test with printed parts
+
+`model/trial.scad` draws the parts: the motor's stand, a crank of 8 mm, a rod in place of the wire, and the clip with its
+peg. `model/trial.py` writes their STL files and looks for clashes. `bench.move()` turns the motor a little at a time; from
+parked to the catch is 96° of the crank (calculated).
+
+**First round, 2027-01-02**, the stand taped 12.0 mm from the right edge, the lid off, the cartridge off and the arm
+clipped on its rest: **the motor lifted the lever part of the way**, at 150 steps a second. The catch was not reached.
+What was wrong was in the parts:
+
+| Seen | Changed in the drawing |
+|---|---|
+| The rod kept coming off the clip's peg | A thicker, longer peg with a head, printed lying |
+| The clip turned on the lever | A longer clip, closed by a printed ring pushed onto its taper. **Not proven** |
+| The rod swung to the sides | A hook of 6 mm on the crank's pin instead of 3 |
+| The rod passed about 0.5 mm over the right foot of the arm's base (calculated) | It passes outside it, and round the counterweight sensor; the stand moves to 8 mm from the edge |
+| The motor sat crooked in its stand | Nothing yet: its green board may rest on a rib, not confirmed |
+
+The second round is drawn and not printed. The model has no clash in it, the arm taken from its rest to past the end of a
+side included.
+
+### The counterweight sensor's first test
+
+`bench/proximity.py` reads it. On the turntable, 2027-01-02: the board taped on the plinth, chip up, a record on and the
+platter still, the cartridge off, the arm held by hand a little above the record. Distances are to the board, by caliper.
+
+| Board from the back edge, 29 mm from the right one | Record's edge | Middle | End of the side | Going slowly from the end to the edge |
+|---|---|---|---|---|
+| 57.0 mm | 51 | 97 | 100 | Rises to 112, then falls: the middle and the end read alike |
+| **64.0 mm** | 31 | | 116 | **Only falls: every place has its own reading** |
+
+On its rest the arm read 3 to 5 with the board at 57.0, before and after a journey to the centre and back. Held still, a reading moves by 1
+or 2. At 64.0 that is about one count a millimetre at the stylus (estimated from the 85 counts across the side).
+
+**Not known**: whether it repeats at 64.0, and another day; what it reads with the cartridge on and the stylus in the
+groove; what it reads on the rest at 64.0; whether the rod beside it changes the reading.
+
+### The platter sensor's first test
+
+On the turntable, 2027-01-01, the board on the plinth under the glass, 33 rpm:
+
+- **The speed needs no mark and no hole**: the felt mat's own unevenness repeats once a turn. It was right in all 95
+  stretches of 4 s, with and without a record. Not with the bare glass. 45 was not tried.
+- **Whether a record is there** shows in the mean of a whole turn: 1283 to 1308 without one, 1309 to 1324 with one, black or
+  clear, in 128 turns. The limit was chosen after seeing the readings, and the gap is small: a blind test on another day is
+  still to be done. The mat is not to be cut (the owner).
+
 ## Open
 
 | Question | How it closes |
 |---|---|
-| Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, on the bench |
-| Is the VCNL4040 fine and steady enough under the counterweight? | Step 3 |
+| Does the fork stay down when a pin pushes, with the keeper and without it? | Step 5, the stylus guard on and no record: without it only to see whether it is needed |
+| Does the stepper pull the cue lever to its catch with ease, on 5 V? | Step 1, with the second round of printed parts |
+| Does the counterweight sensor read the same another day, and with the stylus in the groove? | Step 3 |
+| Does the platter's sensor tell a record from none, blind and another day? | Step 2 |
 | Does the plug hear the Rega's switch? | Step 4 |
 | Does the pinion slip lightly, and always at the same force? | Step 1, on the bench |
+| Does the lifted arm leave its rest sideways, and come back, without touching the open clip? | By hand, the stylus guard on |
 | Do the pins land the stylus in the lead-in every time? How near a track? | Step 5 |
-| Are the steppers smooth and quiet enough? | Step 1, by eye and ear; they do not turn while a record plays |
+| Are the steppers smooth and quiet enough? | Some vibration in the hand at every speed tried: again with the motor fixed, on rubber. They do not turn while a record plays |
 
 ## Looked at and left out
 
